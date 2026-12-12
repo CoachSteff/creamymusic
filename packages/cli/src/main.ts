@@ -1,5 +1,6 @@
 // The cream command. `cream render <file>` reads a pattern document (.json) or mini-notation (.mini, .txt),
-// renders it with audio-engine's render() and writes a 16-bit stereo WAV.
+// renders it with audio-engine's render() and writes a 16-bit stereo WAV. `cream mcp` serves the agent tools over
+// the Model Context Protocol on stdio (mcp.ts).
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
@@ -7,8 +8,13 @@ import { parseArgs } from 'node:util';
 import { DEFAULT_CPS, DEFAULT_SAMPLE_RATE, encodeWav, render } from '@creamymusic/audio-engine';
 import { assertDocument, type PatternDocument } from '@creamymusic/core';
 import { parseDocument } from '@creamymusic/mini';
+import { HeadlessHost, serve } from './mcp.ts';
 
 export const USAGE = `Usage: cream render <file> [options]
+       cream mcp [<file>] [--cps <n>]
+
+  render               render a pattern to a WAV
+  mcp                  serve the pattern tools to an agent over MCP on stdio, starting from <file> or silence
 
   <file>               a pattern document (.json) or mini-notation (.mini, .txt)
   -o, --out <path>     the WAV to write (required unless --json)
@@ -61,6 +67,16 @@ export async function main(argv: string[], io: Io = { stdout: (s) => process.std
     });
     if (values.help) { io.stdout(`${USAGE}\n`); return 0; }
     const [command, file, ...rest] = positionals;
+    if (command === 'mcp') {
+      if (rest.length) throw new UsageError(`unexpected argument "${rest[0]}"`);
+      for (const k of ['out', 'cycles', 'sample-rate', 'seed', 'json'] as const) {
+        if (values[k] !== undefined) throw new UsageError(`--${k} does not apply to cream mcp`);
+      }
+      const cps = number('cps', values.cps, DEFAULT_CPS);
+      if (!(cps > 0)) throw new UsageError(`--cps must be above 0, got ${cps}`);
+      await serve(new HeadlessHost(file ? loadPattern(file) : undefined, cps));
+      return 0;
+    }
     if (command !== 'render') throw new UsageError(command ? `unknown command "${command}"` : 'missing command');
     if (!file) throw new UsageError('missing <file>');
     if (rest.length) throw new UsageError(`unexpected argument "${rest[0]}"`);

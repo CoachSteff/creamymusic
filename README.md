@@ -27,6 +27,10 @@ Render a pattern to a WAV without a browser, from mini-notation (`.mini`, `.txt`
 npx cream render pattern.mini --cycles 4 -o out.wav    # --cps (default 0.5), --sample-rate (44100), --json
 ```
 
+Outside agents (Claude Code, Codex, any MCP client) can build and render patterns headlessly through an MCP server
+on stdio. Point the client at `npx --prefix <this repo> cream mcp` (optionally `cream mcp pattern.mini` to start from
+a file); `render` with `"out": "song.wav"` writes the WAV. play, stop and set_tempo need the studio.
+
 The macOS desktop app builds with `npm run desktop:build` and is tested with `npm run test:desktop`
 ([docs/desktop.md](docs/desktop.md)).
 
@@ -39,7 +43,7 @@ The npm workspaces live in `packages/`. Each is a placeholder for now.
 | `@creamymusic/core` | Pattern core: time, events, combinators |
 | `@creamymusic/mini` | Mini-notation parser |
 | `@creamymusic/audio-engine` | Synth voices, sampler and effects: one DSP code path for Node (WAV) and the browser (AudioWorklet) |
-| `@creamymusic/cli` | The `cream` command: `cream render` turns a pattern into a WAV through audio-engine's `render()` |
+| `@creamymusic/cli` | The `cream` command: `cream render` turns a pattern into a WAV through audio-engine's `render()`; `cream mcp` serves the agent tools over MCP |
 | `@creamymusic/mir-analyzer` | Onsets, tempo, key |
 | `@creamymusic/agent-brain` | The agent layer |
 | `@creamymusic/ui-studio` | The studio web app (Vite, React 19, Tailwind v4) |
