@@ -70,4 +70,9 @@
     color: var(--cm-fg);
     font-family: var(--font-family-body);
   }
+
+  /* Astryx's Heading uses the body font unless the theme says otherwise; titles are Fraunces in Creamymusic. */
+  :is(.theme-light, .theme-dark, .theme-stage) .astryx-heading {
+    font-family: var(--font-family-heading);
+  }
 }

@@ -28,9 +28,9 @@ function acceptedPairs(theme: Theme): Set<string> {
   return new Set(pairs)
 }
 
-async function open(page: Page, theme: Theme) {
-  await page.goto(`/specimen.html?theme=${theme}`)
-  await expect(page.locator(`main.theme-${theme}`)).toBeVisible()
+async function open(page: Page, theme: Theme, query = '') {
+  await page.goto(`/specimen.html?theme=${theme}${query}`)
+  await expect(page.getByTestId(`theme-${theme}`)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   // The menu and tooltip fade in; axe and screenshots must see them at full opacity.
   await page.waitForFunction(() =>
@@ -46,17 +46,17 @@ for (const theme of THEMES) {
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
       page.on('pageerror', (e) => errors.push(e.message))
       await open(page, theme)
-      const main = page.locator('main')
-      await expect(main.getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-orientation', 'horizontal')
-      await expect(main.getByRole('slider', { name: 'Send A' })).toHaveAttribute('aria-orientation', 'vertical')
-      await expect(main.getByRole('tablist', { name: 'Panels' })).toBeVisible()
-      await expect(main.getByRole('tab')).toHaveCount(3)
-      await expect(main.getByRole('menu')).toBeVisible()
-      await expect(main.getByRole('menuitem', { name: 'Delete track' })).toBeVisible()
-      await expect(main.getByRole('heading', { name: 'Export pattern' })).toBeVisible()
-      await expect(main.getByRole('tooltip')).toHaveText('Start playback (Space)')
-      await expect(main.locator('.astryx-command-palette-list')).toContainText('Export to WAV')
-      await expect(main.getByRole('separator', { name: 'Resize the browser panel' })).toBeVisible()
+      const col = page.getByTestId(`theme-${theme}`)
+      await expect(col.getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-orientation', 'horizontal')
+      await expect(col.getByRole('slider', { name: 'Send A' })).toHaveAttribute('aria-orientation', 'vertical')
+      await expect(col.getByRole('tablist', { name: 'Panels' })).toBeVisible()
+      await expect(col.getByRole('tab')).toHaveCount(3)
+      await expect(col.getByRole('menu')).toBeVisible()
+      await expect(col.getByRole('menuitem', { name: 'Delete track' })).toBeVisible()
+      await expect(col.getByRole('heading', { name: 'Export pattern' })).toBeVisible()
+      await expect(col.getByRole('tooltip')).toHaveText('Start playback (Space)')
+      await expect(col.locator('.astryx-command-palette-list')).toContainText('Export to WAV')
+      await expect(col.getByRole('separator', { name: 'Resize the browser panel' })).toBeVisible()
       expect(errors).toEqual([])
     })
 
@@ -65,14 +65,14 @@ for (const theme of THEMES) {
       const accent = token(theme, '--cm-accent')
       expect(accent).toBe('#00BFFF')
       const bg = (selector: string) =>
-        page.locator(`main ${selector}`).first().evaluate((el) => getComputedStyle(el).backgroundColor)
+        page.getByTestId(`theme-${theme}`).locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor)
       expect(await bg('.astryx-slider-thumb')).toBe(rgb(accent))
       expect(await bg('.astryx-tab-indicator')).toBe(rgb(accent))
       expect(await bg('.astryx-dialog')).toBe(rgb(token(theme, '--cm-surface')))
       expect(await bg('.astryx-popover')).toBe(rgb(token(theme, '--cm-raised')))
       const fonts = await page.evaluate(() => ({
-        heading: getComputedStyle(document.querySelector('main .astryx-heading')!).fontFamily,
-        body: getComputedStyle(document.querySelector('main .astryx-button')!).fontFamily,
+        heading: getComputedStyle(document.querySelector('.astryx-heading')!).fontFamily,
+        body: getComputedStyle(document.querySelector('.astryx-button')!).fontFamily,
       }))
       expect(fonts.heading).toMatch(/^"?Fraunces Variable/)
       expect(fonts.body).toMatch(/^"?Inter Variable/)
@@ -102,9 +102,10 @@ for (const theme of THEMES) {
 
     test('screenshot for docs/design', async ({ page, browserName }) => {
       test.skip(!process.env.SPECIMEN_SHOTS || browserName !== 'chromium', 'set SPECIMEN_SHOTS=1 to refresh')
-      await page.setViewportSize({ width: 720, height: 900 })
-      await open(page, theme)
-      await page.screenshot({ path: `../../docs/design/astryx-${theme}.png`, fullPage: true })
+      // Tall enough for the whole page, so the open menu is not flipped above its trigger.
+      await page.setViewportSize({ width: 720, height: 2400 })
+      await open(page, theme, '&still')
+      await page.getByTestId(`theme-${theme}`).screenshot({ path: `../../docs/design/astryx-${theme}.png` })
     })
   })
 }

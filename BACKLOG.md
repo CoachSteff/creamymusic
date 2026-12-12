@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 71
+next_id: 72
 last_groomed: 2026-12-12
 ---
 
@@ -40,39 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-### B-008 Build the walking skeleton: code that plays  `P2`
-- Added: 2026-12-12 · source: PRD phase 1
-- Done when:
-  1. `npm run dev` serves the studio on port 4150.
-  2. A Playwright test in Chromium types `"bd hh sd hh"` into the code editor and presses Ctrl+Enter, then asserts
-     that the AudioContext is `running` and that at least 8 events are scheduled within 2 s, read from a debug
-     hook (`window.__creamDebug`) the scheduler updates.
-  3. Ctrl+. stops playback, and the test asserts that no events are scheduled in the 1 s after that.
-  4. Invalid code (`"bd [hh"`) shows the parser's line and column in the UI while the last good pattern keeps
-     playing, asserted in Playwright.
-  5. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0.
-- Notes: runs on packages/core, packages/mini and a minimal packages/audio-engine voice; bd, hh and sd are synth
-  voices until B-013. Scheduler on AudioContext time with a look-ahead window. Editor is CodeMirror 6 if its
-  licence checks out (needed later by B-018 and B-019).
-- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
-- Started: 2026-12-12
-
-### B-017 Build the docked studio layout  `P2`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  1. A first load shows only the code and agent chat panels (docs/design.md, "Notebook is the default"); piano
-     roll, mixer and timeline open from a View control and can be hidden again, asserted in Playwright.
-  2. Splitters are `role="separator"` with arrow-key resizing; a Playwright drag changes a panel by at least 50 px.
-  3. After resizing, opening the mixer and reloading, the same panels are open and every size is within 1 px,
-     verified in Playwright.
-  4. The theme switches between light, dark and stage through the `.theme-*` class on `<html>` and survives a
-     reload; screenshots `docs/design/studio-light.png`, `-dark.png` and `-stage.png` are committed.
-  5. The footer carries "Designed by CoachSteff" and a link to https://github.com/CoachSteff/creamymusic.
-  6. axe reports zero violations, apart from the brand-colour pairs `scripts/design-check.mjs` lists as accepted.
-  7. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0; no new runtime dependency.
-- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
-- Started: 2026-12-12
-
 ### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
 - Added: 2026-12-12 · source: Steff (Astryx for controls)
 - Done when:
@@ -90,23 +57,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   variables is not verified; if it fails, write a custom Astryx theme.
 - Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
 - Started: 2026-12-12
-
-### B-016 Build the audio control kit: knob, fader, meter  `P2`
-- Added: 2026-12-12 · source: research brief (gaps in both kits)
-- Done when:
-  1. Vitest: `dbToGain(0)` is 1, `dbToGain(-6.0206)` is 0.5 within 1e-6, `gainToDb(0)` is -Infinity, 61 values
-     from -60 to +6 dB round-trip, and values clamp to the control's range.
-  2. In Playwright each of Knob and Fader is `role="slider"` with a unit in `aria-valuetext` ("-6.0 dB"):
-     arrow keys move one step, Shift+arrow a tenth of a step, Home and End go to the limits, and double-click
-     resets to the default.
-  3. Meter draws on a canvas with peak hold; Vitest with a fake clock shows the peak holding for 1500 ms and
-     then falling.
-  4. All three render on the studio's `specimen.html`; `docs/design/controls-light.png`, `-dark.png` and
-     `-stage.png` are committed.
-  5. axe reports zero violations, apart from the brand-colour pairs `scripts/design-check.mjs` lists as accepted.
-  6. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0; no new runtime dependency.
-- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
-- Started: 2026-12-12
+- Sprint: 261212-crisp-tide · worker: 261212-windy-tiger · attempt: 1
 
 ## Ready
 
@@ -324,6 +275,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Open
 
+### B-071 Make the studio e2e suite reliable alongside other runs  `P3`
+- Added: 2026-12-12 · source: sprint 261212-crisp-tide review
+- Done when: (not yet defined) the Playwright suite can take its port from the environment within the 4150-4159 block,
+  and live.pw.ts passes 10 full runs in a row under load.
+- Notes: e2e is fixed to port 4150 with `reuseExistingServer: false`, so parallel worktrees collide; one Firefox
+  live.pw.ts failure was seen under load and did not reproduce.
+- Checked: 2026-12-12
+
 ### B-063 Precompile the tree validator for a strict CSP  `P3`
 - Added: 2026-12-12 · source: B-048 worker 261212-first-titanium
 - Done when: (not yet defined) the studio runs under a CSP without `unsafe-eval` with schema validation intact.
@@ -451,6 +410,38 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-016 Build the audio control kit: knob, fader, meter  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on main after merge): [1] Vitest dbToGain(0)=1, dbToGain(-6.0206)=0.5 within
+  1e-6, gainToDb(0)=-Infinity, 61-value round trip, clamping · [2] Knob and Fader `role="slider"`, aria-valuetext
+  "-6.0 dB", arrows, Shift fine step, Home/End, double-click reset, in Chromium, Firefox, WebKit · [3] canvas meter,
+  peak hold 1500 ms then fall on a fake clock, clip latch · [4] packages/ui-studio/specimen.html; controls-{light,dark,
+  stage}.png committed, dark viewed by the lead · [5] axe zero violations excluding only the accepted brand pairs ·
+  [6] `npm test` 353/353, typecheck 0, licences 216/0 failing, design-check PASS, e2e 81 passed + 12 skipped
+  screenshot runs; no new runtime dependency · commits 6f47667, 5098b32, dddd300, merge on main · worker 261212-apt-star
+- Notes: Playwright takes `STUDIO_PORT` (default 4150), which covers half of B-071. specimen.html runs on the dev
+  server only until B-015's multi-entry Vite config lands.
+
+### B-008 Build the walking skeleton: code that plays  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on main after merging over B-017): [1] dev server on 4150 · [2] Chromium,
+  Firefox, WebKit: Ctrl+Enter gives AudioContext `running` and >= 8 events in 2 s via `window.__creamDebug` (at 1 cps
+  set through the hook; a second test checks 4 events at the PRD default of 0.5 cps) and output level > 0.01 · [3]
+  Ctrl+. leaves 0 events and level 0 for 1 s · [4] `"bd [hh"` shows "Line 1, column 8" while the count keeps rising ·
+  [5] `npm test` 341/341, typecheck 0, licences 216/0 failing, build ok, e2e 60/60 · new deps @codemirror/state 6.7.6,
+  view 6.44.3, commands 6.11.2 (MIT, pinned) · commit 1072bc1, merge on main · worker 261212-ready-quasar
+- Notes: the first full e2e run on the merge had 1 Firefox failure in live.pw.ts while three other workers were
+  running; 12/12 on repeat and 60/60 on a second full run (B-071). The editor falls back to the design.md mono
+  stack because tokens.css has no `--cm-font-mono` yet.
+
+### B-017 Build the docked studio layout  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on branch b017): [1]-[6] `npx playwright test` 48/48 in Chromium, Firefox and
+  WebKit (first load code + agent only, View toggles, separator drag >= 50 px, reload keeps panels within 1 px, theme
+  class survives reload, footer credit and source link, axe zero violations excluding only design-check's accepted
+  pairs); docs/design/studio-{light,dark,stage}.png viewed by the lead · [7] `npm test` 333/333, typecheck 0,
+  licences 204/0 failing, design-check PASS; only new dependency @axe-core/playwright 4.14.1 (dev, MPL-2.0) · commits
+  a90ece1, 1d2e2d9, merge on main · worker 261212-smart-sand
+- Notes: B-008's editor mounts with `<App editor={...} />` into `[data-slot="editor"]`. Parallel e2e runs collide on
+  port 4150 because the config sets `reuseExistingServer: false` with a fixed port.
 
 ### B-068 Match Strudel's Euclid rotation convention  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on merged main): [1] ADR-009 with all six ADR-001 headings, cites Steff's

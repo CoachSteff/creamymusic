@@ -1,26 +1,31 @@
-import { THEMES, type ThemeId } from './themes.ts'
+import { THEMES } from './themes.ts'
 import { sections } from './sections/index.ts'
 
 type Theme = (typeof THEMES)[number]
 
-function ThemeColumn({ theme }: { theme: Theme }) {
+function ThemeColumn({ theme, still }: { theme: Theme; still: boolean }) {
   return (
-    <main className={`theme-${theme.id} specimen-theme`} data-theme={theme.id} aria-label={`${theme.label} theme`}>
-      <p className="specimen-eyebrow">Astryx in Creamymusic</p>
-      <h1>{theme.label}</h1>
+    <section
+      className={`theme-${theme.id} specimen-theme`}
+      data-testid={`theme-${theme.id}`}
+      aria-label={`${theme.label} theme`}
+    >
+      <p className="specimen-eyebrow">Creamymusic specimen</p>
+      <h2 className="specimen-theme-name">{theme.label}</h2>
       {sections.map(({ id, Component }) => (
-        <Component key={id} theme={theme.id as ThemeId} />
+        <Component key={id} theme={theme.id} still={still} />
       ))}
-    </main>
+    </section>
   )
 }
 
-export function Specimen({ themes }: { themes: readonly Theme[] }) {
+export function Specimen({ themes, still }: { themes: readonly Theme[]; still: boolean }) {
   return (
-    <div className="specimen-grid" style={{ ['--specimen-columns' as string]: themes.length }}>
+    <main className="specimen-grid" style={{ ['--specimen-columns' as string]: themes.length }}>
+      <h1 className="sr-only">Creamymusic specimen</h1>
       {themes.map((t) => (
-        <ThemeColumn key={t.id} theme={t} />
+        <ThemeColumn key={t.id} theme={t} still={still} />
       ))}
-    </div>
+    </main>
   )
 }

@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { clampSize, defaultLayout, LAYOUT_KEY, loadLayout, saveLayout } from './state.ts'
+
+function memory(initial?: string) {
+  const m = new Map<string, string>(initial === undefined ? [] : [[LAYOUT_KEY, initial]])
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }
+}
+
+describe('layout state', () => {
+  it('opens with code and chat only', () => {
+    expect(loadLayout(memory())).toEqual(defaultLayout)
+    expect(Object.values(defaultLayout.open).every((o) => !o)).toBe(true)
+  })
+
+  it('round-trips through storage', () => {
+    const store = memory()
+    const layout = { open: { pianoRoll: true, mixer: true, timeline: false }, sizes: { chat: 400, pianoRoll: 250, timeline: 160, mixer: 300 } }
+    saveLayout(store, layout)
+    expect(loadLayout(store)).toEqual(layout)
+  })
+
+  it('falls back on broken or foreign values and clamps sizes', () => {
+    expect(loadLayout(memory('{nope'))).toEqual(defaultLayout)
+    expect(loadLayout(memory('42'))).toEqual(defaultLayout)
+    const l = loadLayout(memory(JSON.stringify({ open: { mixer: 'yes' }, sizes: { chat: 99999, mixer: 1 } })))
+    expect(l.open.mixer).toBe(false)
+    expect(l.sizes.chat).toBe(720)
+    expect(l.sizes.mixer).toBe(96)
+  })
+
+  it('rounds to whole pixels', () => {
+    expect(clampSize('chat', 300.6)).toBe(301)
+  })
+})

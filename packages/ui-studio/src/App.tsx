@@ -1,15 +1,24 @@
+import type { ReactNode } from 'react'
 import { createWebPlatform, type Platform } from '@creamymusic/platform'
 import { Capabilities } from './Capabilities.tsx'
+import { LivePanel } from './editor/LivePanel.tsx'
+import { Studio } from './layout/Studio.tsx'
 
 export const title = 'Creamymusic'
 
-export function App({ platform = defaultPlatform() }: { platform?: Platform }) {
+// `editor` fills the Code panel; it defaults to the live code editor (B-008).
+export function App({ platform = defaultPlatform(), editor }: { platform?: Platform; editor?: ReactNode }) {
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p>Placeholder studio. The engine is not built yet.</p>
-      <Capabilities platform={platform} />
-    </main>
+    <Studio
+      title={title}
+      editor={editor ?? <LivePanel />}
+      chat={
+        <>
+          <p className="cm-soft">The agent chat is not built yet.</p>
+          <Capabilities platform={platform} />
+        </>
+      }
+    />
   )
 }
 
