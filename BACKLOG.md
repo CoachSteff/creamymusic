@@ -58,28 +58,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
     `@n`, `?` and `.` added because the public docs list them beside the others.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
-- Sprint: 261212-vivid-cliff · worker: 261212-pearl-glacier · attempt: 1
+- Sprint: 261212-vivid-cliff · worker: 261212-pearl-glacier · attempt: 2
 - Notes (review, 12 Dec 2026): merged into main (0a0fc12). Lead re-ran criteria 1, 3, 4, 5: pass (194 tests,
   bench p95 0.41 ms, typecheck and licences clean). Criterion 2 unit tests pass; the B-053 clause waits on that suite.
   Schema: new `degrade` node for "?". Not supported yet: patterned arguments such as `a*<2 3>`.
-
-### B-053 Build the mini-notation behaviour suite  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `packages/mini/test/behaviour/` holds at least 60 cases as JSON data, each a mini-notation string, its
-    expected events over 2 cycles as exact fractions (begin, end, value), and the strudel.cc or
-    tidalcycles.org doc URL it came from; at least 3 cases per operator listed in B-049.
-  - Every cited URL answers HTTP 200 (or a redirect to one) with `curl -sIL`.
-  - A runner in `packages/mini/test/` runs every case in `npm test`; until B-049 lands, cases whose parser
-    is missing are reported as skipped, not passed.
-  - `grep -rniE "strudel/|krill|superdough" packages/mini` finds only doc URLs.
-- Notes:
-  - This is the evidence for "reads mini-notation". It uses only public documentation (B-054).
-  - Sharpened in sprint 261212-vivid-cliff: written by a different session than the parser, so the spec and
-    the implementation are independent (classic clean-room split).
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-vivid-cliff · worker: 261212-vital-aurora · attempt: 1
+- Notes (attempt 2, 12 Dec 2026): criterion 2 fails on B-053 case elo-04, `<[g3,b3,e4]@2 [a3,c3,e4] [b3,d3,f#4]>*2`,
+  because `@` inside `<>` throws. Sent back to the worker.
 
 ## Ready
 
@@ -450,6 +434,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-053 Build the mini-notation behaviour suite  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on branch and merged main): [1] 67 cases in 12 JSON files, at least 4 per
+  operator, exact fractions over 2 cycles, each citing a doc URL; 57 of 62 deterministic cases also confirmed in the
+  public REPL · [2] all 4 cited URLs answer 200 with `curl -sIL` · [3] runner in `npm test`, skips without a parser,
+  stub proof in runner.test.ts; against parseMini 66/67 pass, elo-04 held as a known gap with `it.fails` · [4] clean-room
+  grep finds nothing · [5] test 312 passed + 1 expected fail, typecheck exit 0 · commits 1169dbd, 4f80891, merge on main
+- Notes: cases were committed before the worker opened the parser. 5 Euclid cases follow the Tidal doc (rotate
+  left), where the Strudel REPL rotates right; each records the REPL result in `observed`. Worker 261212-vital-aurora.
 
 ### B-050 Build the audio engine: synths, sampler, effects  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on branch and merged main): [1] sine, saw, square, triangle, seeded noise,
