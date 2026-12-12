@@ -88,7 +88,7 @@ test('loads the specimen with zero console errors', async ({ page }) => {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/specimen.html')
-  for (const t of THEMES) await expect(page.getByTestId(`theme-${t}`).getByRole('slider')).toHaveCount(6)
+  for (const t of THEMES) await expect(page.getByTestId(`theme-${t}`).getByTestId('controls').getByRole('slider')).toHaveCount(6)
   expect(errors).toEqual([])
 })
 
@@ -107,7 +107,7 @@ function acceptedPairs(): Set<string> {
 
 test('axe finds no violations apart from the accepted brand pairs', async ({ page }) => {
   await page.goto('/specimen.html?still')
-  await expect(page.getByTestId('theme-stage').getByRole('slider')).toHaveCount(6)
+  await expect(page.getByTestId('theme-stage').getByTestId('controls').getByRole('slider')).toHaveCount(6)
   const results = await new AxeBuilder({ page }).analyze()
   const accepted = acceptedPairs()
   const left = results.violations
@@ -129,7 +129,7 @@ test('screenshots for docs/design', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 900, height: 1400 })
   await page.goto('/specimen.html?still')
   for (const t of THEMES) {
-    const section = page.getByTestId(`theme-${t}`)
+    const section = page.getByTestId(`theme-${t}`).getByTestId('controls')
     await expect(section.getByRole('slider')).toHaveCount(6)
     await section.screenshot({ path: `../../docs/design/controls-${t}.png`, animations: 'disabled' })
   }

@@ -8,7 +8,7 @@ const formatPan = (v: number) => (Math.abs(v) < 0.5 ? 'Centre' : `${Math.round(M
 
 export function ControlsSection({ still = false }: { still?: boolean }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-testid="controls">
       <h2 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--cm-fg-soft)' }}>
         Controls
       </h2>
