@@ -12,21 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-066 Switch the Creamymusic accent to #0088FF (light) and #0091FF (dark)  `P2`
-- Added: 2026-12-12 · source: Steff (use #24A0ED instead of #00BFFF, 12 Dec 2026, 18:05; superseded 18:10 by #0088FF in
-  light and #0091FF in dark)
-- Done when:
-  - `docs/design/tokens.json`, `docs/design.md`, the specimen and `brand-options.html` use #0088FF (light) and #0091FF
-    (dark) wherever Creamymusic used #00BFFF or #24A0ED, derived shades recomputed per mode;
-    `grep -rniE "00BFFF|24A0ED" docs/design docs/design.md` finds only the history note that records both switches.
-  - `docs/design.md` states the decision with date and the computed ratio of each blue on every ground it is used on,
-    and `brand-options.html` re-presents each rule that still fails with at most three options and their ratios.
-  - Specimen and option PNGs are regenerated; `node scripts/design-check.mjs` passes with 0 failures.
-- Notes: lead's numbers: #0088FF is 3.52:1 with white, 3.35:1 on paper #FBF9F6, 2.96:1 on #F0EBE2, 4.94:1 with ink;
-  #0091FF is 3.23:1 with white, 5.38:1 with ink, 3.57:1 on #393939, 2.87:1 on #474747, 4.38:1 on #2B2B2B, 5.21:1 on #1D1D1D. B-065's choices are re-asked after this item.
-- Started: 2026-12-12
-- Sprint: 261212-new-jade · worker: 261212-high-crystal · attempt: 1
-
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
 - Done when:
@@ -450,7 +435,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-12 · source: B-064
 - Done when: `docs/design.md`, the specimen and `tokens.json` carry Steff's three choices (fill, light-ground blue,
   dark-card links), the other options are removed from the specimen, and `node scripts/design-check.mjs` passes.
-- Waiting on: Steff, which option per rule in `docs/design/brand-options.html`, re-asked once B-066 has redone them with #0088FF and #0091FF.
+- Waiting on: Steff, which option per rule in `docs/design/brand-options.html`, now redone for #0088FF and #0091FF (B-066 done); recommended 1A, 2A with 2C, 3A.
 - Checked: 2026-12-12.
 
 ### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
@@ -472,6 +457,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-066 Switch the Creamymusic accent to #0088FF (light) and #0091FF (dark)  `P2`
+- Done: 2026-12-12 · evidence: tokens.json `override` holds the pair with per-mode derived shades (hover #0572D1/#0579D1,
+  soft #E6F3FF/#253A4B); grep for 00BFFF|24A0ED finds only the history note (design.md 245-247); "The accent" section
+  tables every ratio; brand-options redone, PNGs viewed by the lead; `node scripts/design-check.mjs` 310 passed, 0 failed
+  · commit 464e6c5 · worker 261212-high-crystal
+- Notes: #0091FF is 2.87:1 on dark cards, so the dark playhead and focus edge are ink; stage-dark keeps blue.
 
 ### B-064 Keep the CS-Workx brand rules in the design spec  `P2`
 - Done: 2026-12-12 · evidence: `docs/design.md` section on B-064: dark links restored to #00BFFF everywhere except dark
