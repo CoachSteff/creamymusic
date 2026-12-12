@@ -59,24 +59,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-crisp-tide · worker: 261212-windy-tiger · attempt: 1
 
-### B-016 Build the audio control kit: knob, fader, meter  `P2`
-- Added: 2026-12-12 · source: research brief (gaps in both kits)
-- Done when:
-  1. Vitest: `dbToGain(0)` is 1, `dbToGain(-6.0206)` is 0.5 within 1e-6, `gainToDb(0)` is -Infinity, 61 values
-     from -60 to +6 dB round-trip, and values clamp to the control's range.
-  2. In Playwright each of Knob and Fader is `role="slider"` with a unit in `aria-valuetext` ("-6.0 dB"):
-     arrow keys move one step, Shift+arrow a tenth of a step, Home and End go to the limits, and double-click
-     resets to the default.
-  3. Meter draws on a canvas with peak hold; Vitest with a fake clock shows the peak holding for 1500 ms and
-     then falling.
-  4. All three render on the studio's `specimen.html`; `docs/design/controls-light.png`, `-dark.png` and
-     `-stage.png` are committed.
-  5. axe reports zero violations, apart from the brand-colour pairs `scripts/design-check.mjs` lists as accepted.
-  6. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0; no new runtime dependency.
-- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
-- Started: 2026-12-12
-- Sprint: 261212-crisp-tide · worker: 261212-apt-star · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -428,6 +410,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-016 Build the audio control kit: knob, fader, meter  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on main after merge): [1] Vitest dbToGain(0)=1, dbToGain(-6.0206)=0.5 within
+  1e-6, gainToDb(0)=-Infinity, 61-value round trip, clamping · [2] Knob and Fader `role="slider"`, aria-valuetext
+  "-6.0 dB", arrows, Shift fine step, Home/End, double-click reset, in Chromium, Firefox, WebKit · [3] canvas meter,
+  peak hold 1500 ms then fall on a fake clock, clip latch · [4] packages/ui-studio/specimen.html; controls-{light,dark,
+  stage}.png committed, dark viewed by the lead · [5] axe zero violations excluding only the accepted brand pairs ·
+  [6] `npm test` 353/353, typecheck 0, licences 216/0 failing, design-check PASS, e2e 81 passed + 12 skipped
+  screenshot runs; no new runtime dependency · commits 6f47667, 5098b32, dddd300, merge on main · worker 261212-apt-star
+- Notes: Playwright takes `STUDIO_PORT` (default 4150), which covers half of B-071. specimen.html runs on the dev
+  server only until B-015's multi-entry Vite config lands.
 
 ### B-008 Build the walking skeleton: code that plays  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on main after merging over B-017): [1] dev server on 4150 · [2] Chromium,
