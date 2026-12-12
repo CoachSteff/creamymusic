@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 65
+next_id: 66
 last_groomed: 2026-12-12
 ---
 
@@ -39,20 +39,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   www.gnu.org `agpl-3.0.html` and `gpl-faq.html` (#GPLStaticVsDynamic, #MereAggregation): the whole host times out
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
-
-### B-064 Keep the CS-Workx brand rules in the design spec  `P2`
-- Added: 2026-12-12 · source: Steff, review of B-014 (keep the brand rules, find another way to pass contrast)
-- Done when:
-  - For each of the three B-014 departures (ink, not white, on the #00BFFF fill; no blue text in light; dark links
-    #26C8FE), `docs/design.md` either restores the CS-Workx rule in a form that passes WCAG AA, or shows the computed
-    contrast ratio proving it cannot, plus at most three compliant options that stay closest to the brand look, each
-    with its ratio.
-  - `docs/design/specimen.html` and its PNGs show the restored rules, and a separate `docs/design/brand-options.html`
-    with a PNG shows the options side by side.
-  - `node scripts/design-check.mjs` passes with 0 failures and `docs/design/contrast.txt` is updated.
-- Notes: white on #00BFFF is about 2.1:1 by the lead's calculation, below the 3:1 floor even for large text.
-- Started: 2026-12-12
-- Sprint: 261212-new-jade · worker: 261212-calm-stream · attempt: 1
 
 ## Ready
 
@@ -445,6 +431,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Blocked
 
+### B-065 Choose the brand options for the design spec  `P2`
+- Added: 2026-12-12 · source: B-064
+- Done when: `docs/design.md`, the specimen and `tokens.json` carry Steff's three choices (fill, light-ground blue,
+  dark-card links), the other options are removed from the specimen, and `node scripts/design-check.mjs` passes.
+- Waiting on: Steff, which option per rule in `docs/design/brand-options.html` (recommended 1A, 2A with 2C, 3A).
+- Checked: 2026-12-12.
+
 ### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
 - Added: 2026-12-12 · source: Steff (hosted web app; address chosen 12 Dec 2026)
 - Done when:
@@ -464,6 +457,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-064 Keep the CS-Workx brand rules in the design spec  `P2`
+- Done: 2026-12-12 · evidence: `docs/design.md` section on B-064: dark links restored to #00BFFF everywhere except dark
+  cards (4.38:1); white on #00BFFF (2.12:1) and blue text on light (2.02:1) shown to fail, each with three options and
+  ratios; `docs/design/brand-options.html` and PNG viewed by the lead; specimen PNGs updated; `node
+  scripts/design-check.mjs` 307 passed, 0 failed · commit d864740 · worker 261212-calm-stream
+- Notes: three choices wait on Steff (B-065).
 
 ### B-062 Rename the public brand to Creamymusic  `P1`
 - Done: 2026-12-12 · evidence: Creamymusic section in `docs/research/name-check.md` (13 checks; class 9 conflict EUTM
