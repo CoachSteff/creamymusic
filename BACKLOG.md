@@ -56,6 +56,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   licence checks out (needed later by B-018 and B-019).
 - Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
 - Started: 2026-12-12
+- Sprint: 261212-crisp-tide · worker: 261212-ready-quasar · attempt: 1
 
 ### B-017 Build the docked studio layout  `P2`
 - Added: 2026-12-12 · source: PRD section 5
@@ -72,6 +73,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   7. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0; no new runtime dependency.
 - Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
 - Started: 2026-12-12
+- Sprint: 261212-crisp-tide · worker: 261212-smart-sand · attempt: 1
 
 ### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
 - Added: 2026-12-12 · source: Steff (Astryx for controls)
@@ -90,6 +92,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   variables is not verified; if it fails, write a custom Astryx theme.
 - Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
 - Started: 2026-12-12
+- Sprint: 261212-crisp-tide · worker: 261212-windy-tiger · attempt: 1
 
 ### B-016 Build the audio control kit: knob, fader, meter  `P2`
 - Added: 2026-12-12 · source: research brief (gaps in both kits)
@@ -107,6 +110,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   6. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0; no new runtime dependency.
 - Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
 - Started: 2026-12-12
+- Sprint: 261212-crisp-tide · worker: 261212-apt-star · attempt: 1
 
 ## Ready
 
