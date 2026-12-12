@@ -1,0 +1,177 @@
+/* Knob, Fader and Meter. Colours come only from the --cm-* theme tokens (docs/design.md); sizes follow
+   "Dense mode" (comfort, and .cm-dense one step down) and "Type, space, shape and motion". */
+.cm-knob,
+.cm-fader,
+.cm-meter {
+  --cm-text: 14px;
+  --cm-control: 32px;
+  --cm-gap: 12px;
+  --cm-dial: 48px;
+  --cm-travel: 160px;
+  --cm-well: 10px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--cm-gap) / 2);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--cm-fg);
+  user-select: none;
+}
+.cm-dense {
+  --cm-text: 12px;
+  --cm-control: 24px;
+  --cm-gap: 4px;
+  --cm-dial: 32px;
+  --cm-travel: 120px;
+  --cm-well: 6px;
+}
+
+.cm-control-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cm-fg-soft);
+}
+.cm-control-value {
+  font-size: var(--cm-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--cm-fg);
+  min-width: 7ch;
+  text-align: center;
+}
+
+.cm-knob-dial,
+.cm-fader-body {
+  touch-action: none;
+  cursor: ns-resize;
+  border-radius: 10px;
+  outline: none;
+}
+.cm-knob-dial:focus-visible,
+.cm-fader-body:focus-visible {
+  outline: 2px solid var(--cm-accent);
+  outline-offset: 2px;
+}
+
+.cm-knob-dial {
+  width: var(--cm-dial);
+  height: var(--cm-dial);
+}
+.cm-knob-dial svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cm-knob-track,
+.cm-knob-value {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.cm-knob-track { stroke: var(--cm-fg-faint); }
+.cm-knob-value { stroke: var(--cm-accent); }
+.cm-knob-body {
+  fill: var(--cm-surface);
+  stroke: var(--cm-border-strong);
+  stroke-width: 1;
+}
+.cm-knob-pointer {
+  stroke: var(--cm-fg);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.cm-fader-body {
+  width: var(--cm-control);
+  height: var(--cm-travel);
+  display: flex;
+  justify-content: center;
+  padding: 6px 0;
+  box-sizing: content-box;
+}
+.cm-fader-track {
+  position: relative;
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--cm-fg-faint);
+}
+.cm-fader-unity {
+  position: absolute;
+  left: -6px;
+  width: 16px;
+  height: 1px;
+  background: var(--cm-fg-faint);
+}
+.cm-fader-thumb {
+  position: absolute;
+  left: 50%;
+  width: var(--cm-control);
+  height: 12px;
+  transform: translate(-50%, 50%);
+  border-radius: 6px;
+  background: var(--cm-fg);
+  box-shadow: 0 1px 2px rgb(27 26 23 / 0.25);
+}
+
+.cm-meter-body {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  height: var(--cm-travel);
+  padding: 6px 0;
+  box-sizing: content-box;
+}
+.cm-meter-canvas {
+  width: var(--cm-well);
+  height: 100%;
+  border-radius: 2px;
+  background: var(--cm-meter-well);
+}
+.cm-meter-scale {
+  position: relative;
+  width: 3ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cm-fg-soft);
+}
+.cm-dense .cm-meter-scale { font-size: 9px; }
+.cm-meter-scale li {
+  position: absolute;
+  left: 0;
+  transform: translateY(50%);
+  line-height: 1;
+}
+.cm-clip-lamp {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--cm-meter-well);
+  color: var(--cm-fg-faint);
+}
+.cm-clip-lamp[data-lit="true"] {
+  background: var(--cm-meter-hot);
+  color: var(--cm-meter-peak);
+}
+.cm-clip-lamp:focus-visible {
+  outline: 2px solid var(--cm-accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .cm-knob-dial { min-width: 44px; min-height: 44px; }
+  .cm-fader-body { min-width: 44px; }
+  .cm-clip-lamp { min-height: 44px; min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-knob *, .cm-fader * { transition: none !important; }
+}
