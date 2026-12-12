@@ -1,15 +1,23 @@
+import type { ReactNode } from 'react'
 import { createWebPlatform, type Platform } from '@creamymusic/platform'
 import { Capabilities } from './Capabilities.tsx'
+import { Studio } from './layout/Studio.tsx'
 
 export const title = 'Creamymusic'
 
-export function App({ platform = defaultPlatform() }: { platform?: Platform }) {
+// `editor` is the slot for the code editor (B-008): mount it here, e.g. `editor={<CodeEditor />}`.
+export function App({ platform = defaultPlatform(), editor }: { platform?: Platform; editor?: ReactNode }) {
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p>Placeholder studio. The engine is not built yet.</p>
-      <Capabilities platform={platform} />
-    </main>
+    <Studio
+      title={title}
+      editor={editor}
+      chat={
+        <>
+          <p className="cm-soft">The agent chat is not built yet.</p>
+          <Capabilities platform={platform} />
+        </>
+      }
+    />
   )
 }
 

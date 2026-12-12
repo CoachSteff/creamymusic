@@ -1,0 +1,50 @@
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+
+// B-017, criterion 6: axe finds nothing, apart from the CS-Workx brand pairs that
+// scripts/design-check.mjs lists as accepted by Steff. Those pairs are read from the script, not retyped.
+const script = fileURLToPath(new URL('../../../scripts/design-check.mjs', import.meta.url))
+const accepted = new Set(
+  [...execFileSync('node', [script], { encoding: 'utf8' }).matchAll(/accepted by Steff[^\n]*?(#[0-9A-Fa-f]{6}) on (#[0-9A-Fa-f]{6})/g)].map(
+    ([, fg, bg]) => `${fg.toLowerCase()} on ${bg.toLowerCase()}`,
+  ),
+)
+
+test('the accepted brand pairs are read from design-check', () => {
+  expect(accepted.has('#00bfff on #fbf9f6')).toBe(true)
+  expect(accepted.has('#ffffff on #00bfff')).toBe(true)
+})
+
+for (const theme of ['light', 'dark', 'stage'] as const) {
+  for (const panels of ['default', 'all panels'] as const) {
+    test(`axe: ${theme}, ${panels}`, async ({ page }) => {
+      // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto('/')
+      await page.evaluate((t) => {
+        localStorage.clear()
+        localStorage.setItem('creamymusic.theme.v1', t)
+      }, theme)
+      await page.reload()
+      if (panels === 'all panels')
+        for (const name of ['Piano roll', 'Mixer', 'Timeline'])
+          await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()
+      await expect(page.getByTestId('capabilities')).toBeVisible()
+
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      const remaining = violations
+        .map((v) => {
+          if (v.id !== 'color-contrast') return v
+          const nodes = v.nodes.filter((n) => {
+            const d = n.any.find((c) => c.id === 'color-contrast')?.data as { fgColor?: string; bgColor?: string } | undefined
+            return !(d?.fgColor && d.bgColor && accepted.has(`${d.fgColor.toLowerCase()} on ${d.bgColor.toLowerCase()}`))
+          })
+          return { ...v, nodes }
+        })
+        .filter((v) => v.nodes.length > 0)
+      expect(remaining.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(' ')) }))).toEqual([])
+    })
+  }
+}

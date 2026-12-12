@@ -1,0 +1,172 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Splitter } from './Splitter.tsx'
+import { clampSize, limits, loadLayout, saveLayout, type LayoutState, type SizeKey, type ToolPanel } from './state.ts'
+import { applyTheme, currentTheme, isTheme, THEME_KEY, themeLabels, themes, type Theme } from './theme.ts'
+
+export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
+
+const panelTitles: Record<ToolPanel, string> = { pianoRoll: 'Piano roll', mixer: 'Mixer', timeline: 'Timeline' }
+const panelIds: Record<SizeKey | 'code', string> = {
+  code: 'panel-code',
+  chat: 'panel-chat',
+  pianoRoll: 'panel-piano-roll',
+  mixer: 'panel-mixer',
+  timeline: 'panel-timeline',
+}
+
+function browserStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage
+  } catch {
+    return undefined
+  }
+}
+
+// The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat.
+export function Studio({ title, editor, chat }: { title: string; editor?: ReactNode; chat?: ReactNode }) {
+  const [layout, setLayout] = useState<LayoutState>(() => loadLayout(browserStorage()))
+  useEffect(() => saveLayout(browserStorage(), layout), [layout])
+
+  const setOpen = (p: ToolPanel, open: boolean) => setLayout((l) => ({ ...l, open: { ...l.open, [p]: open } }))
+  const setSize = (k: SizeKey, px: number) =>
+    setLayout((l) => ({ ...l, sizes: { ...l.sizes, [k]: clampSize(k, px) } }))
+
+  const splitter = (k: SizeKey, orientation: 'vertical' | 'horizontal') => (
+    <Splitter
+      label={`Resize ${k === 'chat' ? 'agent chat' : panelTitles[k].toLowerCase()}`}
+      controls={panelIds[k]}
+      orientation={orientation}
+      value={layout.sizes[k]}
+      min={limits[k][0]}
+      max={limits[k][1]}
+      onChange={(px) => setSize(k, px)}
+    />
+  )
+  const tool = (p: ToolPanel, note: string) =>
+    layout.open[p] && (
+      <>
+        {splitter(p, 'horizontal')}
+        <Panel id={panelIds[p]} title={panelTitles[p]} dense style={{ height: layout.sizes[p] }} onHide={() => setOpen(p, false)}>
+          <p className="cm-section-label">Placeholder</p>
+          <p className="cm-soft">{note}</p>
+        </Panel>
+      </>
+    )
+
+  return (
+    <div className="cm-studio">
+      <header className="cm-topbar">
+        <h1 className="cm-display cm-brand">{title}</h1>
+        <div role="group" aria-label="View" className="cm-view">
+          <span className="cm-soft" aria-hidden="true">View</span>
+          {(Object.keys(panelTitles) as ToolPanel[]).map((p) => (
+            <button
+              key={p}
+              type="button"
+              className="cm-toggle"
+              aria-pressed={layout.open[p]}
+              aria-controls={layout.open[p] ? panelIds[p] : undefined}
+              onClick={() => setOpen(p, !layout.open[p])}
+            >
+              {panelTitles[p]}
+            </button>
+          ))}
+        </div>
+        <ThemeControl />
+      </header>
+
+      <main className="cm-body">
+        <div className="cm-workspace">
+          <div className="cm-main">
+            <Panel id={panelIds.code} title="Code" grow>
+              <div data-slot="editor" className="cm-slot">
+                {editor ?? <p className="cm-soft">The code editor goes here (B-008).</p>}
+              </div>
+            </Panel>
+            {tool('pianoRoll', 'The step grid and piano roll come with B-022 and B-023.')}
+            {tool('timeline', 'The arrangement timeline comes with B-035.')}
+          </div>
+          {splitter('chat', 'vertical')}
+          <Panel id={panelIds.chat} title="Agent" style={{ width: layout.sizes.chat }}>
+            <div data-slot="chat" className="cm-slot">
+              {chat ?? <p className="cm-soft">The agent chat goes here.</p>}
+            </div>
+          </Panel>
+        </div>
+        {tool('mixer', 'Channel strips and meters come with B-033 and B-016.')}
+      </main>
+
+      <footer className="cm-footer">
+        <span>Designed by CoachSteff</span>
+        <a href={SOURCE_URL}>Source on GitHub</a>
+      </footer>
+    </div>
+  )
+}
+
+function Panel({
+  id,
+  title,
+  dense,
+  grow,
+  style,
+  onHide,
+  children,
+}: {
+  id: string
+  title: string
+  dense?: boolean
+  grow?: boolean
+  style?: CSSProperties
+  onHide?: () => void
+  children: ReactNode
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      data-testid={id}
+      className={`cm-panel${dense ? ' dense' : ''}${grow ? ' cm-grow' : ''}`}
+      style={style}
+    >
+      <div className="cm-panel-head">
+        <h2 id={`${id}-title`} className="cm-display">
+          {title}
+        </h2>
+        {onHide && (
+          <button type="button" className="cm-button" aria-label={`Hide ${title.toLowerCase()}`} onClick={onHide}>
+            Hide
+          </button>
+        )}
+      </div>
+      <div className="cm-panel-body" tabIndex={0} aria-label={`${title} content`} role="region">
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function ThemeControl() {
+  const [theme, setTheme] = useState<Theme>(() => currentTheme(document.documentElement))
+  function choose(t: Theme) {
+    applyTheme(document.documentElement, t)
+    try {
+      localStorage.setItem(THEME_KEY, t)
+    } catch {
+      // Not persisted; the theme still applies for this visit.
+    }
+    setTheme(t)
+  }
+  return (
+    <label className="cm-theme">
+      <span className="cm-soft">Theme</span>
+      <select className="cm-select" value={theme} onChange={(e) => isTheme(e.target.value) && choose(e.target.value)}>
+        {themes.map((t) => (
+          <option key={t} value={t}>
+            {themeLabels[t]}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
