@@ -7,8 +7,8 @@
 ## Context
 
 Cream's agents call a language model. The app runs in three places: the hosted web app at
-cream.coachsteff.live (Steff, 12 Dec 2026), the Electron desktop app (ADR-002) and copies that others host
-themselves.
+creamymusic.coachsteff.live (Steff, 12 Dec 2026), the Electron desktop app (ADR-002) and copies that
+others host themselves.
 
 1. **A key in client code is public.** Anything shipped to a browser can be read by its user. OpenAI's own
    guidance is "Never deploy your key in client-side environments like browsers or mobile apps" [1].

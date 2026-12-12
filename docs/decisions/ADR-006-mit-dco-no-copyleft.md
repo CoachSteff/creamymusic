@@ -33,46 +33,51 @@
 
 ## Decision
 
-- The whole public repo CoachSteff/cream is MIT (Steff, 12 Dec 2026).
+- The whole public repo CoachSteff/creamymusic is MIT (Steff, 12 Dec 2026). The public name is
+  Creamymusic: the app, the repo, the npm scope `@creamymusic` and the address
+  creamymusic.coachsteff.live (Steff, 12 Dec 2026; the rename itself is B-062).
 - Every contribution carries a DCO sign-off (`git commit -s`). There is no CLA (Steff, 12 Dec 2026).
 - No GPL or AGPL dependency is linked into Cream, because it would turn the combined work copyleft [1][2].
   A copyleft tool may be used only as a separate program (see ADR-007 for Essentia).
-- The hosted edition at cream.coachsteff.live may keep private additions (Steff, 12 Dec 2026).
+- **Build-time and runtime are treated differently** (Steff, 12 Dec 2026). Everything shipped to users at
+  runtime is MIT, ISC, BSD, Apache-2.0 or OFL (fonts). Tools used only at build time may also carry
+  MPL-2.0, CC-BY-4.0 or BlueOak-1.0.0. GPL, AGPL and LGPL stay banned everywhere, at build time too.
+- The hosted edition at creamymusic.coachsteff.live may keep private additions (Steff, 12 Dec 2026).
 
 ## Consequences
 
-- **Every dependency is audited.** `CONTRIBUTING.md` accepts MIT, ISC, BSD, Apache-2.0 and OFL (fonts). It
-  also refuses LGPL, which is stricter than this decision; that stricter rule stands until Steff says
-  otherwise. Csound (LGPL) is checked as a separate module in B-044.
+- **Every dependency is audited**, and the audit separates build-time tools from runtime code.
+  `CONTRIBUTING.md` still lists only the runtime licences; adding the three build-time licences there is
+  left to the sprint lead, outside this record. Csound (LGPL) is checked as a separate module in B-044.
 - **Closed forks are possible.** That is the accepted price of MIT.
 - **The DCO text is linked, not rewritten.** `CONTRIBUTING.md` points to developercertificate.org [4].
 - **Some tools are out as libraries.** essentia.js is AGPL-3.0 [6], so it cannot be linked (ADR-007).
 - **Not legal advice.** The line between a combined work and an aggregate is, in the FSF's words, a legal
   question that judges will decide [3]. Any borderline dependency goes to Steff before it is added.
 
-## Open question for Steff
+## Build-time licences in the skeleton
 
-Not decided here. The monorepo skeleton on `main` (its `package-lock.json`, 12 Dec 2026) pulls in three
-licences that `CONTRIBUTING.md` does not list, all through build-time tools (Tailwind v4 and Vite 6), not
-runtime code:
+The build-time rule above answers what the monorepo skeleton on `main` pulls in (its `package-lock.json`,
+12 Dec 2026), all through build-time tools (Tailwind v4 and Vite 6), not runtime code:
 
 - `lightningcss` 1.33.0 and its 11 platform packages, MPL-2.0 [7]. The MPL is a "file-level" copyleft:
   changes to MPL files must stay MPL, but new files without MPL code do not, so MPL code can be combined
-  with code under other licences, open or proprietary [8]. It is not GPL or AGPL, so it does not conflict
-  with the decision above, only with the stricter list in `CONTRIBUTING.md`.
+  with code under other licences, open or proprietary [8]. It is not GPL, AGPL or LGPL.
 - `caniuse-lite` 1.0.30001833, CC-BY-4.0 [9].
 - `graceful-fs` 4.2.12, BlueOak-1.0.0 [10].
 
-Question: should `CONTRIBUTING.md` allow MPL-2.0, CC-BY-4.0 and BlueOak-1.0.0 for build-time tools only,
-or not? Until Steff answers, the list in `CONTRIBUTING.md` is unchanged.
+All three are allowed because they are build-time only (Steff, 12 Dec 2026). If one of them ever ends up in
+what ships to users at runtime, it needs a new decision.
 
 ## Sources
 
 Retrieved 12 December 2026.
+The www.gnu.org pages were read live on 12 December 2026, but later that day www.gnu.org refused
+connections from the checking machine. Archived copies of the same pages are given as mirrors.
 
-1. https://www.gnu.org/licenses/gpl-faq.html#GPLStaticVsDynamic
-2. https://www.gnu.org/licenses/agpl-3.0.html
-3. https://www.gnu.org/licenses/gpl-faq.html#MereAggregation
+1. https://www.gnu.org/licenses/gpl-faq.html#GPLStaticVsDynamic (mirror: https://web.archive.org/web/20261209192039/http://www.gnu.org/licenses/gpl-faq.html)
+2. https://www.gnu.org/licenses/agpl-3.0.html (mirror: https://web.archive.org/web/20261211094800/https://www.gnu.org/licenses/agpl-3.0.html)
+3. https://www.gnu.org/licenses/gpl-faq.html#MereAggregation (mirror: https://web.archive.org/web/20261209192039/http://www.gnu.org/licenses/gpl-faq.html)
 4. https://developercertificate.org
 5. https://opensource.org/license/mit
 6. https://registry.npmjs.org/essentia.js/latest

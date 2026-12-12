@@ -18,7 +18,7 @@ node, so collaboration means keeping one tree in sync between people (and agents
    signaling servers and public signaling servers available [6]. It is MIT [6][7]. Its own README says it is
    "not suited for a large amount of collaborators on a single document", because every peer connects to
    every other peer [6].
-4. **Cream is self-hostable** (the research brief) and has a hosted edition at cream.coachsteff.live
+4. **Cream is self-hostable** (the research brief) and has a hosted edition at creamymusic.coachsteff.live
    (Steff, 12 Dec 2026). A service that exists only as someone else's hosted product would break
    self-hosting.
 
@@ -41,7 +41,8 @@ is the option for users who want no server of their own. Hosted-only services ar
 - **"Serverless" needs a footnote.** y-webrtc still needs a signaling server for peers to find each other.
   Public ones exist, and the package ships a small one to run yourself [6]. Only the document data goes peer
   to peer. Cream's settings and documentation say so plainly.
-- **Cream runs a server** for the hosted edition. B-034 adds `npx cream collab-server` for self-hosters.
+- **Cream runs a server** for the hosted edition. B-034 adds a one-command server for self-hosters
+  (written there as `npx cream collab-server`; the rename to Creamymusic is B-062).
 - **The tree maps onto Yjs types.** The schema of B-048 has to define how a node becomes a Yjs map, so that
   concurrent agent and human edits merge per node.
 - **Licences stay permissive.** Yjs, Hocuspocus and y-webrtc are all MIT [1][4][7], which fits ADR-006.

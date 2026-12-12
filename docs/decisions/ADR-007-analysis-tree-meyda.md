@@ -59,6 +59,8 @@ The name of the licence is taken as binding.
 ## Sources
 
 Retrieved 12 December 2026.
+The www.gnu.org pages were read live on 12 December 2026, but later that day www.gnu.org refused
+connections from the checking machine. Archived copies of the same pages are given as mirrors.
 
 1. https://registry.npmjs.org/meyda
 2. https://github.com/meyda/meyda/blob/main/LICENSE.md
@@ -66,5 +68,5 @@ Retrieved 12 December 2026.
 4. https://essentia.upf.edu/licensing_information.html
 5. https://registry.npmjs.org/essentia.js
 6. https://essentia.upf.edu/models/LICENSE
-7. https://www.gnu.org/licenses/gpl-faq.html#MereAggregation
-8. https://www.gnu.org/licenses/agpl-3.0.html
+7. https://www.gnu.org/licenses/gpl-faq.html#MereAggregation (mirror: https://web.archive.org/web/20261209192039/http://www.gnu.org/licenses/gpl-faq.html)
+8. https://www.gnu.org/licenses/agpl-3.0.html (mirror: https://web.archive.org/web/20261211094800/https://www.gnu.org/licenses/agpl-3.0.html)
