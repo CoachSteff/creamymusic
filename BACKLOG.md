@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 63
+next_id: 64
 last_groomed: 2026-12-12
 ---
 
@@ -63,28 +63,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 - Started: 2026-12-12
 - Sprint: 261212-new-jade · worker: 261212-prime-prairie · attempt: 1
-
-### B-048 Define the pattern tree schema  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `packages/core/schema/` holds a versioned JSON Schema for the tree: node types, IDs, parameters and
-    source spans.
-  - It comes with typed operations: insert, replace, set-param, move, delete.
-  - The schema carries a `$id` with a version (`.../v1`) and is itself valid JSON Schema 2020-12, checked by
-    a validator in the test run.
-  - Vitest covers all of the following, run with `npx vitest run packages/core`:
-    - every operation keeps the tree valid against the schema
-    - an invalid operation (unknown node ID, wrong parameter type, deleting the root) is rejected with an error
-      that names the node ID and the field
-    - serialising and loading the tree gives the same events over 8 cycles
-    - node IDs are stable: an operation never changes the ID of a node it did not target
-  - `npm test` and `npm run typecheck` at the root exit 0.
-- Notes: this replaces B-021. The tree is the source of truth, and code, grid, roll and timeline are views of
-  it. Start from the B-047 spike in `spikes/pattern-core`. Clean-room (B-054). Any new dependency is MIT, ISC,
-  BSD or Apache-2.0. Sharpened in sprint 261212-new-jade.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-new-jade · worker: 261212-first-titanium · attempt: 1
 
 ### B-014 Write the Cream design spec  `P2`
 - Added: 2026-12-12 · source: Steff (UI refs), research brief
@@ -404,6 +382,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Open
 
+### B-063 Precompile the tree validator for a strict CSP  `P3`
+- Added: 2026-12-12 · source: B-048 worker 261212-first-titanium
+- Done when: (not yet defined) the studio runs under a CSP without `unsafe-eval` with schema validation intact.
+- Checked: 2026-12-12, ajv uses `new Function` at runtime.
+
 ### B-036 Add a tracker view  `P3`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when: (not yet defined; follows B-048)
@@ -513,6 +496,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-048 Define the pattern tree schema  `P2`
+- Done: 2026-12-12 · evidence: `packages/core/schema/pattern-tree.v1.json`, `$id` .../pattern-tree/v1, validated as 2020-12 by
+  Ajv2020 in the tests; insert, replace, set-param, move, delete in `src/ops.ts`; `npx vitest run packages/core` 62/62
+  (valid ops keep tree valid and untargeted ids, 31 invalid cases name nodeId and field, 8-cycle round trip); on main
+  after merge `npm test` 76/76, typecheck 0, `npm run licences` 197/0 failing; new dep ajv 8.20.0 (MIT) · commit f4a2034,
+  merge 6c7bd02 · worker 261212-first-titanium
+- Notes: ajv compiles with `new Function`; a strict CSP without unsafe-eval needs ajv standalone code (see B-063).
 
 ### B-061 Apply the build-time licence rule  `P2`
 - Done: 2026-12-12 · evidence: CONTRIBUTING.md and ADR-006 state the rule; `npm run licences` lists 192 packages, exit 0 on main
