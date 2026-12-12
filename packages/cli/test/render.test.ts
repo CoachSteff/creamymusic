@@ -46,6 +46,15 @@ describe('cream render', () => {
     });
   }
 
+  it('overlapping voices do not clip: 8 cycles of "c3 [e3 g3] <a3 b3> ~" peak below 1 (B-081)', async () => {
+    const out = join(dir, 'overlap.wav');
+    const { code } = await run('render', fixture('overlap.mini'), '--cycles', '8', '-o', out);
+    expect(code).toBe(0);
+    const wav = decodeWav(readFileSync(out));
+    expect(wav.channels[0].length).toBe((8 / 0.5) * 44100);
+    expect(stats(wav.channels).peak).toBeLessThan(1); // 1.06 before the master soft clipper, so 16-bit clipped
+  });
+
   it('--cps and --sample-rate change the length', async () => {
     const cases: [string[], number][] = [
       [['--cps', '1'], 4 * 44100],
