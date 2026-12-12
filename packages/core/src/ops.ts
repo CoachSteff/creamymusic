@@ -5,7 +5,7 @@
 import { depthIssue, formatIssue, operationIssues, validateDocument, type Issue } from './schema.ts';
 import {
   findNode, findParent, isListNode, walk,
-  type ListNode, type PatternDocument, type PatternNode, type RationalString, type SourceSpan, type Transform, type Value,
+  type ArpMode, type ListNode, type PatternDocument, type PatternNode, type RationalString, type SourceSpan, type Transform, type Value,
 } from './tree.ts';
 
 export type InsertOp = { op: 'insert'; parentId: string; index: number; node: PatternNode; weight?: RationalString };
@@ -18,8 +18,9 @@ export type Operation = InsertOp | ReplaceOp | SetParamOp | MoveOp | DeleteOp;
 export type ParamValue =
   | { param: 'value'; value: Value }
   | { param: 'weights'; value: RationalString[] }
-  | { param: 'pulses' | 'steps' | 'rotation' | 'n' | 'seed'; value: number }
-  | { param: 'factor' | 'amount'; value: RationalString }
+  | { param: 'pulses' | 'steps' | 'rotation' | 'n' | 'seed' | 'octaves'; value: number }
+  | { param: 'factor' | 'amount' | 'rate' | 'gate'; value: RationalString }
+  | { param: 'mode'; value: ArpMode }
   | { param: 'transform'; value: Transform }
   | { param: 'span'; value: SourceSpan };
 export type Param = ParamValue['param'];
@@ -37,6 +38,7 @@ export const PARAMS: Record<PatternNode['type'], Param[]> = {
   rev: ['span'],
   every: ['n', 'transform', 'span'],
   degrade: ['amount', 'seed', 'span'],
+  arp: ['mode', 'octaves', 'rate', 'gate', 'seed', 'span'],
 };
 
 export class OperationError extends Error {

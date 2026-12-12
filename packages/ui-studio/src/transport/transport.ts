@@ -31,8 +31,10 @@ export type CreamDebug = {
   marks: () => Mark[]
   /** The simulated agent edit: replaces the active tab's code in one undoable transaction (B-018). */
   agentEdit?: (text: string) => void
-  /** Operations the step grid (B-022) and the piano roll (B-023) applied, oldest first. */
+  /** Operations the step grid (B-022), the piano roll (B-023) and the arpeggiator (B-077) applied, oldest first. */
   gridOps?: () => unknown[]
+  /** The events of the pattern last handed to Play (or swapped in by a panel edit) over cycles 0..n, as "begin-end value". */
+  playedEvents?: (cycles: number) => string[]
   /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
   worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */

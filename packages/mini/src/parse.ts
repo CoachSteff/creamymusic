@@ -7,11 +7,14 @@
 //   layer    := group ('.' group)*              a standalone '.' splits a layer into equal groups
 //   group    := (step | '_' | '!')+             '_' lengthens the step before it, '!' repeats it
 //   step     := term modifier*
-//   modifier := '*' n | '/' n | '(' k ',' n [',' r] ')' | '@' w | '!' [n] | '?' [p]
+//   modifier := '*' n | '/' n | '(' k ',' n [',' r] ')' | '@' w | '!' [n] | '?' [p] | arp
+//   arp      := '^arp(' mode ',' octaves ',' rate ',' gate [',' seed] ')'
+//              Creamymusic's own arpeggiator (B-077, not in Strudel): mode is up, down, up-down, down-up,
+//              as-played or random; rate (steps per cycle) and gate may be written as fractions, as in 3/2
 //              @ and _ inside <> stretch a step over n cycles of the alternation
 //   term     := '[' pattern ']' | '<' pattern '>' | '~' | '-' | word
 
-import { makeDocument, MAX_TREE_DEPTH, parseRational, type PatternDocument, type PatternNode, type RationalString, type SourceSpan } from '@creamymusic/core';
+import { ARP_MODES, makeDocument, MAX_TREE_DEPTH, parseRational, type ArpMode, type PatternDocument, type PatternNode, type RationalString, type SourceSpan } from '@creamymusic/core';
 
 /** A syntax error, located by 0-based `offset` and 1-based `line` and `column` (UTF-16 code units). */
 export class MiniSyntaxError extends SyntaxError {
@@ -112,6 +115,20 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
     const text = readNumber(what);
     if (!/^-?\d+$/.test(text)) fail(`${what} must be a whole number, got "${text}"`, start);
     return Number(text);
+  };
+
+  // A number or a fraction such as 3/2, exactly.
+  const readFraction = (what: string) => {
+    skipSpace();
+    const start = pos;
+    let q = parseRational(readNumber(what));
+    if (ch() === '/') {
+      pos++;
+      const d = parseRational(readNumber(what));
+      if (d.n === 0n) fail(`${what} cannot divide by 0`, start);
+      q = q.div(d);
+    }
+    return { q, start };
   };
 
   const span = (start: number, end: number): SourceSpan => ({ start, end });
@@ -259,6 +276,47 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
           if (n < 1) fail('the "!" count must be at least 1', s);
           copies = n;
         } else copies++;
+      } else if (c === '^') {
+        const open = pos;
+        pos++;
+        const word = () => {
+          const s = pos;
+          while (isWordChar(at())) pos++;
+          return source.slice(s, pos);
+        };
+        if (word() !== 'arp' || ch() !== '(') fail('expected "^arp(" (the arpeggiator)', open);
+        pos++;
+        skipSpace();
+        const modeAt = pos;
+        const mode = word();
+        if (!(ARP_MODES as readonly string[]).includes(mode)) {
+          fail(`the arp mode must be one of ${ARP_MODES.join(', ')}${mode ? `, got "${mode}"` : ''}`, modeAt);
+        }
+        expect(',');
+        skipSpace();
+        const octAt = pos;
+        const octaves = readInt('the arp octave count');
+        if (octaves < 1 || octaves > 4) fail('the arp octave count must be from 1 to 4', octAt);
+        expect(',');
+        const rate = readFraction('the arp rate');
+        if (rate.q.n <= 0n) fail('the arp rate must be greater than 0', rate.start);
+        expect(',');
+        const gate = readFraction('the arp gate');
+        if (gate.q.n <= 0n || gate.q.n > gate.q.d) fail('the arp gate must be above 0 and at most 1', gate.start);
+        let arpSeed = 0;
+        skipSpace();
+        if (ch() === ',') {
+          pos++;
+          skipSpace();
+          const seedAt = pos;
+          arpSeed = readInt('the arp seed');
+          if (arpSeed < 0) fail('the arp seed must be 0 or more', seedAt);
+        }
+        expect(')');
+        node = {
+          id: id(), type: 'arp', span: span(start, pos), mode: mode as ArpMode, octaves,
+          rate: rate.q.toString(), gate: gate.q.toString(), seed: arpSeed, child: node,
+        };
       } else if (c === '?') {
         pos++;
         let amount = '0.5';

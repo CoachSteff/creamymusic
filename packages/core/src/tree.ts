@@ -28,6 +28,15 @@ export type RevNode = Base<'rev'> & { child: PatternNode };
 export type EveryNode = Base<'every'> & { n: number; transform: Transform; child: PatternNode };
 /** Removes each event of `child` with probability `amount` (0..1), decided by `seed` and the event start. */
 export type DegradeNode = Base<'degrade'> & { amount: RationalString; seed: number; child: PatternNode };
+export const ARP_MODES = ['up', 'down', 'up-down', 'down-up', 'as-played', 'random'] as const;
+export type ArpMode = (typeof ARP_MODES)[number];
+/**
+ * Plays the notes `child` holds one at a time (B-077): `rate` steps per cycle, each sounding for `gate` of its
+ * step, over `octaves` octaves (1 to 4), in the order `mode` gives. `seed` drives the random mode. arp.ts has the spec.
+ */
+export type ArpNode = Base<'arp'> & {
+  mode: ArpMode; octaves: number; rate: RationalString; gate: RationalString; seed: number; child: PatternNode;
+};
 
 export type Transform =
   | { op: 'fast'; factor: RationalString }
@@ -36,7 +45,7 @@ export type Transform =
 
 export type PatternNode =
   | AtomNode | SilenceNode | SeqNode | StackNode | AlternateNode
-  | EuclidNode | FastNode | SlowNode | RevNode | EveryNode | DegradeNode;
+  | EuclidNode | FastNode | SlowNode | RevNode | EveryNode | DegradeNode | ArpNode;
 
 export type NodeType = PatternNode['type'];
 export type ListNode = SeqNode | StackNode | AlternateNode;
@@ -45,7 +54,7 @@ export type ListNode = SeqNode | StackNode | AlternateNode;
 export type PatternDocument = { $schema?: typeof SCHEMA_ID; version: typeof SCHEMA_VERSION; root: PatternNode };
 
 export const NODE_TYPES = [
-  'atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every', 'degrade',
+  'atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every', 'degrade', 'arp',
 ] as const satisfies readonly NodeType[];
 
 export const isListNode = (node: PatternNode): node is ListNode => 'children' in node;

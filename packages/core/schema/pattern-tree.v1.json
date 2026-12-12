@@ -115,7 +115,8 @@
             "slow",
             "rev",
             "every",
-            "degrade"
+            "degrade",
+            "arp"
           ]
         }
       },
@@ -283,6 +284,21 @@
           },
           "then": {
             "$ref": "#/$defs/degrade"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "arp"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/arp"
           }
         }
       ],
@@ -613,6 +629,62 @@
         }
       }
     },
+    "arp": {
+      "description": "An arpeggiator: plays the notes `child` holds at each moment one at a time, `rate` steps per cycle, each sounding for `gate` of its step, over `octaves` octaves, in the order `mode` gives. Random mode picks each step from `seed` and the step number, so every query gives the same result.",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "mode",
+        "octaves",
+        "rate",
+        "gate",
+        "seed",
+        "child"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "arp"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "mode": {
+          "enum": [
+            "up",
+            "down",
+            "up-down",
+            "down-up",
+            "as-played",
+            "random"
+          ]
+        },
+        "octaves": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "rate": {
+          "$ref": "#/$defs/positiveRational",
+          "description": "Steps per cycle: 8 plays eighth-cycle steps. Must be > 0 (checked in code)."
+        },
+        "gate": {
+          "$ref": "#/$defs/positiveRational",
+          "description": "How much of its step each note sounds, above 0 and at most 1 (checked in code)."
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "child": {
+          "$ref": "#/$defs/node"
+        }
+      }
+    },
     "operation": {
       "type": "object",
       "required": [
@@ -787,6 +859,10 @@
             "transform",
             "amount",
             "seed",
+            "mode",
+            "octaves",
+            "rate",
+            "gate",
             "span"
           ]
         },

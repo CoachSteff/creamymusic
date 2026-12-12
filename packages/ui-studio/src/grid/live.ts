@@ -10,8 +10,8 @@ import { evaluate, type Evaluation } from '../transport/evaluate.ts'
 export type LiveSnapshot = {
   code: string
   evaluation: Evaluation
-  /** Who made this snapshot: typing (or a tab switch, an undo), a step grid edit or a piano roll edit. */
-  source: 'code' | 'grid' | 'roll'
+  /** Who made this snapshot: typing (or a tab switch, an undo), a step grid, piano roll or arpeggiator edit. */
+  source: 'code' | 'grid' | 'roll' | 'arp'
 }
 
 export type LiveEdit = { code: string; node: PatternNode; offset: number }
@@ -44,7 +44,7 @@ export class LiveCode {
   }
 
   /** Applies one operation to the current tree and writes the result back. Throws if the code does not evaluate. */
-  edit(op: Operation, source: 'grid' | 'roll' = 'grid') {
+  edit(op: Operation, source: 'grid' | 'roll' | 'arp' = 'grid') {
     const { code, evaluation } = this.snap
     if (!evaluation.ok) throw new Error('The code does not evaluate, so the grid cannot edit it')
     const doc = apply(makeDocument(evaluation.node), op)

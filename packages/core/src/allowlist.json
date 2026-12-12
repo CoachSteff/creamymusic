@@ -12,7 +12,8 @@
     "slow",
     "rev",
     "every",
-    "degrade"
+    "degrade",
+    "arp"
   ],
   "operations": [
     "insert",
@@ -74,6 +75,14 @@
     "degrade": [
       "span",
       "amount",
+      "seed"
+    ],
+    "arp": [
+      "span",
+      "mode",
+      "octaves",
+      "rate",
+      "gate",
       "seed"
     ]
   },
@@ -150,6 +159,17 @@
       "type",
       "span",
       "amount",
+      "seed",
+      "child"
+    ],
+    "arp": [
+      "id",
+      "type",
+      "span",
+      "mode",
+      "octaves",
+      "rate",
+      "gate",
       "seed",
       "child"
     ]

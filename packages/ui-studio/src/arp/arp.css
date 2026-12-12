@@ -1,0 +1,20 @@
+/* The arpeggiator panel (B-077), inside a dense tool panel: the mode selector, then a row of B-016 knobs.
+   Colours come from the controls and the --cm-* theme tokens only. */
+
+.cm-arp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(var(--cm-gap) * 3);
+}
+.cm-arp-field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--cm-gap);
+}
+.cm-arp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cm-gap);
+}

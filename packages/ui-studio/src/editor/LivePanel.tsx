@@ -2,6 +2,7 @@
 // A failed evaluation keeps the last good pattern playing. `live` shares the code with the step grid (B-022):
 // a grid edit lands in the editor through it and swaps the playing pattern without stopping.
 
+import { query, r, type PatternNode } from '@creamymusic/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { evaluate } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
@@ -26,6 +27,7 @@ export function LivePanel({ live }: { live: LiveCode }) {
     return () => { t.onSamples = undefined }
   }, [])
   const playingCode = useRef<PlayingCode>(undefined)
+  const playedNode = useRef<PatternNode>(undefined)
   const highlight = useRef<ReturnType<typeof soundingHighlight>>(null)
   highlight.current ??= soundingHighlight({
     code: () => playingCode.current,
@@ -38,13 +40,23 @@ export function LivePanel({ live }: { live: LiveCode }) {
       setError(null)
       if (!transport.current!.playing) return
       playingCode.current = { text, spans: spanIndex(node, offset) }
+      playedNode.current = node
       void transport.current!.play(node)
     }
     const debug = window.__creamDebug
-    if (debug) debug.gridOps = () => [...live.applied]
+    if (debug) {
+      debug.gridOps = () => [...live.applied]
+      debug.playedEvents = (cycles) => {
+        const node = playedNode.current
+        return node ? query(node, r(0), r(cycles)).map((e) => `${e.whole.begin}-${e.whole.end} ${e.value}`) : []
+      }
+    }
     return () => {
       live.onEdit = undefined
-      if (debug) delete debug.gridOps
+      if (debug) {
+        delete debug.gridOps
+        delete debug.playedEvents
+      }
     }
   }, [live])
 
@@ -60,6 +72,7 @@ export function LivePanel({ live }: { live: LiveCode }) {
     setError(null)
     playingCode.current = { text, spans: spanIndex(result.node, result.offset) }
     setPlaying(true)
+    playedNode.current = result.node
     transport.current!.play(result.node).catch((e: unknown) => {
       setPlaying(false)
       setError(`Audio could not start: ${e instanceof Error ? e.message : String(e)}`)
