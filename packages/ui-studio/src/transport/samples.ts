@@ -1,6 +1,7 @@
 // Loads the starter sample bank (B-013) from the studio's own origin: public/samples/manifest.json and the
 // files it lists, by URLs relative to the page, so the same code works on http(s):// and on app://.
-// Fetching starts with the page; decoding needs the AudioContext, so it waits for the first Play.
+// Fetching and decoding both start with the page (B-089): an OfflineAudioContext decodes without a user
+// gesture, so the first Play never waits for the bank. The worklet resamples from DECODE_RATE as needed.
 
 import type { Sample } from '@creamymusic/audio-engine'
 import { sampleKey, type BankIndex } from './voices.ts'
@@ -29,6 +30,15 @@ export async function fetchSamples() {
     }
   }))))
   return { manifest, bytes }
+}
+
+/** The rate the bank is decoded at, before any AudioContext exists. */
+export const DECODE_RATE = 48000
+
+/** Fetches and decodes the whole bank without an AudioContext. */
+export async function loadBank(): Promise<LoadedBank> {
+  const fetched = await fetchSamples()
+  return decodeSamples(new OfflineAudioContext({ numberOfChannels: 1, length: 1, sampleRate: DECODE_RATE }), fetched)
 }
 
 export async function decodeSamples(ctx: BaseAudioContext, fetched: Awaited<ReturnType<typeof fetchSamples>>): Promise<LoadedBank> {

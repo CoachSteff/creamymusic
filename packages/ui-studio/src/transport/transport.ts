@@ -1,12 +1,14 @@
-// Owns the AudioContext, the live worklet and the scheduler. Made on the first Play, which is a user
-// gesture, so the browser lets the context run.
+// Owns the AudioContext, the live worklet and the scheduler. The context is made on the first pointer or
+// key press (or the first Play, whichever comes first), a user gesture, so the browser lets it run. The
+// sample bank is fetched and decoded at page load, apart from the context, and handed to the worklet once
+// both exist; Play never waits for it, and drums play synth stand-ins until it is in (B-089).
 
 import type { PatternNode } from '@creamymusic/core'
 import workletUrl from './worklet.ts?worker&url'
 import { Scheduler } from './scheduler.ts'
 import { voice, type BankIndex } from './voices.ts'
 import type { Message, Reply } from './worklet.ts'
-import { decodeSamples, fetchSamples } from './samples.ts'
+import { loadBank, type LoadedBank } from './samples.ts'
 import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
 export type CreamDebug = {
@@ -33,7 +35,13 @@ export type CreamDebug = {
   worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */
   sampleFailures: string[]
+  /** 'loading' until the bank is fetched and decoded, then 'ready' (or 'failed' if the manifest did not load). */
+  samples: SamplesState
+  /** Milliseconds from the last Play that started playback to the scheduler's first slice; undefined before. */
+  playLatency: number | undefined
 }
+
+export type SamplesState = 'loading' | 'ready' | 'failed'
 
 declare global {
   interface Window {
@@ -51,13 +59,38 @@ export class Transport {
   private total = 0
   private readonly sounding = new SoundingTimeline()
   private eventTimes: number[] = []
-  private readonly fetched = typeof window === 'undefined' ? undefined : fetchSamples()
+  private readonly loading: Promise<LoadedBank | undefined> | undefined
   private bank: BankIndex = { counts: {}, gains: {} }
   private failures: string[] = []
+  private samplesState: SamplesState = 'loading'
+  /** Called when the bank finishes loading or fails. */
+  onSamples: ((state: SamplesState) => void) | undefined
+  private playStarted: number | undefined
+  private playLatency: number | undefined
   private readonly replies: ((r: Reply) => void)[] = []
 
   constructor() {
     if (typeof window !== 'undefined') {
+      this.loading = loadBank().then(
+        (loaded) => {
+          this.failures = loaded.failed
+          this.setSamples('ready')
+          return loaded
+        },
+        (e: unknown) => {
+          console.warn('Creamymusic: the sample bank did not load', e)
+          this.failures = ['manifest.json']
+          this.setSamples('failed')
+          return undefined
+        },
+      )
+      const warm = () => {
+        window.removeEventListener('pointerdown', warm, true)
+        window.removeEventListener('keydown', warm, true)
+        this.start().catch(() => {}) // play() reports the error when it awaits the same promise
+      }
+      window.addEventListener('pointerdown', warm, true)
+      window.addEventListener('keydown', warm, true)
       const t = this
       window.__creamDebug = {
         get scheduled() { return t.total + (t.scheduler?.scheduled ?? 0) },
@@ -77,6 +110,8 @@ export class Transport {
           return r.type === 'report' ? { frames: r.frames, played: r.played } : { frames: {}, played: {} }
         },
         get sampleFailures() { return [...t.failures] },
+        get samples() { return t.samplesState },
+        get playLatency() { return t.playLatency },
       }
     }
   }
@@ -98,23 +133,25 @@ export class Transport {
       node.port.onmessage = (m: MessageEvent<Reply>) => {
         this.replies.shift()?.(m.data)
       }
-      await this.loadSamples(ctx)
+      void this.installBank()
     })())
   }
 
-  // The first Play waits for the bank, so bd, sd and hh sound as samples from the very first event.
-  private async loadSamples(ctx: AudioContext) {
-    let loaded
-    try {
-      loaded = await decodeSamples(ctx, await this.fetched!)
-    } catch (e) {
-      console.warn('Creamymusic: the sample bank did not load', e)
-      this.failures = ['manifest.json']
-      return
-    }
-    this.failures = loaded.failed
+  get samples() {
+    return this.samplesState
+  }
+
+  private setSamples(state: SamplesState) {
+    this.samplesState = state
+    this.onSamples?.(state)
+  }
+
+  // The worklet handles messages in order, so every event posted after the samples message finds them.
+  private async installBank() {
+    const loaded = await this.loading
+    if (!loaded) return
     const transfer = Object.values(loaded.samples).flatMap((s) => s.channels.map((c) => c.buffer))
-    await this.ask({ type: 'samples', samples: loaded.samples }, transfer)
+    void this.ask({ type: 'samples', samples: loaded.samples }, transfer)
     this.bank = loaded.index
   }
 
@@ -127,6 +164,7 @@ export class Transport {
   }
 
   async play(pattern: PatternNode) {
+    if (!this.scheduler?.playing) this.playStarted ??= performance.now()
     const startup = this.start()
     if (this.ctx?.state === 'suspended') void this.ctx.resume()
     await startup
@@ -143,10 +181,15 @@ export class Transport {
         mark: (marks) => this.sounding.add(marks),
       })
     }
-    this.scheduler.play(pattern)
+    this.scheduler.play(pattern) // its first slice is scheduled right here, synchronously
+    if (this.playStarted !== undefined) {
+      this.playLatency = performance.now() - this.playStarted
+      this.playStarted = undefined
+    }
   }
 
   stop() {
+    this.playStarted = undefined
     this.scheduler?.stop()
     this.post({ type: 'stop' })
     this.sounding.clear()
