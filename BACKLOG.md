@@ -40,23 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-### B-019 Highlight active tokens during playback  `P2`
-- Added: 2026-12-12 · source: PRD section 2
-- Done when:
-  - Playing `"c3 [e3 g3]"` at 1 cps highlights each token while it sounds: a Playwright test samples the
-    highlighted source range every 25 ms over one cycle and sees `c3` for the first half, `e3` in the third
-    quarter, `g3` in the last quarter, each sample within 30 ms of its event's audio time (Chromium, Firefox, WebKit).
-  - Highlights follow audio time (`AudioContext.currentTime` minus output latency), not scheduling time,
-    so the 100 ms look-ahead does not show tokens early.
-  - Stacked tokens (`"[c3, e3]"`) light up together; on stop every highlight clears within one frame.
-  - With `prefers-reduced-motion: reduce` the highlight still shows but does not animate.
-  - `npm test`, `npm run typecheck` pass; e2e `live.pw.ts` still passes.
-- Notes: events carry `nodeId` (core query.ts) and every node has a source `span` (B-049); map nodeId to
-  span, draw with a CodeMirror decoration. Highlight colour from the design tokens.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-calm-zinc · worker: 261212-zesty-tide · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -387,6 +370,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-019 Highlight active tokens during playback  `P2`
+- Done: 2026-12-12 · evidence: e2e/highlight.pw.ts samples every 25 ms over one cycle of "c3 [e3 g3]" at 1 cps and sees c3/e3/g3 in their windows within 30 ms (Chromium, Firefox, WebKit; lead re-run --repeat-each 3, 36/36); clock is currentTime minus outputLatency and baseLatency, a +0.1 s mutation fails it; "[c3, e3]" marks both, 0 marks one frame after stop; reduced motion drops the fade, keeps the mark; follows the active tab; lead re-run after merging main (B-012): `npm test` 386/386, typecheck ok, licences 277/0, full e2e 132 passed, desktop e2e passes · commits ad78d9e, b5bf224, 47e04d5, merge 015e2a6 · worker 261212-zesty-tide
 
 ### B-012 Wrap the studio in an Electron desktop shell  `P2`
 - Done: 2026-12-12 · evidence: lead re-run after merging main: `npm run desktop:build` builds unsigned Creamymusic.app (Electron 45.7.0, 253.3 MiB), `npm run test:desktop` 9/9 (plays on Ctrl+Enter with scheduled > 0 and level > 0.01; OSC /creamymusic/test received byte for byte on UDP 57120; llm:request reaches a local stub while CSP blocks api.anthropic.com; no Node in the page); MIDI list = CoreMIDI destinations, IAC Driver bus offline on this Mac so proven with a stubbed requestMIDIAccess (`EXPECT_IAC=1 npm run test:desktop` once online); security.test.ts checks contextIsolation, sandbox, nodeIntegration off, typed contextBridge; docs/desktop.md records size and version; `npm test` 382/382, typecheck ok, licences 277/0 failing, web e2e 120 passed · commits f753d53, 3679ef6, d28e233, merge 0bf2b64 · worker 261212-calm-bluff
