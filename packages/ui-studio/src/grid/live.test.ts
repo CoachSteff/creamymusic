@@ -19,7 +19,7 @@ describe('LiveCode', () => {
     live.edit(toggleCell(node, view, 'bd', 1))
     const code = '  "bd hh sd hh,\n ~ bd ~ ~"\n'
     expect(live.applied).toHaveLength(1)
-    expect(write).toHaveBeenCalledExactlyOnceWith(code)
+    expect(write).toHaveBeenCalledExactlyOnceWith(code, 'step')
     expect(live.snapshot()).toMatchObject({ code, source: 'grid' })
     const edit = onEdit.mock.calls[0][0]
     expect(edit.code).toBe(code)

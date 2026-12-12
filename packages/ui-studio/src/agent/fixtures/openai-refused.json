@@ -1,0 +1,66 @@
+{
+  "$comment": "B-102: a model that invents a param name (\"volume\" on an atom). The edit is refused, the error goes back to the model, and it gives up. Shape as in the OpenAI doc below; ids, text and token counts are invented.",
+  "docs": [
+    "https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create"
+  ],
+  "provider": "openai",
+  "model": "gpt-5.5",
+  "prompt": "Make the hi-hat quieter.",
+  "replies": [
+    {
+      "id": "chatcmpl-b102-1",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_1_0",
+                "type": "function",
+                "function": {
+                  "name": "apply_operation",
+                  "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"n2\",\"param\":\"volume\",\"value\":0.5}}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 120,
+        "completion_tokens": 20,
+        "total_tokens": 140
+      }
+    },
+    {
+      "id": "chatcmpl-b102-2",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "I could not set the volume: atoms have no volume param.",
+            "refusal": null
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 120,
+        "completion_tokens": 20,
+        "total_tokens": 140
+      }
+    }
+  ]
+}
