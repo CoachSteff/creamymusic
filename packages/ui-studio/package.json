@@ -15,6 +15,12 @@
     "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.pw.ts --project=chromium"
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@creamymusic/audio-engine": "0.0.0",
+    "@creamymusic/core": "0.0.0",
+    "@creamymusic/mini": "0.0.0",
     "@creamymusic/platform": "^0.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
