@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 103
+next_id: 106
 last_groomed: 2026-12-12
 ---
 
@@ -12,22 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-023 Build the bi-directional piano roll  `P3`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  1. The same round trip as B-022 holds for 30 note patterns: tree to roll and back gives identical `query` events over
-     4 cycles (vitest), reusing B-022's grid model and `printMini` where they fit.
-  2. Dragging a note in pitch or in time applies exactly one B-048 operation, and the code view shows it within one
-     animation frame (e2e), with a playing pattern hot-swapping without stopping.
-  3. A tree the roll cannot show opens read-only with a one-line reason (at least 5 cases in a test).
-  4. Arrow keys move the selected note (Shift for an octave), and the axe test passes with the roll open.
-  5. `npm test`, `npm run typecheck` and the full web e2e suite pass.
-- Notes: the velocity lane moved to B-096, because the tree has no per-event gain or velocity yet (sprint
-  261212-misty-topaz).
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-wild-pulsar · attempt: 1
-
 ## Ready
 
 ### B-100 Find and fix the remaining e2e flake under load  `P2`
@@ -36,6 +20,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. Playwright keeps a report of failed runs (an html or json reporter writing to a git-ignored folder), so a flake names its test.
   2. Ten full `npm run test:e2e` runs on main at a load average of 20 or more pass 10/10, with no timeout raised and no
      retries, or every remaining failure is named in the item with its cause and fixed.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-105 Name and fix the desktop e2e failure under load  `P2`
+- Added: 2026-12-12 · source: sprint 261212-misty-topaz (`npm run test:desktop` on main eee63b8 gave 8 passed in 2.2 min at load 30 with no test named; the re-run at load 8 passed 9/9 in 42 s; the same happened once in sprint 1)
+- Done when:
+  1. The desktop Playwright config keeps a json report of failed runs in a git-ignored folder, so a failure names its test.
+  2. Five `npm run test:desktop` runs on a built main at a load average of 20 or more pass 5/5 with no timeout raised and
+     no retries, or every remaining failure is named here with its cause and fixed.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -62,9 +54,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-052 Expose Cream to outside agents over MCP  `P3`
 - Added: 2026-12-12 · source: Steff ("more efficient for AI agents")
 - Done when:
-  - `npx cream mcp` starts an MCP server with the B-026 tools and a headless render (B-051).
-  - Claude Code connects to it, writes a 4-cycle pattern by tree operations and renders a WAV.
-  - The test is recorded in the item.
+  1. `npx cream mcp` starts a Model Context Protocol server over stdio that exposes the headless B-026 tools (get tree,
+     apply operation, render to WAV through B-051, list samples, explain events); play, stop and set tempo answer
+     "not available without the studio". If an MCP SDK is used, its exact name and licence are verified on npmjs.com
+     and pinned; otherwise JSON-RPC over stdio is written by hand.
+  2. A vitest test spawns the server, lists its tools, applies operations that build a 4-cycle pattern, renders a WAV,
+     and checks the frame count and that RMS is above -40 dBFS.
+  3. The claude CLI on this Mac connects to it (a temporary MCP config, nothing written to the user's own config),
+     writes a 4-cycle pattern by tree operations, and renders a WAV. The command, transcript summary and WAV stats are
+     recorded in the item.
+  4. `npm test`, `npm run typecheck` and `npm run licences` pass.
+- Notes: sharpened in sprint 261212-misty-topaz; headless tools only, the studio host is B-102.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-028 Build the agent eval set  `P3`
@@ -347,6 +347,24 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. No token is stored outside the platform's key storage (B-030, B-074).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
+### B-103 Add, delete and lengthen notes in the piano roll  `P3`
+- Added: 2026-12-12 · source: B-023 worker 261212-wild-pulsar
+- Done when:
+  1. A click on an empty cell adds a note and Delete removes the selected note, each as exactly one B-048 operation
+     (e2e), and the round trip of B-023 still holds.
+  2. Dragging a note's right edge lengthens it, written as `@` or `_` so the roll stays editable (vitest round trip on
+     10 patterns with lengths, e2e for the drag).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-104 Show polymeter in the step grid and piano roll  `P3`
+- Added: 2026-12-12 · source: B-022 and B-023 workers
+- Done when:
+  1. Lanes with different step counts (for example bd*4 and hh*8) show on the least common multiple of their steps,
+     with longer cells for the coarser lane, instead of opening read-only (vitest round trip on 10 polymeter patterns).
+  2. The 32-step cap of the roll is lifted or justified in docs/design.md, and a 64-step pattern stays usable (e2e
+     with horizontal scrolling).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
 ## Open
 
 ### B-096 Add per-event controls (gain, velocity) to the pattern tree  `P3`
@@ -513,6 +531,23 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-023 Build the bi-directional piano roll  `P3`
+- Added: 2026-12-12 · source: PRD section 5
+- Done when:
+  1. The same round trip as B-022 holds for 30 note patterns: tree to roll and back gives identical `query` events over
+     4 cycles (vitest), reusing B-022's grid model and `printMini` where they fit.
+  2. Dragging a note in pitch or in time applies exactly one B-048 operation, and the code view shows it within one
+     animation frame (e2e), with a playing pattern hot-swapping without stopping.
+  3. A tree the roll cannot show opens read-only with a one-line reason (at least 5 cases in a test).
+  4. Arrow keys move the selected note (Shift for an octave), and the axe test passes with the roll open.
+  5. `npm test`, `npm run typecheck` and the full web e2e suite pass.
+- Notes: the velocity lane moved to B-096, because the tree has no per-event gain or velocity yet (sprint
+  261212-misty-topaz).
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-wild-pulsar · attempt: 1
+- Done: 2026-12-12 · commit f3b795e, merge eee63b8 · evidence: lead re-run 759 unit tests, roll tests 89/89, full web e2e 212 passed (31 skipped; the 9 new skips are screenshot tests), roll and axe specs 3 runs 162/162; typecheck and licences clean (311 packages). Gemini 3.1 Pro: PASS, 0 findings, probes 11/11. Desktop 9/9 on a re-run (one unnamed failure at load 30, see B-105).
 
 ### B-026 Build the agent tool harness and provider adapters  `P3`
 - Done: 2026-12-12 · evidence: lead re-run on b026 merged with main: `npx vitest run packages/agent-brain` 28/28 (8 tools with schemas, the apply-operation $defs is core's own object, meta-schema and strict compile pass; 10 invalid calls return readable errors without throwing; contract fixtures for openai, azure, anthropic, lmstudio and ollama replay through llm.call with fetch stubbed and doc URLs cited; runAgent stops at MAX_STEPS 8, and also at 1 and 3); no key patterns in git grep; the Azure key only reaches https *.openai.azure.com, *.cognitiveservices.azure.com or *.services.ai.azure.com without port or credentials (lead read llmUrl). The desktop env override CREAMYMUSIC_LLM_URL_<PROVIDER> skips that check by design (the B-012 test hook, set by whoever launches the app). OpenAI strict mode stays off, because the operation schema uses if/then. Gemini 3.1 Pro: PASS, 0 findings, probes 17/17 passed. On merged main (4a74940): `npm test` 670/670, typecheck ok, licences 311/0, e2e 188 passed, 22 skipped, desktop 9/9 · commit 38a2688, merge 4a74940 · worker 261212-vivid-dove
