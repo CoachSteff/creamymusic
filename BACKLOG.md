@@ -26,7 +26,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261212-misty-topaz: what the grid refuses, the one-operation rule, keyboard access.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-golden-cloud · attempt: 1
+- Sprint: 261212-misty-topaz · worker: 261212-golden-cloud · attempt: 2
+- Notes (review, 2026-12-12): attempt 1 failed line 2: `bd(0,8)` gives the reason "A undefined node does not fit the grid." Everything else passed (581 unit, 188 e2e, grid and axe 144/144 over 3 repeats; Gemini PASS, 0 findings; the *0 probe was refuted, since the schema rejects factor 0).
 
 ### B-093 Keep the user's parameters when a drum falls back to its synth stand-in  `P2`
 - Added: 2026-12-12 · source: Gemini probe of B-089 (confirmed by the lead; the B-008 fallback already did this)
@@ -37,6 +38,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      defaults still apply where the pattern sets nothing.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-pearl-marsh · attempt: 1
 
 ### B-020 Add the benchmark harness for the PRD targets  `P2`
 - Added: 2026-12-12 · source: PRD section 6
@@ -58,6 +60,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Sharpened in sprint 261212-misty-topaz: named corpora, a results schema, a load guard.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-quiet-elk · attempt: 1
 
 ### B-026 Build the agent tool harness and provider adapters  `P3`
 - Added: 2026-12-12 · source: PRD section 3, ADR-001
@@ -77,6 +80,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261212-misty-topaz: derived schemas, readable errors, doc-cited fixtures, no live calls.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-vivid-dove · attempt: 1
 
 ### B-023 Build the bi-directional piano roll  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -101,6 +105,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. Nesting at exactly MAX_TREE_DEPTH still parses, and the B-053 behaviour suite passes unchanged.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-apt-flood · attempt: 1
 
 ## Ready
 
