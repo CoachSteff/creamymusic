@@ -9,8 +9,10 @@ Thank you for helping. Two rules come before anything else.
    commit with `git commit -s`. It states that you have the right to contribute the code under the MIT
    licence (https://developercertificate.org).
 
-Dependencies must carry a permissive licence (MIT, ISC, BSD, Apache-2.0 or OFL for fonts). GPL, AGPL and
-LGPL packages are not accepted.
+Dependencies that ship to users at runtime must carry a permissive licence (MIT, ISC, BSD, Apache-2.0, or
+OFL for fonts). Tools that only run at build time may also carry MPL-2.0, CC-BY-4.0 or BlueOak-1.0.0, for
+example lightningcss through Tailwind and Vite (Steff, 12 Dec 2026). GPL, AGPL and LGPL packages are not
+accepted anywhere.
 
 The work queue is [BACKLOG.md](BACKLOG.md). The decisions behind the design are in
 [docs/decisions/](docs/decisions/).

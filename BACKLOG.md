@@ -7,8 +7,8 @@ last_groomed: 2026-12-12
 
 Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md` and the research in
 `docs/research/2026-12-12-backlog-brief.md`. Cream is a music coder with its own agent-first engine
-(`docs/decisions/ADR-001-own-engine.md`). It ships as a hosted web app at cream.coachsteff.live, a desktop
-app, and a public MIT repository at CoachSteff/cream, all from one codebase.
+(`docs/decisions/ADR-001-own-engine.md`). Its public name is Creamymusic (B-062). It ships as a hosted web app at creamymusic.coachsteff.live, a
+desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
 
@@ -38,18 +38,34 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 ## Ready
 
 ### B-062 Rename the public brand to Creamymusic  `P1`
-- Added: 2026-12-12 · source: B-010 verdict; Steff chose "Creamymusic" (12 Dec 2026)
+- Added: 2026-12-12 · source: B-010 verdict; Steff chose "Creamymusic" everywhere (12 Dec 2026)
 - Done when:
   - `docs/research/name-check.md` gains a Creamymusic section with the same checks as B-010 (EUIPO and USPTO in
     classes 9 and 42, npm package and scope, GitHub, App Store, domains), each with a URL, date and verdict.
-  - An ADR records the name, the npm scope and the reason (B-010).
-  - The README, the PRD and `packages/*/package.json` use the chosen name and scope:
+  - An ADR records the name Creamymusic, the npm scope `@creamymusic`, the repo CoachSteff/creamymusic, the address
+    creamymusic.coachsteff.live, and the reason (B-010).
+  - The app title, README, PRD, `AGENTS.md`, `CONTRIBUTING.md` and `packages/*/package.json` use them:
     `grep -rn "@cream/" packages docs/prd.md README.md` finds nothing, and `npm ci && npm test` still exits 0.
+  - `docs/source/` and the B-010 section of `name-check.md` stay unchanged as history.
 - Notes:
   - Quick check by the sprint lead, 12 Dec 2026: npm package `creamymusic` and scope `@creamymusic` free;
     no GitHub repo named creamymusic; no App Store app; creamymusic.be free; creamymusic.com registered since 2011
     (GoDaddy). Trademark registers not yet searched.
-  - B-003 (public repo), B-041 (hosting) and B-042 (release) follow this item.
+  - If the trademark search turns up a conflict, stop and ask Steff before renaming.
+  - The local folder may stay `~/Developer/cream`. B-003, B-041 and B-042 follow this item.
+- Checked: 2026-12-12.
+
+### B-061 Apply the build-time licence rule  `P2`
+- Added: 2026-12-12 · source: B-047 report (261212-light-dolphin) and the sprint lead's check of main
+- Decided: Steff, 12 Dec 2026: build-time-only tools may carry MPL-2.0, CC-BY-4.0 or BlueOak-1.0.0; runtime code
+  stays MIT, ISC, BSD, Apache-2.0 or OFL; GPL, AGPL and LGPL are banned everywhere.
+- Done when:
+  - `CONTRIBUTING.md` states the rule (done 12 Dec 2026, by the sprint lead).
+  - ADR-006 states the rule (in B-007).
+  - A licence script run against `package-lock.json` passes, flagging any MPL-2.0, CC-BY-4.0 or BlueOak package
+    that is not a dev or build-only dependency; it is part of the B-032 audit.
+- Notes: main holds 12 lightningcss packages (MPL-2.0), caniuse-lite (CC-BY-4.0) and graceful-fs (BlueOak-1.0.0),
+  all through `@cream/ui-studio` (Tailwind v4, Vite 6).
 - Checked: 2026-12-12.
 
 ### B-014 Write the Cream design spec  `P2`
@@ -66,13 +82,13 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Notes: resolve the tension between "a notebook, not a cockpit" and a dense DAW in the spec, and say how.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-003 Create the public repo CoachSteff/cream and push  `P2`
+### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
 - Done when:
-  - `gh repo view CoachSteff/cream` shows the repo as public.
+  - `gh repo view CoachSteff/creamymusic` shows the repo as public.
   - This repo has it as `origin`, and `main` is pushed.
   - Tabletop can read `BACKLOG.md` from it.
-- Notes: Steff chose the owner. Push only after B-006 and B-054, so the first public commit carries the
+- Notes: Steff chose the owner and the name (Creamymusic, 12 Dec 2026). Push only after B-006, B-054 and B-062, so the first public commit carries the
   licence and the clean-room rule.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
@@ -335,8 +351,8 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Done when:
   - README, CONTRIBUTING (with the DCO sign-off and the clean-room rule), CODE_OF_CONDUCT and SECURITY.md
     exist.
-  - A licence audit of production dependencies passes, allowing MIT, ISC, BSD, Apache-2.0 and OFL with no
-    GPL or AGPL, and its output is in `docs/third-party.md`.
+  - A licence audit of production dependencies passes, allowing MIT, ISC, BSD, Apache-2.0 and OFL at runtime, plus MPL-2.0, CC-BY-4.0 and
+    BlueOak-1.0.0 for build-time tools only (B-061), with no GPL, AGPL or LGPL, and its output is in `docs/third-party.md`.
   - The in-app About page shows the licence and the source URL.
 - Notes: under MIT, a DCO is enough. A contributor licence agreement is not needed (ADR-006).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
@@ -463,21 +479,10 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ## Blocked
 
-### B-061 Decide whether build-time tools may carry MPL-2.0, CC-BY-4.0 or BlueOak licences  `P1`
-- Added: 2026-12-12 · source: B-047 report (261212-light-dolphin) and the sprint lead's check of main
-- Done when: `CONTRIBUTING.md` and ADR-006 state the rule, and the licence audit (B-032) applies it to the lockfile.
-- Waiting on: Steff. Tailwind v4 and Vite need lightningcss (MPL-2.0); may build-time-only tools carry
-  MPL-2.0, CC-BY-4.0 (caniuse-lite) or BlueOak-1.0.0 (graceful-fs), even though shipped code stays permissive?
-- Notes: main already holds 12 lightningcss packages (MPL-2.0), 1 CC-BY-4.0 and 1 BlueOak-1.0.0, all through
-  `@cream/ui-studio` (Tailwind v4, Vite 6). CONTRIBUTING.md allows only MIT, ISC, BSD, Apache-2.0 and OFL.
-  MPL-2.0 is file-level copyleft and does not reach the combined work. The spike avoided it by pinning
-  vitest 4 with vite 7.
-- Checked: 2026-12-12.
-
-### B-041 Deploy the hosted web app to cream.coachsteff.live  `P2`
+### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
 - Added: 2026-12-12 · source: Steff (hosted web app; address chosen 12 Dec 2026)
 - Done when:
-  - https://cream.coachsteff.live serves the studio.
+  - https://creamymusic.coachsteff.live serves the studio.
   - The headers include COOP/COEP (`credentialless`) and a CSP.
   - `crossOriginIsolated` is true in Chrome.
   - The footer source link resolves.
@@ -488,7 +493,7 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ### B-042 Publish the first public release  `P3`
 - Added: 2026-12-12 · source: Steff (free open-source repo)
-- Done when: a tagged v0.1.0 on CoachSteff/cream has signed macOS build artifacts and release notes.
+- Done when: a tagged v0.1.0 on CoachSteff/creamymusic has signed macOS build artifacts and release notes.
 - Waiting on: Steff. May v0.1.0 be published once B-003, B-005 and B-032 are done?
 - Checked: 2026-12-12.
 
