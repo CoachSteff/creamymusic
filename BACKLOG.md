@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 75
+next_id: 86
 last_groomed: 2026-12-12
 ---
 
@@ -40,7 +40,82 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
+### B-063 Precompile the tree validator for a strict CSP  `P3`
+- Added: 2026-12-12 · source: B-048 worker 261212-first-titanium
+- Done when:
+  1. `packages/core`'s validators are generated ahead of time with ajv's standalone code (`ajv/dist/standalone`, in
+     the MIT ajv package already installed) by `npm run gen:validators -w @creamymusic/core`. The generated module is
+     committed, and nothing in `packages/core/src` calls `new Ajv*` or `.compile` at load time (grep shows them only in
+     the generator script).
+  2. A vitest test regenerates the validators in memory and fails when they differ from the committed module, and the
+     existing schema tests pass with unchanged issue messages.
+  3. After `npm run build`, `grep -E "new Function|\beval\(" -r packages/ui-studio/dist` finds no match that comes from
+     ajv; any other match is listed in the item with where it comes from.
+  4. The desktop CSP (`packages/desktop/src/csp.ts`) drops `'unsafe-eval'`, its unit test asserts that, and
+     `npm run desktop:build && npm run test:desktop` passes 9 of 9 or more.
+  5. A web e2e test serves the built studio with a `script-src 'self'` policy and no `unsafe-eval`: the page loads,
+     Ctrl+Enter plays (`__creamDebug.scheduled` above 0), and no `securitypolicyviolation` event fires.
+- Notes: sharpened in sprint 261212-misty-topaz from "(not yet defined)".
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-open-bison · attempt: 1
+
+### B-073 Close and reorder editor tabs  `P3`
+- Added: 2026-12-12 · source: B-018 worker 261212-true-olive
+- Done when (each line a Playwright test in `packages/ui-studio/e2e/tabs.pw.ts` unless it says otherwise):
+  1. Each tab has a close button named "Close <tab name>". Closing the active tab activates its right neighbour,
+     or the left one when it was last. The last remaining tab cannot be closed (its button is disabled).
+  2. After a close, an "Undo close" button shows for at least 10 s, and Ctrl+Shift+T (Meta on macOS) reopens the most
+     recently closed tab at its old position with its code and its undo history: undo after reopening reverts the
+     last edit made before the close.
+  3. Tabs reorder by drag and drop and by keyboard (Alt+Shift+ArrowLeft/ArrowRight on the focused tab, per the ARIA
+     tablist pattern). The order, the active tab and the names survive a reload in `creamymusic.tabs.v1`; if the
+     stored shape changes, a unit test migrates the old shape.
+  4. Closing a tab that is not playing does not stop playback (`__creamDebug.playing` stays true).
+  5. `npm test`, `npm run typecheck` and the full web e2e suite pass, including the axe test.
+- Notes: sharpened in sprint 261212-misty-topaz from "(not yet defined)".
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-eager-salmon · attempt: 1
+
+### B-013 Set up licensed sample banks with an offline cache  `P2`
+- Added: 2026-12-12 · source: research brief
+- Done when:
+  1. `docs/samples.md` lists every sample pack Creamymusic loads, each with its name, SPDX licence, source URL, the
+     URL of its licence text, file count and total size. Only CC0-1.0, public domain, MIT, BSD or Apache-2.0 packs, or
+     one-shots rendered by our own engine (MIT). Dirt-Samples is absent, and Clean-Samples is used only for folders
+     whose licence is verified per folder.
+  2. A starter bank with at least bd, sd, hh, cp, oh and one tonal sample, 5 MB or less in total, lives under
+     `packages/ui-studio/public/samples/` with a `manifest.json` (name, files, sha256, licence). A vitest test checks
+     every file against its sha256 and every entry for a licence.
+  3. The samples load from the same origin by relative URL, and `bd`, `sd` and `hh` in the editor now play samples,
+     not the B-008 synth stand-ins: an e2e test shows the worklet received the decoded buffers.
+  4. A Playwright test loads the studio, plays a drum pattern, goes offline with `context.setOffline(true)`, reloads,
+     and plays again with every sample decoded and zero failed sample requests.
+  5. The desktop app's app:// protocol serves the samples (a desktop unit or e2e test).
+  6. `npm test`, `npm run licences` and the web e2e suite pass.
+- Notes:
+  - Do not redistribute Dirt-Samples, which has no licence. Start from Clean-Samples.
+  - GitHub has rate-limited raw downloads since May 2025.
+  - Sharpened in sprint 261212-misty-topaz: samples ship to users, so only permissive or public-domain licences;
+    CC-BY or anything else is Steff's call, raised as a question rather than shipped.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-windy-cove · attempt: 1
+
 ## Ready
+
+### B-081 Give the engine master headroom so overlapping voices never clip  `P2`
+- Added: 2026-12-12 · source: B-051 worker 261212-nimble-cascade
+- Done when:
+  1. Rendering `c3 [e3 g3] <a3 b3> ~` for 8 cycles with `npx cream render` peaks below 1.0 (today 1.06), checked by a
+     vitest test with `decodeWav`.
+  2. A stress test of 16 simultaneous voices at default gain peaks below 1.0 with no hard clipping, through a master
+     headroom stage or a soft limiter in packages/audio-engine; the Node and browser paths stay bit-identical
+     (`npm run test:browser -w @creamymusic/audio-engine`).
+  3. The goldens are regenerated (`npm run golden -w @creamymusic/audio-engine`), and the change in level is stated
+     in the commit.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -52,17 +127,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   licence and the clean-room rule.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-051 Build the headless renderer  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `npx cream render song.json --cycles 4 -o out.wav` writes a WAV in Node, and the file holds the expected
-    duration and is not silent.
-  - The same API renders in a browser `OfflineAudioContext`.
-  - Both report render time for `npm run bench`.
-- Notes: this replaces B-024. The MIR loop (B-029), the agent eval (B-028) and agents working without a
-  browser all depend on it.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
 ### B-002 License and open the design system  `P2`
 - Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
 - Done when:
@@ -72,18 +136,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - This work happens in that repo, following its own backlog.
   - Making the repo public is the step that removes the need for a login.
   - The fonts are believed to be OFL, which still needs checking.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-013 Set up licensed sample banks with an offline cache  `P2`
-- Added: 2026-12-12 · source: research brief
-- Done when:
-  - `docs/samples.md` lists every sample pack Cream loads, with its licence and source URL, and no pack
-    lacks a clear licence.
-  - The packs are served from the same origin or with CORS and CORP headers.
-  - A Playwright test plays a drum pattern with the network offline after the first load.
-- Notes:
-  - Do not redistribute Dirt-Samples, which has no licence. Start from Clean-Samples.
-  - GitHub has rate-limited raw downloads since May 2025.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-020 Add the benchmark harness for the PRD targets  `P2`
@@ -138,15 +190,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - `npx cream mcp` starts an MCP server with the B-026 tools and a headless render (B-051).
   - Claude Code connects to it, writes a 4-cycle pattern by tree operations and renders a WAV.
   - The test is recorded in the item.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-027 Generate the function allow-list and validator  `P3`
-- Added: 2026-12-12 · source: PRD risk "hallucination"
-- Done when:
-  - A script builds the allow-list from the B-048 schema.
-  - The validator rejects 10 invented function names with a readable error and accepts every example in
-    `docs/` and the B-053 suite.
-  - The script runs in `npm test`.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-028 Build the agent eval set  `P3`
@@ -224,29 +267,148 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Placing 3 clips on 2 tracks writes an arrangement node that plays them in order, verified by
     `query` over 8 cycles.
   - The playhead follows the transport.
+- Notes (Steff, 12 Dec 2026): it lives in the middle canvas and looks like the arrange window of Cubase, GarageBand
+  or Logic Pro: track headers on the left (name, colour, mute, solo), clips on horizontal lanes, a bar ruler and the
+  playhead on top. Shown through the view switcher (B-076).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
+### B-075 Add a collapsible library column for projects and songs  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. A left column lists projects, each with its songs. Songs and projects can be created, renamed and deleted;
+     a delete can be undone until the next action.
+  2. Selecting a song loads its editor tabs (B-018), code and tempo. A Playwright test with 3 songs switches
+     A, B, C, A and finds each song's code, tabs and undo history exactly as left.
+  3. A button and a shortcut collapse the column to a narrow rail and back; the collapsed state and its width
+     survive a reload (`creamymusic.layout.v1`).
+  4. Arrow keys move through the list and Enter opens a song; axe reports zero violations in light, dark and stage.
+  5. Existing work migrates: code in `creamymusic.tabs.v1` lands in a default project on first load, and a test
+     seeds the old key and finds its tabs in the new library.
+- Notes:
+  - In the UI the word is "song", never "session", which clashes with the transport and with collaboration rooms.
+  - Open choice: switching songs while playing stops playback or queues the new song for the next cycle.
+    The default here is stop; say otherwise when sharpening.
+  - The column is chrome, so it stays in comfort density (docs/design.md, "the frame is a notebook").
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+
+### B-076 Add a view switcher to the canvas  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. The middle canvas has one view control (a segmented control in its header) that swaps the main view between
+     Code and every built view: arrangement (B-035), step sequencer (B-022), piano roll (B-023), arpeggiator
+     (B-077), keyboard (B-078), and later tracker (B-036) and notation (B-037). Views not built yet are not shown.
+  2. Cmd/Ctrl+1 to 9 select the views in order, and the control is a labelled radio group for screen readers.
+  3. The active view is kept per song (B-075) and survives a reload.
+  4. Switching views during playback leaves the audio untouched: a Playwright test switches 10 times in 4 s and
+     `__creamDebug.eventTimes` stays evenly spaced with no missing onset.
+- Notes: decide how this relates to B-017's tool panels (piano roll, mixer, timeline docked under the code).
+  Suggested: the canvas shows one main view; the docked panels stay as secondary views of the same song.
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+
+### B-077 Add an arpeggiator  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. `packages/core` has an `arp` tree node with modes up, down, up-down, down-up, as-played and seeded random, an
+     octave range of 1 to 4, a rate and a gate. The schema (B-048) and the allow-list (B-027) know it.
+  2. A vitest suite of at least 20 hand-written cases (for example the chord c e g, mode up, 2 octaves, rate 1/8,
+     over 1 cycle) matches its expected events exactly, including rational onsets; seeded random repeats per seed.
+  3. A canvas view shows the arpeggiator's controls with the B-016 knobs and a mode selector; every change writes one
+     tree operation and the code view updates within one frame (Playwright).
+  4. The same pattern written in code and built in the view plays identical events over 4 cycles.
+- Notes: clean-room (docs/clean-room.md). The behaviour comes from our own spec and hardware references, never
+  from Strudel or Tidal source.
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+
+### B-078 Add an on-screen keyboard  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. A piano keyboard of at least two octaves sits in the canvas (or a docked panel), with octave down and up.
+  2. Clicking or touching a key sounds a note on the selected instrument; Playwright sees the event in
+     `__creamDebug` and the key shows as pressed while held.
+  3. The computer keyboard plays one octave on the A row (A W S E D F T G Y H U J K), with Z and X shifting the
+     octave; key repeat does not retrigger notes.
+  4. A MIDI note-on from the platform layer (B-011) lights and sounds the key where Web MIDI exists; where it does
+     not (WebKit), the keyboard still works and says MIDI is unavailable.
+  5. Notes sounding from the playing pattern light up on the keyboard, following the audible time (B-019).
+  6. Every key is a labelled button with its note name, and axe reports zero violations.
+- Notes: recording what is played into code or the piano roll is a separate item, not part of this one.
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+
+### B-082 Update the PRD's JSON examples to pattern tree schema v1  `P3`
+- Added: 2026-12-12 · source: B-027 worker 261212-nimble-stream
+- Done when:
+  1. Every JSON pattern example in `docs/prd.md` uses the B-048 v1 shape, and a vitest test extracts each fenced JSON
+     block that has a `root` field and runs `validateDocument` on it with zero issues (count above 0).
+  2. `validateNames` reports zero issues on the same blocks.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-083 Suggest synonyms for invented names in the allow-list validator  `P3`
+- Added: 2026-12-12 · source: B-027 worker 261212-nimble-stream
+- Done when:
+  1. An alias table in packages/core maps common agent guesses to allowed names (at least sound to atom, sequence to
+     seq, remove to delete, and ten more taken from the B-028 eval runs or the PRD vocabulary).
+  2. `validateNames` prefers an alias over edit distance, and a vitest test asserts the suggestion for each alias.
+  3. The allow-list staleness test still passes.
+- Notes: most useful once B-026 feeds agent output through `validateNames`.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-084 Make the cream CLI run on every Node version the repo claims  `P3`
+- Added: 2026-12-12 · source: Gemini review of B-051
+- Done when:
+  1. The root `engines.node` names the first Node release that strips TypeScript types without a flag, verified
+     against the Node.js changelog (URL cited in the commit), or the CLI ships a built `.js` bin so `>=22` holds.
+  2. `npx cream render packages/cli/test/fixtures/euclid.json --cycles 1 -o /tmp/x.wav` passes on that minimum
+     Node version (for example via `npx -p node@<min> node packages/cli/src/cli.ts ...`), recorded in the item.
+- Notes: publishing the CLI (B-042) will need a built bin anyway, since Node does not strip types under node_modules.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-085 Reject over-deep pattern trees with a readable error  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-027
+- Done when:
+  1. A maximum tree depth (a named constant, for example 256) is checked iteratively before any recursive pass:
+     `validateDocument`, `validateNames`, `apply` and `query` return or throw a readable issue naming the depth at
+     a tree 10,000 levels deep, and never a RangeError (vitest).
+  2. Trees at the maximum depth still validate and query (vitest).
+- Notes: today `validateDocument` overflows at depth 1000 and `validateNames` at 3000.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
 ## Open
+
+### B-080 Add a listener that turns an existing track into code  `P3`
+- Added: 2026-12-12 · source: Steff
+- Done when: (not yet defined) draft: given a WAV or MP3, the listener writes a Creamymusic song with tempo, drum
+  pattern, bassline and chords, and the render of that song (B-051) matches the source on measurable scores
+  (onset F-measure, chroma similarity, tempo within 1 BPM) above thresholds set by a spike first.
+- Notes:
+  - Start with a spike: which transcription and source-separation models exist under licences Cream may ship
+    (runtime MIT, ISC, BSD, Apache-2.0; no GPL, AGPL or LGPL; no non-commercial model weights). Verify every
+    candidate's name and licence on its registry; none is named here from memory.
+  - essentia.js is out unless it runs as a separate program (B-055), and its models are CC BY-NC-ND.
+  - Builds on B-025 (analysis) and B-051 (renderer). The user is responsible for the rights to a track they analyse;
+    nothing uploaded leaves the device unless a hosted model is chosen on purpose.
+- Checked: 2026-12-12.
+
+### B-079 Check every studio screen against CoachSteff's design rules and her other apps  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when: (not yet defined) draft: docs/design.md gains a short checklist of the CS-Workx rules that apply
+  (CS-Workx/ui-design-system plus B-064 and B-067), and every studio screen and new canvas view (B-075 to B-078,
+  B-035) passes `node scripts/design-check.mjs`, axe with zero violations, and a side-by-side screenshot review
+  against the reference apps, with each difference either fixed or recorded with its reason.
+- Notes:
+  - Which apps count as the reference is not settled. Candidates on this Mac: future-thinking-studio,
+    coachsteff-live-studio, brand-studio, cs-workx-dashboard. Confirm with Steff when sharpening.
+  - Brand colours stay as written; contrast options are not re-raised (B-067).
+- Checked: 2026-12-12.
 
 ### B-074 Persist desktop LLM keys with safeStorage  `P3`
 - Added: 2026-12-12 · source: B-012 worker 261212-calm-bluff
 - Done when: (not yet defined) a key set in the desktop app survives a restart, stored only through Electron safeStorage (Keychain), never in plain files or localStorage.
 - Checked: 2026-12-12
 
-### B-073 Close and reorder editor tabs  `P3`
-- Added: 2026-12-12 · source: B-018 worker 261212-true-olive
-- Done when: (not yet defined) a tab can be closed (with undo of the close) and dragged or keyed to a new position, and both survive a reload.
-- Checked: 2026-12-12
-
 ### B-072 Undo agent edits as tree operations  `P3`
 - Added: 2026-12-12 · source: sprint 261212-calm-zinc, split from B-018
 - Done when: (not yet defined) an agent's B-048 operations are undone as one step each, with the text re-derived from the tree.
 - Checked: 2026-12-12
-
-### B-063 Precompile the tree validator for a strict CSP  `P3`
-- Added: 2026-12-12 · source: B-048 worker 261212-first-titanium
-- Done when: (not yet defined) the studio runs under a CSP without `unsafe-eval` with schema validation intact.
-- Checked: 2026-12-12, ajv uses `new Function` at runtime.
 
 ### B-036 Add a tracker view  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -370,6 +532,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-051 Build the headless renderer  `P2`
+- Done: 2026-12-12 · evidence: lead re-run: `npx cream render packages/cli/test/fixtures/euclid.json --cycles 4 -o out.wav --json` wrote 1,411,244 bytes and printed {renderMs, cycles 4, frames 352800, sampleRate 44100}; an invalid .json exits 1 with the validator's messages and writes no file; `npx vitest run packages/cli` 8/8 (exact frames, RMS -11.7/-13.2 dBFS, peak below 1, --cps/--sample-rate lengths); `npm run test:browser -w @creamymusic/audio-engine` render() bit-identical Node vs Chromium, fields match; parseArgs, no new dependency. Gemini 3.1 Pro: FAIL, 1 finding (0 confirmed as a blocker; the .ts bin runs in the repo on Node 26, and the engines floor is filed as B-084), probes 11/11 passed. On merged main: `npm test` 410/410, typecheck ok, licences 278/0, e2e 132 passed, 21 skipped · commit 92470b5, merge be11ec4 · worker 261212-nimble-cascade
+
+### B-027 Generate the function allow-list and validator  `P3`
+- Done: 2026-12-12 · evidence: lead re-run: `npm run gen:allowlist -w @creamymusic/core` writes 11 node types, 5 operations, 22 params with no diff to the committed file; allow-list tests 12/12 (staleness, 10 invented names give 10 issues with suggestions, 78 B-053 cases, 1 fixture, 3 docs examples give 0 issues); `validateNames` on "sequnce" suggests "seq". Gemini 3.1 Pro: PASS, 0 findings; probes 14/15 passed, and the failure (stack overflow at depth 3000) is system-wide, since `validateDocument` already overflows at 1000, filed as B-085. On merged main: `npm test` 410/410, typecheck ok, licences 278/0, e2e 132 passed · commit 72d3582, merge 2bee44e · worker 261212-nimble-stream
 
 ### B-019 Highlight active tokens during playback  `P2`
 - Done: 2026-12-12 · evidence: e2e/highlight.pw.ts samples every 25 ms over one cycle of "c3 [e3 g3]" at 1 cps and sees c3/e3/g3 in their windows within 30 ms (Chromium, Firefox, WebKit; lead re-run --repeat-each 3, 36/36); clock is currentTime minus outputLatency and baseLatency, a +0.1 s mutation fails it; "[c3, e3]" marks both, 0 marks one frame after stop; reduced motion drops the fade, keeps the mark; follows the active tab; lead re-run after merging main (B-012): `npm test` 386/386, typecheck ok, licences 277/0, full e2e 132 passed; on merged main after `npm run desktop:build`, `npm run test:desktop` 9/9 · commits ad78d9e, b5bf224, 47e04d5, merge 015e2a6 · worker 261212-zesty-tide
