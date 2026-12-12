@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 118
+next_id: 121
 last_groomed: 2026-12-12
 ---
 
@@ -124,6 +124,24 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. `cream render` and `cream mcp` load the CC0 bank from ui-studio/public/samples (or a path flag) in Node, list_samples lists it, and a vitest render of "bd sd" has RMS above -40 dBFS.
   2. The render stays bit-identical to the browser for the same pattern and bank (vitest against a recorded browser buffer hash).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-118 Give the canvas view shortcuts a fallback that browsers do not reserve  `P3`
+- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (Cmd/Ctrl+1..9 switch browser tabs in Chrome and Firefox on the hosted web app)
+- Done when:
+  1. In a real Chrome and Safari (not Playwright's), the view shortcuts work on the hosted build: either Cmd/Ctrl+1..9 reaches the page or an Alt+1..9 fallback is added and shown in the control's tooltip; the result per browser is recorded in the item.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-119 Let canvas views use the full canvas width  `P3`
+- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (LivePanel's max-w-3xl caps the grid and piano roll in the canvas)
+- Done when:
+  1. With the step grid, piano roll or arpeggiator as the canvas view, the view fills the canvas width at 1440 px (Playwright bounding box within 24 px of the canvas), while Code keeps its reading width.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-120 Rename the topbar "View" group to "Panels"  `P3`
+- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand ("View" and "Canvas view" read as the same thing)
+- Done when:
+  1. The topbar group that toggles docked panels is labelled "Panels" (visible and accessible name), and the e2e specs that find it by name pass.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-106 Guard and cover live tempo changes in the transport  `P3`
