@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 90
+next_id: 91
 last_groomed: 2026-12-12
 ---
 
@@ -11,36 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-007 Record the remaining architecture decisions  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when:
-  - `docs/decisions/` holds ADR-002 to ADR-007 in the format of ADR-001, each with Status and date,
-    Context, Considered options, Decision, Consequences and Sources headings:
-    - ADR-002: Electron, not Tauri, because WebKit has no Web MIDI or Web Serial.
-    - ADR-003: the user's own LLM key, stored on the device, and no shared key in the client.
-    - ADR-004: Hocuspocus for collaboration, with y-webrtc as the serverless option.
-    - ADR-005: one platform interface for MIDI, serial, OSC, LLM and storage, with a web and a desktop
-      implementation.
-    - ADR-006: MIT for the whole public repo, contributions under a DCO sign-off, and no copyleft
-      dependencies (GPL or AGPL), which would turn the combined work copyleft.
-    - ADR-007: analysis comes from the tree plus Meyda. Essentia comes later, only as a separate program
-      (Steff, 12 Dec 2026).
-  - Every source URL in the six files answers HTTP 200 or a redirect to one, checked with `curl -sIL`, and
-    each factual claim traces to a source or to a dated Steff decision.
-- Notes:
-  - ADR-001 is done (B-046). All the evidence is in the research brief.
-  - Sharpened in sprint 261212-amber-fountain: considered options, a fixed heading set, live URLs.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-amber-fountain · worker: 261212-agile-willow · attempt: 1
-- Notes (review, 12 Dec 2026): ADR-002 to ADR-007 merged into main (fc923b0, a6e2674); criterion 1 passes, all six
-  headings in every file, and ADR-006 records Steff's licence and name decisions. Criterion 2 fails on 3 of 49 URLs,
-  www.gnu.org `agpl-3.0.html` and `gpl-faq.html` (#GPLStaticVsDynamic, #MereAggregation): the whole host times out
-  from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
-  re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
-
-## Ready
 
 ### B-089 Decode the sample bank before the first Play  `P1`
 - Added: 2026-12-12 · source: sprint 261212-misty-topaz, review of B-013
@@ -55,6 +25,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: after B-013, the first Play awaits the bank decode; under a load average of about 22 the Firefox
   default-tempo test then saw 3 events in 2.5 s instead of 4 (1 in 30 runs on b013, 1 of 2 full runs on main).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-clear-channel · attempt: 1
 
 ### B-081 Give the engine master headroom so overlapping voices never clip  `P2`
 - Added: 2026-12-12 · source: B-051 worker 261212-nimble-cascade
@@ -67,6 +39,61 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   3. The goldens are regenerated (`npm run golden -w @creamymusic/audio-engine`), and the change in level is stated
      in the commit.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-silver-lion · attempt: 1
+
+### B-025 Build the analysis layer: the tree plus Meyda  `P2`
+- Added: 2026-12-12 · source: research brief; route chosen by Steff on 12 Dec 2026
+- Done when:
+  1. `analyseTree(doc, { cycles })` in packages/mir-analyzer returns key and scale (Krumhansl-Schmuckler on
+     duration-weighted pitch classes, profiles cited from Krumhansl 1990), note density (events per cycle), onset
+     positions (exact rationals) and register (lowest, highest, mean MIDI note), straight from the tree, without audio.
+     A vitest test over 24 patterns in known keys (12 major, 12 minor, written from scale definitions) gets every key
+     right.
+  2. `analyseBuffer(channels, sampleRate)` returns RMS, peak, spectral centroid, spectral rolloff and 24-band loudness
+     through Meyda (MIT, exact version pinned, name and licence verified on npmjs.com). Vitest on synthetic signals:
+     a 1 kHz sine has its centroid within 5 % of 1000 Hz, a full-scale sine has RMS -3.01 dBFS within 0.1 dB, and white
+     noise has a higher centroid and rolloff than the same noise low-passed.
+  3. `npm run bench:analysis -w @creamymusic/mir-analyzer` prints p50 and p95 of `render()` (B-051) plus both analyses
+     per 4 cycles over 20 runs, and exits non-zero when p95 is 200 ms or more. B-020 folds it into `npm run bench`.
+  4. `npm test`, `npm run typecheck` and `npm run licences` pass.
+- Notes:
+  - No Essentia here; Essentia is B-055.
+  - Key detection from audio for imported samples is not needed until B-055.
+  - Sharpened in sprint 261212-misty-topaz: named methods, synthetic-signal checks, a bench script of its own.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-bright-hawk · attempt: 1
+
+### B-085 Reject over-deep pattern trees with a readable error  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-027
+- Done when:
+  1. A maximum tree depth (a named constant, for example 256) is checked iteratively before any recursive pass:
+     `validateDocument`, `validateNames`, `apply` and `query` return or throw a readable issue naming the depth at
+     a tree 10,000 levels deep, and never a RangeError (vitest).
+  2. Trees at the maximum depth still validate and query (vitest).
+- Notes: today `validateDocument` overflows at depth 1000 and `validateNames` at 3000.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-wild-palm · attempt: 1
+
+### B-022 Build the bi-directional step sequencer  `P3`
+- Added: 2026-12-12 · source: PRD section 5
+- Done when:
+  1. `treeToGrid` and `gridToTree` convert between a pattern tree and a step grid (rows per sound, 4, 8 or 16 steps).
+     For 30 grid fixtures, tree to grid and back gives identical `query` events over 4 cycles (vitest).
+  2. A tree the grid cannot show (nested alternation, polymeter, patterned arguments, at least 5 cases in a test)
+     opens read-only with a one-line reason instead of being rewritten.
+  3. A grid panel in the studio: a cell click applies exactly one B-048 operation through `apply()`, the code view
+     shows the change within one animation frame (e2e measures it), and a playing pattern hot-swaps without stopping.
+  4. The grid is keyboard operable (arrow keys move, Space toggles) and the axe test passes.
+  5. `npm test`, `npm run typecheck` and the full web e2e suite pass.
+- Notes: sharpened in sprint 261212-misty-topaz: what the grid refuses, the one-operation rule, keyboard access.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-golden-cloud · attempt: 1
+
+## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -95,26 +122,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - `npm run bench` in headless Chromium and in Node prints p50 and p95 for parse time (target 15 ms),
     scheduler tick time (target 5 ms) and render plus MIR per 4 cycles (target 200 ms).
   - It prints a pass or fail per target, and writes the results to `bench/results.json`.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-025 Build the analysis layer: the tree plus Meyda  `P2`
-- Added: 2026-12-12 · source: research brief; route chosen by Steff on 12 Dec 2026
-- Done when:
-  - `packages/mir-analyzer` returns key and scale, note density, onset positions and register straight from
-    the tree, without audio. Vitest checks it against 24 patterns in known keys, and every key matches.
-  - From a rendered buffer (B-051) it returns RMS, peak, spectral centroid, spectral rolloff and 24-band
-    loudness through Meyda (MIT, pinned).
-  - `npm run bench` shows analysis plus render under 200 ms per 4 cycles.
-- Notes:
-  - No Essentia here; Essentia is B-055.
-  - Key detection from audio for imported samples is not needed until B-055.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-022 Build the bi-directional step sequencer  `P3`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  - For 30 grid patterns, going from tree to grid and back gives identical events over 4 cycles.
-  - A grid click applies one B-048 operation, and the code view updates within one frame.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-023 Build the bi-directional piano roll  `P3`
@@ -313,16 +320,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: publishing the CLI (B-042) will need a built bin anyway, since Node does not strip types under node_modules.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
-### B-085 Reject over-deep pattern trees with a readable error  `P3`
-- Added: 2026-12-12 · source: Gemini probe of B-027
-- Done when:
-  1. A maximum tree depth (a named constant, for example 256) is checked iteratively before any recursive pass:
-     `validateDocument`, `validateNames`, `apply` and `query` return or throw a readable issue naming the depth at
-     a tree 10,000 levels deep, and never a RangeError (vitest).
-  2. Trees at the maximum depth still validate and query (vitest).
-- Notes: today `validateDocument` overflows at depth 1000 and `validateNames` at 3000.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
 ### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
 - Added: 2026-12-12 · source: Gemini review of B-013 and B-013 worker 261212-windy-cove
 - Done when:
@@ -348,6 +345,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. Besides Ctrl/Cmd+Shift+T (which desktop browsers keep for themselves), a second binding that browsers pass to
      the page reopens the last closed tab, shown in the Undo close tooltip; an e2e test uses it.
   2. Tabs reorder by touch drag without scrolling the page (touch-action set; a Playwright test with hasTouch).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
+- Added: 2026-12-12 · source: orchestrator 261212-aware-canyon (decision on the B-013 808 question, R24; Steff may overrule)
+- Done when:
+  1. An 808-style kit (bd, sd, hh, oh, cp at least) is in the sample bank, and its manifest entry links the
+     rights holder's own CC0 or public-domain dedication, or states that the one-shots were rendered by our engine (MIT).
+  2. docs/samples.md lists it like the other packs, and the sha256 manifest test passes.
+- Notes: tidalcycles/sounds-tr808-fischer does not qualify: the public-domain claim comes from the collection maintainer,
+  not from Michael Fischer.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ## Open
@@ -510,6 +517,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-007 Record the remaining architecture decisions  `P2`
+- Done: 2026-12-12 · evidence: criterion 1 passed at review (ADR-002 to ADR-007, six headings each, fc923b0, a6e2674); criterion 2: www.gnu.org still timed out from this Mac in curl and in Yab, so on the orchestrator's instruction (261212-aware-canyon) the three gnu.org sources in ADR-006 and ADR-007 now cite the dated Wayback copies (GPL FAQ 9 Dec 2026, AGPL-3.0 11 Dec 2026) plus spdx.org/licenses/AGPL-3.0-only.html, with the switch stated in each Sources note; `curl -sIL` on all 48 unique URLs in the six files: 48 answer 200; the FAQ copy holds both id="GPLStaticVsDynamic" and id="MereAggregation" · lead commit below · worker 261212-agile-willow
 
 ### B-013 Set up licensed sample banks with an offline cache  `P2`
 - Done: 2026-12-12 · evidence: lead re-run on b013 merged with main: docs/samples.md lists VCSL (CC0-1.0) and cleary/samples-flbass (CC0-1.0), both licence files fetched at the pinned commits and read as CC0 1.0 Universal, Dirt-Samples absent; 10 files, 3,191,426 bytes, sha256 manifest test; e2e/samples.pw.ts: the worklet holds the decoded buffers, bd:0/sd:0/hh:0 played, same-origin only, offline reload plays with zero failed sample requests (Chromium, WebKit; Firefox skipped because its service-worker fetches ignore setOffline); desktop app:// serves the samples, `npm run test:desktop` 9/9. Gemini 3.1 Pro: PASS, 2 findings (2 confirmed minor, filed as B-086), probes 28/28 passed. On merged main: `npm test` 433/433, typecheck ok, licences 278/0, e2e 155 passed, 22 skipped on the second run (the first run had 1 failure under load, the Firefox default-tempo test, now B-089), desktop 9/9 · commit 2d832d1, merge d190ed3 · worker 261212-windy-cove
