@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Platform bridges: Electron, MIDI, OSC, storage. Placeholder.",
+  "description": "One platform interface for MIDI, serial, OSC, LLM and storage, with capability detection (ADR-005).",
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts"
