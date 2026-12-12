@@ -1,0 +1,79 @@
+{
+  "operator": "alternation",
+  "semantics": "<> plays one child per cycle, in turn.",
+  "cases": [
+    {
+      "id": "alt-01",
+      "src": "<bd sd>",
+      "cite": "https://tidalcycles.org/docs/reference/mini_notation",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1", "bd"],
+        ["1", "2", "sd"]
+      ]
+    },
+    {
+      "id": "alt-02",
+      "src": "bd <sd hh cp>",
+      "cite": "https://tidalcycles.org/docs/reference/mini_notation",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/2", "bd"],
+        ["1/2", "1", "sd"],
+        ["1", "3/2", "bd"],
+        ["3/2", "2", "hh"]
+      ]
+    },
+    {
+      "id": "alt-03",
+      "src": "<a b c>*2",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Doc: <...>*8 plays 8 of the children per cycle, in turn.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/2", "a"],
+        ["1/2", "1", "b"],
+        ["1", "3/2", "c"],
+        ["3/2", "2", "a"]
+      ]
+    },
+    {
+      "id": "alt-04",
+      "src": "bd <[hh sn] [hh cp]>",
+      "cite": "https://tidalcycles.org/docs/reference/mini_notation",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/2", "bd"],
+        ["1/2", "3/4", "hh"],
+        ["3/4", "1", "sn"],
+        ["1", "3/2", "bd"],
+        ["3/2", "7/4", "hh"],
+        ["7/4", "2", "cp"]
+      ]
+    },
+    {
+      "id": "alt-05",
+      "src": "<e5 b4 d5 c5>",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Doc: same as [e5 b4 d5 c5]/4.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1", "e5"],
+        ["1", "2", "b4"]
+      ]
+    },
+    {
+      "id": "alt-06",
+      "src": "<a <b c>>*2",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "A nested <> advances only on the cycles its parent picks it.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/2", "a"],
+        ["1/2", "1", "b"],
+        ["1", "3/2", "a"],
+        ["3/2", "2", "c"]
+      ]
+    }
+  ]
+}
