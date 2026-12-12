@@ -7,7 +7,8 @@ import tailwindcss from '@tailwindcss/vite'
 // Two entries: the studio (index.html) and the Astryx specimen (specimen.html, B-015).
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { port: 4150, strictPort: true },
+  // dist-e2e/ is the CSP build that e2e's globalSetup writes; the dev server need not watch it (B-100).
+  server: { port: 4150, strictPort: true, watch: { ignored: ['**/dist-e2e/**'] } },
   preview: { port: 4151, strictPort: true },
   build: {
     rollupOptions: {

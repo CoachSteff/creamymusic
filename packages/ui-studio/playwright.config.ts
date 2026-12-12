@@ -18,7 +18,9 @@ export default defineConfig({
   ],
   use: { baseURL: `http://localhost:${port}` },
   webServer: {
-    command: `npx vite --port ${port} --strictPort`,
+    // --force rebuilds the dependency cache from a full scan at start. A cache kept from before a new
+    // (lazily imported) dependency would otherwise be found mid-run, and Vite then reloads every page (B-100).
+    command: `npx vite --port ${port} --strictPort --force`,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
   },

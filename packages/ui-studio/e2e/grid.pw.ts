@@ -162,18 +162,19 @@ test('a row can be added, and its first step starts a new lane', async ({ page }
   await expect(page.getByRole('rowheader')).toHaveText(['bd', 'sd', 'cp'])
 })
 
-test('code the grid cannot show opens read-only with a one-line reason and is never rewritten', async ({ page }) => {
-  for (const [code, reason] of [
-    ['"<bd sd> hh hh hh"', /^Read only Alternation/],
-    ['"<bd <sd cp>> ~ ~ ~"', /^Read only Nested alternation/],
-    ['"bd sd hh, cp cp"', /polymeter/],
-    ['"<bd*2 bd*4>"', /patterned argument/],
-    ['"bd sd [hh hh] cp"', /subdivided step/],
-  ] as const) {
+// One test per case, so each case's two page loads get the whole test budget under machine load (B-100).
+for (const [code, reason] of [
+  ['"<bd sd> hh hh hh"', /^Read only Alternation/],
+  ['"<bd <sd cp>> ~ ~ ~"', /^Read only Nested alternation/],
+  ['"bd sd hh, cp cp"', /polymeter/],
+  ['"<bd*2 bd*4>"', /patterned argument/],
+  ['"bd sd [hh hh] cp"', /subdivided step/],
+] as const) {
+  test(`code the grid cannot show opens read-only with a one-line reason and is never rewritten: ${code}`, async ({ page }) => {
     await open(page, code)
     await expect(page.getByTestId('grid-readonly')).toHaveText(reason)
     await expect(page.getByRole('grid')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /step \d+$/ })).toHaveCount(0)
     expect(await editorText(page)).toBe(code)
-  }
-})
+  })
+}
