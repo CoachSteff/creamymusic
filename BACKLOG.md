@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 91
+next_id: 96
 last_groomed: 2026-12-12
 ---
 
@@ -11,36 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-089 Decode the sample bank before the first Play  `P1`
-- Added: 2026-12-12 · source: sprint 261212-misty-topaz, review of B-013
-- Done when:
-  1. The bank is fetched and decoded before the first Play is pressed (for example with an OfflineAudioContext at
-     load, or on the first user gesture), so Play never waits for decoding: `__creamDebug` exposes the time from
-     Ctrl+Enter to the first scheduled event, and an e2e test asserts it stays under 150 ms after the bank is ready.
-  2. `npx playwright test e2e/live.pw.ts --repeat-each 10` passes 30/30 across the three browsers while a second
-     full e2e run uses another port, with no timeout raised and no retries.
-  3. If the bank is not ready yet, Play starts at once with the synth fallback or a clear "loading samples" state,
-     and never blocks for more than 150 ms (tested by delaying the manifest with page.route).
-- Notes: after B-013, the first Play awaits the bank decode; under a load average of about 22 the Firefox
-  default-tempo test then saw 3 events in 2.5 s instead of 4 (1 in 30 runs on b013, 1 of 2 full runs on main).
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-clear-channel · attempt: 1
-
-### B-081 Give the engine master headroom so overlapping voices never clip  `P2`
-- Added: 2026-12-12 · source: B-051 worker 261212-nimble-cascade
-- Done when:
-  1. Rendering `c3 [e3 g3] <a3 b3> ~` for 8 cycles with `npx cream render` peaks below 1.0 (today 1.06), checked by a
-     vitest test with `decodeWav`.
-  2. A stress test of 16 simultaneous voices at default gain peaks below 1.0 with no hard clipping, through a master
-     headroom stage or a soft limiter in packages/audio-engine; the Node and browser paths stay bit-identical
-     (`npm run test:browser -w @creamymusic/audio-engine`).
-  3. The goldens are regenerated (`npm run golden -w @creamymusic/audio-engine`), and the change in level is stated
-     in the commit.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-silver-lion · attempt: 1
 
 ### B-025 Build the analysis layer: the tree plus Meyda  `P2`
 - Added: 2026-12-12 · source: research brief; route chosen by Steff on 12 Dec 2026
@@ -64,18 +34,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
 - Sprint: 261212-misty-topaz · worker: 261212-bright-hawk · attempt: 1
-
-### B-085 Reject over-deep pattern trees with a readable error  `P3`
-- Added: 2026-12-12 · source: Gemini probe of B-027
-- Done when:
-  1. A maximum tree depth (a named constant, for example 256) is checked iteratively before any recursive pass:
-     `validateDocument`, `validateNames`, `apply` and `query` return or throw a readable issue naming the depth at
-     a tree 10,000 levels deep, and never a RangeError (vitest).
-  2. Trees at the maximum depth still validate and query (vitest).
-- Notes: today `validateDocument` overflows at depth 1000 and `validateNames` at 3000.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-wild-palm · attempt: 1
 
 ### B-022 Build the bi-directional step sequencer  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -123,6 +81,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
     scheduler tick time (target 5 ms) and render plus MIR per 4 cycles (target 200 ms).
   - It prints a pass or fail per target, and writes the results to `bench/results.json`.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Notes (2026-12-12, B-025 worker 261212-bright-hawk): `npm run bench:analysis -w @creamymusic/mir-analyzer` exists; it meets p95 < 200 ms at load average below 20 (p95 about 58 ms) but fails at load 60+, so the harness must print the load average and refuse or flag a run above a stated load.
 
 ### B-023 Build the bi-directional piano roll  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -210,6 +169,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - The meters (B-016) follow an AnalyserNode.
   - Muting one track in Playwright removes only its events.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Notes (2026-12-12, B-081 worker 261212-silver-lion): the master soft clipper (B-081) is memoryless and per channel, so dense mixes distort rather than duck; a deterministic look-ahead limiter on the master bus belongs with this mixer. Hard-panned voices at gain 1 already reach the clipper knee.
 
 ### B-034 Add collaboration with Yjs and Hocuspocus  `P3`
 - Added: 2026-12-12 · source: PRD section 5, ADR-004
@@ -355,6 +315,49 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. docs/samples.md lists it like the other packs, and the sha256 manifest test passes.
 - Notes: tidalcycles/sounds-tr808-fischer does not qualify: the public-domain claim comes from the collection maintainer,
   not from Michael Fischer.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-091 Stop the mini-notation parser overflowing on deep brackets  `P3`
+- Added: 2026-12-12 · source: B-085 worker 261212-wild-palm
+- Done when:
+  1. `parseDocument` on 10,000 nested `[` throws MiniSyntaxError naming the line and column where nesting passes
+     MAX_TREE_DEPTH (from @creamymusic/core), never a RangeError (vitest; today 3,000 levels overflow).
+  2. Nesting at exactly MAX_TREE_DEPTH still parses, and the B-053 behaviour suite passes unchanged.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-092 Replace Meyda's runtime footprint with a small own FFT, if it stays lean  `P3`
+- Added: 2026-12-12 · source: B-025 worker 261212-bright-hawk
+- Done when:
+  1. analyseBuffer computes centroid, rolloff and 24-band loudness without Meyda, and the B-025 synthetic-signal tests
+     pass unchanged, with the loudness bands within 0.5 dB of Meyda 5.6.3 on 5 rendered fixtures.
+  2. `npm run licences` shows the runtime package count dropping by the Meyda tree (about 30 entries today:
+     @rollup/plugin-node-resolve, node-getopt and wav arrive as runtime dependencies).
+- Notes: optional; only worth doing if the own code stays under about 300 lines.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-093 Keep the user's parameters when a drum falls back to its synth stand-in  `P2`
+- Added: 2026-12-12 · source: Gemini probe of B-089 (confirmed by the lead; the B-008 fallback already did this)
+- Done when:
+  1. In packages/ui-studio/src/transport/voices.ts the fallback merges as `{ ...drum, ...event.params, s: drum.s }`,
+     so `gain`, `attack` and other parameters the pattern sets survive while the bank loads or after it fails.
+  2. A vitest test sets gain 0.123 and attack 0.5 on bd and sd with an empty bank and gets both back; the drum
+     defaults still apply where the pattern sets nothing.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-094 Give each e2e run its own build folder  `P3`
+- Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
+- Done when:
+  1. build-for-csp.ts (Playwright globalSetup) builds into a folder named after STUDIO_PORT (for example
+     dist-e2e-4152/, git-ignored), and csp.pw.ts serves that folder.
+  2. Two full `npm run test:e2e` runs in one worktree on two ports, started 10 s apart, both pass.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-095 Make Stop win when it is pressed while the first Play is still starting  `P3`
+- Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
+- Done when:
+  1. Ctrl+. pressed before the worklet has started leaves `__creamDebug.playing` false and `scheduled` at 0 once
+     startup completes (e2e, with worklet startup delayed by page.route on the worklet module or an injected delay).
+  2. Play, Stop, Play pressed within 50 ms ends playing, with exactly one scheduler running (e2e).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ## Open
@@ -517,6 +520,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-089 Decode the sample bank before the first Play  `P1`
+- Done: 2026-12-12 · evidence: lead re-run on b089 merged with main: `npm test` 434/434, typecheck ok, licences 278/0; `npx playwright test e2e/play-latency.pw.ts e2e/live.pw.ts --repeat-each 5` 90/90 at load average 36 (play latency under 150 ms once the bank is ready; with the manifest held by page.route, Play starts within 150 ms on synth stand-ins and switches to samples without a restart); worker's line 2: live.pw.ts --repeat-each 10 120/120 beside a full run on another port (161 passed). Gemini 3.1 Pro: FAIL, 1 finding (confirmed, but outside the criteria and older than this item: the drum fallback drops pattern parameters, filed as B-093), probes 10/12 passed (both failures are that finding). On merged main (2739dcf): `npm test` 448/448, typecheck ok, licences 278/0, e2e 161 passed, 22 skipped, desktop 9/9 · commit 4d057ca, merge 2739dcf · worker 261212-clear-channel
+
+### B-081 Give the engine master headroom so overlapping voices never clip  `P2`
+- Done: 2026-12-12 · evidence: lead re-run on b081 merged with main: `npx cream render` of `c3 [e3 g3] <a3 b3> ~` for 8 cycles peaks at 0.934 (was 1.06, clamped to 1.0); 16-voice stress golden peaks at 0.987 with no flat tops; `npm run golden` leaves no diff (13 existing goldens byte-identical, a soft clipper at unity gain with knee 0.85); `npm run test:browser` bit-identical; commit message states the level change. Gemini 3.1 Pro: PASS, 0 findings, probes 14/14 passed. On merged main (2739dcf): `npm test` 448/448, typecheck ok, licences 278/0, e2e 161 passed, 22 skipped, desktop 9/9 · commit fe6da5a, merge 4a7249b · worker 261212-silver-lion
+
+### B-085 Reject over-deep pattern trees with a readable error  `P3`
+- Done: 2026-12-12 · evidence: lead re-run on b085 merged with main: depth.test.ts 10/10; a 10,000-level tree gives "the tree is more than 256 levels deep" from validateDocument and a ValidationError from validateNames, never a RangeError; MAX_TREE_DEPTH 256 exported; `npm test` 443/443, the generators leave no diff. Gemini 3.1 Pro: PASS, 0 findings, probes 11/11 passed. On merged main (2739dcf): `npm test` 448/448, typecheck ok, licences 278/0, e2e 161 passed, 22 skipped, desktop 9/9 · commit f096adb, merge 0e8a897 · worker 261212-wild-palm
 
 ### B-007 Record the remaining architecture decisions  `P2`
 - Done: 2026-12-12 · evidence: criterion 1 passed at review (ADR-002 to ADR-007, six headings each, fc923b0, a6e2674); criterion 2: www.gnu.org still timed out from this Mac in curl and in Yab, so on the orchestrator's instruction (261212-aware-canyon) the three gnu.org sources in ADR-006 and ADR-007 now cite the dated Wayback copies (GPL FAQ 9 Dec 2026, AGPL-3.0 11 Dec 2026) plus spdx.org/licenses/AGPL-3.0-only.html, with the switch stated in each Sources note; `curl -sIL` on all 48 unique URLs in the six files: 48 answer 200; the FAQ copy holds both id="GPLStaticVsDynamic" and id="MereAggregation" · lead commit below · worker 261212-agile-willow
