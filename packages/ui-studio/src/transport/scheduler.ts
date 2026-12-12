@@ -2,14 +2,17 @@
 // `lookahead` seconds past the clock, and hands the events on with their start times on the same clock.
 // Cycle positions are exact Rationals at millisecond-of-cycle resolution, so slices abut without gaps.
 
-import { query, r, type PatternNode, type Rational } from '@creamymusic/core'
+import { onsets, query, r, type PatternNode, type Rational } from '@creamymusic/core'
 import { soundEvents, type SoundEvent } from '@creamymusic/audio-engine'
+import type { Mark } from './sounding.ts'
 
 export type SchedulerOptions = {
   /** The clock in seconds (AudioContext.currentTime in the studio). */
   now: () => number
   /** Receives events whose `time` is on the clock above. */
   send: (events: SoundEvent[]) => void
+  /** Receives, for the same events, the pattern node each came from (for the sounding-token highlight). */
+  mark?: (marks: Mark[]) => void
   cps?: number
   lookahead?: number
   tick?: number
@@ -27,7 +30,7 @@ export class Scheduler {
   scheduled = 0
 
   constructor(opts: SchedulerOptions) {
-    this.opts = { cps: 0.5, lookahead: 0.1, tick: 0.025, ...opts }
+    this.opts = { cps: 0.5, lookahead: 0.1, tick: 0.025, mark: () => {}, ...opts }
   }
 
   get playing() {
@@ -60,10 +63,13 @@ export class Scheduler {
     const target = (this.opts.now() + lookahead - this.origin) * cps
     const end = r(BigInt(Math.floor(target * Number(RES))), RES)
     if (!this.cursor.lt(end)) return
-    const events = soundEvents(query(this.pattern, this.cursor, end), cps)
+    const heard = onsets(query(this.pattern, this.cursor, end))
+    const events = soundEvents(heard, cps)
     this.cursor = end
     if (events.length === 0) return
     this.scheduled += events.length
-    this.opts.send(events.map((e) => ({ ...e, time: this.origin + e.time })))
+    const timed = events.map((e) => ({ ...e, time: this.origin + e.time }))
+    this.opts.send(timed)
+    this.opts.mark(timed.map((e, i) => ({ time: e.time, duration: e.duration, nodeId: heard[i].nodeId })))
   }
 }

@@ -5,7 +5,7 @@ import type { PatternNode } from '@creamymusic/core'
 import { lineColumn, MiniSyntaxError, parseMini } from '@creamymusic/mini'
 
 export type Evaluation =
-  | { ok: true; node: PatternNode }
+  | { ok: true; node: PatternNode; /** Where the mini-notation starts in the code: add it to node spans. */ offset: number }
   | { ok: false; line: number; column: number; reason: string }
 
 export function evaluate(code: string): Evaluation {
@@ -20,7 +20,7 @@ export function evaluate(code: string): Evaluation {
     return { ok: false, ...lineColumn(code, end), reason: 'Missing closing "' }
   }
   try {
-    return { ok: true, node: parseMini(code.slice(start, end)) }
+    return { ok: true, node: parseMini(code.slice(start, end)), offset: start }
   } catch (e) {
     if (!(e instanceof MiniSyntaxError)) throw e
     return { ok: false, ...lineColumn(code, start + e.offset), reason: e.reason }

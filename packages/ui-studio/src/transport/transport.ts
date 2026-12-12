@@ -6,6 +6,7 @@ import workletUrl from './worklet.ts?worker&url'
 import { Scheduler } from './scheduler.ts'
 import { voice } from './voices.ts'
 import type { Message } from './worklet.ts'
+import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
 export type CreamDebug = {
   /** Events scheduled since the page loaded. */
@@ -21,6 +22,10 @@ export type CreamDebug = {
   level: () => number
   /** Sets the tempo for the next Play (tests only; the tempo tool is B-026). */
   setCps: (cps: number) => void
+  /** The audible time: audioTime minus base and output latency, which the token highlight follows (B-019). */
+  audibleTime: () => number
+  /** Scheduled events with their pattern node ids, kept until two seconds after they end. */
+  marks: () => Mark[]
   /** The simulated agent edit: replaces the active tab's code in one undoable transaction (B-018). */
   agentEdit?: (text: string) => void
 }
@@ -39,6 +44,7 @@ export class Transport {
   private ready: Promise<void> | undefined
   private cps = 0.5
   private total = 0
+  private readonly sounding = new SoundingTimeline()
   private eventTimes: number[] = []
 
   constructor() {
@@ -53,6 +59,8 @@ export class Transport {
         get cps() { return t.cps },
         setCps: (cps: number) => { t.cps = cps },
         level: () => t.level(),
+        audibleTime: () => t.audibleTime(),
+        marks: () => t.sounding.marks(),
       }
     }
   }
@@ -88,6 +96,7 @@ export class Transport {
           this.post({ type: 'events', events: events.map(voice) })
         },
         cps: this.cps,
+        mark: (marks) => this.sounding.add(marks),
       })
     }
     this.scheduler.play(pattern)
@@ -96,6 +105,16 @@ export class Transport {
   stop() {
     this.scheduler?.stop()
     this.post({ type: 'stop' })
+    this.sounding.clear()
+  }
+
+  audibleTime() {
+    return this.ctx ? audibleTime(this.ctx) : 0
+  }
+
+  /** The ids of the pattern nodes heard right now; empty when stopped. */
+  soundingNodes(): string[] {
+    return this.ctx ? this.sounding.active(audibleTime(this.ctx)) : []
   }
 
   level() {

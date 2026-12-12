@@ -2,7 +2,7 @@
 // On macOS Cmd works as well as Ctrl.
 
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { EditorState, Prec } from '@codemirror/state'
+import { EditorState, Prec, type Extension } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { useEffect, useRef } from 'react'
 
@@ -14,6 +14,8 @@ export type CodeEditorProps = {
   onChange?: (code: string) => void
   /** Hands out the view and a factory for more states with the same setup (one per tab, B-018). */
   onReady?: (api: EditorApi) => void
+  /** More extensions for every state, read once when the editor is made. */
+  extensions?: Extension[]
 }
 
 export type EditorApi = { view: EditorView; createState: (doc: string) => EditorState }
@@ -29,7 +31,7 @@ const theme = EditorView.theme({
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--cm-accent-soft)' },
 })
 
-export function CodeEditor({ initial, onRun, onStop, onChange, onReady }: CodeEditorProps) {
+export function CodeEditor({ initial, onRun, onStop, onChange, onReady, extensions: more = [] }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null)
   const handlers = useRef({ onRun, onStop, onChange })
   handlers.current = { onRun, onStop, onChange }
@@ -52,6 +54,7 @@ export function CodeEditor({ initial, onRun, onStop, onChange, onReady }: CodeEd
           EditorView.updateListener.of((u) => {
             if (u.docChanged) handlers.current.onChange?.(u.state.doc.toString())
           }),
+          more,
     ]
     const createState = (doc: string) => EditorState.create({ doc, extensions })
     const view = new EditorView({ parent: host.current!, state: createState(initial) })

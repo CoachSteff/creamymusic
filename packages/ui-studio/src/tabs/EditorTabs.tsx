@@ -3,7 +3,7 @@
 // One EditorView shows the active tab; every tab keeps its own EditorState, so its own undo history.
 
 import { isolateHistory } from '@codemirror/commands'
-import { Transaction, type EditorState } from '@codemirror/state'
+import { Transaction, type EditorState, type Extension } from '@codemirror/state'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { CodeEditor, type EditorApi } from '../editor/CodeEditor.tsx'
 import { loadTabs, newTab, saveTabs, type TabsState } from './model.ts'
@@ -15,13 +15,15 @@ export type EditorTabsProps = {
   onStop: () => void
   /** Called with the active tab's text on mount, on every edit and on every tab switch. */
   onChange?: (code: string) => void
+  /** More editor extensions, in every tab's state. */
+  extensions?: Extension[]
 }
 
 const storage = () => (typeof localStorage === 'undefined' ? undefined : localStorage)
 const PANEL_ID = 'code-tabpanel'
 const tabId = (id: string) => `code-tab-${id}`
 
-export function EditorTabs({ initial, onRun, onStop, onChange }: EditorTabsProps) {
+export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: EditorTabsProps) {
   const [loaded] = useState<TabsState>(() => loadTabs(storage(), initial))
   const [state, setState] = useState(loaded)
   const [editing, setEditing] = useState<string | null>(null)
@@ -151,6 +153,7 @@ export function EditorTabs({ initial, onRun, onStop, onChange }: EditorTabsProps
           onRun={onRun}
           onStop={onStop}
           onChange={onText}
+          extensions={extensions}
           onReady={(a) => {
             api.current = a
             // A remount (React StrictMode in development) starts from the active tab's last state.
