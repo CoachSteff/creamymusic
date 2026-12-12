@@ -1,0 +1,94 @@
+{
+  "operator": "dot",
+  "semantics": ". splits the top level into groups, as if each group were in [].",
+  "cases": [
+    {
+      "id": "dot-01",
+      "src": "bd sd . hh hh hh",
+      "cite": "https://tidalcycles.org/docs/reference/mini_notation",
+      "note": "Doc: same as [bd sd] [hh hh hh].",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/4", "bd"],
+        ["1/4", "1/2", "sd"],
+        ["1/2", "2/3", "hh"],
+        ["2/3", "5/6", "hh"],
+        ["5/6", "1", "hh"],
+        ["1", "5/4", "bd"],
+        ["5/4", "3/2", "sd"],
+        ["3/2", "5/3", "hh"],
+        ["5/3", "11/6", "hh"],
+        ["11/6", "2", "hh"]
+      ]
+    },
+    {
+      "id": "dot-02",
+      "src": "bd*3 . hh*4 cp",
+      "cite": "https://tidalcycles.org/docs/reference/mini_notation",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/6", "bd"],
+        ["1/6", "1/3", "bd"],
+        ["1/3", "1/2", "bd"],
+        ["1/2", "9/16", "hh"],
+        ["9/16", "5/8", "hh"],
+        ["5/8", "11/16", "hh"],
+        ["11/16", "3/4", "hh"],
+        ["3/4", "1", "cp"],
+        ["1", "7/6", "bd"],
+        ["7/6", "4/3", "bd"],
+        ["4/3", "3/2", "bd"],
+        ["3/2", "25/16", "hh"],
+        ["25/16", "13/8", "hh"],
+        ["13/8", "27/16", "hh"],
+        ["27/16", "7/4", "hh"],
+        ["7/4", "2", "cp"]
+      ]
+    },
+    {
+      "id": "dot-03",
+      "src": "[bd*3 . hh*2] . hh*4 cp",
+      "cite": "https://tidalcycles.org/docs/reference/mini_notation",
+      "note": "Doc example (hh:2 written as hh): the shorthand nests inside [].",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/12", "bd"],
+        ["1/12", "1/6", "bd"],
+        ["1/6", "1/4", "bd"],
+        ["1/4", "3/8", "hh"],
+        ["3/8", "1/2", "hh"],
+        ["1/2", "9/16", "hh"],
+        ["9/16", "5/8", "hh"],
+        ["5/8", "11/16", "hh"],
+        ["11/16", "3/4", "hh"],
+        ["3/4", "1", "cp"],
+        ["1", "13/12", "bd"],
+        ["13/12", "7/6", "bd"],
+        ["7/6", "5/4", "bd"],
+        ["5/4", "11/8", "hh"],
+        ["11/8", "3/2", "hh"],
+        ["3/2", "25/16", "hh"],
+        ["25/16", "13/8", "hh"],
+        ["13/8", "27/16", "hh"],
+        ["27/16", "7/4", "hh"],
+        ["7/4", "2", "cp"]
+      ]
+    },
+    {
+      "id": "dot-04",
+      "src": "a . b c . d",
+      "cite": "https://tidalcycles.org/docs/reference/mini_notation",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/3", "a"],
+        ["1/3", "1/2", "b"],
+        ["1/2", "2/3", "c"],
+        ["2/3", "1", "d"],
+        ["1", "4/3", "a"],
+        ["4/3", "3/2", "b"],
+        ["3/2", "5/3", "c"],
+        ["5/3", "2", "d"]
+      ]
+    }
+  ]
+}

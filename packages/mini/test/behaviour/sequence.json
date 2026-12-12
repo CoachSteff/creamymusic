@@ -1,0 +1,100 @@
+{
+  "operator": "sequence",
+  "semantics": "Space-separated steps share one cycle equally.",
+  "cases": [
+    {
+      "id": "seq-01",
+      "src": "bd",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1", "bd"],
+        ["1", "2", "bd"]
+      ]
+    },
+    {
+      "id": "seq-02",
+      "src": "bd sd",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/2", "bd"],
+        ["1/2", "1", "sd"],
+        ["1", "3/2", "bd"],
+        ["3/2", "2", "sd"]
+      ]
+    },
+    {
+      "id": "seq-03",
+      "src": "c e g b",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Doc: four notes squashed into one cycle, each a quarter long.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/4", "c"],
+        ["1/4", "1/2", "e"],
+        ["1/2", "3/4", "g"],
+        ["3/4", "1", "b"],
+        ["1", "5/4", "c"],
+        ["5/4", "3/2", "e"],
+        ["3/2", "7/4", "g"],
+        ["7/4", "2", "b"]
+      ]
+    },
+    {
+      "id": "seq-04",
+      "src": "c d e f g a b",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/7", "c"],
+        ["1/7", "2/7", "d"],
+        ["2/7", "3/7", "e"],
+        ["3/7", "4/7", "f"],
+        ["4/7", "5/7", "g"],
+        ["5/7", "6/7", "a"],
+        ["6/7", "1", "b"],
+        ["1", "8/7", "c"],
+        ["8/7", "9/7", "d"],
+        ["9/7", "10/7", "e"],
+        ["10/7", "11/7", "f"],
+        ["11/7", "12/7", "g"],
+        ["12/7", "13/7", "a"],
+        ["13/7", "2", "b"]
+      ]
+    },
+    {
+      "id": "seq-05",
+      "src": "e5 b4 c5 d5 c5 b4",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/6", "e5"],
+        ["1/6", "1/3", "b4"],
+        ["1/3", "1/2", "c5"],
+        ["1/2", "2/3", "d5"],
+        ["2/3", "5/6", "c5"],
+        ["5/6", "1", "b4"],
+        ["1", "7/6", "e5"],
+        ["7/6", "4/3", "b4"],
+        ["4/3", "3/2", "c5"],
+        ["3/2", "5/3", "d5"],
+        ["5/3", "11/6", "c5"],
+        ["11/6", "2", "b4"]
+      ]
+    },
+    {
+      "id": "seq-06",
+      "src": "bd   sd",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Several spaces separate steps just like one.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): the same events",
+      "events": [
+        ["0", "1/2", "bd"],
+        ["1/2", "1", "sd"],
+        ["1", "3/2", "bd"],
+        ["3/2", "2", "sd"]
+      ]
+    }
+  ]
+}
