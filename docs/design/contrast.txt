@@ -1,4 +1,8 @@
 [1] CS-Workx base values match ui-design-system/tokens/variables.css
+  ✓ --color-signature = #00BFFF / #00BFFF
+  ✓ --color-signature-strong = #0A9BD4 / #0A9BD4
+  ✓ --color-signature-soft = #E3F4FB / #1E4250
+  ✓ --color-on-signature = #FFFFFF / #FFFFFF
   ✓ --color-paper = #FBF9F6 / #393939
   ✓ --color-paper-alt = #F0EBE2 / #2B2B2B
   ✓ --color-surface = #FFFFFF / #474747
@@ -27,34 +31,34 @@
 [2] WCAG AA contrast (text ≥ 4.5:1, UI and graphics ≥ 3:1)
   ✓ light: fg on --cm-bg: #1B1A17 on #FBF9F6 = 16.56:1 (need 4.5)
   ✓ light: fg-soft on --cm-bg: #524C42 on #FBF9F6 = 8.09:1 (need 4.5)
-  ✓ light: link on --cm-bg: #1B1A17 on #FBF9F6 = 16.56:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: light: blue text (links, eyebrows) on --cm-bg: #00BFFF on #FBF9F6 = 2.02:1
   ✓ light: success on --cm-bg: #1F6B47 on #FBF9F6 = 6.14:1 (need 4.5)
   ✓ light: error on --cm-bg: #A62B2B on #FBF9F6 = 6.66:1 (need 4.5)
   ✓ light: fg on --cm-bg-alt: #1B1A17 on #F0EBE2 = 14.66:1 (need 4.5)
   ✓ light: fg-soft on --cm-bg-alt: #524C42 on #F0EBE2 = 7.16:1 (need 4.5)
-  ✓ light: link on --cm-bg-alt: #1B1A17 on #F0EBE2 = 14.66:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: light: blue text (links, eyebrows) on --cm-bg-alt: #00BFFF on #F0EBE2 = 1.79:1
   ✓ light: success on --cm-bg-alt: #1F6B47 on #F0EBE2 = 5.44:1 (need 4.5)
   ✓ light: error on --cm-bg-alt: #A62B2B on #F0EBE2 = 5.89:1 (need 4.5)
   ✓ light: fg on --cm-surface: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
   ✓ light: fg-soft on --cm-surface: #524C42 on #FFFFFF = 8.50:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: light: blue text (links, eyebrows) on --cm-surface: #00BFFF on #FFFFFF = 2.12:1
   ✓ light: success on --cm-surface: #1F6B47 on #FFFFFF = 6.46:1 (need 4.5)
   ✓ light: error on --cm-surface: #A62B2B on #FFFFFF = 7.00:1 (need 4.5)
   ✓ light: fg on --cm-raised: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
   ✓ light: fg-soft on --cm-raised: #524C42 on #FFFFFF = 8.50:1 (need 4.5)
-  ✓ light: link on --cm-raised: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: light: blue text (links, eyebrows) on --cm-raised: #00BFFF on #FFFFFF = 2.12:1
   ✓ light: success on --cm-raised: #1F6B47 on #FFFFFF = 6.46:1 (need 4.5)
   ✓ light: error on --cm-raised: #A62B2B on #FFFFFF = 7.00:1 (need 4.5)
-  ✓ light: link-card on --cm-surface: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
-  ✓ light: fg on accent-soft (sounding token, callout): #1B1A17 on #E6F3FF = 15.44:1 (need 4.5)
-  ✓ light: on-accent on accent (primary button): #1B1A17 on #0088FF = 4.94:1 (need 4.5)
+  ✓ light: fg on accent-soft (sounding token, callout): #1B1A17 on #E3F4FB = 15.41:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: light: white on the blue fill (primary button): #FFFFFF on #00BFFF = 2.12:1
   ✓ light: bg on fg (pressed toggle, mute/solo): #FBF9F6 on #1B1A17 = 16.56:1 (need 4.5)
   ✓ light: fg on track-1 clip tint: #1B1A17 on #EDD2D7 = 12.27:1 (need 4.5)
   ✓ light: fg on track-2 clip tint: #1B1A17 on #F4E1D2 = 13.71:1 (need 4.5)
   ✓ light: fg on track-3 clip tint: #1B1A17 on #EAE5CE = 13.75:1 (need 4.5)
   ✓ light: fg on track-4 clip tint: #1B1A17 on #E5E9CE = 13.99:1 (need 4.5)
   ✓ light: fg on track-5 clip tint: #1B1A17 on #DFE9D5 = 13.88:1 (need 4.5)
-  ✓ light: fg on track-6 clip tint: #1B1A17 on #D6E9EA = 13.84:1 (need 4.5)
-  ✓ light: fg on track-7 clip tint: #1B1A17 on #D9DAFF = 12.78:1 (need 4.5)
+  ✓ light: fg on track-6 clip tint: #1B1A17 on #D5E9E5 = 13.77:1 (need 4.5)
+  ✓ light: fg on track-7 clip tint: #1B1A17 on #D9DFFF = 13.22:1 (need 4.5)
   ✓ light: fg on track-8 clip tint: #1B1A17 on #E5CCFF = 11.94:1 (need 4.5)
   ✓ light: meter scale label (fg-soft) on surface: #524C42 on #FFFFFF = 8.50:1 (need 4.5)
   ✓ light: fg-faint (ticks, slider track) on --cm-bg: #8A8378 on #FBF9F6 = 3.57:1 (need 3)
@@ -65,8 +69,8 @@
   ✓ light: track-3 stripe on --cm-bg: #987C0B on #FBF9F6 = 3.83:1 (need 3)
   ✓ light: track-4 stripe on --cm-bg: #7B9009 on #FBF9F6 = 3.42:1 (need 3)
   ✓ light: track-5 stripe on --cm-bg: #5E912C on #FBF9F6 = 3.59:1 (need 3)
-  ✓ light: track-6 stripe on --cm-bg: #339397 on #FBF9F6 = 3.47:1 (need 3)
-  ✓ light: track-7 stripe on --cm-bg: #3F44FF on #FBF9F6 = 5.74:1 (need 3)
+  ✓ light: track-6 stripe on --cm-bg: #2E917D on #FBF9F6 = 3.66:1 (need 3)
+  ✓ light: track-7 stripe on --cm-bg: #3F60FF on #FBF9F6 = 4.62:1 (need 3)
   ✓ light: track-8 stripe on --cm-bg: #7E00FF on #FBF9F6 = 6.00:1 (need 3)
   ✓ light: fg-faint (ticks, slider track) on --cm-bg-alt: #8A8378 on #F0EBE2 = 3.16:1 (need 3)
   ✓ light: playhead and focus edge on --cm-bg-alt: #1B1A17 on #F0EBE2 = 14.66:1 (need 3)
@@ -76,8 +80,8 @@
   ✓ light: track-3 stripe on --cm-bg-alt: #987C0B on #F0EBE2 = 3.39:1 (need 3)
   ✓ light: track-4 stripe on --cm-bg-alt: #7B9009 on #F0EBE2 = 3.03:1 (need 3)
   ✓ light: track-5 stripe on --cm-bg-alt: #5E912C on #F0EBE2 = 3.18:1 (need 3)
-  ✓ light: track-6 stripe on --cm-bg-alt: #339397 on #F0EBE2 = 3.07:1 (need 3)
-  ✓ light: track-7 stripe on --cm-bg-alt: #3F44FF on #F0EBE2 = 5.08:1 (need 3)
+  ✓ light: track-6 stripe on --cm-bg-alt: #2E917D on #F0EBE2 = 3.24:1 (need 3)
+  ✓ light: track-7 stripe on --cm-bg-alt: #3F60FF on #F0EBE2 = 4.09:1 (need 3)
   ✓ light: track-8 stripe on --cm-bg-alt: #7E00FF on #F0EBE2 = 5.31:1 (need 3)
   ✓ light: fg-faint (ticks, slider track) on --cm-surface: #8A8378 on #FFFFFF = 3.75:1 (need 3)
   ✓ light: playhead and focus edge on --cm-surface: #1B1A17 on #FFFFFF = 17.40:1 (need 3)
@@ -87,8 +91,8 @@
   ✓ light: track-3 stripe on --cm-surface: #987C0B on #FFFFFF = 4.02:1 (need 3)
   ✓ light: track-4 stripe on --cm-surface: #7B9009 on #FFFFFF = 3.60:1 (need 3)
   ✓ light: track-5 stripe on --cm-surface: #5E912C on #FFFFFF = 3.78:1 (need 3)
-  ✓ light: track-6 stripe on --cm-surface: #339397 on #FFFFFF = 3.65:1 (need 3)
-  ✓ light: track-7 stripe on --cm-surface: #3F44FF on #FFFFFF = 6.03:1 (need 3)
+  ✓ light: track-6 stripe on --cm-surface: #2E917D on #FFFFFF = 3.84:1 (need 3)
+  ✓ light: track-7 stripe on --cm-surface: #3F60FF on #FFFFFF = 4.85:1 (need 3)
   ✓ light: track-8 stripe on --cm-surface: #7E00FF on #FFFFFF = 6.30:1 (need 3)
   ✓ light: unlit CLIP lamp label (fg-faint) on meter-well: #8A8378 on #1B1A17 = 4.64:1 (need 4.5)
   ✓ light: lit CLIP lamp label (meter-peak) on meter-hot: #FBF9F6 on #B33D55 = 5.38:1 (need 4.5)
@@ -98,68 +102,68 @@
   ✓ light: meter-peak on meter-well: #FBF9F6 on #1B1A17 = 16.56:1 (need 3)
   ✓ dark: fg on --cm-bg: #FBF9F6 on #393939 = 10.99:1 (need 4.5)
   ✓ dark: fg-soft on --cm-bg: #C2BDB6 on #393939 = 6.19:1 (need 4.5)
-  ✓ dark: link on --cm-bg: #FBF9F6 on #393939 = 10.99:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: dark: blue text (links, eyebrows) on --cm-bg: #00BFFF on #393939 = 5.44:1
   ✓ dark: success on --cm-bg: #7FD1A2 on #393939 = 6.35:1 (need 4.5)
   ✓ dark: error on --cm-bg: #FF9A9A on #393939 = 5.69:1 (need 4.5)
   ✓ dark: fg on --cm-bg-alt: #FBF9F6 on #2B2B2B = 13.47:1 (need 4.5)
   ✓ dark: fg-soft on --cm-bg-alt: #C2BDB6 on #2B2B2B = 7.58:1 (need 4.5)
-  ✓ dark: link on --cm-bg-alt: #FBF9F6 on #2B2B2B = 13.47:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: dark: blue text (links, eyebrows) on --cm-bg-alt: #00BFFF on #2B2B2B = 6.67:1
   ✓ dark: success on --cm-bg-alt: #7FD1A2 on #2B2B2B = 7.78:1 (need 4.5)
   ✓ dark: error on --cm-bg-alt: #FF9A9A on #2B2B2B = 6.97:1 (need 4.5)
   ✓ dark: fg on --cm-surface: #FBF9F6 on #474747 = 8.84:1 (need 4.5)
   ✓ dark: fg-soft on --cm-surface: #C2BDB6 on #474747 = 4.98:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: dark: blue text (links, eyebrows) on --cm-surface: #00BFFF on #474747 = 4.38:1
   ✓ dark: success on --cm-surface: #7FD1A2 on #474747 = 5.11:1 (need 4.5)
   ✓ dark: error on --cm-surface: #FF9A9A on #474747 = 4.58:1 (need 4.5)
   ✓ dark: fg on --cm-raised: #FBF9F6 on #424242 = 9.56:1 (need 4.5)
   ✓ dark: fg-soft on --cm-raised: #C2BDB6 on #424242 = 5.38:1 (need 4.5)
-  ✓ dark: link on --cm-raised: #FBF9F6 on #424242 = 9.56:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: dark: blue text (links, eyebrows) on --cm-raised: #00BFFF on #424242 = 4.74:1
   ✓ dark: success on --cm-raised: #7FD1A2 on #424242 = 5.52:1 (need 4.5)
   ✓ dark: error on --cm-raised: #FF9A9A on #424242 = 4.95:1 (need 4.5)
-  ✓ dark: link-card on --cm-surface: #FBF9F6 on #474747 = 8.84:1 (need 4.5)
-  ✓ dark: fg on accent-soft (sounding token, callout): #FBF9F6 on #253A4B = 11.19:1 (need 4.5)
-  ✓ dark: on-accent on accent (primary button): #1B1A17 on #0091FF = 5.38:1 (need 4.5)
+  ✓ dark: fg on accent-soft (sounding token, callout): #FBF9F6 on #1E4250 = 10.25:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: dark: white on the blue fill (primary button): #FFFFFF on #00BFFF = 2.12:1
   ✓ dark: bg on fg (pressed toggle, mute/solo): #393939 on #FBF9F6 = 10.99:1 (need 4.5)
   ✓ dark: fg on track-1 clip tint: #FBF9F6 on #625255 = 6.99:1 (need 4.5)
   ✓ dark: fg on track-2 clip tint: #FBF9F6 on #69513F = 7.01:1 (need 4.5)
   ✓ dark: fg on track-3 clip tint: #FBF9F6 on #6C6239 = 5.80:1 (need 4.5)
   ✓ dark: fg on track-4 clip tint: #FBF9F6 on #5C6239 = 6.13:1 (need 4.5)
   ✓ dark: fg on track-5 clip tint: #FBF9F6 on #4F5944 = 7.02:1 (need 4.5)
-  ✓ dark: fg on track-6 clip tint: #FBF9F6 on #475959 = 7.03:1 (need 4.5)
-  ✓ dark: fg on track-7 clip tint: #FBF9F6 on #53546B = 7.02:1 (need 4.5)
+  ✓ dark: fg on track-6 clip tint: #FBF9F6 on #435C57 = 6.87:1 (need 4.5)
+  ✓ dark: fg on track-7 clip tint: #FBF9F6 on #51556B = 6.98:1 (need 4.5)
   ✓ dark: fg on track-8 clip tint: #FBF9F6 on #5F526B = 6.88:1 (need 4.5)
   ✓ dark: meter scale label (fg-soft) on surface: #C2BDB6 on #474747 = 4.98:1 (need 4.5)
   ✓ dark: fg-faint (ticks, slider track) on --cm-bg: #9E978D on #393939 = 4.00:1 (need 3)
-  ✓ dark: playhead and focus edge on --cm-bg: #FBF9F6 on #393939 = 10.99:1 (need 3)
+  ✓ dark: playhead and focus edge on --cm-bg: #00BFFF on #393939 = 5.44:1 (need 3)
   ✓ dark: slider thumb (fg) on --cm-bg: #FBF9F6 on #393939 = 10.99:1 (need 3)
   ✓ dark: track-1 stripe on --cm-bg: #CC7F8E on #393939 = 3.85:1 (need 3)
   ✓ dark: track-2 stripe on --cm-bg: #F37A21 on #393939 = 4.19:1 (need 3)
   ✓ dark: track-3 stripe on --cm-bg: #FFCC01 on #393939 = 7.64:1 (need 3)
   ✓ dark: track-4 stripe on --cm-bg: #AED002 on #393939 = 6.50:1 (need 3)
   ✓ dark: track-5 stripe on --cm-bg: #6DA338 on #393939 = 3.82:1 (need 3)
-  ✓ dark: track-6 stripe on --cm-bg: #47A2A1 on #393939 = 3.82:1 (need 3)
-  ✓ dark: track-7 stripe on --cm-bg: #8187FC on #393939 = 3.74:1 (need 3)
+  ✓ dark: track-6 stripe on --cm-bg: #33AF97 on #393939 = 4.25:1 (need 3)
+  ✓ dark: track-7 stripe on --cm-bg: #778EFC on #393939 = 3.88:1 (need 3)
   ✓ dark: track-8 stripe on --cm-bg: #BD7DFB on #393939 = 4.12:1 (need 3)
   ✓ dark: fg-faint (ticks, slider track) on --cm-bg-alt: #9E978D on #2B2B2B = 4.90:1 (need 3)
-  ✓ dark: playhead and focus edge on --cm-bg-alt: #FBF9F6 on #2B2B2B = 13.47:1 (need 3)
+  ✓ dark: playhead and focus edge on --cm-bg-alt: #00BFFF on #2B2B2B = 6.67:1 (need 3)
   ✓ dark: slider thumb (fg) on --cm-bg-alt: #FBF9F6 on #2B2B2B = 13.47:1 (need 3)
   ✓ dark: track-1 stripe on --cm-bg-alt: #CC7F8E on #2B2B2B = 4.72:1 (need 3)
   ✓ dark: track-2 stripe on --cm-bg-alt: #F37A21 on #2B2B2B = 5.14:1 (need 3)
   ✓ dark: track-3 stripe on --cm-bg-alt: #FFCC01 on #2B2B2B = 9.36:1 (need 3)
   ✓ dark: track-4 stripe on --cm-bg-alt: #AED002 on #2B2B2B = 7.97:1 (need 3)
   ✓ dark: track-5 stripe on --cm-bg-alt: #6DA338 on #2B2B2B = 4.68:1 (need 3)
-  ✓ dark: track-6 stripe on --cm-bg-alt: #47A2A1 on #2B2B2B = 4.69:1 (need 3)
-  ✓ dark: track-7 stripe on --cm-bg-alt: #8187FC on #2B2B2B = 4.59:1 (need 3)
+  ✓ dark: track-6 stripe on --cm-bg-alt: #33AF97 on #2B2B2B = 5.20:1 (need 3)
+  ✓ dark: track-7 stripe on --cm-bg-alt: #778EFC on #2B2B2B = 4.76:1 (need 3)
   ✓ dark: track-8 stripe on --cm-bg-alt: #BD7DFB on #2B2B2B = 5.05:1 (need 3)
   ✓ dark: fg-faint (ticks, slider track) on --cm-surface: #9E978D on #474747 = 3.21:1 (need 3)
-  ✓ dark: playhead and focus edge on --cm-surface: #FBF9F6 on #474747 = 8.84:1 (need 3)
+  ✓ dark: playhead and focus edge on --cm-surface: #00BFFF on #474747 = 4.38:1 (need 3)
   ✓ dark: slider thumb (fg) on --cm-surface: #FBF9F6 on #474747 = 8.84:1 (need 3)
   ✓ dark: track-1 stripe on --cm-surface: #CC7F8E on #474747 = 3.09:1 (need 3)
   ✓ dark: track-2 stripe on --cm-surface: #F37A21 on #474747 = 3.37:1 (need 3)
   ✓ dark: track-3 stripe on --cm-surface: #FFCC01 on #474747 = 6.15:1 (need 3)
   ✓ dark: track-4 stripe on --cm-surface: #AED002 on #474747 = 5.23:1 (need 3)
   ✓ dark: track-5 stripe on --cm-surface: #6DA338 on #474747 = 3.07:1 (need 3)
-  ✓ dark: track-6 stripe on --cm-surface: #47A2A1 on #474747 = 3.08:1 (need 3)
-  ✓ dark: track-7 stripe on --cm-surface: #8187FC on #474747 = 3.01:1 (need 3)
+  ✓ dark: track-6 stripe on --cm-surface: #33AF97 on #474747 = 3.42:1 (need 3)
+  ✓ dark: track-7 stripe on --cm-surface: #778EFC on #474747 = 3.12:1 (need 3)
   ✓ dark: track-8 stripe on --cm-surface: #BD7DFB on #474747 = 3.31:1 (need 3)
   ✓ dark: unlit CLIP lamp label (fg-faint) on meter-well: #9E978D on #1B1A17 = 6.02:1 (need 4.5)
   ✓ dark: lit CLIP lamp label (meter-peak) on meter-hot: #FBF9F6 on #B33D55 = 5.38:1 (need 4.5)
@@ -169,68 +173,68 @@
   ✓ dark: meter-peak on meter-well: #FBF9F6 on #1B1A17 = 16.56:1 (need 3)
   ✓ stage: fg on --cm-bg: #FBF9F6 on #1D1D1D = 16.04:1 (need 4.5)
   ✓ stage: fg-soft on --cm-bg: #C2BDB6 on #1D1D1D = 9.03:1 (need 4.5)
-  ✓ stage: link on --cm-bg: #FBF9F6 on #1D1D1D = 16.04:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: stage: blue text (links, eyebrows) on --cm-bg: #00BFFF on #1D1D1D = 7.94:1
   ✓ stage: success on --cm-bg: #7FD1A2 on #1D1D1D = 9.27:1 (need 4.5)
   ✓ stage: error on --cm-bg: #FF9A9A on #1D1D1D = 8.30:1 (need 4.5)
   ✓ stage: fg on --cm-bg-alt: #FBF9F6 on #0F0F0F = 18.24:1 (need 4.5)
   ✓ stage: fg-soft on --cm-bg-alt: #C2BDB6 on #0F0F0F = 10.27:1 (need 4.5)
-  ✓ stage: link on --cm-bg-alt: #FBF9F6 on #0F0F0F = 18.24:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: stage: blue text (links, eyebrows) on --cm-bg-alt: #00BFFF on #0F0F0F = 9.03:1
   ✓ stage: success on --cm-bg-alt: #7FD1A2 on #0F0F0F = 10.54:1 (need 4.5)
   ✓ stage: error on --cm-bg-alt: #FF9A9A on #0F0F0F = 9.44:1 (need 4.5)
   ✓ stage: fg on --cm-surface: #FBF9F6 on #2B2B2B = 13.47:1 (need 4.5)
   ✓ stage: fg-soft on --cm-surface: #C2BDB6 on #2B2B2B = 7.58:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: stage: blue text (links, eyebrows) on --cm-surface: #00BFFF on #2B2B2B = 6.67:1
   ✓ stage: success on --cm-surface: #7FD1A2 on #2B2B2B = 7.78:1 (need 4.5)
   ✓ stage: error on --cm-surface: #FF9A9A on #2B2B2B = 6.97:1 (need 4.5)
   ✓ stage: fg on --cm-raised: #FBF9F6 on #393939 = 10.99:1 (need 4.5)
   ✓ stage: fg-soft on --cm-raised: #C2BDB6 on #393939 = 6.19:1 (need 4.5)
-  ✓ stage: link on --cm-raised: #FBF9F6 on #393939 = 10.99:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: stage: blue text (links, eyebrows) on --cm-raised: #00BFFF on #393939 = 5.44:1
   ✓ stage: success on --cm-raised: #7FD1A2 on #393939 = 6.35:1 (need 4.5)
   ✓ stage: error on --cm-raised: #FF9A9A on #393939 = 5.69:1 (need 4.5)
-  ✓ stage: link-card on --cm-surface: #FBF9F6 on #2B2B2B = 13.47:1 (need 4.5)
-  ✓ stage: fg on accent-soft (sounding token, callout): #FBF9F6 on #253A4B = 11.19:1 (need 4.5)
-  ✓ stage: on-accent on accent (primary button): #1B1A17 on #0091FF = 5.38:1 (need 4.5)
+  ✓ stage: fg on accent-soft (sounding token, callout): #FBF9F6 on #1E4250 = 10.25:1 (need 4.5)
+  · accepted by Steff, 12 Dec 2026: stage: white on the blue fill (primary button): #FFFFFF on #00BFFF = 2.12:1
   ✓ stage: bg on fg (pressed toggle, mute/solo): #1D1D1D on #FBF9F6 = 16.04:1 (need 4.5)
   ✓ stage: fg on track-1 clip tint: #FBF9F6 on #483337 = 11.08:1 (need 4.5)
   ✓ stage: fg on track-2 clip tint: #FBF9F6 on #533B29 = 9.87:1 (need 4.5)
   ✓ stage: fg on track-3 clip tint: #FBF9F6 on #554B23 = 8.27:1 (need 4.5)
   ✓ stage: fg on track-4 clip tint: #FBF9F6 on #454C23 = 8.65:1 (need 4.5)
   ✓ stage: fg on track-5 clip tint: #FBF9F6 on #37422C = 10.10:1 (need 4.5)
-  ✓ stage: fg on track-6 clip tint: #FBF9F6 on #2D4141 = 10.28:1 (need 4.5)
-  ✓ stage: fg on track-7 clip tint: #FBF9F6 on #353655 = 11.04:1 (need 4.5)
+  ✓ stage: fg on track-6 clip tint: #FBF9F6 on #2D4541 = 9.80:1 (need 4.5)
+  ✓ stage: fg on track-7 clip tint: #FBF9F6 on #313755 = 11.05:1 (need 4.5)
   ✓ stage: fg on track-8 clip tint: #FBF9F6 on #422F55 = 11.29:1 (need 4.5)
   ✓ stage: meter scale label (fg-soft) on surface: #C2BDB6 on #2B2B2B = 7.58:1 (need 4.5)
   ✓ stage: fg-faint (ticks, slider track) on --cm-bg: #9E978D on #1D1D1D = 5.83:1 (need 3)
-  ✓ stage: playhead and focus edge on --cm-bg: #0091FF on #1D1D1D = 5.21:1 (need 3)
+  ✓ stage: playhead and focus edge on --cm-bg: #00BFFF on #1D1D1D = 7.94:1 (need 3)
   ✓ stage: slider thumb (fg) on --cm-bg: #FBF9F6 on #1D1D1D = 16.04:1 (need 3)
   ✓ stage: track-1 stripe on --cm-bg: #BB5368 on #1D1D1D = 3.65:1 (need 3)
   ✓ stage: track-2 stripe on --cm-bg: #F37A21 on #1D1D1D = 6.11:1 (need 3)
   ✓ stage: track-3 stripe on --cm-bg: #FFCC01 on #1D1D1D = 11.15:1 (need 3)
   ✓ stage: track-4 stripe on --cm-bg: #AED002 on #1D1D1D = 9.49:1 (need 3)
   ✓ stage: track-5 stripe on --cm-bg: #659E2E on #1D1D1D = 5.20:1 (need 3)
-  ✓ stage: track-6 stripe on --cm-bg: #339897 on #1D1D1D = 4.88:1 (need 3)
-  ✓ stage: track-7 stripe on --cm-bg: #5B63FE on #1D1D1D = 3.74:1 (need 3)
+  ✓ stage: track-6 stripe on --cm-bg: #33AF97 on #1D1D1D = 6.20:1 (need 3)
+  ✓ stage: track-7 stripe on --cm-bg: #4868FF on #1D1D1D = 3.77:1 (need 3)
   ✓ stage: track-8 stripe on --cm-bg: #9D3EFD on #1D1D1D = 3.65:1 (need 3)
   ✓ stage: fg-faint (ticks, slider track) on --cm-bg-alt: #9E978D on #0F0F0F = 6.63:1 (need 3)
-  ✓ stage: playhead and focus edge on --cm-bg-alt: #0091FF on #0F0F0F = 5.93:1 (need 3)
+  ✓ stage: playhead and focus edge on --cm-bg-alt: #00BFFF on #0F0F0F = 9.03:1 (need 3)
   ✓ stage: slider thumb (fg) on --cm-bg-alt: #FBF9F6 on #0F0F0F = 18.24:1 (need 3)
   ✓ stage: track-1 stripe on --cm-bg-alt: #BB5368 on #0F0F0F = 4.15:1 (need 3)
   ✓ stage: track-2 stripe on --cm-bg-alt: #F37A21 on #0F0F0F = 6.95:1 (need 3)
   ✓ stage: track-3 stripe on --cm-bg-alt: #FFCC01 on #0F0F0F = 12.68:1 (need 3)
   ✓ stage: track-4 stripe on --cm-bg-alt: #AED002 on #0F0F0F = 10.79:1 (need 3)
   ✓ stage: track-5 stripe on --cm-bg-alt: #659E2E on #0F0F0F = 5.92:1 (need 3)
-  ✓ stage: track-6 stripe on --cm-bg-alt: #339897 on #0F0F0F = 5.55:1 (need 3)
-  ✓ stage: track-7 stripe on --cm-bg-alt: #5B63FE on #0F0F0F = 4.25:1 (need 3)
+  ✓ stage: track-6 stripe on --cm-bg-alt: #33AF97 on #0F0F0F = 7.05:1 (need 3)
+  ✓ stage: track-7 stripe on --cm-bg-alt: #4868FF on #0F0F0F = 4.29:1 (need 3)
   ✓ stage: track-8 stripe on --cm-bg-alt: #9D3EFD on #0F0F0F = 4.15:1 (need 3)
   ✓ stage: fg-faint (ticks, slider track) on --cm-surface: #9E978D on #2B2B2B = 4.90:1 (need 3)
-  ✓ stage: playhead and focus edge on --cm-surface: #0091FF on #2B2B2B = 4.38:1 (need 3)
+  ✓ stage: playhead and focus edge on --cm-surface: #00BFFF on #2B2B2B = 6.67:1 (need 3)
   ✓ stage: slider thumb (fg) on --cm-surface: #FBF9F6 on #2B2B2B = 13.47:1 (need 3)
   ✓ stage: track-1 stripe on --cm-surface: #BB5368 on #2B2B2B = 3.07:1 (need 3)
   ✓ stage: track-2 stripe on --cm-surface: #F37A21 on #2B2B2B = 5.14:1 (need 3)
   ✓ stage: track-3 stripe on --cm-surface: #FFCC01 on #2B2B2B = 9.36:1 (need 3)
   ✓ stage: track-4 stripe on --cm-surface: #AED002 on #2B2B2B = 7.97:1 (need 3)
   ✓ stage: track-5 stripe on --cm-surface: #659E2E on #2B2B2B = 4.37:1 (need 3)
-  ✓ stage: track-6 stripe on --cm-surface: #339897 on #2B2B2B = 4.10:1 (need 3)
-  ✓ stage: track-7 stripe on --cm-surface: #5B63FE on #2B2B2B = 3.14:1 (need 3)
+  ✓ stage: track-6 stripe on --cm-surface: #33AF97 on #2B2B2B = 5.20:1 (need 3)
+  ✓ stage: track-7 stripe on --cm-surface: #4868FF on #2B2B2B = 3.17:1 (need 3)
   ✓ stage: track-8 stripe on --cm-surface: #9D3EFD on #2B2B2B = 3.06:1 (need 3)
   ✓ stage: unlit CLIP lamp label (fg-faint) on meter-well: #9E978D on #1B1A17 = 6.02:1 (need 4.5)
   ✓ stage: lit CLIP lamp label (meter-peak) on meter-hot: #FBF9F6 on #B33D55 = 5.38:1 (need 4.5)
@@ -239,53 +243,11 @@
   ✓ stage: meter-hot on meter-well: #B33D55 on #1B1A17 = 3.08:1 (need 3)
   ✓ stage: meter-peak on meter-well: #FBF9F6 on #1B1A17 = 16.56:1 (need 3)
   · stage-dark bg #1D1D1D is darker than #393939
-[2b] B-064/B-066 brand rules and options (rule rows are reported; option rows are gated)
-  · 1 rule: white on the light accent fill: #FFFFFF on #0088FF = 3.52:1 (reported, passes 3:1 only)
-  · 1 rule: white on the dark accent fill: #FFFFFF on #0091FF = 3.23:1 (reported, passes 3:1 only)
-  ✓ 1A: ink (--color-on-sunflower) on the light accent fill: #1B1A17 on #0088FF = 4.94:1 (need 4.5)
-  ✓ 1A: ink (--color-on-sunflower) on the dark accent fill: #1B1A17 on #0091FF = 5.38:1 (need 4.5)
-  ✓ 1B: white on the light hover shade --color-signature-strong: #FFFFFF on #0572D1 = 4.85:1 (need 4.5)
-  ✓ 1B: white on the dark hover shade --color-signature-strong: #FFFFFF on #0579D1 = 4.50:1 (need 4.5)
-  ✓ 1C: white on ink fill: #FFFFFF on #1B1A17 = 17.40:1 (need 4.5)
-  ✓ 1C: light blue inset bar on ink fill (non-text): #0088FF on #1B1A17 = 4.94:1 (need 3)
-  · 2 rule: accent text on light paper: #0088FF on #FBF9F6 = 3.35:1 (reported, passes 3:1 only)
-  · 2 rule: accent text on light paper-alt: #0088FF on #F0EBE2 = 2.96:1 (reported, fails even 3:1)
-  · 2 rule: accent text on white surface: #0088FF on #FFFFFF = 3.52:1 (reported, passes 3:1 only)
-  ✓ 2A: ink link text on light paper: #1B1A17 on #FBF9F6 = 16.56:1 (need 4.5)
-  ✓ 2A: ink link text on light paper-alt: #1B1A17 on #F0EBE2 = 14.66:1 (need 4.5)
-  ✓ 2A: blue underline on light paper (non-text): #0088FF on #FBF9F6 = 3.35:1 (need 3)
-  · 2A: blue underline on light paper-alt (decorative, reported): #0088FF on #F0EBE2 = 2.96:1 (reported, fails even 3:1)
-  ✓ 2B: hover-shade text on light paper: #0572D1 on #FBF9F6 = 4.61:1 (need 4.5)
-  ✓ 2B: hover-shade text on white: #0572D1 on #FFFFFF = 4.85:1 (need 4.5)
-  · 2B: hover-shade text on light paper-alt (reported; 2B keeps blue text off it): #0572D1 on #F0EBE2 = 4.08:1 (reported, passes 3:1 only)
-  ✓ 2C: ink label on --color-signature-soft badge: #1B1A17 on #E6F3FF = 15.44:1 (need 4.5)
-  ✓ 2C: ink-soft eyebrow on light paper, blue marker beside it: #524C42 on #FBF9F6 = 8.09:1 (need 4.5)
-  · 3 rule: accent link on dark paper: #0091FF on #393939 = 3.57:1 (reported, passes 3:1 only)
-  · 3 rule: accent link on dark paper-alt: #0091FF on #2B2B2B = 4.38:1 (reported, passes 3:1 only)
-  · 3 rule: accent link on dark --surface-raised: #0091FF on #424242 = 3.11:1 (reported, passes 3:1 only)
-  · 3 rule: accent link on dark surface (cards): #0091FF on #474747 = 2.87:1 (reported, fails even 3:1)
-  · 3 rule: accent link on stage page: #0091FF on #1D1D1D = 5.21:1 (reported, passes 4.5)
-  · 3 rule: accent link on stage chrome: #0091FF on #0F0F0F = 5.93:1 (reported, passes 4.5)
-  · 3 rule: accent link on stage cards: #0091FF on #2B2B2B = 4.38:1 (reported, passes 3:1 only)
-  · 3 rule: accent link on stage raised: #0091FF on #393939 = 3.57:1 (reported, passes 3:1 only)
-  ✓ 3A: dark ink link text on dark paper: #FBF9F6 on #393939 = 10.99:1 (need 4.5)
-  ✓ 3A: dark ink link text on dark surface: #FBF9F6 on #474747 = 8.84:1 (need 4.5)
-  ✓ 3A: blue underline on dark paper (non-text): #0091FF on #393939 = 3.57:1 (need 3)
-  ✓ 3A: blue underline on dark --surface-raised (non-text): #0091FF on #424242 = 3.11:1 (need 3)
-  · 3A: blue underline on dark surface (decorative, reported): #0091FF on #474747 = 2.87:1 (reported, fails even 3:1)
-  ✓ 3B: --color-signature + 45% paper (#71C0FB, new shade) on dark paper: #71C0FB on #393939 = 5.85:1 (need 4.5)
-  ✓ 3B: --color-signature + 45% paper (#71C0FB, new shade) on dark paper-alt: #71C0FB on #2B2B2B = 7.17:1 (need 4.5)
-  ✓ 3B: --color-signature + 45% paper (#71C0FB, new shade) on dark surface: #71C0FB on #474747 = 4.71:1 (need 4.5)
-  ✓ 3B: --color-signature + 45% paper (#71C0FB, new shade) on dark --surface-raised: #71C0FB on #424242 = 5.09:1 (need 4.5)
-  ✓ 3C: accent link kept on stage page: #0091FF on #1D1D1D = 5.21:1 (need 4.5)
-  ✓ 3C: accent link kept on stage chrome: #0091FF on #0F0F0F = 5.93:1 (need 4.5)
 [3] docs/design/specimen.html uses the resolved tokens
-  ✓ light: all 31 colour tokens match
-  ✓ dark: all 31 colour tokens match
-  ✓ stage: all 31 colour tokens match
+  ✓ light: all 29 colour tokens match
+  ✓ dark: all 29 colour tokens match
+  ✓ stage: all 29 colour tokens match
   ✓ specimen makes no network requests
-  ✓ brand-options makes no network requests
-  ✓ brand-options quotes all 39 computed ratios
 [4] docs/design.md: every token names its CS-Workx source
   ✓ --cm-bg
   ✓ --cm-bg-alt
@@ -300,8 +262,6 @@
   ✓ --cm-accent-soft
   ✓ --cm-on-accent
   ✓ --cm-link
-  ✓ --cm-link-card
-  ✓ --cm-link-mark
   ✓ --cm-playhead
   ✓ --cm-success
   ✓ --cm-error
@@ -318,7 +278,7 @@
   ✓ --cm-meter-warn
   ✓ --cm-meter-hot
   ✓ --cm-meter-peak
-  ✓ design.md quotes all 39 B-064/B-066 ratios
+  ✓ design.md quotes every accepted brand ratio
   ✓ `--cm-text`
   ✓ `--cm-leading`
   ✓ `--cm-row`
@@ -331,5 +291,5 @@
   ✓ `--cm-text-code`
   ✓ `--cm-leading-code`
 
-310 passed, 0 failed
+272 passed, 0 failed
 RESULT: PASS
