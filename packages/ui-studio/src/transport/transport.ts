@@ -23,7 +23,7 @@ export type CreamDebug = {
   cps: number
   /** Peak absolute sample of the output's last 2048 frames, 0 when silent or not started. */
   level: () => number
-  /** Sets the tempo for the next Play (tests only; the tempo tool is B-026). */
+  /** Sets the tempo, as the agent's set_tempo does (tests). */
   setCps: (cps: number) => void
   /** The audible time: audioTime minus base and output latency, which the token highlight follows (B-019). */
   audibleTime: () => number
@@ -33,6 +33,20 @@ export type CreamDebug = {
   agentEdit?: (text: string) => void
   /** Operations the step grid (B-022) and the piano roll (B-023) applied, oldest first. */
   gridOps?: () => unknown[]
+  /** Runs the agent on the live code against recorded model replies, with no network (B-102, tests only). */
+  runAgent?: (input: {
+    provider: 'openai' | 'anthropic'
+    model: string
+    prompt: string
+    replies: unknown[]
+  }) => Promise<{
+    status: string
+    text: string
+    steps: number
+    error?: string
+    requests: number
+    results: { name: string; isError: boolean; content: string }[]
+  }>
   /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
   worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */
@@ -103,10 +117,7 @@ export class Transport {
         get playing() { return t.scheduler?.playing ?? false },
         get audioState() { return t.ctx?.state ?? 'none' },
         get cps() { return t.cps },
-        setCps: (cps: number) => {
-          t.tempo = cps
-          t.onCps?.(cps)
-        },
+        setCps: (cps: number) => t.setTempo(cps),
         level: () => t.level(),
         audibleTime: () => t.audibleTime(),
         marks: () => t.sounding.marks(),
@@ -199,12 +210,26 @@ export class Transport {
     return this.scheduler?.playing ?? false
   }
 
-  /** The tempo in cycles per second; a change takes effect at the next Play from stopped. */
+  /** Tempo in cycles per second. */
   get tempo() {
     return this.cps
   }
-  set tempo(cps: number) {
+
+  /**
+   * Sets the tempo; a playing pattern changes speed from the next slice on, without stopping. The change is
+   * reported through onCps so the open song keeps it (B-075), unless `quiet`: loading a song's stored tempo.
+   */
+  setTempo(cps: number, quiet = false) {
     this.cps = cps
+    if (this.scheduler?.playing) this.scheduler.setCps(cps)
+    if (!quiet) this.onCps?.(cps)
+  }
+
+  /** The sample names the bank holds and how many variants each has, once it has loaded; empty if it failed. */
+  async sampleList(): Promise<{ name: string; variants: number }[]> {
+    const loaded = await this.loading
+    if (!loaded) return []
+    return Object.entries(loaded.index.counts).map(([name, variants]) => ({ name, variants }))
   }
 
   stop() {

@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 106
+next_id: 109
 last_groomed: 2026-12-12
 ---
 
@@ -12,15 +12,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-## Ready
-
 ### B-100 Find and fix the remaining e2e flake under load  `P2`
 - Added: 2026-12-12 · source: sprint 261212-misty-topaz (1 failure in 4 full e2e runs on main a5251a1, load 18 to 48; the run's output was not kept)
 - Done when:
   1. Playwright keeps a report of failed runs (an html or json reporter writing to a git-ignored folder), so a flake names its test.
   2. Ten full `npm run test:e2e` runs on main at a load average of 20 or more pass 10/10, with no timeout raised and no
      retries, or every remaining failure is named in the item with its cause and fixed.
+  3. The hand-back lists each of the ten runs with its load average at start (`uptime`), passed/failed/skipped counts
+     and wall time; the report folder is git-ignored (`git check-ignore` prints it).
+  4. Any spec that failed is re-run alone with `--repeat-each=20` at load 20+ after the fix and passes 20/20 per browser.
+- Notes: sharpened in sprint 261212-jade-heath. Fix causes (wait on app state, not wall time); never raise a timeout,
+  add retries or skip a test to pass. Ports 4152 only.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-jade-heath · worker: 261212-windy-zinc · attempt: 1
 
 ### B-105 Name and fix the desktop e2e failure under load  `P2`
 - Added: 2026-12-12 · source: sprint 261212-misty-topaz (`npm run test:desktop` on main eee63b8 gave 8 passed in 2.2 min at load 30 with no test named; the re-run at load 8 passed 9/9 in 42 s; the same happened once in sprint 1)
@@ -28,7 +33,62 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. The desktop Playwright config keeps a json report of failed runs in a git-ignored folder, so a failure names its test.
   2. Five `npm run test:desktop` runs on a built main at a load average of 20 or more pass 5/5 with no timeout raised and
      no retries, or every remaining failure is named here with its cause and fixed.
+  3. The hand-back lists each run with its load average at start, pass count and wall time; the report folder is
+     git-ignored (`git check-ignore` prints it). If load is below 20, the worker raises it with a CPU burner it starts
+     and stops itself (for example `yes > /dev/null` per core), and says so.
+- Notes: sharpened in sprint 261212-jade-heath. `npm run desktop:build` first in the worktree, or all 9 fail.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-jade-heath · worker: 261212-refined-otter · attempt: 1
+
+### B-075 Add a collapsible library column for projects and songs  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. A left column lists projects, each with its songs. Songs and projects can be created, renamed and deleted;
+     a delete can be undone until the next action.
+  2. Selecting a song loads its editor tabs (B-018), code and tempo. A Playwright test with 3 songs switches
+     A, B, C, A and finds each song's code, tabs and undo history exactly as left.
+  3. A button and a shortcut collapse the column to a narrow rail and back; the collapsed state and its width
+     survive a reload (`creamymusic.layout.v1`).
+  4. Arrow keys move through the list and Enter opens a song; axe reports zero violations in light, dark and stage.
+  5. Existing work migrates: code in `creamymusic.tabs.v1` lands in a default project on first load, and a test
+     seeds the old key and finds its tabs in the new library.
+  6. Switching songs while playing stops the transport (Playwright: `__creamDebug` reports stopped, no events scheduled
+     after the switch). The library persists in its own key `creamymusic.library.v1`; a corrupt value falls back to a
+     default project without throwing (unit test).
+  7. `npm test`, `npm run typecheck`, `npm run licences` and the full web e2e suite pass in Chromium, Firefox, WebKit.
+- Notes:
+  - In the UI the word is "song", never "session", which clashes with the transport and with collaboration rooms.
+  - Decided (sprint 261212-jade-heath, R24): switching songs while playing stops playback. Criterion 6 checks it.
+  - The column is chrome, so it stays in comfort density (docs/design.md, "the frame is a notebook").
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+- Started: 2026-12-12
+- Sprint: 261212-jade-heath · worker: 261212-alert-tiger · attempt: 1
+
+### B-077 Add an arpeggiator  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. `packages/core` has an `arp` tree node with modes up, down, up-down, down-up, as-played and seeded random, an
+     octave range of 1 to 4, a rate and a gate. The schema (B-048) and the allow-list (B-027) know it.
+  2. A vitest suite of at least 20 hand-written cases (for example the chord c e g, mode up, 2 octaves, rate 1/8,
+     over 1 cycle) matches its expected events exactly, including rational onsets; seeded random repeats per seed.
+  3. A canvas view shows the arpeggiator's controls with the B-016 knobs and a mode selector; every change writes one
+     tree operation and the code view updates within one frame (Playwright).
+  4. The same pattern written in code and built in the view plays identical events over 4 cycles.
+  5. The mini notation (or the code form the studio evaluates) can write an arp, and `printMini` round-trips it; the
+     generated validators (`npm run gen:validators -w @creamymusic/core`) and allow-list (`npm run gen:allowlist -w
+     @creamymusic/core`) are regenerated and their staleness tests pass.
+  6. `npm test`, `npm run typecheck`, `npm run licences` and the full web e2e suite pass.
+- Notes: sharpened in sprint 261212-jade-heath. Until B-076 exists, "canvas view" means a tool panel in the B-017
+  layout (layout key `arp`, like `grid` and `roll`), which B-076 later lists as a view. Seeded random uses a small
+  PRNG written here (no dependency) and must be bit-identical in Node and the browser.
+- Notes: clean-room (docs/clean-room.md). The behaviour comes from our own spec and hardware references, never
+  from Strudel or Tidal source.
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+- Started: 2026-12-12
+- Sprint: 261212-jade-heath · worker: 261212-safe-finch · attempt: 1
+
+## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -50,6 +110,27 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Making the repo public is the step that removes the need for a login.
   - The fonts are believed to be OFL, which still needs checking.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-106 Guard and cover live tempo changes in the transport  `P3`
+- Added: 2026-12-12 · source: gemini probe of B-102 (confirmed by the lead: `Scheduler.setCps(0)` while playing makes origin NaN and the next poll throws RangeError) and B-102 worker 261212-long-spring
+- Done when:
+  1. `Scheduler.setCps` and `Transport.setTempo` refuse zero, negative and non-finite cps without changing state (vitest at 0, -1, NaN, Infinity).
+  2. A Playwright test changes the tempo while playing and finds `__creamDebug.eventTimes` spacing change at the next slice with no gap or overlap.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-107 Keep user edits during an agent run out of the agent's undo step  `P3`
+- Added: 2026-12-12 · source: B-102 worker 261212-long-spring and gemini probe of B-102 (both confirmed in `LiveCode.group`)
+- Done when:
+  1. A user edit (typing or a grid click) during `runStudioAgent` is its own undo step: one undo after the run reverts only the agent's change (vitest on LiveCode, and e2e).
+  2. If the agent run throws midway, its partial edits are still one undo step and the error is returned (vitest).
+  3. The agent's undo step carries userEvent `input.agent` (vitest).
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-108 Prove the lazy agent chunk runs under the production CSP  `P3`
+- Added: 2026-12-12 · source: B-102 worker 261212-long-spring
+- Done when:
+  1. e2e/csp.pw.ts runs a recorded agent run in the vite build served with the production CSP and sees the code change with zero CSP violations.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-052 Expose Cream to outside agents over MCP  `P3`
 - Added: 2026-12-12 · source: Steff ("more efficient for AI agents")
@@ -148,25 +229,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   playhead on top. Shown through the view switcher (B-076).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-075 Add a collapsible library column for projects and songs  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when:
-  1. A left column lists projects, each with its songs. Songs and projects can be created, renamed and deleted;
-     a delete can be undone until the next action.
-  2. Selecting a song loads its editor tabs (B-018), code and tempo. A Playwright test with 3 songs switches
-     A, B, C, A and finds each song's code, tabs and undo history exactly as left.
-  3. A button and a shortcut collapse the column to a narrow rail and back; the collapsed state and its width
-     survive a reload (`creamymusic.layout.v1`).
-  4. Arrow keys move through the list and Enter opens a song; axe reports zero violations in light, dark and stage.
-  5. Existing work migrates: code in `creamymusic.tabs.v1` lands in a default project on first load, and a test
-     seeds the old key and finds its tabs in the new library.
-- Notes:
-  - In the UI the word is "song", never "session", which clashes with the transport and with collaboration rooms.
-  - Open choice: switching songs while playing stops playback or queues the new song for the next cycle.
-    The default here is stop; say otherwise when sharpening.
-  - The column is chrome, so it stays in comfort density (docs/design.md, "the frame is a notebook").
-- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
-
 ### B-076 Add a view switcher to the canvas  `P2`
 - Added: 2026-12-12 · source: Steff
 - Done when:
@@ -177,22 +239,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   3. The active view is kept per song (B-075) and survives a reload.
   4. Switching views during playback leaves the audio untouched: a Playwright test switches 10 times in 4 s and
      `__creamDebug.eventTimes` stays evenly spaced with no missing onset.
-- Notes: decide how this relates to B-017's tool panels (piano roll, mixer, timeline docked under the code).
-  Suggested: the canvas shows one main view; the docked panels stay as secondary views of the same song.
-- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
-
-### B-077 Add an arpeggiator  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when:
-  1. `packages/core` has an `arp` tree node with modes up, down, up-down, down-up, as-played and seeded random, an
-     octave range of 1 to 4, a rate and a gate. The schema (B-048) and the allow-list (B-027) know it.
-  2. A vitest suite of at least 20 hand-written cases (for example the chord c e g, mode up, 2 octaves, rate 1/8,
-     over 1 cycle) matches its expected events exactly, including rational onsets; seeded random repeats per seed.
-  3. A canvas view shows the arpeggiator's controls with the B-016 knobs and a mode selector; every change writes one
-     tree operation and the code view updates within one frame (Playwright).
-  4. The same pattern written in code and built in the view plays identical events over 4 cycles.
-- Notes: clean-room (docs/clean-room.md). The behaviour comes from our own spec and hardware references, never
-  from Strudel or Tidal source.
+- Notes: decided (orchestrator 261212-aware-canyon, R24, Steff may overrule): the canvas shows one main view; the
+  docked B-017 tool panels stay as secondary views of the same song. Needs B-075 for per-song state.
 - Promoted: 2026-12-12 · by: session 261212-zesty-hazel
 
 ### B-078 Add an on-screen keyboard  `P2`
@@ -326,17 +374,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      and a larger count throws MiniSyntaxError with line and column (vitest at 200,000 and 10,000,000).
   2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the
      B-053 behaviour suite passes unchanged.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
-### B-102 Wire the agent tools into the studio  `P2`
-- Added: 2026-12-12 · source: B-026 worker 261212-vivid-dove
-- Done when:
-  1. The studio implements agent-brain's `StudioHost` (get tree, apply operation, play, stop, set tempo, list samples)
-     over the shared LiveCode store and the transport, so a tool's apply-operation edits the editor text as one
-     isolated undo step and hot-swaps the playing pattern, like a grid click (B-022).
-  2. An e2e test drives `runAgent` with a recorded fixture through a stubbed `llm.call` and sees the code change, the
-     pattern keep playing, and the tool results returned, with no network.
-  3. `npm test`, `npm run typecheck` and the full web e2e suite pass.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-101 Support Azure Entra ID sign-in for Azure OpenAI  `P3`
@@ -531,6 +568,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-102 Wire the agent tools into the studio  `P2`
+- Done: 2026-12-12 · commit df985b6, merge a492883 · evidence (lead re-run): [1] src/agent/host.ts StudioHost over LiveCode
+  and the transport, host.test.ts 7/7 · [2] e2e/agent.pw.ts 10 passed, 2 skipped (build check runs in chromium only), recorded
+  run with no network in all 3 browsers · [3] on main: npm test 767/767, typecheck 0, licences 311/0; full web e2e at load
+  185: 215 passed, 7 failed, 33 skipped. All 7 are load-timing tests owned by B-100 (live tempo, play-latency, grid/roll
+  read-only at 30 s), none in B-102's files; those 6 spec files alone at load 183: 100/100. The cold-cache run before it
+  lost 4 tests to a mid-run Vite dependency re-optimisation (meyda pulled in by the lazy agent chunk), passed to B-100.
+  [4] undo/redo and refused-op e2e pass · [5] no key or fixture content in any built chunk, and the agent chunk adds no
+  provider URL. The provider URL table already in main's entry chunk (platform/src/web.ts, ADR-003) predates this item
+  and is by design, so line 5 is read as "B-102 adds none".
+  Gemini 3.1 Pro: FAIL, 1 finding (0 confirmed, 1 refuted: it cites a pause field `this.at` the scheduler does not
+  have), probes 4/5 passed; the failing probe (setCps(0) gives NaN) is real but out of reach of the tool's cps guard, so it is B-106.
+  Follow-ups: B-106, B-107, B-108.
 
 ### B-023 Build the bi-directional piano roll  `P3`
 - Added: 2026-12-12 · source: PRD section 5

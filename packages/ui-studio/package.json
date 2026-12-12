@@ -19,6 +19,7 @@
     "@codemirror/commands": "6.11.2",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.3",
+    "@creamymusic/agent-brain": "0.0.0",
     "@creamymusic/audio-engine": "0.0.0",
     "@creamymusic/core": "0.0.0",
     "@creamymusic/mini": "0.0.0",
