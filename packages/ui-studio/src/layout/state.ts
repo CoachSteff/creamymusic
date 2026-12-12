@@ -5,16 +5,19 @@ export const LAYOUT_KEY = 'creamymusic.layout.v1'
 
 export const toolPanels = ['grid', 'pianoRoll', 'arp', 'mixer', 'timeline'] as const
 export type ToolPanel = (typeof toolPanels)[number]
-export type SizeKey = 'chat' | ToolPanel
+export type SizeKey = 'chat' | 'library' | ToolPanel
 
 export interface LayoutState {
   open: Record<ToolPanel, boolean>
+  /** The library column (B-075): false shows it as a narrow rail. */
+  library: boolean
   sizes: Record<SizeKey, number>
 }
 
-// Pixels: the chat panel's width, and the heights of the tool panels.
+// Pixels: the widths of the chat panel and the library column, and the heights of the tool panels.
 export const limits: Record<SizeKey, readonly [min: number, max: number]> = {
   chat: [240, 720],
+  library: [180, 480],
   grid: [96, 600],
   pianoRoll: [96, 600],
   arp: [96, 600],
@@ -22,10 +25,11 @@ export const limits: Record<SizeKey, readonly [min: number, max: number]> = {
   mixer: [96, 600],
 }
 
-// Design spec, "Notebook, not a cockpit": a new session shows code and agent chat only.
+// Design spec, "Notebook, not a cockpit": a new session shows code and agent chat only, the library as a rail.
 export const defaultLayout: LayoutState = {
   open: { grid: false, pianoRoll: false, arp: false, mixer: false, timeline: false },
-  sizes: { chat: 360, grid: 220, pianoRoll: 200, arp: 200, timeline: 160, mixer: 200 },
+  library: false,
+  sizes: { chat: 360, library: 240, grid: 220, pianoRoll: 200, arp: 200, timeline: 160, mixer: 200 },
 }
 
 export function clampSize(key: SizeKey, px: number): number {
@@ -44,8 +48,9 @@ export function loadLayout(store: Store | undefined): LayoutState {
     return fallback
   }
   if (!raw || typeof raw !== 'object') return fallback
-  const { open, sizes } = raw as Partial<Record<keyof LayoutState, Record<string, unknown>>>
+  const { open, sizes, library } = raw as Partial<Record<'open' | 'sizes', Record<string, unknown>>> & { library?: unknown }
   for (const p of toolPanels) if (typeof open?.[p] === 'boolean') fallback.open[p] = open[p] as boolean
+  if (typeof library === 'boolean') fallback.library = library
   for (const k of Object.keys(limits) as SizeKey[]) {
     const v = sizes?.[k]
     if (typeof v === 'number' && Number.isFinite(v)) fallback.sizes[k] = clampSize(k, v)

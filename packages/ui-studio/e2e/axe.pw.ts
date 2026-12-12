@@ -18,7 +18,7 @@ test('the accepted brand pairs are read from design-check', () => {
 })
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -48,7 +48,23 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
             tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"bd ~ sd ~, hh*4"' : `"bd*${n}"` })),
           }))
         })
+      // B-075: the library column open with two projects, the second song open and a project focused.
+      if (panels === 'library')
+        await page.evaluate(() => {
+          const tabs = JSON.parse(localStorage.getItem('creamymusic.tabs.v1')!)
+          const song = (n: number) => ({ id: `s${n}`, name: `Song ${n}`, cps: 0.5, tabs })
+          localStorage.setItem('creamymusic.library.v1', JSON.stringify({
+            active: 's2',
+            seq: 5,
+            projects: [{ id: 'p1', name: 'Album', songs: [song(1), song(2)] }, { id: 'p4', name: 'Sketches', songs: [song(3)] }],
+          }))
+          localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ library: true }))
+        })
       await page.reload()
+      if (panels === 'library') {
+        await page.getByRole('treeitem', { name: 'Sketches' }).click()
+        await expect(page.getByRole('treeitem', { name: 'Sketches' })).toBeFocused()
+      }
       if (panels === 'all panels')
         for (const name of ['Step grid', 'Piano roll', 'Mixer', 'Timeline'])
           await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()

@@ -1,24 +1,55 @@
-import { useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import type { EditorState } from '@codemirror/state'
 import { createPlatform, type Platform } from '@creamymusic/platform'
 import { Capabilities } from './Capabilities.tsx'
 import { MidiOutputs } from './MidiOutputs.tsx'
-import { LivePanel } from './editor/LivePanel.tsx'
+import { INITIAL, LivePanel } from './editor/LivePanel.tsx'
 import { Studio } from './layout/Studio.tsx'
 import { LiveCode } from './grid/live.ts'
 import { StepGrid } from './grid/StepGrid.tsx'
 import { PianoRoll } from './roll/PianoRoll.tsx'
 import { ArpPanel } from './arp/ArpPanel.tsx'
+import { LibraryColumn } from './library/LibraryColumn.tsx'
+import { activeSong, loadLibrary, saveLibrary, updateSong, type Library } from './library/model.ts'
+import type { TabsState } from './tabs/model.ts'
 
 export const title = 'Creamymusic'
 
+function storage(): Storage | undefined {
+  try {
+    return globalThis.localStorage
+  } catch {
+    return undefined
+  }
+}
+
 // `editor` fills the Code panel; it defaults to the live code editor (B-008). The step grid (B-022), the piano
-// roll (B-023) and the arpeggiator (B-077) edit the same code through `live`.
+// roll (B-023) and the arpeggiator (B-077) edit the same code through `live`. The library (B-075) holds the songs;
+// the editor shows the open one.
 export function App({ platform = defaultPlatform(), editor }: { platform?: Platform; editor?: ReactNode }) {
   const [live] = useState(() => new LiveCode())
+  const [loaded] = useState<Library>(() => loadLibrary(storage(), INITIAL))
+  const [lib, setLib] = useState(loaded)
+  // Nothing is written until something changes, so opening the studio never overwrites what is stored.
+  // A layout effect: a tab change reported from the editor's layout effect is stored before the task ends.
+  useLayoutEffect(() => {
+    if (lib !== loaded) saveLibrary(storage(), lib)
+  }, [lib, loaded])
+
+  // Every song's EditorStates by tab id, for as long as the page is open, so undo survives switching songs.
+  const states = useRef(new Map<string, Map<string, EditorState>>())
+  const song = activeSong(lib)
+  let songStates = states.current.get(song.id)
+  if (!songStates) states.current.set(song.id, (songStates = new Map()))
+
+  const onTabs = useCallback((id: string, tabs: TabsState) => setLib((l) => updateSong(l, id, (s) => ({ ...s, tabs }))), [])
+  const onCps = useCallback((id: string, cps: number) => setLib((l) => updateSong(l, id, (s) => ({ ...s, cps }))), [])
+
   return (
     <Studio
       title={title}
-      editor={editor ?? <LivePanel live={live} />}
+      library={<LibraryColumn lib={lib} onChange={setLib} />}
+      editor={editor ?? <LivePanel live={live} song={song} states={songStates} onTabs={onTabs} onCps={onCps} />}
       tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} />, arp: <ArpPanel live={live} /> }}
       chat={
         <>
