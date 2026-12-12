@@ -40,28 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-### B-014 Write the Cream design spec  `P2`
-- Added: 2026-12-12 · source: Steff (UI refs), research brief
-- Done when:
-  - `docs/design.md` defines the following, all derived from CS-Workx tokens:
-    - light, dark and stage-dark themes, with stage-dark darker than `#393939`
-    - a dense mode for tool panels
-    - a mono font for code
-    - a track colour palette of 8 colours
-    - meter colours, as an exception to the single-accent rule, with the reason recorded
-  - `docs/design/specimen.html` renders all three themes side by side with text, code, controls, the 8 track
-    colours and meters, and a PNG screenshot per theme sits beside it.
-  - Every text and foreground pair passes WCAG AA (4.5:1 body, 3:1 large text and UI), checked with
-    `/Users/steffvanhaverbeke/Developer/ui-design-system/scripts/check.mjs` or an equivalent script in this repo,
-    with the output (0 failures) saved in `docs/design/contrast.txt`.
-  - Each token in `docs/design.md` names the CS-Workx token it derives from.
-- Notes: resolve the tension between "a notebook, not a cockpit" and a dense DAW in the spec, and say how.
-  The design system is private and unlicensed (B-002): derive tokens, do not copy its files. Sharpened in
-  sprint 261212-new-jade.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-new-jade · worker: 261212-calm-stream · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -501,6 +479,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-014 Write the Cream design spec  `P2`
+- Done: 2026-12-12 · evidence: `docs/design.md` defines light, dark and stage-dark (page #1D1D1D), dense mode, mono stack,
+  8 track colours and meter colours with the reason; every token names its CS-Workx source (`docs/design/tokens.json`);
+  `docs/design/specimen.html` shows all three themes, PNG per theme beside it, viewed by the lead; `node
+  scripts/design-check.mjs` 283 passed, 0 failed, saved in `docs/design/contrast.txt`; notebook-versus-DAW section
+  present · commit 22d382f · worker 261212-calm-stream
+- Notes: to pass AA it departs from three CS-Workx habits: ink, not white, on the #00BFFF fill; no blue text in light
+  (links are underlined ink); dark links #26C8FE. The in-repo check replaces ui-design-system's check.mjs, which reads
+  only its own repo. Uses the name Creamymusic, which B-062 may still change.
 
 ### B-048 Define the pattern tree schema  `P2`
 - Done: 2026-12-12 · evidence: `packages/core/schema/pattern-tree.v1.json`, `$id` .../pattern-tree/v1, validated as 2020-12 by
