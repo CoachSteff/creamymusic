@@ -182,7 +182,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - The app lists the macOS IAC Driver as a MIDI output.
   - An OSC bridge in the main process sends a UDP message that a listener on 57120 receives.
   - The app sends LLM calls through the main process.
-- Notes: the desktop implementation of the platform layer (B-011). Write the OSC bridge clean-room, not from
+- Notes: measure and record the real `.app` size; the old "300 MB vs 60 MB" figure has no source (ADR-002).
+  The desktop implementation of the platform layer (B-011). Write the OSC bridge clean-room, not from
   Strudel's `server.js`.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
