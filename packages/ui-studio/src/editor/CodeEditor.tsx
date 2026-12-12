@@ -2,7 +2,7 @@
 // On macOS Cmd works as well as Ctrl.
 
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { EditorState, Prec } from '@codemirror/state'
+import { EditorState, Prec, type Extension } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { useEffect, useRef } from 'react'
 
@@ -10,6 +10,8 @@ export type CodeEditorProps = {
   initial: string
   onRun: (code: string) => void
   onStop: () => void
+  /** More extensions, read once when the editor is made. */
+  extensions?: Extension[]
 }
 
 // docs/design.md: --cm-font-mono. tokens.css does not define it yet, so the spec's stack is the fallback.
@@ -23,7 +25,7 @@ const theme = EditorView.theme({
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--cm-accent-soft)' },
 })
 
-export function CodeEditor({ initial, onRun, onStop }: CodeEditorProps) {
+export function CodeEditor({ initial, onRun, onStop, extensions = [] }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null)
   const handlers = useRef({ onRun, onStop })
   handlers.current = { onRun, onStop }
@@ -47,6 +49,7 @@ export function CodeEditor({ initial, onRun, onStop }: CodeEditorProps) {
           keymap.of([...defaultKeymap, ...historyKeymap]),
           EditorView.contentAttributes.of({ 'aria-label': 'Code editor' }),
           theme,
+          extensions,
         ],
       }),
     })

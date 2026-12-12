@@ -6,6 +6,7 @@ import workletUrl from './worklet.ts?worker&url'
 import { Scheduler } from './scheduler.ts'
 import { voice } from './voices.ts'
 import type { Message } from './worklet.ts'
+import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
 export type CreamDebug = {
   /** Events scheduled since the page loaded. */
@@ -17,6 +18,10 @@ export type CreamDebug = {
   level: () => number
   /** Sets the tempo for the next Play (tests only; the tempo tool is B-026). */
   setCps: (cps: number) => void
+  /** The audible time: AudioContext.currentTime minus base and output latency, 0 before the first Play. */
+  audioTime: () => number
+  /** Scheduled events with their pattern node ids, kept until two seconds after they end. */
+  marks: () => Mark[]
 }
 
 declare global {
@@ -33,6 +38,7 @@ export class Transport {
   private ready: Promise<void> | undefined
   private cps = 0.5
   private total = 0
+  private readonly sounding = new SoundingTimeline()
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -44,6 +50,8 @@ export class Transport {
         get cps() { return t.cps },
         setCps: (cps: number) => { t.cps = cps },
         level: () => t.level(),
+        audioTime: () => t.audioTime(),
+        marks: () => t.sounding.marks(),
       }
     }
   }
@@ -75,6 +83,7 @@ export class Transport {
         now: () => this.ctx!.currentTime,
         send: (events) => this.post({ type: 'events', events: events.map(voice) }),
         cps: this.cps,
+        mark: (marks) => this.sounding.add(marks),
       })
     }
     this.scheduler.play(pattern)
@@ -83,6 +92,16 @@ export class Transport {
   stop() {
     this.scheduler?.stop()
     this.post({ type: 'stop' })
+    this.sounding.clear()
+  }
+
+  audioTime() {
+    return this.ctx ? audibleTime(this.ctx) : 0
+  }
+
+  /** The ids of the pattern nodes heard right now; empty when stopped. */
+  soundingNodes(): string[] {
+    return this.ctx ? this.sounding.active(audibleTime(this.ctx)) : []
   }
 
   level() {
