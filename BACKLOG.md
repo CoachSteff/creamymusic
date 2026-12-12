@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 86
+next_id: 90
 last_groomed: 2026-12-12
 ---
 
@@ -40,70 +40,21 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-### B-063 Precompile the tree validator for a strict CSP  `P3`
-- Added: 2026-12-12 · source: B-048 worker 261212-first-titanium
-- Done when:
-  1. `packages/core`'s validators are generated ahead of time with ajv's standalone code (`ajv/dist/standalone`, in
-     the MIT ajv package already installed) by `npm run gen:validators -w @creamymusic/core`. The generated module is
-     committed, and nothing in `packages/core/src` calls `new Ajv*` or `.compile` at load time (grep shows them only in
-     the generator script).
-  2. A vitest test regenerates the validators in memory and fails when they differ from the committed module, and the
-     existing schema tests pass with unchanged issue messages.
-  3. After `npm run build`, `grep -E "new Function|\beval\(" -r packages/ui-studio/dist` finds no match that comes from
-     ajv; any other match is listed in the item with where it comes from.
-  4. The desktop CSP (`packages/desktop/src/csp.ts`) drops `'unsafe-eval'`, its unit test asserts that, and
-     `npm run desktop:build && npm run test:desktop` passes 9 of 9 or more.
-  5. A web e2e test serves the built studio with a `script-src 'self'` policy and no `unsafe-eval`: the page loads,
-     Ctrl+Enter plays (`__creamDebug.scheduled` above 0), and no `securitypolicyviolation` event fires.
-- Notes: sharpened in sprint 261212-misty-topaz from "(not yet defined)".
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-open-bison · attempt: 1
-
-### B-073 Close and reorder editor tabs  `P3`
-- Added: 2026-12-12 · source: B-018 worker 261212-true-olive
-- Done when (each line a Playwright test in `packages/ui-studio/e2e/tabs.pw.ts` unless it says otherwise):
-  1. Each tab has a close button named "Close <tab name>". Closing the active tab activates its right neighbour,
-     or the left one when it was last. The last remaining tab cannot be closed (its button is disabled).
-  2. After a close, an "Undo close" button shows for at least 10 s, and Ctrl+Shift+T (Meta on macOS) reopens the most
-     recently closed tab at its old position with its code and its undo history: undo after reopening reverts the
-     last edit made before the close.
-  3. Tabs reorder by drag and drop and by keyboard (Alt+Shift+ArrowLeft/ArrowRight on the focused tab, per the ARIA
-     tablist pattern). The order, the active tab and the names survive a reload in `creamymusic.tabs.v1`; if the
-     stored shape changes, a unit test migrates the old shape.
-  4. Closing a tab that is not playing does not stop playback (`__creamDebug.playing` stays true).
-  5. `npm test`, `npm run typecheck` and the full web e2e suite pass, including the axe test.
-- Notes: sharpened in sprint 261212-misty-topaz from "(not yet defined)".
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-eager-salmon · attempt: 1
-
-### B-013 Set up licensed sample banks with an offline cache  `P2`
-- Added: 2026-12-12 · source: research brief
-- Done when:
-  1. `docs/samples.md` lists every sample pack Creamymusic loads, each with its name, SPDX licence, source URL, the
-     URL of its licence text, file count and total size. Only CC0-1.0, public domain, MIT, BSD or Apache-2.0 packs, or
-     one-shots rendered by our own engine (MIT). Dirt-Samples is absent, and Clean-Samples is used only for folders
-     whose licence is verified per folder.
-  2. A starter bank with at least bd, sd, hh, cp, oh and one tonal sample, 5 MB or less in total, lives under
-     `packages/ui-studio/public/samples/` with a `manifest.json` (name, files, sha256, licence). A vitest test checks
-     every file against its sha256 and every entry for a licence.
-  3. The samples load from the same origin by relative URL, and `bd`, `sd` and `hh` in the editor now play samples,
-     not the B-008 synth stand-ins: an e2e test shows the worklet received the decoded buffers.
-  4. A Playwright test loads the studio, plays a drum pattern, goes offline with `context.setOffline(true)`, reloads,
-     and plays again with every sample decoded and zero failed sample requests.
-  5. The desktop app's app:// protocol serves the samples (a desktop unit or e2e test).
-  6. `npm test`, `npm run licences` and the web e2e suite pass.
-- Notes:
-  - Do not redistribute Dirt-Samples, which has no licence. Start from Clean-Samples.
-  - GitHub has rate-limited raw downloads since May 2025.
-  - Sharpened in sprint 261212-misty-topaz: samples ship to users, so only permissive or public-domain licences;
-    CC-BY or anything else is Steff's call, raised as a question rather than shipped.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-windy-cove · attempt: 1
-
 ## Ready
+
+### B-089 Decode the sample bank before the first Play  `P1`
+- Added: 2026-12-12 · source: sprint 261212-misty-topaz, review of B-013
+- Done when:
+  1. The bank is fetched and decoded before the first Play is pressed (for example with an OfflineAudioContext at
+     load, or on the first user gesture), so Play never waits for decoding: `__creamDebug` exposes the time from
+     Ctrl+Enter to the first scheduled event, and an e2e test asserts it stays under 150 ms after the bank is ready.
+  2. `npx playwright test e2e/live.pw.ts --repeat-each 10` passes 30/30 across the three browsers while a second
+     full e2e run uses another port, with no timeout raised and no retries.
+  3. If the bank is not ready yet, Play starts at once with the synth fallback or a clear "loading samples" state,
+     and never blocks for more than 150 ms (tested by delaying the manifest with page.route).
+- Notes: after B-013, the first Play awaits the bank decode; under a load average of about 22 the Firefox
+  default-tempo test then saw 3 events in 2.5 s instead of 4 (1 in 30 runs on b013, 1 of 2 full runs on main).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-081 Give the engine master headroom so overlapping voices never clip  `P2`
 - Added: 2026-12-12 · source: B-051 worker 261212-nimble-cascade
@@ -372,6 +323,33 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: today `validateDocument` overflows at depth 1000 and `validateNames` at 3000.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
+### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
+- Added: 2026-12-12 · source: Gemini review of B-013 and B-013 worker 261212-windy-cove
+- Done when:
+  1. A failed manifest fetch before the first Play raises no unhandledrejection (an e2e test listens for it with the
+     manifest blocked by page.route) and is reported in `__creamDebug.sampleFailures`.
+  2. The service worker cache name carries a hash of manifest.json, and an activate step deletes older
+     `creamymusic-*` caches (unit or e2e test with two manifest versions).
+  3. The first visit downloads each sample file once (an e2e test counts the requests per file).
+  4. samples.test.ts normalises path separators, so it passes on Windows paths (a unit test with a backslash path).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-087 Give each sample a root note so `note` plays it in tune  `P3`
+- Added: 2026-12-12 · source: B-013 worker 261212-windy-cove
+- Done when:
+  1. manifest.json carries an optional `root` (MIDI note) per sound, set for flbass from its source data.
+  2. `note` on a sample transposes from that root, so flbass with `note "c3"` renders at its recorded pitch: a vitest
+     test on a rendered buffer finds the fundamental within 1 % of the expected frequency.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-088 Add a browser-safe reopen shortcut and touch dragging for tabs  `P3`
+- Added: 2026-12-12 · source: B-073 worker 261212-eager-salmon
+- Done when:
+  1. Besides Ctrl/Cmd+Shift+T (which desktop browsers keep for themselves), a second binding that browsers pass to
+     the page reopens the last closed tab, shown in the Undo close tooltip; an e2e test uses it.
+  2. Tabs reorder by touch drag without scrolling the page (touch-action set; a Playwright test with hasTouch).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
 ## Open
 
 ### B-080 Add a listener that turns an existing track into code  `P3`
@@ -532,6 +510,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-013 Set up licensed sample banks with an offline cache  `P2`
+- Done: 2026-12-12 · evidence: lead re-run on b013 merged with main: docs/samples.md lists VCSL (CC0-1.0) and cleary/samples-flbass (CC0-1.0), both licence files fetched at the pinned commits and read as CC0 1.0 Universal, Dirt-Samples absent; 10 files, 3,191,426 bytes, sha256 manifest test; e2e/samples.pw.ts: the worklet holds the decoded buffers, bd:0/sd:0/hh:0 played, same-origin only, offline reload plays with zero failed sample requests (Chromium, WebKit; Firefox skipped because its service-worker fetches ignore setOffline); desktop app:// serves the samples, `npm run test:desktop` 9/9. Gemini 3.1 Pro: PASS, 2 findings (2 confirmed minor, filed as B-086), probes 28/28 passed. On merged main: `npm test` 433/433, typecheck ok, licences 278/0, e2e 155 passed, 22 skipped on the second run (the first run had 1 failure under load, the Firefox default-tempo test, now B-089), desktop 9/9 · commit 2d832d1, merge d190ed3 · worker 261212-windy-cove
+
+### B-073 Close and reorder editor tabs  `P3`
+- Done: 2026-12-12 · evidence: lead re-run on b073 merged with main: `npm test` 415/415, typecheck ok, licences 278/0, full e2e 147 passed, 21 skipped; tabs.pw.ts and axe.pw.ts `--repeat-each 3` 144/144 (close names and neighbour rule, disabled last close, Undo close after 10 s, Ctrl+Shift+T reopens with undo history, drag and Alt+Shift+Arrow reorder surviving reload, playback continues). Gemini 3.1 Pro: PASS, 0 findings, probes 5/5 passed; note: the lead merged it before the Gemini run finished, and the result came back clean · commit 49d6213, merge 51db61c · worker 261212-eager-salmon
+
+### B-063 Precompile the tree validator for a strict CSP  `P3`
+- Done: 2026-12-12 · evidence: lead re-run on b063 merged with main: `gen:validators` and `gen:allowlist` leave no diff; no `new Ajv` or `.compile(` in packages/core/src; staleness and message-equality tests pass; `npm run build` then grep for new Function/eval in dist: 0 files; desktop CSP has no unsafe-eval (comment only), `npm run test:desktop` 9/9; e2e/csp.pw.ts plays under `script-src 'self'` in Chromium, Firefox and WebKit; full e2e 135 passed. Gemini 3.1 Pro: PASS, 0 findings, probes 13/13 passed. On merged main: `npm test` 418/418, e2e 150 passed, desktop 9/9 (one earlier run failed right after a build and passed on the re-run) · commit 8642e53, merge 9a7e63c · worker 261212-open-bison
 
 ### B-051 Build the headless renderer  `P2`
 - Done: 2026-12-12 · evidence: lead re-run: `npx cream render packages/cli/test/fixtures/euclid.json --cycles 4 -o out.wav --json` wrote 1,411,244 bytes and printed {renderMs, cycles 4, frames 352800, sampleRate 44100}; an invalid .json exits 1 with the validator's messages and writes no file; `npx vitest run packages/cli` 8/8 (exact frames, RMS -11.7/-13.2 dBFS, peak below 1, --cps/--sample-rate lengths); `npm run test:browser -w @creamymusic/audio-engine` render() bit-identical Node vs Chromium, fields match; parseArgs, no new dependency. Gemini 3.1 Pro: FAIL, 1 finding (0 confirmed as a blocker; the .ts bin runs in the repo on Node 26, and the engines floor is filed as B-084), probes 11/11 passed. On merged main: `npm test` 410/410, typecheck ok, licences 278/0, e2e 132 passed, 21 skipped · commit 92470b5, merge be11ec4 · worker 261212-nimble-cascade
