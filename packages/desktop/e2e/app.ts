@@ -10,6 +10,7 @@ declare global {
       level(): number
       worklet(): Promise<{ frames: Record<string, number>; played: Record<string, number> }>
       sampleFailures: string[]
+      samples: 'loading' | 'ready' | 'failed'
     }
   }
 }
