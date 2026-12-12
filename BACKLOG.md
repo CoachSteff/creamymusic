@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 55
+next_id: 56
 last_groomed: 2026-12-12
 ---
 
@@ -14,29 +14,20 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ## Ready
 
-### B-054 Write the clean-room protocol  `P1`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `docs/clean-room.md` lists the allowed inputs (papers, public docs, behaviour seen in a running
-    instance) and the forbidden ones (Strudel and Tidal source code).
-  - It says how agent sessions are kept separate.
-  - It is linked from `AGENTS.md` and from CONTRIBUTING.
-  - The Strudel clone left by the research session in `/tmp/strudel-src` is deleted.
-- Notes: the research session of 12 Dec 2026 read Strudel's source code, so engine items run in fresh
-  sessions.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
 ### B-047 Spike: an agent-first pattern core of our own  `P1`
 - Added: 2026-12-12 · source: Steff, "a music coder, not a Strudel clone"
 - Done when:
   - A clean-room prototype in `spikes/pattern-core/` stores a pattern as a typed JSON tree with node IDs,
-    written under B-054.
+    written under `docs/clean-room.md`.
   - The tree supports seq, stack, alternate, euclid, fast, slow, every and a mini-notation subset.
   - A rational-time `query(start, end)` returns events.
   - Vitest compares 20 mini-notation patterns against hand-written expected events over 4 cycles.
   - A Node script renders one pattern to a WAV without a browser.
   - `docs/research/own-engine.md` reports the lines of code, the hours spent, and what was hard.
-- Notes: this tests ADR-001. If it shows the decision is wrong, raise it with Steff before B-048.
+- Notes:
+  - Keep everything inside `spikes/pattern-core/`, with its own `package.json`, so it runs in parallel with
+    B-006.
+  - This tests ADR-001. If it shows the decision is wrong, raise it with Steff before B-048.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-006 Set up the monorepo skeleton  `P1`
@@ -49,7 +40,59 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - The README names the hosted address cream.coachsteff.live and the repo CoachSteff/cream.
   - `AGENTS.md` holds pointers only, and `CLAUDE.md` points to it.
   - Port block 4150–4159 is claimed in `/Users/steffvanhaverbeke/Developer/PORTS.md`.
-- Notes: match the stack of Future Thinking Studio: Vite, React 19, TypeScript, Vitest, Tailwind v4.
+- Notes:
+  - Match the stack of Future Thinking Studio: Vite, React 19, TypeScript, Vitest, Tailwind v4.
+  - Already in place since 12 Dec 2026: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and the port claim.
+    Keep them, and verify them.
+  - Leave `spikes/` out of the npm workspaces and do not touch it. B-047 works there in parallel.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-007 Record the remaining architecture decisions  `P2`
+- Added: 2026-12-12 · source: session 261212-light-elm
+- Done when:
+  - `docs/decisions/` holds ADR-002 to ADR-007, each with context, decision, consequences and source URLs:
+    - ADR-002: Electron, not Tauri, because WebKit has no Web MIDI or Web Serial.
+    - ADR-003: the user's own LLM key, stored on the device, and no shared key in the client.
+    - ADR-004: Hocuspocus for collaboration, with y-webrtc as the serverless option.
+    - ADR-005: one platform interface for MIDI, serial, OSC, LLM and storage, with a web and a desktop
+      implementation.
+    - ADR-006: MIT for the whole public repo, contributions under a DCO sign-off, and no copyleft
+      dependencies (GPL or AGPL), which would turn the combined work copyleft.
+    - ADR-007: analysis comes from the tree plus Meyda. Essentia comes later, only as a separate program
+      (Steff, 12 Dec 2026).
+- Notes: ADR-001 is done (B-046). All the evidence is in the research brief.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-009 Rewrite the PRD for our own engine  `P2`
+- Added: 2026-12-12 · source: research brief, ADR-001
+- Done when:
+  - `docs/prd.md` replaces the Strudel-based architecture with ADR-001: the package list, the pipeline, the
+    scheduler numbers to be measured, and the agent tools working on node IDs.
+  - It keeps the verified research facts (papers, MIR libraries, licences).
+  - It ends with a change log.
+  - `docs/source/` stays unchanged as the original.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-014 Write the Cream design spec  `P2`
+- Added: 2026-12-12 · source: Steff (UI refs), research brief
+- Done when:
+  - `docs/design.md` defines the following, all derived from CS-Workx tokens:
+    - light, dark and stage-dark themes, with stage-dark darker than `#393939`
+    - a dense mode for tool panels
+    - a mono font for code
+    - a track colour palette of 8 colours
+    - meter colours, as an exception to the single-accent rule, with the reason recorded
+  - A specimen page renders all three themes.
+  - Every text and foreground pair passes WCAG AA, checked with the design system's `scripts/check.mjs`.
+- Notes: resolve the tension between "a notebook, not a cockpit" and a dense DAW in the spec, and say how.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-010 Check the name Cream for conflicts  `P2`
+- Added: 2026-12-12 · source: session 261212-light-elm
+- Done when: `docs/research/name-check.md` lists the results for "Cream" in music software from the EUIPO
+  and USPTO searches, the npm package names `cream` and the `@cream` scope, GitHub repos, and the
+  Mac App Store, each with a URL and a one-line verdict.
+- Notes: the PRD claims the npm scope `@cream`. If it is taken, the packages need another scope.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-003 Create the public repo CoachSteff/cream and push  `P2`
@@ -119,20 +162,6 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   browser all depend on it.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-007 Record the remaining architecture decisions  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when:
-  - `docs/decisions/` holds ADR-002 to ADR-006, each with context, decision, consequences and source URLs:
-    - ADR-002: Electron, not Tauri, because WebKit has no Web MIDI or Web Serial.
-    - ADR-003: the user's own LLM key, stored on the device, and no shared key in the client.
-    - ADR-004: Hocuspocus for collaboration, with y-webrtc as the serverless option.
-    - ADR-005: one platform interface for MIDI, serial, OSC, LLM and storage, with a web and a desktop
-      implementation.
-    - ADR-006: MIT for the whole public repo, contributions under a DCO sign-off, and no copyleft
-      dependencies (GPL or AGPL), which would turn the combined work copyleft.
-- Notes: ADR-001 is done (B-046). All the evidence is in the research brief.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
 ### B-002 License and open the design system  `P2`
 - Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
 - Done when:
@@ -142,24 +171,6 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - This work happens in that repo, following its own backlog.
   - Making the repo public is the step that removes the need for a login.
   - The fonts are believed to be OFL, which still needs checking.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-009 Rewrite the PRD for our own engine  `P2`
-- Added: 2026-12-12 · source: research brief, ADR-001
-- Done when:
-  - `docs/prd.md` replaces the Strudel-based architecture with ADR-001: the package list, the pipeline, the
-    scheduler numbers to be measured, and the agent tools working on node IDs.
-  - It keeps the verified research facts (papers, MIR libraries, licences).
-  - It ends with a change log.
-  - `docs/source/` stays unchanged as the original.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-010 Check the name Cream for conflicts  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when: `docs/research/name-check.md` lists the results for "Cream" in music software from the EUIPO
-  and USPTO searches, the npm package names `cream` and the `@cream` scope, GitHub repos, and the
-  Mac App Store, each with a URL and a one-line verdict.
-- Notes: the PRD claims the npm scope `@cream`. If it is taken, the packages need another scope.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-011 Add the platform layer with capability detection  `P2`
@@ -193,20 +204,6 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Notes:
   - Do not redistribute Dirt-Samples, which has no licence. Start from Clean-Samples.
   - GitHub has rate-limited raw downloads since May 2025.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-014 Write the Cream design spec  `P2`
-- Added: 2026-12-12 · source: Steff (UI refs), research brief
-- Done when:
-  - `docs/design.md` defines the following, all derived from CS-Workx tokens:
-    - light, dark and stage-dark themes, with stage-dark darker than `#393939`
-    - a dense mode for tool panels
-    - a mono font for code
-    - a track colour palette of 8 colours
-    - meter colours, as an exception to the single-accent rule, with the reason recorded
-  - A specimen page renders all three themes.
-  - Every text and foreground pair passes WCAG AA, checked with the design system's `scripts/check.mjs`.
-- Notes: resolve the tension between "a notebook, not a cockpit" and a dense DAW in the spec, and say how.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
@@ -263,26 +260,17 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - It prints a pass or fail per target, and writes the results to `bench/results.json`.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-025 Spike: choose the MIR engine  `P2`
-- Added: 2026-12-12 · source: research brief
+### B-025 Build the analysis layer: the tree plus Meyda  `P2`
+- Added: 2026-12-12 · source: research brief; route chosen by Steff on 12 Dec 2026
 - Done when:
-  - `docs/research/mir-engine.md` compares four routes:
-    - (a) symbolic analysis of the tree (key, density, rhythm read straight from the notes)
-    - (b) Meyda (MIT) plus our own key and onset detection, written from published methods
-    - (c) essentia.js as a separate AGPL program that Cream calls with audio in and JSON out
-    - (d) a commercial Essentia licence from UPF
-  - The routes are compared on:
-    - key accuracy over 24 rendered patterns in known keys
-    - tempo error over 10 patterns
-    - bundle size
-    - time per 4 cycles
-    - licence
-  - An ADR records the choice.
+  - `packages/mir-analyzer` returns key and scale, note density, onset positions and register straight from
+    the tree, without audio. Vitest checks it against 24 patterns in known keys, and every key matches.
+  - From a rendered buffer (B-051) it returns RMS, peak, spectral centroid, spectral rolloff and 24-band
+    loudness through Meyda (MIT, pinned).
+  - `npm run bench` shows analysis plus render under 200 ms per 4 cycles.
 - Notes:
-  - Cream is MIT (ADR-006), so essentia.js (AGPL) may not be linked into the app. It can run as a separate
-    program, published in its own AGPL repo, or under a UPF licence.
-  - Ask UPF whether a commercial licence exists, and what it costs.
-  - essentia.js has had no release since 2021, and its models are CC BY-NC-ND.
+  - No Essentia here; Essentia is B-055.
+  - Key detection from audio for imported samples is not needed until B-055.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-053 Build the mini-notation behaviour suite  `P2`
@@ -462,6 +450,16 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Done when: (not yet defined; follows B-025)
 - Checked: 2026-12-12.
 
+### B-055 Add Essentia as a separate analyser, if it is needed  `P3`
+- Added: 2026-12-12 · source: Steff, follows the recommendation of 12 Dec 2026
+- Done when: (not yet defined; only if B-025 falls short, for example on the key of imported samples)
+- Notes:
+  - It is a separate AGPL program in its own repo. Cream calls it with audio in and JSON out, and never
+    links it.
+  - Ask UPF about a commercial licence first.
+  - Essentia's models are CC BY-NC-ND.
+- Checked: 2026-12-12.
+
 ## Blocked
 
 ### B-041 Deploy the hosted web app to cream.coachsteff.live  `P2`
@@ -483,6 +481,11 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Checked: 2026-12-12.
 
 ## Done
+### B-054 Write the clean-room protocol  `P1`
+- Done: 2026-12-12 · evidence:
+  - `docs/clean-room.md` lists the allowed and forbidden inputs and the separation of sessions.
+  - It is linked from `AGENTS.md` and `CONTRIBUTING.md`.
+  - `ls /tmp/strudel-src` shows no such directory.
 
 ### B-046 Decide: build on Strudel or build our own engine  `P1`
 - Done: 2026-12-12 · evidence: Steff chose our own engine (12 Dec 2026); recorded in
