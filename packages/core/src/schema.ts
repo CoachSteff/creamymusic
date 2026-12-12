@@ -1,10 +1,11 @@
 // Checks untrusted JSON (a loaded song, an agent's edit) against schema/pattern-tree.v1.json, plus the rules
 // a JSON Schema cannot express: unique ids, factors > 0, pulses <= steps, one weight per child, amounts <= 1.
 
-import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
+import type { ErrorObject } from 'ajv/dist/2020.js';
 import schema from '../schema/pattern-tree.v1.json' with { type: 'json' };
 import { parseRational } from './rational.ts';
-import { SCHEMA_ID, walk, type PatternDocument, type PatternNode } from './tree.ts';
+import { walk, type PatternDocument, type PatternNode } from './tree.ts';
+import * as generated from './validators.generated.ts';
 
 export { schema };
 
@@ -22,10 +23,10 @@ export class ValidationError extends Error {
 
 export const formatIssue = (i: Issue) => `node ${i.nodeId ?? '(none)'}, field ${i.field}: ${i.message}`;
 
-export const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
-ajv.addSchema(schema);
-const validateDoc = ajv.getSchema(SCHEMA_ID)!;
-const validateOp = ajv.getSchema(`${SCHEMA_ID}#/$defs/operation`)!;
+// Precompiled by scripts/gen-validators.ts (B-063): compiling here would need new Function, so 'unsafe-eval'.
+type Validator = ((data: unknown) => boolean) & { errors?: ErrorObject[] | null };
+const validateDoc: Validator = generated.validateDocument;
+const validateOp: Validator = generated.validateOperation;
 
 /** Maps an ajv error to the nearest enclosing node id and the field path below it. */
 function toIssue(data: unknown, e: ErrorObject): Issue {

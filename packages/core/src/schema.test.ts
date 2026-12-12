@@ -1,4 +1,3 @@
-import { Ajv2020 } from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 import { fixture } from './fixture.ts';
 import { query } from './query.ts';
@@ -9,14 +8,6 @@ import { SCHEMA_ID, type PatternDocument } from './tree.ts';
 const events = (doc: PatternDocument) => JSON.stringify(query(doc.root, r(0), r(8)));
 
 describe('pattern tree schema v1', () => {
-  it('is itself valid JSON Schema 2020-12', () => {
-    const meta = new Ajv2020({ strict: true, allowUnionTypes: true });
-    expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
-    expect(meta.validateSchema(schema)).toBe(true);
-    expect(meta.errors).toBeNull();
-    expect(() => meta.compile(schema)).not.toThrow();
-  });
-
   it('carries a versioned $id', () => {
     expect(schema.$id).toBe(SCHEMA_ID);
     expect(schema.$id).toMatch(/\/v1$/);

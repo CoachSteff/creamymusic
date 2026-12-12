@@ -133,3 +133,192 @@ test('the tab strip works from the keyboard', async ({ page }) => {
   await expect(tab(page, 'Drums')).toBeFocused()
   await expect(tablist(page).getByRole('tab', { selected: true })).toHaveText('Drums')
 })
+
+// B-073: closing, reopening and reordering tabs.
+
+const seed = (page: Page, active: string, names: string[]) =>
+  page.evaluate(
+    ([active, names]) => {
+      localStorage.clear()
+      localStorage.setItem(
+        'creamymusic.tabs.v1',
+        JSON.stringify({ active, tabs: (names as string[]).map((name, i) => ({ id: `t${i + 1}`, name, code: `"${name}"` })) }),
+      )
+    },
+    [active, names] as const,
+  )
+
+async function seeded(page: Page, active: string, names: string[]) {
+  await page.goto('/')
+  await seed(page, active, names)
+  await page.reload()
+  await expect(tablist(page).getByRole('tab')).toHaveText(names)
+}
+
+const close = (page: Page, name: string) => page.getByRole('button', { name: `Close ${name}`, exact: true })
+const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.tabs.v1') ?? 'null'))
+
+test('closing the active tab activates its right neighbour, or the left one when it was last', async ({ page }) => {
+  await seeded(page, 't2', ['A', 'B', 'C', 'D'])
+  await close(page, 'B').click()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'C', 'D'])
+  await expect(tab(page, 'C')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"C"')
+
+  await tab(page, 'D').click()
+  await close(page, 'D').click()
+  await expect(tab(page, 'C')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"C"')
+
+  // Closing a tab that is not active leaves the active one alone; Delete closes the focused tab.
+  await close(page, 'A').click()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['C'])
+  await expect(tab(page, 'C')).toHaveAttribute('aria-selected', 'true')
+  await expect(close(page, 'C')).toBeDisabled()
+  await tab(page, 'C').focus()
+  await page.keyboard.press('Delete')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['C'])
+
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await expect(close(page, 'C')).toBeEnabled()
+  await tab(page, 'C').click()
+  await page.keyboard.press('Delete')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1'])
+  await expect(tab(page, 'Tab 1')).toBeFocused()
+
+  await page.reload()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1'])
+})
+
+test('a closed tab comes back at its place with its code and its undo history', async ({ page }) => {
+  await page.clock.install()
+  await seeded(page, 't1', ['A', 'B', 'C'])
+  await tab(page, 'B').click()
+  await editor(page).click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type(' one')
+  await page.clock.fastForward(1000)
+  await page.keyboard.type(' two')
+  await page.clock.fastForward(1000)
+  await expect.poll(() => text(page)).toBe('"B" one two')
+
+  await close(page, 'B').click()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'C'])
+  const undo = page.getByRole('button', { name: 'Undo close' })
+  await expect(undo).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('Closed B')
+  // Still there 10 s later.
+  await page.clock.fastForward(10_000)
+  await expect(undo).toBeVisible()
+  await undo.click()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'B', 'C'])
+  await expect(tab(page, 'B')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"B" one two')
+  await expect(undo).toBeHidden()
+
+  // The shortcut does the same, and undo then reverts the last edit made before the close.
+  await close(page, 'B').click()
+  await tab(page, 'A').click()
+  await page.keyboard.press('ControlOrMeta+Shift+T')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'B', 'C'])
+  await expect(tab(page, 'B')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"B" one two')
+  await editor(page).click()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => text(page)).toBe('"B" one')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => text(page)).toBe('"B"')
+
+  // Several closes reopen in reverse order, each at its own place.
+  await close(page, 'A').click()
+  await close(page, 'C').click()
+  await page.keyboard.press('ControlOrMeta+Shift+T')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'C'])
+  await page.keyboard.press('ControlOrMeta+Shift+T')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'B', 'C'])
+  await expect(tab(page, 'A')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('tabs reorder by drag and drop, and the order survives a reload', async ({ page }) => {
+  await seeded(page, 't2', ['A', 'B', 'C'])
+  // Dropped past the middle of the tab it lands on, the dragged tab goes beyond it; short of the middle, before it.
+  await tab(page, 'A').dragTo(close(page, 'C'))
+  await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'C', 'A'])
+  await tab(page, 'C').dragTo(tab(page, 'B'), { targetPosition: { x: 2, y: 5 } })
+  await expect(tablist(page).getByRole('tab')).toHaveText(['C', 'B', 'A'])
+  await tab(page, 'A').dragTo(tab(page, 'C'), { targetPosition: { x: 2, y: 5 } })
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'C', 'B'])
+  // A drag short of the next tab's middle changes nothing.
+  await tab(page, 'A').dragTo(tab(page, 'C'), { targetPosition: { x: 2, y: 5 } })
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'C', 'B'])
+  await tab(page, 'A').dragTo(close(page, 'B'))
+  await tab(page, 'C').dragTo(close(page, 'A'))
+  await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'A', 'C'])
+  await tab(page, 'C').dragTo(tab(page, 'B'), { targetPosition: { x: 2, y: 5 } })
+  await tab(page, 'A').dragTo(close(page, 'B'))
+  await expect(tablist(page).getByRole('tab')).toHaveText(['C', 'B', 'A'])
+  await tab(page, 'B').click()
+
+  await page.reload()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['C', 'B', 'A'])
+  await expect(tab(page, 'B')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"B"')
+  expect(await stored(page)).toEqual({
+    active: 't2',
+    tabs: [
+      { id: 't3', name: 'C', code: '"C"' },
+      { id: 't2', name: 'B', code: '"B"' },
+      { id: 't1', name: 'A', code: '"A"' },
+    ],
+  })
+})
+
+test('Alt+Shift+Arrow moves the focused tab, and the order, names and active tab survive a reload', async ({ page }) => {
+  await seeded(page, 't1', ['A', 'B', 'C'])
+  await tab(page, 'A').focus()
+  await page.keyboard.press('Alt+Shift+ArrowRight')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'A', 'C'])
+  await expect(tab(page, 'A')).toBeFocused()
+  await expect(page.getByRole('status')).toHaveText('A moved to position 2 of 3')
+  await page.keyboard.press('Alt+Shift+ArrowRight')
+  await page.keyboard.press('Alt+Shift+ArrowRight')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'C', 'A'])
+  await expect(tab(page, 'A')).toBeFocused()
+  await expect(tab(page, 'A')).toHaveAttribute('aria-selected', 'true')
+  // Plain arrows still move the focus, from the new place.
+  await page.keyboard.press('ArrowLeft')
+  await expect(tab(page, 'C')).toBeFocused()
+  await page.keyboard.press('Alt+Shift+ArrowLeft')
+  await page.keyboard.press('Alt+Shift+ArrowLeft')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['C', 'B', 'A'])
+  await page.keyboard.press('F2')
+  await page.keyboard.type('Drums')
+  await page.keyboard.press('Enter')
+
+  await page.reload()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Drums', 'B', 'A'])
+  await expect(tab(page, 'Drums')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"C"')
+})
+
+test('closing a tab that is not playing does not stop playback', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem(
+      'creamymusic.tabs.v1',
+      JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Beat', code: '"bd hh sd hh"' }, { id: 't2', name: 'Idle', code: '"c3"' }] }),
+    )
+  })
+  await page.reload()
+  await editor(page).click()
+  await page.keyboard.press('Control+Enter')
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.playing)).toBe(true)
+  const scheduled = await page.evaluate(() => window.__creamDebug!.scheduled)
+  await close(page, 'Idle').click()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Beat'])
+  expect(await page.evaluate(() => window.__creamDebug!.playing)).toBe(true)
+  // And it keeps scheduling events.
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.scheduled)).toBeGreaterThan(scheduled)
+  expect(await page.evaluate(() => window.__creamDebug!.playing)).toBe(true)
+})

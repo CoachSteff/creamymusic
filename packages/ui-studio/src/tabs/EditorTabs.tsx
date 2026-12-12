@@ -1,12 +1,14 @@
 // The code editor with tabs (B-018), after the WAI-ARIA tabs pattern: arrow keys, Home and End move
 // between tabs, double-click or F2 renames one (Enter commits, Escape cancels).
 // One EditorView shows the active tab; every tab keeps its own EditorState, so its own undo history.
+// B-073: the close button or Delete closes a tab, "Undo close" or Ctrl/Cmd+Shift+T brings it back with its
+// EditorState, and dragging or Alt+Shift+Arrow moves one.
 
 import { isolateHistory } from '@codemirror/commands'
 import { Transaction, type EditorState, type Extension } from '@codemirror/state'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { CodeEditor, type EditorApi } from '../editor/CodeEditor.tsx'
-import { loadTabs, newTab, saveTabs, type TabsState } from './model.ts'
+import { closeTab, loadTabs, moveTab, newTab, reopenTab, saveTabs, type Tab, type TabsState } from './model.ts'
 
 export type EditorTabsProps = {
   /** The code of the first tab when nothing is stored yet. */
@@ -22,14 +24,26 @@ export type EditorTabsProps = {
 const storage = () => (typeof localStorage === 'undefined' ? undefined : localStorage)
 const PANEL_ID = 'code-tabpanel'
 const tabId = (id: string) => `code-tab-${id}`
+const look = (active: boolean) =>
+  active
+    ? 'border-[var(--cm-border)] bg-[var(--cm-surface)] text-[var(--cm-fg)]'
+    : 'border-transparent text-[var(--cm-fg-soft)]'
+/** How long "Undo close" stays after the last close. Ctrl/Cmd+Shift+T keeps working after that. */
+const UNDO_CLOSE_MS = 15_000
+
+type Closed = { tab: Tab; index: number; editorState?: EditorState }
+type Notice = { text: string; undo: boolean }
 
 export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: EditorTabsProps) {
   const [loaded] = useState<TabsState>(() => loadTabs(storage(), initial))
   const [state, setState] = useState(loaded)
   const [editing, setEditing] = useState<string | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
   const api = useRef<EditorApi>(null)
   const states = useRef(new Map<string, EditorState>())
   const buttons = useRef(new Map<string, HTMLButtonElement>())
+  const closers = useRef(new Map<string, HTMLButtonElement>())
+  const closed = useRef<Closed[]>([])
   const latest = useRef(state)
   latest.current = state
   const changed = useRef(onChange)
@@ -56,17 +70,40 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: Edi
     return () => void delete debug.agentEdit
   }, [])
 
-  const activate = (id: string, focus = false) => {
+  useEffect(() => {
+    if (!notice?.undo) return
+    const timer = setTimeout(() => setNotice((n) => (n === notice ? { ...n, undo: false } : n)), UNDO_CLOSE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  /** Makes `next` the tab strip, swapping the editor to its active tab. `keep` stores the outgoing tab's state. */
+  const apply = (next: TabsState, keep = true) => {
     const view = api.current?.view
     const current = latest.current
+    if (view && next.active !== current.active) {
+      if (keep) states.current.set(current.active, view.state)
+      const tab = next.tabs.find((t) => t.id === next.active)!
+      const shown = states.current.get(next.active) ?? api.current!.createState(tab.code)
+      view.setState(shown)
+      changed.current?.(shown.doc.toString())
+    }
+    latest.current = next
+    setState(next)
+  }
+
+  // Reordering moves the button in the DOM, which can drop its focus; closing removes the focused button.
+  // The focus moves straight after the DOM commit, before the next key press is handled.
+  const focusNext = useRef<string | null>(null)
+  const focusTab = (id: string) => void (focusNext.current = id)
+  useLayoutEffect(() => {
+    if (focusNext.current === null) return
+    buttons.current.get(focusNext.current)?.focus()
+    focusNext.current = null
+  })
+
+  const activate = (id: string, focus = false) => {
     if (focus) buttons.current.get(id)?.focus()
-    if (!view || id === current.active) return
-    states.current.set(current.active, view.state)
-    const tab = current.tabs.find((t) => t.id === id)!
-    const next = states.current.get(id) ?? api.current!.createState(tab.code)
-    view.setState(next)
-    setState({ ...current, active: id })
-    changed.current?.(next.doc.toString())
+    if (id !== latest.current.active) apply({ ...latest.current, active: id })
   }
 
   const add = () => {
@@ -74,20 +111,113 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: Edi
     latest.current = { ...latest.current, tabs: [...latest.current.tabs, tab] }
     setState(latest.current)
     activate(tab.id)
-    requestAnimationFrame(() => buttons.current.get(tab.id)?.focus())
+    focusTab(tab.id)
+  }
+
+  const close = (id: string) => {
+    const current = latest.current
+    const result = closeTab(current, id)
+    if (!result) return
+    const tab = current.tabs.find((t) => t.id === id)!
+    const editorState = id === current.active ? api.current?.view.state : states.current.get(id)
+    states.current.delete(id)
+    closed.current.push({ tab, index: result.index, editorState })
+    apply(result.state, false)
+    setNotice({ text: `Closed ${tab.name}`, undo: true })
+    focusTab(result.state.active)
+  }
+
+  const reopen = () => {
+    const entry = closed.current.pop()
+    if (!entry) return
+    const next = reopenTab(latest.current, entry.tab, entry.index)
+    if (entry.editorState) states.current.set(next.active, entry.editorState)
+    apply(next)
+    setNotice({ text: `Reopened ${entry.tab.name}`, undo: false })
+    focusTab(next.active)
+  }
+  const reopenRef = useRef(reopen)
+  reopenRef.current = reopen
+
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 't') {
+        e.preventDefault()
+        reopenRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const announceMove = (id: string) => {
+    const { tabs } = latest.current
+    const at = tabs.findIndex((t) => t.id === id)
+    setNotice({ text: `${tabs[at].name} moved to position ${at + 1} of ${tabs.length}`, undo: false })
+  }
+
+  /** A tab and its close button together, as the pointer sees them. */
+  const box = (id: string) => {
+    const a = buttons.current.get(id)?.getBoundingClientRect()
+    const b = closers.current.get(id)?.getBoundingClientRect() ?? a
+    return a && b && { left: a.left, right: b.right, top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }
+  }
+
+  // Dragging a tab: past 4 px it follows the pointer, and crossing a neighbour's middle swaps the two.
+  // The listeners sit on the window, because reordering moves the button in the DOM, which drops pointer capture.
+  const startDrag = (e: PointerEvent<HTMLButtonElement>, id: string) => {
+    if (e.button !== 0) return
+    const x0 = e.clientX
+    const y0 = e.clientY
+    let moved = false
+    const onMove = (ev: globalThis.PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return
+      moved = true
+      const { tabs } = latest.current
+      const from = tabs.findIndex((t) => t.id === id)
+      const rects = tabs.map((t) => box(t.id))
+      const over = rects.findIndex(
+        (r) => !!r && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom,
+      )
+      if (over < 0 || over === from) return
+      const r = rects[over]!
+      const mid = (r.left + r.right) / 2
+      const past = over > from ? ev.clientX > mid : ev.clientX < mid
+      const to = past ? over : over > from ? over - 1 : over + 1
+      if (to !== from) apply(moveTab(latest.current, id, to))
+    }
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      if (moved) announceMove(id)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
   }
 
   const rename = (id: string, name: string | null) => {
     setEditing(null)
     const trimmed = name?.trim()
     if (trimmed) setState((s) => ({ ...s, tabs: s.tabs.map((t) => (t.id === id ? { ...t, name: trimmed } : t)) }))
-    requestAnimationFrame(() => buttons.current.get(id)?.focus())
+    focusTab(id)
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (editing) return
     const { tabs, active } = latest.current
     const i = tabs.findIndex((t) => t.id === active)
+    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault()
+      const next = moveTab(latest.current, active, i + (e.key === 'ArrowRight' ? 1 : -1))
+      if (next === latest.current) return
+      apply(next)
+      announceMove(active)
+      focusTab(active)
+      return
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey) return
     const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]
     if (to !== undefined) {
       e.preventDefault()
@@ -95,6 +225,9 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: Edi
     } else if (e.key === 'F2') {
       e.preventDefault()
       setEditing(active)
+    } else if (e.key === 'Delete') {
+      e.preventDefault()
+      close(active)
     }
   }
 
@@ -109,33 +242,56 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: Edi
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-end gap-1 border-b border-[var(--cm-border)]">
-        <div role="tablist" aria-label="Code tabs" className="flex min-w-0 flex-wrap gap-1" onKeyDown={onKeyDown}>
-          {state.tabs.map((t) =>
-            editing === t.id ? (
-              <RenameField key={t.id} name={t.name} onDone={(name) => rename(t.id, name)} />
-            ) : (
-              <button
-                key={t.id}
-                ref={(el) => void (el ? buttons.current.set(t.id, el) : buttons.current.delete(t.id))}
-                type="button"
-                role="tab"
-                id={tabId(t.id)}
-                aria-selected={t.id === state.active}
-                aria-controls={PANEL_ID}
-                tabIndex={t.id === state.active ? 0 : -1}
-                onClick={() => activate(t.id)}
-                onDoubleClick={() => setEditing(t.id)}
-                title="Double-click or F2 to rename"
-                className={`-mb-px rounded-t-md border border-b-0 px-3 py-1 text-sm ${
-                  t.id === state.active
-                    ? 'border-[var(--cm-border)] bg-[var(--cm-surface)] text-[var(--cm-fg)]'
-                    : 'border-transparent text-[var(--cm-fg-soft)]'
-                }`}
-              >
-                {t.name}
-              </button>
-            ),
-          )}
+        {/* The tablist holds only tabs (ARIA), so the close buttons live in a sibling and CSS order puts each
+            one right after its tab. Both containers are display: contents, so they share one flex row. */}
+        <div className="flex min-w-0 flex-wrap">
+          <div role="tablist" aria-label="Code tabs" className="contents" onKeyDown={onKeyDown}>
+            {state.tabs.map((t, i) =>
+              editing === t.id ? (
+                <RenameField key={t.id} name={t.name} order={2 * i} onDone={(name) => rename(t.id, name)} />
+              ) : (
+                <button
+                  key={t.id}
+                  ref={(el) => void (el ? buttons.current.set(t.id, el) : buttons.current.delete(t.id))}
+                  type="button"
+                  role="tab"
+                  id={tabId(t.id)}
+                  aria-selected={t.id === state.active}
+                  aria-controls={PANEL_ID}
+                  tabIndex={t.id === state.active ? 0 : -1}
+                  onClick={() => activate(t.id)}
+                  onDoubleClick={() => setEditing(t.id)}
+                  onPointerDown={(e) => startDrag(e, t.id)}
+                  title="Double-click or F2 to rename, drag or Alt+Shift+Arrow to move, Delete to close"
+                  style={{ order: 2 * i }}
+                  className={`-mb-px select-none rounded-tl-md border border-r-0 border-b-0 py-1 pl-3 pr-1 text-sm ${look(t.id === state.active)}`}
+                >
+                  {t.name}
+                </button>
+              ),
+            )}
+          </div>
+          <div className="contents">
+            {state.tabs.map((t, i) =>
+              editing === t.id ? null : (
+                // Out of the tab order: Delete closes the focused tab from the keyboard.
+                <button
+                  key={t.id}
+                  ref={(el) => void (el ? closers.current.set(t.id, el) : closers.current.delete(t.id))}
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={`Close ${t.name}`}
+                  title={`Close ${t.name}`}
+                  disabled={state.tabs.length < 2}
+                  onClick={() => close(t.id)}
+                  style={{ order: 2 * i + 1 }}
+                  className={`-mb-px mr-1 rounded-tr-md border border-l-0 border-b-0 py-1 pl-1 pr-2 text-sm hover:text-[var(--cm-fg)] disabled:cursor-default disabled:opacity-40 ${look(t.id === state.active)}`}
+                >
+                  ×
+                </button>
+              ),
+            )}
+          </div>
         </div>
         <button
           type="button"
@@ -146,6 +302,19 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: Edi
         >
           +
         </button>
+        <div className="mb-1 ml-auto flex items-center gap-2 text-sm text-[var(--cm-fg-soft)]">
+          <span role="status">{notice?.text}</span>
+          {notice?.undo && (
+            <button
+              type="button"
+              onClick={reopen}
+              title="Ctrl+Shift+T, or Cmd+Shift+T on macOS"
+              className="rounded-md px-2 py-0.5 text-[var(--cm-fg)] underline underline-offset-2"
+            >
+              Undo close
+            </button>
+          )}
+        </div>
       </div>
       <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(state.active)}>
         <CodeEditor
@@ -166,7 +335,7 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: Edi
   )
 }
 
-function RenameField({ name, onDone }: { name: string; onDone: (name: string | null) => void }) {
+function RenameField({ name, order, onDone }: { name: string; order: number; onDone: (name: string | null) => void }) {
   const done = useRef(false)
   const finish = (value: string | null) => {
     if (done.current) return
@@ -185,6 +354,7 @@ function RenameField({ name, onDone }: { name: string; onDone: (name: string | n
       }}
       onBlur={(e) => finish(e.currentTarget.value)}
       size={Math.max(6, name.length)}
+      style={{ order }}
       className="-mb-px rounded-t-md border border-b-0 border-[var(--cm-accent)] bg-[var(--cm-surface)] px-3 py-1 text-sm text-[var(--cm-fg)]"
     />
   )

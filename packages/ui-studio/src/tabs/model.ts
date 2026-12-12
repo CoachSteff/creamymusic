@@ -1,5 +1,6 @@
 // Editor tabs (B-018): names, code and the active tab, kept in localStorage. Undo history is not stored;
 // it lives in each tab's CodeMirror EditorState for as long as the page is open.
+// B-073 added closing and reordering. The stored shape is unchanged: the order is the order of `tabs`.
 
 export const TABS_KEY = 'creamymusic.tabs.v1'
 
@@ -57,4 +58,31 @@ export function newTab(state: TabsState, code = ''): Tab {
   let i = state.tabs.length + 1
   while (ids.has(`t${i}`)) i++
   return { id: `t${i}`, name: `Tab ${n}`, code }
+}
+
+/** Closes a tab. The active tab hands over to its right neighbour, or the left one when it was last. */
+export function closeTab(state: TabsState, id: string): { state: TabsState; index: number } | undefined {
+  const index = state.tabs.findIndex((t) => t.id === id)
+  if (index < 0 || state.tabs.length < 2) return undefined
+  const tabs = state.tabs.filter((t) => t.id !== id)
+  const active = state.active === id ? tabs[Math.min(index, tabs.length - 1)].id : state.active
+  return { state: { active, tabs }, index }
+}
+
+/** Puts a closed tab back at its old position (or the end, if the strip got shorter) and makes it active. */
+export function reopenTab(state: TabsState, tab: Tab, index: number): TabsState {
+  const free = state.tabs.some((t) => t.id === tab.id) ? newTab(state).id : tab.id
+  const tabs = [...state.tabs]
+  tabs.splice(Math.min(Math.max(index, 0), tabs.length), 0, { ...tab, id: free })
+  return { active: free, tabs }
+}
+
+/** Moves a tab to position `to`, clamped to the strip. */
+export function moveTab(state: TabsState, id: string, to: number): TabsState {
+  const from = state.tabs.findIndex((t) => t.id === id)
+  const target = Math.min(Math.max(to, 0), state.tabs.length - 1)
+  if (from < 0 || from === target) return state
+  const tabs = [...state.tabs]
+  tabs.splice(target, 0, ...tabs.splice(from, 1))
+  return { ...state, tabs }
 }
