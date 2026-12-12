@@ -1,0 +1,11 @@
+{
+  "name": "fixture",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": { "name": "fixture", "license": "MIT" },
+    "node_modules/ok-runtime": { "version": "1.0.0", "license": "MIT" },
+    "node_modules/ok-dev": { "version": "1.0.0", "license": "MPL-2.0", "dev": true },
+    "node_modules/mpl-runtime": { "version": "1.0.0", "license": "MPL-2.0" }
+  }
+}
