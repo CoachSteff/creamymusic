@@ -12,45 +12,59 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ## Doing
 
-## Ready
-
 ### B-047 Spike: an agent-first pattern core of our own  `P1`
 - Added: 2026-12-12 · source: Steff, "a music coder, not a Strudel clone"
 - Done when:
   - A clean-room prototype in `spikes/pattern-core/` stores a pattern as a typed JSON tree with node IDs,
     written under `docs/clean-room.md`.
   - The tree supports seq, stack, alternate, euclid, fast, slow, every and a mini-notation subset.
-  - A rational-time `query(start, end)` returns events.
-  - Vitest compares 20 mini-notation patterns against hand-written expected events over 4 cycles.
-  - A Node script renders one pattern to a WAV without a browser.
-  - `docs/research/own-engine.md` reports the lines of code, the hours spent, and what was hard.
+  - A rational-time `query(start, end)` returns events with exact fractions, no floats in event times.
+  - `cd spikes/pattern-core && npm install && npm test` exits 0, with Vitest comparing at least 20
+    mini-notation patterns against hand-written expected events over 4 cycles; each case cites its public
+    doc page or the literature it came from.
+  - A split-invariance test passes for all 20: `query(0,4)` equals `query(0,1)` to `query(3,4)` joined.
+  - `npm run render` writes `out.wav` in Node without a browser; the header gives the expected duration
+    within 1 ms, and its RMS is above -40 dBFS.
+  - `grep -ri strudel spikes/pattern-core/package-lock.json` finds nothing, and every dependency is MIT,
+    ISC, BSD or Apache-2.0.
+  - `docs/research/own-engine.md` reports the lines of code (`wc -l`), the hours spent, what was hard, and
+    a verdict on ADR-001: holds, or raise with Steff.
 - Notes:
   - Keep everything inside `spikes/pattern-core/`, with its own `package.json`, so it runs in parallel with
     B-006.
   - This tests ADR-001. If it shows the decision is wrong, raise it with Steff before B-048.
+  - Sharpened in sprint 261212-amber-fountain: exact time, split invariance, cited cases, licence check.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
 
 ### B-006 Set up the monorepo skeleton  `P1`
 - Added: 2026-12-12 · source: session 261212-light-elm
 - Done when:
-  - On a fresh clone, `npm install && npm run typecheck && npm test` exits 0.
-  - `packages/` holds `core`, `mini`, `audio-engine`, `mir-analyzer`, `agent-brain`, `ui-studio`,
-    `platform`, each with a passing placeholder test.
-  - `LICENSE` is the MIT text, with Steff Vanhaverbeke as the copyright holder.
+  - `git clone <repo> /tmp/cream-check && cd /tmp/cream-check && npm ci && npm run typecheck && npm test`
+    exits 0, with `package-lock.json` committed and `engines.node` set to `>=22`.
+  - `packages/` holds exactly `core`, `mini`, `audio-engine`, `mir-analyzer`, `agent-brain`, `ui-studio`,
+    `platform`, each named `@cream/<name>`, `"license": "MIT"`, with a passing placeholder test.
+  - `LICENSE` is the MIT text, with Steff Vanhaverbeke as the copyright holder, and the root
+    `package.json` says `"license": "MIT"`.
   - The README names the hosted address cream.coachsteff.live and the repo CoachSteff/cream.
   - `AGENTS.md` holds pointers only, and `CLAUDE.md` points to it.
   - Port block 4150–4159 is claimed in `/Users/steffvanhaverbeke/Developer/PORTS.md`.
+  - `npm ls --all` shows no `@strudel` package, and the root workspaces do not include `spikes/`.
 - Notes:
   - Match the stack of Future Thinking Studio: Vite, React 19, TypeScript, Vitest, Tailwind v4.
   - Already in place since 12 Dec 2026: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and the port claim.
     Keep them, and verify them.
   - Leave `spikes/` out of the npm workspaces and do not touch it. B-047 works there in parallel.
+  - The `@cream` scope is provisional until B-010 reports.
+  - Sharpened in sprint 261212-amber-fountain: `npm ci` from a real clone, lockfile, scope, licence fields.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
 
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
 - Done when:
-  - `docs/decisions/` holds ADR-002 to ADR-007, each with context, decision, consequences and source URLs:
+  - `docs/decisions/` holds ADR-002 to ADR-007 in the format of ADR-001, each with Status and date,
+    Context, Considered options, Decision, Consequences and Sources headings:
     - ADR-002: Electron, not Tauri, because WebKit has no Web MIDI or Web Serial.
     - ADR-003: the user's own LLM key, stored on the device, and no shared key in the client.
     - ADR-004: Hocuspocus for collaboration, with y-webrtc as the serverless option.
@@ -60,18 +74,47 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
       dependencies (GPL or AGPL), which would turn the combined work copyleft.
     - ADR-007: analysis comes from the tree plus Meyda. Essentia comes later, only as a separate program
       (Steff, 12 Dec 2026).
-- Notes: ADR-001 is done (B-046). All the evidence is in the research brief.
+  - Every source URL in the six files answers HTTP 200 or a redirect to one, checked with `curl -sIL`, and
+    each factual claim traces to a source or to a dated Steff decision.
+- Notes:
+  - ADR-001 is done (B-046). All the evidence is in the research brief.
+  - Sharpened in sprint 261212-amber-fountain: considered options, a fixed heading set, live URLs.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
 
 ### B-009 Rewrite the PRD for our own engine  `P2`
 - Added: 2026-12-12 · source: research brief, ADR-001
 - Done when:
-  - `docs/prd.md` replaces the Strudel-based architecture with ADR-001: the package list, the pipeline, the
-    scheduler numbers to be measured, and the agent tools working on node IDs.
-  - It keeps the verified research facts (papers, MIR libraries, licences).
+  - `docs/prd.md` replaces the Strudel-based architecture with ADR-001: the package list (the seven of
+    B-006), the pipeline, the scheduler numbers to be measured, and the agent tools working on node IDs.
+  - It keeps the verified research facts (papers, MIR libraries, licences), each with its URL.
+  - Every requirement of `docs/source/prd.md` is either kept, changed or dropped, in a traceability table
+    that names the backlog ID carrying it; every ID cited exists in `BACKLOG.md` (checked by script).
+  - `@strudel` and `superdough` appear only in the change log or the traceability table.
   - It ends with a change log.
-  - `docs/source/` stays unchanged as the original.
+  - `git diff main -- docs/source` is empty.
+- Notes: sharpened in sprint 261212-amber-fountain: traceability to backlog IDs and a mechanical check.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+
+### B-010 Check the name Cream for conflicts  `P2`
+- Added: 2026-12-12 · source: session 261212-light-elm
+- Done when:
+  - `docs/research/name-check.md` lists the results for "Cream" with a URL, the date checked and a
+    one-line verdict each, for: EUIPO (TMview or eSearch) and USPTO, in Nice classes 9 and 42; the npm
+    package `cream` and the `@cream` scope; GitHub repos for music or audio software named Cream; and the
+    Mac App Store.
+  - The npm lines quote the command and its output (`npm view cream name version`, and the registry answer
+    for the `@cream` scope).
+  - It ends with an overall verdict, go, caution or stop, and a fallback npm scope if `@cream` is taken.
+- Notes:
+  - The PRD claims the npm scope `@cream`. If it is taken, the packages need another scope.
+  - Searching registries is reading; registering or reserving anything is outward-facing and out of scope.
+  - Sharpened in sprint 261212-amber-fountain: Nice classes, reproducible npm evidence, overall verdict.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+
+## Ready
 
 ### B-014 Write the Cream design spec  `P2`
 - Added: 2026-12-12 · source: Steff (UI refs), research brief
@@ -85,14 +128,6 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - A specimen page renders all three themes.
   - Every text and foreground pair passes WCAG AA, checked with the design system's `scripts/check.mjs`.
 - Notes: resolve the tension between "a notebook, not a cockpit" and a dense DAW in the spec, and say how.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-010 Check the name Cream for conflicts  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when: `docs/research/name-check.md` lists the results for "Cream" in music software from the EUIPO
-  and USPTO searches, the npm package names `cream` and the `@cream` scope, GitHub repos, and the
-  Mac App Store, each with a URL and a one-line verdict.
-- Notes: the PRD claims the npm scope `@cream`. If it is taken, the packages need another scope.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-003 Create the public repo CoachSteff/cream and push  `P2`
