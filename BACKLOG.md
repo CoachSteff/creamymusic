@@ -513,13 +513,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
-#### B-061 Apply the build-time licence rule  `P2`
+
+### B-061 Apply the build-time licence rule  `P2`
 - Done: 2026-12-12 · evidence: CONTRIBUTING.md and ADR-006 state the rule; `npm run licences` lists 192 packages, exit 0 on main
   (lightningcss x12, caniuse-lite, graceful-fs as dev/ok); exits 1 on the mpl-runtime, gpl-dev, lgpl and no-licence
   fixtures, 0 on pass; scope from the lockfile `dev` flag only (`devOptional` counts as runtime); `npm test` 15/15 ·
   commit e12d1c5, merge f1820a4 · worker 261212-bold-cliff
 
-## B-010 Check the name Cream for conflicts  `P2`
+### B-010 Check the name Cream for conflicts  `P2`
 - Done: 2026-12-12 · evidence, checked by the sprint lead on b010:
   - `docs/research/name-check.md`: 12 rows (EUIPO eSearch plus for classes 9 and 42, USPTO 009 and 042, npm package,
     npm scope, GitHub, Mac App Store), each with a URL, the date 2026-12-12 and a verdict. TMview and Benelux were
