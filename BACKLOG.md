@@ -81,26 +81,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-vivid-cliff · worker: 261212-vital-aurora · attempt: 1
 
-### B-050 Build the audio engine: synths, sampler, effects  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `packages/audio-engine` plays sine, saw, square, triangle, noise, FM and samples, with an ADSR envelope,
-    lpf/hpf with resonance, delay, reverb, gain and pan, each as an event parameter.
-  - The same voice code renders into a browser `OfflineAudioContext` and, in Node, to a 44.1 kHz WAV.
-  - A golden-file Vitest test covers each of the 7 sources and each of the 6 processors (ADSR, lpf, hpf,
-    delay, reverb, pan): the render differs from the committed reference by at most -60 dB (RMS of the
-    difference relative to the reference). Noise is seeded, so the renders are deterministic.
-  - Band-limited oscillators: a 5 kHz saw at 44.1 kHz shows aliasing energy at least 40 dB below the
-    fundamental, in a Vitest test.
-  - `npm test`, `npm run typecheck` and `npm run licences` exit 0; any new dependency is MIT, ISC, BSD or
-    Apache-2.0.
-- Notes:
-  - This is the largest new piece. Strudel's superdough is AGPL and must not be read (B-054).
-  - Sharpened in sprint 261212-vivid-cliff: counted golden files, seeded noise, aliasing check.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-vivid-cliff · worker: 261212-zesty-eagle · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -470,6 +450,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-050 Build the audio engine: synths, sampler, effects  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on branch and merged main): [1] sine, saw, square, triangle, seeded noise,
+  FM, sampler; ADSR, lpf/hpf with q, delay, reverb, gain, pan as event params · [2] Node WAV at 44.1 kHz and
+  OfflineAudioContext AudioWorklet in pinned Chromium, 13/13 cases bit-identical (`npm run test:browser -w
+  @creamymusic/audio-engine`) · [3] 13 golden files, worst case hpf -78.2 dB vs -60 · [4] additive band-limited
+  oscillators, about -130 dB aliasing at 5 kHz · [5] test 240/240, typecheck, licences (202, 0 failing) exit 0
+  · commits a4ba3ef, 216b9ba, merge on main
+- Notes: additive oscillators cost about 400 harmonics at 55 Hz, a CPU risk for real-time polyphony (B-008).
+  Delay and reverb are shared send buses. Worker 261212-zesty-eagle.
 
 ### B-011 Add the platform layer with capability detection  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on merged main): [1] midi, serial, osc, llm, storage with web impl, Vitest
