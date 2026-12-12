@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 100
+next_id: 101
 last_groomed: 2026-12-12
 ---
 
@@ -11,28 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-020 Add the benchmark harness for the PRD targets  `P2`
-- Added: 2026-12-12 · source: PRD section 6
-- Done when:
-  1. `npm run bench` at the repo root runs in Node and in headless Chromium (Playwright, no network) and prints p50 and
-     p95 over at least 30 runs for: parse time of the B-053 corpus and of a 200-line document (target 15 ms), scheduler
-     tick time over 100 ticks of a dense pattern (target 5 ms), and render plus analysis per 4 cycles (target 200 ms,
-     reusing `bench:analysis` from B-025).
-  2. It prints pass or fail per target and writes `bench/results.json` ({ env, loadAverage, cpus, node and browser
-     versions, metrics: [{ name, p50, p95, target, pass }] }); a vitest test validates a fresh results file against
-     that shape.
-  3. It prints the one-minute load average and, above the CPU count, marks the run `"reliable": false` and exits 2 with
-     a one-line reason instead of a pass or fail; `--force` runs the gate anyway.
-  4. `npm test`, `npm run typecheck` and `npm run licences` pass; the old `npm run bench -w @creamymusic/mini` is folded in
-     or still works.
-- Notes:
-  - `npm run bench:analysis -w @creamymusic/mir-analyzer` meets p95 < 200 ms at load average below 20 (p95 about
-    58 ms) but fails at load 60+ (B-025 worker), hence line 3.
-  - Sharpened in sprint 261212-misty-topaz: named corpora, a results schema, a load guard.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-quiet-elk · attempt: 1
 
 ### B-026 Build the agent tool harness and provider adapters  `P3`
 - Added: 2026-12-12 · source: PRD section 3, ADR-001
@@ -71,6 +49,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261212-misty-topaz · worker: 261212-wild-pulsar · attempt: 1
 
 ## Ready
+
+### B-100 Find and fix the remaining e2e flake under load  `P2`
+- Added: 2026-12-12 · source: sprint 261212-misty-topaz (1 failure in 4 full e2e runs on main a5251a1, load 18 to 48; the run's output was not kept)
+- Done when:
+  1. Playwright keeps a report of failed runs (an html or json reporter writing to a git-ignored folder), so a flake names its test.
+  2. Ten full `npm run test:e2e` runs on main at a load average of 20 or more pass 10/10, with no timeout raised and no
+     retries, or every remaining failure is named in the item with its cause and fixed.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -527,6 +513,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-020 Add the benchmark harness for the PRD targets  `P2`
+- Done: 2026-12-12 · evidence: lead re-run: `npm run bench` prints 8 metrics (node and chromium: parse corpus of 78 B-053 cases, 200-line document, 100 scheduler ticks, render+analysis), 30 runs each, p50 and p95; at load 21 on 18 CPUs it refuses to judge ("unreliable", exit 2); `--force` judges anyway, all 8 met; on merged main at load 17.9 (reliable) all 8 targets met (render+analysis p95 56.7 ms vs 200 ms; parse document p95 under 3 ms vs 15 ms; tick p95 0.03 ms vs 5 ms); results schema test 2/2; bench/results.json is git-ignored (it describes one machine at one moment); the old mini bench still runs. Gemini 3.1 Pro: PASS, 0 findings; probes 11/11 passed (second run; the first returned nothing). On merged main (a5251a1): `npm test` 641/641, typecheck ok, licences 311/0, e2e: 3 of 4 full runs green (188 passed), one run had 1 unidentified failure at load 18 to 48, filed as B-100 · commit 94fefdb, merge a5251a1 · worker 261212-quiet-elk
 
 ### B-022 Build the bi-directional step sequencer  `P3`
 - Done: 2026-12-12 · evidence: attempt 1 failed line 2 (`bd(0,8)` reason read "A undefined node"); attempt 2 (70bd000): `bd(0,8)` and `bd(8,8)` round-trip as grids, raw-node guards return one-line reasons (8 cases, none containing "undefined"), treeToGrid accepts a node or a document. Lead re-run: 32 grid fixtures round-trip over 4 cycles plus 200 seeded random grids; 19 read-only cases; e2e/grid.pw.ts and axe.pw.ts 144/144 over 3 repeats (code view updates within one frame, one op per click, playback never stops), then 48/48 after attempt 2. Gemini 3.1 Pro: attempt 1 PASS, 0 findings, probes 13/14 (the *0 crash refuted: the schema rejects factor 0); attempt 2 PASS, 0 findings, probes 15/15. On merged main (2e056c5): `npm test` 639/639, typecheck ok, licences 311/0, e2e 188 passed, 22 skipped, desktop 9/9 · commits ac8c8a0, 70bd000, merge 2e056c5 · worker 261212-golden-cloud
