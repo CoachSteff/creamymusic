@@ -21,6 +21,8 @@ export type CreamDebug = {
   level: () => number
   /** Sets the tempo for the next Play (tests only; the tempo tool is B-026). */
   setCps: (cps: number) => void
+  /** The simulated agent edit: replaces the active tab's code in one undoable transaction (B-018). */
+  agentEdit?: (text: string) => void
 }
 
 declare global {

@@ -10,7 +10,13 @@ export type CodeEditorProps = {
   initial: string
   onRun: (code: string) => void
   onStop: () => void
+  /** Called with the new text after every change to the document. */
+  onChange?: (code: string) => void
+  /** Hands out the view and a factory for more states with the same setup (one per tab, B-018). */
+  onReady?: (api: EditorApi) => void
 }
+
+export type EditorApi = { view: EditorView; createState: (doc: string) => EditorState }
 
 // docs/design.md: --cm-font-mono. tokens.css does not define it yet, so the spec's stack is the fallback.
 export const MONO = 'var(--cm-font-mono, ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace)'
@@ -23,19 +29,15 @@ const theme = EditorView.theme({
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--cm-accent-soft)' },
 })
 
-export function CodeEditor({ initial, onRun, onStop }: CodeEditorProps) {
+export function CodeEditor({ initial, onRun, onStop, onChange, onReady }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null)
-  const handlers = useRef({ onRun, onStop })
-  handlers.current = { onRun, onStop }
+  const handlers = useRef({ onRun, onStop, onChange })
+  handlers.current = { onRun, onStop, onChange }
 
   useEffect(() => {
     const run = (view: EditorView) => (handlers.current.onRun(view.state.doc.toString()), true)
     const stop = () => (handlers.current.onStop(), true)
-    const view = new EditorView({
-      parent: host.current!,
-      state: EditorState.create({
-        doc: initial,
-        extensions: [
+    const extensions = [
           Prec.highest(keymap.of([
             { key: 'Ctrl-Enter', run },
             { key: 'Mod-Enter', run },
@@ -47,9 +49,13 @@ export function CodeEditor({ initial, onRun, onStop }: CodeEditorProps) {
           keymap.of([...defaultKeymap, ...historyKeymap]),
           EditorView.contentAttributes.of({ 'aria-label': 'Code editor' }),
           theme,
-        ],
-      }),
-    })
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged) handlers.current.onChange?.(u.state.doc.toString())
+          }),
+    ]
+    const createState = (doc: string) => EditorState.create({ doc, extensions })
+    const view = new EditorView({ parent: host.current!, state: createState(initial) })
+    onReady?.({ view, createState })
     return () => view.destroy()
     // The editor owns its text after the first render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
