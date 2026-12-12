@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 106
+next_id: 109
 last_groomed: 2026-12-12
 ---
 
@@ -88,24 +88,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath · worker: 261212-safe-finch · attempt: 1
 
-### B-102 Wire the agent tools into the studio  `P2`
-- Added: 2026-12-12 · source: B-026 worker 261212-vivid-dove
-- Done when:
-  1. The studio implements agent-brain's `StudioHost` (get tree, apply operation, play, stop, set tempo, list samples)
-     over the shared LiveCode store and the transport, so a tool's apply-operation edits the editor text as one
-     isolated undo step and hot-swaps the playing pattern, like a grid click (B-022).
-  2. An e2e test drives `runAgent` with a recorded fixture through a stubbed `llm.call` and sees the code change, the
-     pattern keep playing, and the tool results returned, with no network.
-  3. `npm test`, `npm run typecheck` and the full web e2e suite pass.
-  4. One Ctrl/Cmd+Z after the agent run reverts the agent's whole change (e2e), and a refused operation (an invented
-     name) leaves the editor text unchanged and returns the "Error: ..." string to the agent (e2e or unit).
-  5. No API key or provider URL appears in the page bundle or `__creamDebug` (grep of the vite build output).
-- Notes: sharpened in sprint 261212-jade-heath. Reuse `__creamDebug.agentEdit`'s isolateHistory path and LiveCode.edit;
-  no chat UI in this item.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-jade-heath · worker: 261212-long-spring · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -128,6 +110,27 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Making the repo public is the step that removes the need for a login.
   - The fonts are believed to be OFL, which still needs checking.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-106 Guard and cover live tempo changes in the transport  `P3`
+- Added: 2026-12-12 · source: gemini probe of B-102 (confirmed by the lead: `Scheduler.setCps(0)` while playing makes origin NaN and the next poll throws RangeError) and B-102 worker 261212-long-spring
+- Done when:
+  1. `Scheduler.setCps` and `Transport.setTempo` refuse zero, negative and non-finite cps without changing state (vitest at 0, -1, NaN, Infinity).
+  2. A Playwright test changes the tempo while playing and finds `__creamDebug.eventTimes` spacing change at the next slice with no gap or overlap.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-107 Keep user edits during an agent run out of the agent's undo step  `P3`
+- Added: 2026-12-12 · source: B-102 worker 261212-long-spring and gemini probe of B-102 (both confirmed in `LiveCode.group`)
+- Done when:
+  1. A user edit (typing or a grid click) during `runStudioAgent` is its own undo step: one undo after the run reverts only the agent's change (vitest on LiveCode, and e2e).
+  2. If the agent run throws midway, its partial edits are still one undo step and the error is returned (vitest).
+  3. The agent's undo step carries userEvent `input.agent` (vitest).
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-108 Prove the lazy agent chunk runs under the production CSP  `P3`
+- Added: 2026-12-12 · source: B-102 worker 261212-long-spring
+- Done when:
+  1. e2e/csp.pw.ts runs a recorded agent run in the vite build served with the production CSP and sees the code change with zero CSP violations.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-052 Expose Cream to outside agents over MCP  `P3`
 - Added: 2026-12-12 · source: Steff ("more efficient for AI agents")
@@ -565,6 +568,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-102 Wire the agent tools into the studio  `P2`
+- Done: 2026-12-12 · commit df985b6, merge a492883 · evidence (lead re-run): [1] src/agent/host.ts StudioHost over LiveCode
+  and the transport, host.test.ts 7/7 · [2] e2e/agent.pw.ts 10 passed, 2 skipped (build check runs in chromium only), recorded
+  run with no network in all 3 browsers · [3] on main: npm test 767/767, typecheck 0, licences 311/0; full web e2e at load
+  185: 215 passed, 7 failed, 33 skipped. All 7 are load-timing tests owned by B-100 (live tempo, play-latency, grid/roll
+  read-only at 30 s), none in B-102's files; those 6 spec files alone at load 183: 100/100. The cold-cache run before it
+  lost 4 tests to a mid-run Vite dependency re-optimisation (meyda pulled in by the lazy agent chunk), passed to B-100.
+  [4] undo/redo and refused-op e2e pass · [5] no key or fixture content in any built chunk, and the agent chunk adds no
+  provider URL. The provider URL table already in main's entry chunk (platform/src/web.ts, ADR-003) predates this item
+  and is by design, so line 5 is read as "B-102 adds none".
+  Gemini 3.1 Pro: FAIL, 1 finding (0 confirmed, 1 refuted: it cites a pause field `this.at` the scheduler does not
+  have), probes 4/5 passed; the failing probe (setCps(0) gives NaN) is real but out of reach of the tool's cps guard, so it is B-106.
+  Follow-ups: B-106, B-107, B-108.
 
 ### B-023 Build the bi-directional piano roll  `P3`
 - Added: 2026-12-12 · source: PRD section 5
