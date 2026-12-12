@@ -1,10 +1,10 @@
 // The on-screen keyboard (B-078): two octaves and a C that play the chosen instrument by pointer or touch, by the
 // computer keyboard's A row (only while the panel has the focus, so typing code never sounds a note) and by MIDI
 // input where the platform has Web MIDI. Notes the playing pattern sounds light up, following the audible time
-// (B-019). Live notes go to the transport through `live.keys`, beside the scheduler. Until the canvas view
-// switcher (B-076) exists, this is a tool panel with layout key `keys`.
+// (B-019). Live notes go to the transport through `live.keys`, beside the scheduler. It is a tool panel with
+// layout key `keys` and a canvas view (B-076) with the same id.
 
-import type { Capability, MidiConnection, Platform } from '@creamymusic/platform'
+import { createPlatform, type Capability, type MidiConnection, type Platform } from '@creamymusic/platform'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { LiveCode } from '../grid/live.ts'
 import type { NoteSource } from '../transport/transport.ts'
@@ -39,7 +39,11 @@ type Midi =
   | { state: 'connected'; inputs: string[] }
   | { state: 'error'; message: string }
 
-export function KeysPanel({ live, platform }: { live: LiveCode; platform: Platform }) {
+let cached: Platform | undefined
+/** As a canvas view (B-076) the panel gets only `live`, so it makes the platform itself. */
+const defaultPlatform = () => (cached ??= createPlatform())
+
+export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCode; platform?: Platform }) {
   const instrumentId = useId()
   const helpId = useId()
   const root = useRef<HTMLDivElement>(null)

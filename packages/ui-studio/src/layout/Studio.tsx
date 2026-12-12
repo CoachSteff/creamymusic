@@ -2,6 +2,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Splitter } from './Splitter.tsx'
 import { clampSize, limits, loadLayout, saveLayout, type LayoutState, type SizeKey, type ToolPanel } from './state.ts'
 import { applyTheme, currentTheme, isTheme, THEME_KEY, themeLabels, themes, type Theme } from './theme.ts'
+import { ViewSwitcher } from '../views/ViewSwitcher.tsx'
+import type { ViewEntry } from '../views/views.ts'
 
 export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
 
@@ -29,18 +31,21 @@ function browserStorage(): Storage | undefined {
 // The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat;
 // `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077; the keyboard, B-078), and a tool
 // panel without content shows its placeholder. `library` fills the library column (B-075), which collapses to a rail.
+// `canvas` puts the view control (B-076) in the canvas header; `editor` then holds whichever view is active.
 export function Studio({
   title,
   editor,
   chat,
   library,
   tools = {},
+  canvas,
 }: {
   title: string
   editor?: ReactNode
   chat?: ReactNode
   library?: ReactNode
   tools?: Partial<Record<ToolPanel, ReactNode>>
+  canvas?: { views: readonly ViewEntry[]; active: string; onSelect: (id: string) => void }
 }) {
   const [loaded] = useState<LayoutState>(() => loadLayout(browserStorage()))
   const [layout, setLayout] = useState(loaded)
@@ -82,7 +87,10 @@ export function Studio({
       <>
         {splitter(p, 'horizontal')}
         <Panel id={panelIds[p]} title={panelTitles[p]} dense style={{ height: layout.sizes[p] }} onHide={() => setOpen(p, false)}>
-          {tools[p] ?? (
+          {/* The same view as the canvas would be the same controls twice, so the panel points up instead. */}
+          {canvas?.active === p && tools[p] ? (
+            <p className="cm-soft">The {panelTitles[p].toLowerCase()} is the main view in the canvas.</p>
+          ) : tools[p] ?? (
             <>
               <p className="cm-section-label">Placeholder</p>
               <p className="cm-soft">{note}</p>
@@ -156,7 +164,12 @@ export function Studio({
       <main className="cm-body">
         <div className="cm-workspace">
           <div className="cm-main">
-            <Panel id={panelIds.code} title="Code" grow>
+            <Panel
+              id={panelIds.code}
+              title={canvas?.views.find((v) => v.id === canvas.active)?.label ?? 'Code'}
+              grow
+              head={canvas && <ViewSwitcher views={canvas.views} active={canvas.active} controls={`${panelIds.code}-body`} onSelect={canvas.onSelect} />}
+            >
               <div data-slot="editor" className="cm-slot">
                 {editor ?? <p className="cm-soft">The code editor goes here (B-008).</p>}
               </div>
@@ -193,6 +206,7 @@ function Panel({
   grow,
   style,
   onHide,
+  head,
   children,
 }: {
   id: string
@@ -201,6 +215,8 @@ function Panel({
   grow?: boolean
   style?: CSSProperties
   onHide?: () => void
+  /** Controls at the end of the header. */
+  head?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -215,13 +231,14 @@ function Panel({
         <h2 id={`${id}-title`} className="cm-display">
           {title}
         </h2>
+        {head}
         {onHide && (
           <button type="button" className="cm-button" aria-label={`Hide ${title.toLowerCase()}`} onClick={onHide}>
             Hide
           </button>
         )}
       </div>
-      <div className="cm-panel-body" tabIndex={0} aria-label={`${title} content`} role="region">
+      <div id={`${id}-body`} className="cm-panel-body" tabIndex={0} aria-label={`${title} content`} role="region">
         {children}
       </div>
     </section>

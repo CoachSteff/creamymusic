@@ -190,3 +190,15 @@ test('the notes the pattern sounds light up, on audible time', async ({ page }) 
   }
   expect(Object.keys(seen).filter(Boolean).sort()).toEqual(['C3', 'E3', 'G3'])
 })
+
+test('the keyboard is also a canvas view, Cmd/Ctrl+5, and plays there', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+5')
+  const canvas = page.getByTestId('panel-code')
+  await expect(page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: 'Keyboard' })).toHaveAttribute('aria-checked', 'true')
+  await canvas.getByRole('button', { name: 'G4', exact: true }).click()
+  await expect.poll(() => ons(page)).toEqual([67])
+})
