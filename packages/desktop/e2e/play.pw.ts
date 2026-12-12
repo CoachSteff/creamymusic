@@ -3,7 +3,7 @@ import { launch } from './app.ts'
 
 // Criterion 1: the packaged app plays the B-008 pattern.
 test('the packaged app plays code on Ctrl+Enter', async () => {
-  const { app, page } = await launch()
+  const { page, close } = await launch()
   try {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -31,13 +31,13 @@ test('the packaged app plays code on Ctrl+Enter', async () => {
     await page.keyboard.press('Control+.')
     expect(errors).toEqual([])
   } finally {
-    await app.close()
+    await close()
   }
 })
 
 // Criterion 5, at runtime: the page has no Node.js, only the typed bridge.
 test('the page sees the bridge and no Node.js', async () => {
-  const { app, page } = await launch()
+  const { page, close } = await launch()
   try {
     const seen = await page.evaluate(() => {
       const g = globalThis as Record<string, unknown>
@@ -52,6 +52,6 @@ test('the page sees the bridge and no Node.js', async () => {
     })
     expect(seen).toEqual({ require: 'undefined', process: 'undefined', module: 'undefined', bridgeKeys: ['llm', 'osc', 'versions'], electron: '45.7.0' })
   } finally {
-    await app.close()
+    await close()
   }
 })

@@ -29,7 +29,7 @@ type Bridge = { creamymusicDesktop: { llm: Record<string, (...a: unknown[]) => P
 
 test('the renderer request reaches the stub through the main process', async () => {
   const stub = await stubServer()
-  const { app, page } = await launch({
+  const { page, close } = await launch({
     CREAMYMUSIC_LLM_URL_ANTHROPIC: `${stub.base}/v1/messages`,
     CREAMYMUSIC_LLM_URL_LOCAL: `${stub.base}/v1/chat/completions`,
   })
@@ -62,13 +62,13 @@ test('the renderer request reaches the stub through the main process', async () 
     )
     expect(bad).toContain('Unknown LLM provider')
   } finally {
-    await app.close()
+    await close()
     await stub.close()
   }
 })
 
 test("the page's CSP blocks a direct call to a provider origin", async () => {
-  const { app, page } = await launch()
+  const { app, page, close } = await launch()
   try {
     // Safety net: if the CSP ever let a request through, cancel it in the network layer and record it, so
     // the test fails without reaching the real provider.
@@ -94,6 +94,6 @@ test("the page's CSP blocks a direct call to a provider origin", async () => {
     expect(csp.violations).toEqual(['connect-src https://api.anthropic.com/v1/messages'])
     expect(await app.evaluate(() => (globalThis as unknown as { leaked: string[] }).leaked)).toEqual([])
   } finally {
-    await app.close()
+    await close()
   }
 })

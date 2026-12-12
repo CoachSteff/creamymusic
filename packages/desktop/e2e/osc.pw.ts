@@ -1,18 +1,30 @@
-import { createSocket } from 'node:dgram'
+import { createSocket, type Socket } from 'node:dgram'
 import { expect, test } from '@playwright/test'
 import { decodeOscMessage, encodeOscMessage } from '../src/osc.ts'
 import { launch } from './app.ts'
 
+async function bindWhenFree(port: number, timeoutMs = 40_000): Promise<Socket> {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const socket = createSocket('udp4')
+    const error = await new Promise<NodeJS.ErrnoException | null>((resolve) => {
+      socket.once('error', resolve)
+      socket.bind(port, '127.0.0.1', () => resolve(null))
+    })
+    if (!error) return socket
+    socket.close()
+    if (error.code !== 'EADDRINUSE' || Date.now() > deadline) throw error
+    await new Promise((r) => setTimeout(r, 250))
+  }
+}
+
 // Criterion 3: the main process sends /creamymusic/test to UDP 127.0.0.1:57120 (SuperCollider's default port),
 // and a listener here receives and decodes it byte for byte.
 test('the OSC bridge sends /creamymusic/test to 127.0.0.1:57120', async () => {
-  const listener = createSocket('udp4')
+  // B-110: a second desktop run on this machine may hold 57120 for a few seconds; wait for it rather than fail.
+  const listener = await bindWhenFree(57120)
   const received = new Promise<Buffer>((resolve) => listener.once('message', resolve))
-  await new Promise<void>((resolve, reject) => {
-    listener.once('error', reject)
-    listener.bind(57120, '127.0.0.1', resolve)
-  })
-  const { app, page } = await launch()
+  const { page, close } = await launch()
   try {
     const message = { address: '/creamymusic/test', args: [440, 0.5, 'bd', true] }
     await page.evaluate(
@@ -33,13 +45,13 @@ test('the OSC bridge sends /creamymusic/test to 127.0.0.1:57120', async () => {
     expect([...packet]).toEqual([...encodeOscMessage(message)])
     expect(decodeOscMessage(packet)).toEqual(message)
   } finally {
-    await app.close()
+    await close()
     listener.close()
   }
 })
 
 test('the OSC bridge rejects a malformed target or address', async () => {
-  const { app, page } = await launch()
+  const { page, close } = await launch()
   try {
     const send = (target: unknown, message: unknown) =>
       page.evaluate(
@@ -51,6 +63,6 @@ test('the OSC bridge rejects a malformed target or address', async () => {
     expect(await send({ host: '127.0.0.1', port: 0 }, { address: '/a', args: [] })).toContain('port')
     expect(await send({ host: '127.0.0.1', port: 57121 }, { address: 'no-slash', args: [] })).toContain('Invalid OSC address')
   } finally {
-    await app.close()
+    await close()
   }
 })
