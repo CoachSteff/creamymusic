@@ -34,6 +34,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
 - Sprint: 261212-amber-fountain · worker: 261212-agile-willow · attempt: 1
+- Notes (review, 12 Dec 2026): ADR-002 to ADR-007 merged into main (fc923b0, a6e2674); criterion 1 passes, all six
+  headings in every file, and ADR-006 records Steff's licence and name decisions. Criterion 2 fails on 3 of 49 URLs,
+  www.gnu.org `agpl-3.0.html` and `gpl-faq.html` (#GPLStaticVsDynamic, #MereAggregation): the whole host times out
+  from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
+  re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
 ## Ready
 
@@ -427,7 +432,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when: (not yet defined)
 - Notes:
   - The OSC bridge can be a separate package (`npx cream-osc`).
-  - WebSerial works only in Chromium and Electron.
+  - WebSerial works in Chromium and Electron, and in desktop Firefox since Firefox 151 (19 May 2026, per ADR-002).
   - Csound is LGPL. Check whether its WASM build can be loaded as a separate module without making Cream
     LGPL.
 - Checked: 2026-12-12.
