@@ -1,80 +1,157 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 48
+next_id: 55
 last_groomed: 2026-12-12
 ---
 
 Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md` and the research in
-`docs/research/2026-12-12-backlog-brief.md`. Cream ships as a hosted web app, a desktop app and a public
-AGPL repository from one codebase.
+`docs/research/2026-12-12-backlog-brief.md`. Cream is a music coder with its own agent-first engine
+(`docs/decisions/ADR-001-own-engine.md`). It ships as a hosted web app at cream.coachsteff.live, a desktop
+app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
 
 ## Doing
 
 ## Ready
 
-### B-006 Set up the monorepo skeleton  `P1`
-- Added: 2026-12-12 · source: session 261212-light-elm
+### B-054 Write the clean-room protocol  `P1`
+- Added: 2026-12-12 · source: ADR-001
 - Done when:
-  - On a fresh clone, `npm install && npm run typecheck && npm test` exits 0.
-  - `packages/` holds `core`, `audio-engine`, `mir-analyzer`, `agent-brain`, `ui-studio`, `platform`, each
-    with a passing placeholder test.
-  - `LICENSE` is the AGPL-3.0-or-later text.
-  - `AGENTS.md` holds pointers only, and `CLAUDE.md` points to it.
-  - Port block 4150–4159 is claimed in `/Users/steffvanhaverbeke/Developer/PORTS.md`.
-- Notes:
-  - Mini-notation comes from `@strudel/mini` (B-007, ADR-001), so there is no separate `mini-parser`
-    package.
-  - Match the stack of Future Thinking Studio: Vite, React 19, TypeScript, Vitest, Tailwind v4.
+  - `docs/clean-room.md` lists the allowed inputs (papers, public docs, behaviour seen in a running
+    instance) and the forbidden ones (Strudel and Tidal source code).
+  - It says how agent sessions are kept separate.
+  - It is linked from `AGENTS.md` and from CONTRIBUTING.
+  - The Strudel clone left by the research session in `/tmp/strudel-src` is deleted.
+- Notes: the research session of 12 Dec 2026 read Strudel's source code, so engine items run in fresh
+  sessions.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-007 Record the five architecture decisions  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when:
-  - `docs/decisions/` holds ADR-001 to ADR-005, each with context, decision, consequences and source URLs:
-    - ADR-001: depend on `@strudel/*` and wrap it, do not reimplement the core.
-    - ADR-002: Electron, not Tauri, because WebKit has no Web MIDI or Web Serial.
-    - ADR-003: the user's own LLM key, stored on the device, and no shared key in the client.
-    - ADR-004: Hocuspocus for collaboration, with y-webrtc as the serverless option.
-    - ADR-005: one platform interface for MIDI, serial, OSC, LLM and storage, with a web and a desktop
-      implementation.
-- Notes: all the evidence is in the research brief. ADR-001 waits on B-046; write ADR-002 to ADR-005 first.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-008 Build the walking skeleton: a REPL that plays  `P1`
-- Added: 2026-12-12 · source: PRD phase 1
-- Done when:
-  - `npm run dev` serves the studio on port 4150.
-  - A Playwright test in Chromium types `s("bd hh sd hh")` and presses Ctrl+Enter, then asserts that the
-    AudioContext is `running` and that at least 8 haps are scheduled within 2 s.
-  - Ctrl+. stops playback, and the test asserts that no haps are scheduled after that.
-- Notes:
-  - Use `@strudel/codemirror`, `@strudel/webaudio` and `superdough` at 1.4.0, and pin the exact versions.
-  - Samples come from B-013. A synth-only pattern is enough until then.
-  - If B-046 chooses our own engine, the skeleton plays through the B-047 core instead of Strudel.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-047 Spike: an agent-first pattern core of our own  `P2`
+### B-047 Spike: an agent-first pattern core of our own  `P1`
 - Added: 2026-12-12 · source: Steff, "a music coder, not a Strudel clone"
 - Done when:
   - A clean-room prototype in `spikes/pattern-core/` stores a pattern as a typed JSON tree with node IDs,
-    written without reading Strudel's source; only papers and public docs are used.
+    written under B-054.
   - The tree supports seq, stack, alternate, euclid, fast, slow, every and a mini-notation subset.
   - A rational-time `query(start, end)` returns events.
   - Vitest compares 20 mini-notation patterns against hand-written expected events over 4 cycles.
   - A Node script renders one pattern to a WAV without a browser.
   - `docs/research/own-engine.md` reports the lines of code, the hours spent, and what was hard.
-- Notes: this is the evidence for B-046.
+- Notes: this tests ADR-001. If it shows the decision is wrong, raise it with Steff before B-048.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-009 Correct the PRD against the upstream source  `P2`
-- Added: 2026-12-12 · source: research brief
+### B-006 Set up the monorepo skeleton  `P1`
+- Added: 2026-12-12 · source: session 261212-light-elm
 - Done when:
-  - Every correction in the brief's "Findings that change the PRD" section is applied to
-    `docs/source/prd.md` and `docs/source/documentation-and-instructions.md`.
-  - The corrections cover: scheduler timings, `dough`, StruDAW, Apfelstrudel's reference, ALCAA,
-    `@strudel/pattern`, the version skew, `withMiniLocation`, the essentia.js status, and AGPL.
-  - Each file ends with a dated change log listing every correction.
+  - On a fresh clone, `npm install && npm run typecheck && npm test` exits 0.
+  - `packages/` holds `core`, `mini`, `audio-engine`, `mir-analyzer`, `agent-brain`, `ui-studio`,
+    `platform`, each with a passing placeholder test.
+  - `LICENSE` is the AGPL-3.0-or-later text.
+  - The README names the hosted address cream.coachsteff.live and the repo CoachSteff/cream.
+  - `AGENTS.md` holds pointers only, and `CLAUDE.md` points to it.
+  - Port block 4150–4159 is claimed in `/Users/steffvanhaverbeke/Developer/PORTS.md`.
+- Notes: match the stack of Future Thinking Studio: Vite, React 19, TypeScript, Vitest, Tailwind v4.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-003 Create the public repo CoachSteff/cream and push  `P2`
+- Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
+- Done when:
+  - `gh repo view CoachSteff/cream` shows the repo as public.
+  - This repo has it as `origin`, and `main` is pushed.
+  - Tabletop can read `BACKLOG.md` from it.
+- Notes: Steff chose the owner. Push only after B-006 and B-054, so the first public commit carries the
+  licence and the clean-room rule.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-008 Build the walking skeleton: code that plays  `P2`
+- Added: 2026-12-12 · source: PRD phase 1
+- Done when:
+  - `npm run dev` serves the studio on port 4150.
+  - A Playwright test in Chromium types `"bd hh sd hh"` and presses Ctrl+Enter, then asserts that the
+    AudioContext is `running` and that at least 8 events are scheduled within 2 s.
+  - Ctrl+. stops playback, and the test asserts that no events are scheduled after that.
+- Notes: runs on the B-047 core and a minimal B-050 voice. A synth-only pattern is enough until B-013.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-048 Define the pattern tree schema  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `packages/core/schema/` holds a versioned JSON Schema for the tree: node types, IDs, parameters and
+    source spans.
+  - It comes with typed operations: insert, replace, set-param, move, delete.
+  - Vitest covers all of the following:
+    - every operation keeps the tree valid
+    - an invalid operation is rejected with a readable error
+    - serialising and loading the tree gives the same events over 8 cycles
+- Notes: this replaces B-021. The tree is the source of truth, and code, grid, roll and timeline are views of
+  it.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-049 Build the mini-notation parser with source spans  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `packages/mini` parses sequences, `[]`, `<>`, `,`, `*n`, `/n`, `(k,n,r)`, `~` and `!` into tree nodes,
+    each carrying its character span.
+  - Each operator is checked against at least 3 examples of its documented behaviour (B-053).
+  - Parse time is under 15 ms for a 2,000-character file in `npm run bench`.
+  - A syntax error points to the line and column.
+- Notes: clean-room (B-054). Work from the documented behaviour, not from krill.pegjs.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-050 Build the audio engine: synths, sampler, effects  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `packages/audio-engine` plays sine, saw, square, triangle, noise, FM and samples, with an ADSR envelope,
+    lpf/hpf with resonance, delay, reverb, gain and pan, each as an event parameter.
+  - The same graph renders into an `OfflineAudioContext` and, in Node, to WAV.
+  - A golden-file test in Vitest compares each voice against a reference render within -60 dB of
+    difference.
+- Notes: this is the largest new piece. Strudel's superdough is AGPL and must not be read (B-054).
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-051 Build the headless renderer  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `npx cream render song.json --cycles 4 -o out.wav` writes a WAV in Node, and the file holds the expected
+    duration and is not silent.
+  - The same API renders in a browser `OfflineAudioContext`.
+  - Both report render time for `npm run bench`.
+- Notes: this replaces B-024. The MIR loop (B-029), the agent eval (B-028) and agents working without a
+  browser all depend on it.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-007 Record the remaining architecture decisions  `P2`
+- Added: 2026-12-12 · source: session 261212-light-elm
+- Done when:
+  - `docs/decisions/` holds ADR-002 to ADR-006, each with context, decision, consequences and source URLs:
+    - ADR-002: Electron, not Tauri, because WebKit has no Web MIDI or Web Serial.
+    - ADR-003: the user's own LLM key, stored on the device, and no shared key in the client.
+    - ADR-004: Hocuspocus for collaboration, with y-webrtc as the serverless option.
+    - ADR-005: one platform interface for MIDI, serial, OSC, LLM and storage, with a web and a desktop
+      implementation.
+    - ADR-006: AGPL-3.0-or-later core, a contributor licence agreement, a hosted edition that may hold
+      private additions, and no third-party AGPL dependencies.
+- Notes: ADR-001 is done (B-046). All the evidence is in the research brief.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-002 License and open the design system  `P2`
+- Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
+- Done when:
+  - CS-Workx/ui-design-system has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
+  - A fresh clone with no GitHub login installs it: `npm i github:CS-Workx/ui-design-system` succeeds.
+- Notes:
+  - This work happens in that repo, following its own backlog.
+  - Making the repo public is the step that removes the need for a login.
+  - The fonts are believed to be OFL, which still needs checking.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-009 Rewrite the PRD for our own engine  `P2`
+- Added: 2026-12-12 · source: research brief, ADR-001
+- Done when:
+  - `docs/prd.md` replaces the Strudel-based architecture with ADR-001: the package list, the pipeline, the
+    scheduler numbers to be measured, and the agent tools working on node IDs.
+  - It keeps the verified research facts (papers, MIR libraries, licences).
+  - It ends with a change log.
+  - `docs/source/` stays unchanged as the original.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-010 Check the name Cream for conflicts  `P2`
@@ -100,10 +177,10 @@ AGPL repository from one codebase.
 - Done when:
   - `npm run desktop:build` produces a macOS `.app` that launches and plays the B-008 pattern.
   - The app lists the macOS IAC Driver as a MIDI output.
-  - The app runs Strudel's OSC bridge in the main process, verified by a UDP listener on 57120 receiving
-    a `/dirt/play` message.
+  - An OSC bridge in the main process sends a UDP message that a listener on 57120 receives.
   - The app sends LLM calls through the main process.
-- Notes: the desktop implementation of the platform layer (B-011).
+- Notes: the desktop implementation of the platform layer (B-011). Write the OSC bridge clean-room, not from
+  Strudel's `server.js`.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-013 Set up licensed sample banks with an offline cache  `P2`
@@ -155,61 +232,41 @@ AGPL repository from one codebase.
 ### B-017 Build the docked studio layout  `P2`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when:
-  - The studio shows REPL, agent chat, piano roll, mixer and timeline panels, which can be resized and
+  - The studio shows code, agent chat, piano roll, mixer and timeline panels, which can be resized and
     hidden.
   - The layout survives a reload, verified in Playwright.
   - The footer carries "Designed by CoachSteff" and a link to the source code (AGPL section 13).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-018 Add a multi-tab REPL with persistence and undo  `P2`
+### B-018 Add a multi-tab editor with persistence and undo  `P2`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when, in Playwright:
   - After creating 3 tabs, renaming one by double-click and reloading, all 3 tabs come back with their
-    code.
+    content.
   - 100 edits can be undone step by step and the 101st undo does nothing.
   - An agent edit (simulated) is preceded by an undo snapshot.
+- Notes: undo works on tree operations (B-048), not on text.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-019 Highlight active tokens during playback  `P2`
 - Added: 2026-12-12 · source: PRD section 2
-- Done when: playing `note("c3 [e3 g3]")` highlights each token while it sounds, verified by a Playwright
-  test that samples the highlighted range over one cycle.
-- Notes: `withMiniLocation` is named only in a README. Build on `emitMiniLocations` in
-  `@strudel/transpiler` and on what `@strudel/codemirror` already does.
+- Done when: playing `"c3 [e3 g3]"` highlights each token while it sounds, verified by a Playwright test
+  that samples the highlighted range over one cycle.
+- Notes: uses the source spans from B-049.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-020 Add the benchmark harness for the PRD targets  `P2`
 - Added: 2026-12-12 · source: PRD section 6
 - Done when:
-  - `npm run bench` in headless Chromium prints p50 and p95 for transpile time (target 15 ms), scheduler
-    tick time (target 5 ms) and offline render plus MIR per 4 cycles (target 200 ms).
+  - `npm run bench` in headless Chromium and in Node prints p50 and p95 for parse time (target 15 ms),
+    scheduler tick time (target 5 ms) and render plus MIR per 4 cycles (target 200 ms).
   - It prints a pass or fail per target, and writes the results to `bench/results.json`.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-021 Spike: define the GUI-editable code subset  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when:
-  - `docs/decisions/ADR-006-editable-subset.md` lists which code shapes the step grid and piano roll can
-    edit, and how everything else shows (read-only).
-  - It includes a corpus of at least 50 patterns, each tagged editable or read-only.
-- Notes: arbitrary JavaScript cannot be synced both ways. The PRD's promise of "no state drift" only holds
-  for a defined subset.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-024 Spike: render superdough offline  `P2`
-- Added: 2026-12-12 · source: PRD section 3
-- Done when:
-  - A script renders 4 cycles of a test pattern through superdough into an `OfflineAudioContext`.
-  - The output buffer has the expected length and an RMS above -40 dBFS.
-  - The render time is reported, and the result is written to `docs/research/offline-render.md`.
-- Notes: unverified whether superdough accepts an `OfflineAudioContext`. The whole closed loop depends on
-  this.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-025 Spike: choose the MIR engine  `P2`
 - Added: 2026-12-12 · source: research brief
 - Done when:
-  - `docs/research/mir-engine.md` compares essentia.js 0.1.3, Meyda plus a JS key detector, and one more
+  - `docs/research/mir-engine.md` compares Meyda plus a JS key detector, essentia.js 0.1.3, and one more
     candidate on:
     - key accuracy over 24 rendered patterns in known keys
     - tempo error over 10 patterns
@@ -217,41 +274,60 @@ AGPL repository from one codebase.
     - time per 4 cycles
     - licence
   - An ADR records the choice.
-- Notes: essentia.js has had no release since 2021. Its models are CC BY-NC-ND, so they cannot be used in
-  any paid path.
+- Notes:
+  - Under ADR-001, no third-party AGPL dependency may be linked, so essentia.js is out unless it runs as a
+    separate program.
+  - essentia.js has had no release since 2021, and its models are CC BY-NC-ND.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-053 Build the mini-notation behaviour suite  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `packages/mini/test/behaviour/` holds at least 60 cases, each a mini-notation string with its expected
+    events over 2 cycles, and each case cites the public doc page it was taken from.
+  - The suite runs in `npm test`.
+- Notes: this is the evidence for "reads mini-notation". It uses only public documentation (B-054).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-022 Build the bi-directional step sequencer  `P3`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when:
-  - For every pattern in the B-021 corpus tagged for the grid, going from code to grid and back to code
-    gives identical haps over 4 cycles (compared with `queryArc`).
-  - A grid click updates the code within one frame.
+  - For 30 grid patterns, going from tree to grid and back gives identical events over 4 cycles.
+  - A grid click applies one B-048 operation, and the code view updates within one frame.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-023 Build the bi-directional piano roll  `P3`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when:
-  - The same round trip as B-022 holds for the note patterns in the corpus.
+  - The same round trip as B-022 holds for 30 note patterns.
   - Dragging a note updates the code.
   - The velocity lane writes `velocity` or `gain`.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-026 Build the agent tool harness and provider adapters  `P3`
-- Added: 2026-12-12 · source: PRD section 3
+- Added: 2026-12-12 · source: PRD section 3, ADR-001
 - Done when:
-  - The tools have JSON schemas, modelled on Apfelstrudel's list.
+  - The tools work on node IDs: get tree, apply operation, render, play, stop, set tempo, list samples,
+    explain events. They are generated from the B-048 schema as JSON schemas.
   - Contract tests with recorded fixtures pass for OpenAI, Azure OpenAI, Anthropic and OpenAI-compatible
     endpoints (LM Studio, Ollama).
   - `MAX_STEPS` can be configured.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-027 Generate the Strudel function allow-list and validator  `P3`
+### B-052 Expose Cream to outside agents over MCP  `P3`
+- Added: 2026-12-12 · source: Steff ("more efficient for AI agents")
+- Done when:
+  - `npx cream mcp` starts an MCP server with the B-026 tools and a headless render (B-051).
+  - Claude Code connects to it, writes a 4-cycle pattern by tree operations and renders a WAV.
+  - The test is recorded in the item.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-027 Generate the function allow-list and validator  `P3`
 - Added: 2026-12-12 · source: PRD risk "hallucination"
 - Done when:
-  - A script builds the allow-list from the exports of the pinned `@strudel/*` packages.
-  - The validator accepts 100% of Strudel's example tunes.
-  - It rejects 10 known invented names, such as `initDough`.
+  - A script builds the allow-list from the B-048 schema.
+  - The validator rejects 10 invented function names with a readable error and accepts every example in
+    `docs/` and the B-053 suite.
   - The script runs in `npm test`.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
@@ -260,7 +336,8 @@ AGPL repository from one codebase.
 - Done when:
   - `eval/prompts.json` holds 30 prompts, each with machine-checkable constraints (key, RMS range, onset
     density, centroid direction).
-  - `npm run eval` reports the pass rate, the iterations used and the syntax errors per provider.
+  - `npm run eval` reports the pass rate, the iterations used, the invalid operations and the tokens spent
+    per provider.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-029 Build the closed verification loop with hot-swap  `P3`
@@ -269,7 +346,7 @@ AGPL repository from one codebase.
   - On the B-028 eval set, no candidate that fails validation reaches the live player.
   - Each accepted edit creates an undo snapshot.
   - Playback never stops during a swap, verified by continuous scheduling in a Playwright test.
-- Notes: depends on B-024, B-025, B-026 and B-027.
+- Notes: depends on B-025, B-026, B-027 and B-051.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-030 Add settings for the user's own key  `P3`
@@ -292,35 +369,42 @@ AGPL repository from one codebase.
 ### B-032 Prepare the open-source release files  `P3`
 - Added: 2026-12-12 · source: Steff (free open-source repo)
 - Done when:
-  - README, CONTRIBUTING (with DCO sign-off), CODE_OF_CONDUCT and SECURITY.md exist.
-  - A licence audit of production dependencies passes, allowing MIT, ISC, BSD, Apache-2.0, OFL and
-    AGPL-3.0, and its output is in `docs/third-party.md`.
+  - README, CONTRIBUTING (with the contributor licence agreement and the clean-room rule), CODE_OF_CONDUCT
+    and SECURITY.md exist.
+  - A licence audit of production dependencies passes with no third-party AGPL or GPL, and its output is in
+    `docs/third-party.md`.
   - The in-app About page shows the licence and the source URL.
-- Notes: Steff does not hold sole copyright (Strudel), so a DCO is enough. A contributor licence agreement
-  is not needed for the reason it serves in Future Thinking Studio.
+- Notes: a contributor licence agreement, not a DCO, is what keeps private hosted additions possible
+  (ADR-006).
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-005 Sign and notarise the macOS desktop app  `P3`
+- Added: 2026-12-12 · source: session 261212-light-elm
+- Done when: `spctl --assess` accepts the built `.app` on a Mac that has never seen it.
+- Notes: Steff has an Apple Developer ID (12 Dec 2026). Use Electron's notarisation tooling. Depends on B-012.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-033 Add the mixer with channel strips and meters  `P3`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when:
-  - Each `$:` stream gets a strip with gain, pan, mute and solo, which write back to the code.
+  - Each track gets a strip with gain, pan, mute and solo, which write tree operations.
   - The meters (B-016) follow an AnalyserNode.
-  - Muting one stream in Playwright removes only its haps.
+  - Muting one track in Playwright removes only its events.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-034 Add collaboration with Yjs and Hocuspocus  `P3`
 - Added: 2026-12-12 · source: PRD section 5, ADR-004
 - Done when:
-  - Two Playwright browser contexts joined to one room converge on the same tabs after concurrent edits.
+  - Two Playwright browser contexts joined to one room converge on the same tree after concurrent edits.
   - p95 propagation is below 50 ms against a local Hocuspocus server.
-  - `npx @cream/collab-server` starts a self-hosted server.
+  - `npx cream collab-server` starts a self-hosted server.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-035 Add the arrangement timeline  `P3`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when:
-  - Placing 3 clips on 2 tracks writes `arrange(...)` code that plays them in order, verified by `queryArc`
-    over 8 cycles.
+  - Placing 3 clips on 2 tracks writes an arrangement node that plays them in order, verified by
+    `query` over 8 cycles.
   - The playhead follows the transport.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
@@ -328,7 +412,7 @@ AGPL repository from one codebase.
 
 ### B-036 Add a tracker view  `P3`
 - Added: 2026-12-12 · source: PRD section 5
-- Done when: (not yet defined; follows B-021)
+- Done when: (not yet defined; follows B-048)
 - Checked: 2026-12-12, in the PRD, phase 2.
 
 ### B-037 Add the VexFlow notation panel  `P3`
@@ -344,8 +428,8 @@ AGPL repository from one codebase.
 ### B-039 Add valence and arousal controls  `P3`
 - Added: 2026-12-12 · source: PRD section 3, Tidal MerzA (arXiv 2409.07918)
 - Done when: (not yet defined)
-- Notes: start with a deterministic mapping from the two axes to code transforms, testable with
-  `queryArc`. A learned policy as in the paper is research, and needs its own item later.
+- Notes: start with a deterministic mapping from the two axes to tree operations, testable with `query`. A
+  learned policy as in the paper is research, and needs its own item later.
 - Checked: 2026-12-12, in the PRD, phase 4.
 
 ### B-040 Make the hosted app installable as a PWA  `P3`
@@ -363,76 +447,55 @@ AGPL repository from one codebase.
 - Added: 2026-12-12 · source: PRD section 4
 - Done when: (not yet defined)
 - Notes:
-  - The OSC bridge can be a separate MIT package (`npx cream-osc`).
+  - The OSC bridge can be a separate package (`npx cream-osc`).
   - WebSerial works only in Chromium and Electron.
+  - Check Csound's WASM licence (LGPL) before linking it.
 - Checked: 2026-12-12.
 
-### B-045 Add a live spectrum and loudness panel (Meyda)  `P3`
+### B-045 Add a live spectrum and loudness panel  `P3`
 - Added: 2026-12-12 · source: PRD section 3
 - Done when: (not yet defined; follows B-025)
 - Checked: 2026-12-12.
 
 ## Blocked
 
-### B-046 Decide: build on Strudel or build our own engine  `P1`
-- Added: 2026-12-12 · source: Steff
-- Done when: the choice is recorded as ADR-001 in `docs/decisions/`, and the items it affects are updated.
-  The affected items are B-001, B-006, B-008, B-009, B-013, B-019, B-021, B-027 and B-032.
-- Waiting on: Steff. Should Cream build its own engine designed for agents, or build on Strudel? The B-047
-  spike can settle it with evidence first.
-- Checked: 2026-12-12.
-
-### B-001 Confirm that the hosted edition is fully open source  `P2`
-- Added: 2026-12-12 · source: research brief
-- Done when: Steff's answer is recorded in `docs/decisions/` and the README.
-- Waiting on: Steff. Cream builds on other people's AGPL code, so private additions to a hosted edition,
-  as in Future Thinking Studio, would have to be published as well. Is that acceptable?
-- Checked: 2026-12-12.
-
-### B-002 License the design system for the public repo  `P2`
-- Added: 2026-12-12 · source: research brief
-- Done when: CS-Workx/ui-design-system carries a licence that lets Cream's public repo use it, and it
-  installs without a GitHub login.
-- Waiting on: Steff. May the design system's colours, fonts and components be published under MIT, or
-  copied into Cream?
-- Checked: 2026-12-12; the repo is private and its `package.json` says UNLICENSED.
-
-### B-003 Choose the GitHub home of the public repo  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when: the repo exists at the chosen owner, and this repo has it as `origin`.
-- Waiting on: Steff. Should Cream live under CoachSteff, like Future Thinking Studio and Dayshade, or under
-  CS-Workx?
-- Checked: 2026-12-12; no remote exists yet.
-
-### B-004 Choose the address of the hosted app  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when: the address is recorded here and in the README.
-- Waiting on: Steff. Should the hosted app run at cream.coachsteff.live, which the existing DNS wildcard
-  already covers, or at another address?
-- Checked: 2026-12-12.
-
-### B-005 Sign and notarise the macOS desktop app  `P3`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when: `spctl --assess` accepts the built `.app` on a Mac that has never seen it.
-- Waiting on: Steff. Is there an Apple Developer ID that Cream may sign with?
-- Checked: 2026-12-12.
-
-### B-041 Deploy the hosted web app  `P2`
-- Added: 2026-12-12 · source: Steff (hosted web app)
+### B-041 Deploy the hosted web app to cream.coachsteff.live  `P2`
+- Added: 2026-12-12 · source: Steff (hosted web app; address chosen 12 Dec 2026)
 - Done when:
-  - The address from B-004 serves the studio over https.
+  - https://cream.coachsteff.live serves the studio.
   - The headers include COOP/COEP (`credentialless`) and a CSP.
   - `crossOriginIsolated` is true in Chrome.
   - The footer source link resolves.
-- Waiting on: Steff, the answers to B-001 and B-004. A deploy is outward-facing.
+- Waiting on: Steff. May Cream go live once B-008 and B-017 pass? A deploy is outward-facing.
+- Notes: hostinger-web with Caddy, as for Dayshade. The coachsteff.live DNS wildcard already covers the
+  address.
 - Checked: 2026-12-12.
 
 ### B-042 Publish the first public release  `P3`
 - Added: 2026-12-12 · source: Steff (free open-source repo)
-- Done when: a tagged v0.1.0 on the public repo has macOS build artifacts and release notes.
-- Waiting on: Steff, the answers to B-001, B-002 and B-003, and a go-ahead to publish.
+- Done when: a tagged v0.1.0 on CoachSteff/cream has signed macOS build artifacts and release notes.
+- Waiting on: Steff. May v0.1.0 be published once B-003, B-005 and B-032 are done?
 - Checked: 2026-12-12.
 
 ## Done
 
+### B-046 Decide: build on Strudel or build our own engine  `P1`
+- Done: 2026-12-12 · evidence: Steff chose our own engine (12 Dec 2026); recorded in
+  `docs/decisions/ADR-001-own-engine.md`; the affected items B-006, B-008, B-009, B-013, B-019, B-027 and
+  B-032 are updated, and B-021 and B-024 are merged.
+
 ## Dropped
+
+### B-001 Confirm that the hosted edition is fully open source  `P2`
+- Dropped: 2026-12-12 · why: moot after ADR-001. Without Strudel, Steff is the sole copyright holder, so the
+  hosted edition may keep private additions (ADR-006, B-007).
+
+### B-004 Choose the address of the hosted app  `P2`
+- Dropped: 2026-12-12 · why: answered (cream.coachsteff.live), and merged into B-006 (README) and B-041.
+
+### B-021 Spike: define the GUI-editable code subset  `P2`
+- Dropped: 2026-12-12 · why: merged into B-048. With the tree as the source of truth, every node can be
+  edited.
+
+### B-024 Spike: render superdough offline  `P2`
+- Dropped: 2026-12-12 · why: merged into B-051. Cream no longer uses superdough.

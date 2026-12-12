@@ -119,3 +119,8 @@ in tension with a dense DAW.
 - Whether Astryx can be themed from CSS variables.
 - Whether superdough renders into an `OfflineAudioContext` (spike B-024).
 - The font licences (believed to be OFL).
+
+## Addendum, 12 December 2026
+
+Steff chose our own engine (ADR-001). The Strudel facts above still hold as background, but Cream no
+longer depends on Strudel, and its source must not be read during engine work (B-054).
