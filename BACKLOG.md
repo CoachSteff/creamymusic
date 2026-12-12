@@ -59,6 +59,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
 - Sprint: 261212-vivid-cliff · worker: 261212-pearl-glacier · attempt: 1
+- Notes (review, 12 Dec 2026): merged into main (0a0fc12). Lead re-ran criteria 1, 3, 4, 5: pass (194 tests,
+  bench p95 0.41 ms, typecheck and licences clean). Criterion 2 unit tests pass; the B-053 clause waits on that suite.
+  Schema: new `degrade` node for "?". Not supported yet: patterned arguments such as `a*<2 3>`.
 
 ### B-053 Build the mini-notation behaviour suite  `P2`
 - Added: 2026-12-12 · source: ADR-001
