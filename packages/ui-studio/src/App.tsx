@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { createWebPlatform, type Platform } from '@creamymusic/platform'
+import { createPlatform, type Platform } from '@creamymusic/platform'
 import { Capabilities } from './Capabilities.tsx'
+import { MidiOutputs } from './MidiOutputs.tsx'
 import { LivePanel } from './editor/LivePanel.tsx'
 import { Studio } from './layout/Studio.tsx'
 
@@ -16,6 +17,7 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
         <>
           <p className="cm-soft">The agent chat is not built yet.</p>
           <Capabilities platform={platform} />
+          <MidiOutputs platform={platform} />
         </>
       }
     />
@@ -24,5 +26,5 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
 
 let cached: Platform | undefined
 function defaultPlatform() {
-  return (cached ??= createWebPlatform())
+  return (cached ??= createPlatform())
 }
