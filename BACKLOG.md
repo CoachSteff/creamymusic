@@ -12,29 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-025 Build the analysis layer: the tree plus Meyda  `P2`
-- Added: 2026-12-12 · source: research brief; route chosen by Steff on 12 Dec 2026
-- Done when:
-  1. `analyseTree(doc, { cycles })` in packages/mir-analyzer returns key and scale (Krumhansl-Schmuckler on
-     duration-weighted pitch classes, profiles cited from Krumhansl 1990), note density (events per cycle), onset
-     positions (exact rationals) and register (lowest, highest, mean MIDI note), straight from the tree, without audio.
-     A vitest test over 24 patterns in known keys (12 major, 12 minor, written from scale definitions) gets every key
-     right.
-  2. `analyseBuffer(channels, sampleRate)` returns RMS, peak, spectral centroid, spectral rolloff and 24-band loudness
-     through Meyda (MIT, exact version pinned, name and licence verified on npmjs.com). Vitest on synthetic signals:
-     a 1 kHz sine has its centroid within 5 % of 1000 Hz, a full-scale sine has RMS -3.01 dBFS within 0.1 dB, and white
-     noise has a higher centroid and rolloff than the same noise low-passed.
-  3. `npm run bench:analysis -w @creamymusic/mir-analyzer` prints p50 and p95 of `render()` (B-051) plus both analyses
-     per 4 cycles over 20 runs, and exits non-zero when p95 is 200 ms or more. B-020 folds it into `npm run bench`.
-  4. `npm test`, `npm run typecheck` and `npm run licences` pass.
-- Notes:
-  - No Essentia here; Essentia is B-055.
-  - Key detection from audio for imported samples is not needed until B-055.
-  - Sharpened in sprint 261212-misty-topaz: named methods, synthetic-signal checks, a bench script of its own.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-bright-hawk · attempt: 1
-
 ### B-022 Build the bi-directional step sequencer  `P3`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when:
@@ -520,6 +497,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-025 Build the analysis layer: the tree plus Meyda  `P2`
+- Done: 2026-12-12 · evidence: lead re-run on b025 merged with main: meyda 5.6.3 MIT on registry.npmjs.org, pinned exactly; `npx vitest run packages/mir-analyzer` 41/41 (24 keys right with Krumhansl-Kessler profiles, 1 kHz centroid within 5 %, full-scale sine -3.01 dBFS within 0.1 dB, noise vs low-passed noise); `npm run bench:analysis -w @creamymusic/mir-analyzer` p95 58 ms (load 15) and 65 ms on main (load 35), limit 200 ms. Gemini 3.1 Pro: PASS, 0 findings, probes 11/11 passed. On merged main (ac09bc2): `npm test` 488/488, typecheck ok, licences 311/0, e2e 161 passed, 22 skipped · commit 18fd95d, merge ac09bc2 · worker 261212-bright-hawk
 
 ### B-089 Decode the sample bank before the first Play  `P1`
 - Done: 2026-12-12 · evidence: lead re-run on b089 merged with main: `npm test` 434/434, typecheck ok, licences 278/0; `npx playwright test e2e/play-latency.pw.ts e2e/live.pw.ts --repeat-each 5` 90/90 at load average 36 (play latency under 150 ms once the bank is ready; with the manifest held by page.route, Play starts within 150 ms on synth stand-ins and switches to samples without a restart); worker's line 2: live.pw.ts --repeat-each 10 120/120 beside a full run on another port (161 passed). Gemini 3.1 Pro: FAIL, 1 finding (confirmed, but outside the criteria and older than this item: the drum fallback drops pattern parameters, filed as B-093), probes 10/12 passed (both failures are that finding). On merged main (2739dcf): `npm test` 448/448, typecheck ok, licences 278/0, e2e 161 passed, 22 skipped, desktop 9/9 · commit 4d057ca, merge 2739dcf · worker 261212-clear-channel
