@@ -3,13 +3,17 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Mini-notation parser. Placeholder.",
+  "description": "Mini-notation parser: text to pattern-tree nodes with source spans.",
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bench": "node bench/parse.bench.ts"
+  },
+  "dependencies": {
+    "@creamymusic/core": "0.0.0"
   }
 }
