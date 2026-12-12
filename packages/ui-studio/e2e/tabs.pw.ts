@@ -80,12 +80,21 @@ test('each tab has its own undo history, 100 steps deep', async ({ page }) => {
   await expect.poll(() => text(page)).toBe(INITIAL + digits)
 
   await editor(page).click()
-  for (let k = 1; k <= 100; k++) {
-    await page.keyboard.press('ControlOrMeta+z')
-    expect(await text(page)).toBe(INITIAL + digits.slice(0, 100 - k))
-  }
-  await page.keyboard.press('ControlOrMeta+z')
-  expect(await text(page)).toBe(INITIAL)
+  // The page records the text after every change, so all 101 steps are checked in one round trip instead of
+  // one each: under machine load those round trips alone took half the test's budget (B-100). A press that
+  // undid nothing or two steps would break the exact sequence; the 101st press must change nothing.
+  await editor(page).evaluate((el) => {
+    const seen: string[] = []
+    ;(window as unknown as { __undoTexts: string[] }).__undoTexts = seen
+    new MutationObserver(() => {
+      const t = (el as HTMLElement).innerText.replace(/\n$/, '')
+      if (seen[seen.length - 1] !== t) seen.push(t)
+    }).observe(el, { childList: true, subtree: true, characterData: true })
+  })
+  for (let k = 1; k <= 101; k++) await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => text(page)).toBe(INITIAL)
+  const seen = await page.evaluate(() => (window as unknown as { __undoTexts: string[] }).__undoTexts)
+  expect(seen).toEqual(Array.from({ length: 100 }, (_, i) => INITIAL + digits.slice(0, 99 - i)))
 
   // And tab B's text is untouched by all that.
   await tab(page, 'Tab 2').click()

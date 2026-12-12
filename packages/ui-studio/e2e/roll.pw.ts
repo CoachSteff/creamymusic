@@ -165,19 +165,20 @@ test('arrow keys move the selected note, Shift moves it an octave', async ({ pag
   await expect(note(page, 'e3', 3)).toBeFocused()
 })
 
-test('code the roll cannot show opens read-only with a one-line reason and is never rewritten', async ({ page }) => {
-  for (const [code, reason] of [
-    ['"c3 bd e3 g3"', /^Read only bd is not a note/],
-    ['"<c3 e3> g3 a3 b3"', /^Read only Alternation/],
-    ['"c3 e3 g3, c2 g2"', /polymeter/],
-    ['"c3@3 e3"', /uneven length/],
-    ['"c3 e3, c3 g3"', /c3 plays twice on step 1/],
-  ] as const) {
+// One test per case, so each case's two page loads get the whole test budget under machine load (B-100).
+for (const [code, reason] of [
+  ['"c3 bd e3 g3"', /^Read only bd is not a note/],
+  ['"<c3 e3> g3 a3 b3"', /^Read only Alternation/],
+  ['"c3 e3 g3, c2 g2"', /polymeter/],
+  ['"c3@3 e3"', /uneven length/],
+  ['"c3 e3, c3 g3"', /c3 plays twice on step 1/],
+] as const) {
+  test(`code the roll cannot show opens read-only with a one-line reason and is never rewritten: ${code}`, async ({ page }) => {
     await open(page, code)
     const readonly = page.getByTestId('roll-readonly')
     await expect(readonly).toHaveText(reason)
     await expect(readonly).not.toContainText('undefined')
     await expect(page.getByTestId('piano-roll')).toHaveCount(0)
     expect(await editorText(page)).toBe(code)
-  }
-})
+  })
+}

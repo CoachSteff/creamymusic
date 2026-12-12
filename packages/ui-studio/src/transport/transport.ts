@@ -20,6 +20,8 @@ export type CreamDebug = {
   audioTime: number
   playing: boolean
   audioState: AudioContextState | 'none'
+  /** True once the first gesture's warm-up has loaded the worklet and built the audio graph. */
+  audioReady: boolean
   cps: number
   /** Peak absolute sample of the output's last 2048 frames, 0 when silent or not started. */
   level: () => number
@@ -127,6 +129,7 @@ export class Transport {
         get audioTime() { return t.ctx?.currentTime ?? 0 },
         get playing() { return t.scheduler?.playing ?? false },
         get audioState() { return t.ctx?.state ?? 'none' },
+        get audioReady() { return t.node !== undefined },
         get cps() { return t.cps },
         setCps: (cps: number) => t.setTempo(cps),
         level: () => t.level(),

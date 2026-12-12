@@ -52,7 +52,17 @@ test('Ctrl+Enter plays the code and Ctrl+. stops it', async ({ page }) => {
 test('the default tempo plays four events per two seconds', async ({ page }) => {
   await typeCode(page, '"bd hh sd hh"')
   await page.keyboard.press('Control+Enter')
-  await expect.poll(async () => (await debug(page)).scheduled, { timeout: 2500 }).toBeGreaterThanOrEqual(4)
+  expect(await page.evaluate(() => window.__creamDebug!.cps)).toBe(0.5)
+  // Counted on the audio clock from the first event, as in the test above: a wall-clock window from the key
+  // press would also time the audio start-up, which under machine load can take most of it (B-100).
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.eventTimes.length)).toBeGreaterThan(0)
+  const first = await page.evaluate(() => window.__creamDebug!.eventTimes[0])
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.audioTime)).toBeGreaterThanOrEqual(first + 2)
+  const onsets = (await page.evaluate(() => window.__creamDebug!.eventTimes))
+    .map((t) => t - first)
+    .filter((t) => t < 2 - 1e-6)
+  expect(onsets).toHaveLength(4)
+  onsets.forEach((t, i) => expect(t).toBeCloseTo(i * 0.5, 6))
   await page.keyboard.press('Control+.')
 })
 
