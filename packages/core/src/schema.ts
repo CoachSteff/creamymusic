@@ -1,5 +1,5 @@
 // Checks untrusted JSON (a loaded song, an agent's edit) against schema/pattern-tree.v1.json, plus the rules
-// a JSON Schema cannot express: unique ids, factors > 0, pulses <= steps, one weight per child.
+// a JSON Schema cannot express: unique ids, factors > 0, pulses <= steps, one weight per child, amounts <= 1.
 
 import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
 import schema from '../schema/pattern-tree.v1.json' with { type: 'json' };
@@ -77,6 +77,12 @@ export function nodeIssues(node: PatternNode): Issue[] {
     case 'slow':
       if (!isPositive(node.factor)) add('factor', 'must be a rational > 0');
       break;
+    case 'degrade': {
+      let ok = false;
+      try { const a = parseRational(node.amount); ok = a.n >= 0n && a.n <= a.d; } catch { /* reported below */ }
+      if (!ok) add('amount', 'must be a rational from 0 to 1');
+      break;
+    }
     case 'every':
       if (node.transform.op !== 'rev' && !isPositive(node.transform.factor)) add('transform.factor', 'must be a rational > 0');
       break;

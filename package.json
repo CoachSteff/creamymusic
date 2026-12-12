@@ -19,7 +19,8 @@
     "build": "npm run build -w @creamymusic/ui-studio",
     "typecheck": "npm run typecheck --workspaces",
     "test": "vitest run",
-    "licences": "node scripts/licences.mjs"
+    "licences": "node scripts/licences.mjs",
+    "bench": "npm run bench -w @creamymusic/mini"
   },
   "devDependencies": {
     "typescript": "^5.8.3",

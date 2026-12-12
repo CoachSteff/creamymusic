@@ -76,6 +76,16 @@ function rotateLeft<T>(xs: T[], k: number): T[] {
   return [...xs.slice(s), ...xs.slice(0, s)];
 }
 
+/** A uniform number in [0, 1) that depends only on `seed` and the time `t` (FNV-1a, then a murmur3 finaliser). */
+export function chance(seed: number, t: Rational): number {
+  let h = 0x811c9dc5;
+  for (const ch of `${seed}|${t}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 2 ** 32;
+}
+
 const SILENCE: PatternNode = { id: '', type: 'silence' };
 
 function withTransform(t: Transform, child: PatternNode, id: string): PatternNode {
@@ -136,6 +146,11 @@ export function queryNode(node: PatternNode, span: Span): Event[] {
           part: { begin: reflect(e.part.end), end: reflect(e.part.begin) },
         }));
       });
+
+    case 'degrade': {
+      const amount = parseRational(node.amount).toNumber();
+      return queryNode(node.child, span).filter((e) => chance(node.seed, e.whole.begin) >= amount);
+    }
 
     case 'every': {
       const n = BigInt(node.n);

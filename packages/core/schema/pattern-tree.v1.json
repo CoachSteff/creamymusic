@@ -52,6 +52,11 @@
       "pattern": "^(?:[0-9]+/[0-9]*[1-9][0-9]*|[0-9]*\\.?[0-9]+)$",
       "description": "An exact rational as text: \"3\", \"3/2\" or \"0.25\". Must be > 0 (zero is rejected in code)."
     },
+    "probability": {
+      "type": "string",
+      "pattern": "^(?:[0-9]+/[0-9]*[1-9][0-9]*|[0-9]*\\.?[0-9]+)$",
+      "description": "An exact rational as text, from 0 to 1 inclusive (the upper bound is checked in code)."
+    },
     "transform": {
       "description": "What `every` applies on its cycles: fast or slow by `factor`, or rev.",
       "oneOf": [
@@ -109,7 +114,8 @@
             "fast",
             "slow",
             "rev",
-            "every"
+            "every",
+            "degrade"
           ]
         }
       },
@@ -262,6 +268,21 @@
           },
           "then": {
             "$ref": "#/$defs/every"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "degrade"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/degrade"
           }
         }
       ],
@@ -559,6 +580,39 @@
         }
       }
     },
+    "degrade": {
+      "description": "Removes each event of `child` with probability `amount`. The choice is a pure function of `seed` and the event start, so every query gives the same result (mini-notation `?`).",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "amount",
+        "seed",
+        "child"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "degrade"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "amount": {
+          "$ref": "#/$defs/probability"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "child": {
+          "$ref": "#/$defs/node"
+        }
+      }
+    },
     "operation": {
       "type": "object",
       "required": [
@@ -731,6 +785,8 @@
             "factor",
             "n",
             "transform",
+            "amount",
+            "seed",
             "span"
           ]
         },
