@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "packs": {
+    "vcsl": {
+      "name": "Versilian Community Sample Library (VCSL)",
+      "licence": "CC0-1.0",
+      "source": "https://github.com/sgossner/VCSL",
+      "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE"
+    },
+    "flbass": {
+      "name": "samples-flbass (Bernard Gray), a Clean-Samples pack",
+      "licence": "CC0-1.0",
+      "source": "https://github.com/cleary/samples-flbass",
+      "licenceUrl": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/LICENSE"
+    }
+  },
+  "sounds": [
+    {
+      "name": "bd",
+      "licence": "CC0-1.0",
+      "pack": "vcsl",
+      "gain": 2,
+      "files": [
+        {
+          "file": "bd/BDrumNew_hit_v5_rr1_Sum.wav",
+          "sha256": "642aaf3375eaff1307973f7de3ccbf74d18e71fb3cf9412e021b08fc3bf1981c",
+          "bytes": 588092,
+          "origin": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Bass%20Drum%201/BDrumNew_hit_v5_rr1_Sum.wav"
+        },
+        {
+          "file": "bd/BDrumNew_hit_v3_rr1_Sum.wav",
+          "sha256": "a2d8829e8b2b59e8afb12fa396b01758827059339c2a84ad066d17b36c82d1ff",
+          "bytes": 367124,
+          "origin": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Bass%20Drum%201/BDrumNew_hit_v3_rr1_Sum.wav"
+        }
+      ]
+    },
+    {
+      "name": "sd",
+      "licence": "CC0-1.0",
+      "pack": "vcsl",
+      "gain": 3,
+      "files": [
+        {
+          "file": "sd/Snare3M_HitSN_v4_rr1_Mid.wav",
+          "sha256": "3ccef692a402781dc23830a2543964ad5bf6aadd3b6f4e5a63d6120e07cf2604",
+          "bytes": 165792,
+          "origin": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Snare%20Drum,%20Modern%202/Snare3M_HitSN_v4_rr1_Mid.wav"
+        },
+        {
+          "file": "sd/Snare2_HitSN_v5_rr1_Mid.wav",
+          "sha256": "6ec8445cb207df8f1178d8c3894f47969fd53fb2b81c404317e466de4598dc3e",
+          "bytes": 240496,
+          "origin": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Snare%20Drum,%20Modern%201/Snare2_HitSN_v5_rr1_Mid.wav"
+        }
+      ]
+    },
+    {
+      "name": "hh",
+      "licence": "CC0-1.0",
+      "pack": "vcsl",
+      "gain": 4,
+      "files": [
+        {
+          "file": "hh/HiHat_HitC_v2_rr1_Mid.wav",
+          "sha256": "e1fb54c9a030800038abcebbed1c056fb74bdeec627315f3cd5fd893c6e6b031",
+          "bytes": 247272,
+          "origin": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v2_rr1_Mid.wav"
+        },
+        {
+          "file": "hh/HiHat_Close_rr1_Mid.wav",
+          "sha256": "4e4dbb4ddbeea653f95c2c229685fd5966ed9492fb8489d89d19dbd864f1a6b4",
+          "bytes": 236820,
+          "origin": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_Close_rr1_Mid.wav"
+        }
+      ]
+    },
+    {
+      "name": "oh",
+      "licence": "CC0-1.0",
+      "pack": "vcsl",
+      "gain": 2,
+      "files": [
+        {
+          "file": "oh/HiHat_HitO_rr1_Mid.wav",
+          "sha256": "fa492ec14cc6924b43ad5fcf9e9a0f406d926998835bde2eb5847cd15ad25be7",
+          "bytes": 1026612,
+          "origin": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitO_rr1_Mid.wav"
+        }
+      ]
+    },
+    {
+      "name": "cp",
+      "licence": "CC0-1.0",
+      "pack": "vcsl",
+      "gain": 0.7,
+      "files": [
+        {
+          "file": "cp/Clap_rr1.wav",
+          "sha256": "4c9f3fe4a34733b9be6ed9ce5e5aad48b19c1029ae9c6dd1b96294a847539e3f",
+          "bytes": 141974,
+          "origin": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Claps/Clap_rr1.wav"
+        }
+      ]
+    },
+    {
+      "name": "flbass",
+      "licence": "CC0-1.0",
+      "pack": "flbass",
+      "gain": 0.7,
+      "files": [
+        {
+          "file": "flbass/01_c2_finger_short_neck.wav",
+          "sha256": "f6b0541a72e441b7a96bbf1ce54457aae905270fecfeb5cdd64cad1787c37289",
+          "bytes": 88622,
+          "origin": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/01_c2_finger_short_neck.wav"
+        },
+        {
+          "file": "flbass/08_c3_finger_short_neck.wav",
+          "sha256": "579896539564b96317c4512edd6dbd1fbce09d309176f51bc7cb559ed11172c3",
+          "bytes": 88622,
+          "origin": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/08_c3_finger_short_neck.wav"
+        }
+      ]
+    }
+  ]
+}

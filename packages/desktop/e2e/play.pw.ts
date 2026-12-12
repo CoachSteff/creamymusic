@@ -16,6 +16,14 @@ test('the packaged app plays code on Ctrl+Enter', async () => {
     await expect.poll(() => page.evaluate(() => window.__creamDebug!.scheduled), { timeout: 5000 }).toBeGreaterThan(0)
     await expect.poll(() => page.evaluate(() => window.__creamDebug!.level()), { timeout: 5000 }).toBeGreaterThan(0.01)
     await expect(page.getByTestId('transport-status')).toContainText('Playing')
+    // B-013: the samples came over app:// and reached the worklet, and bd, sd and hh played them.
+    const worklet = await page.evaluate(() => window.__creamDebug!.worklet())
+    expect(Object.keys(worklet.frames)).toEqual(expect.arrayContaining(['bd:0', 'sd:0', 'hh:0', 'cp:0', 'oh:0', 'flbass:0']))
+    await expect.poll(async () => {
+      const { played } = await page.evaluate(() => window.__creamDebug!.worklet())
+      return ['bd:0', 'sd:0', 'hh:0'].every((k) => (played[k] ?? 0) > 0)
+    }, { timeout: 5000 }).toBe(true)
+    expect(await page.evaluate(() => window.__creamDebug!.sampleFailures)).toEqual([])
     await page.keyboard.press('Control+.')
     expect(errors).toEqual([])
   } finally {

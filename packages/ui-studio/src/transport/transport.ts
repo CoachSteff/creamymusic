@@ -4,8 +4,9 @@
 import type { PatternNode } from '@creamymusic/core'
 import workletUrl from './worklet.ts?worker&url'
 import { Scheduler } from './scheduler.ts'
-import { voice } from './voices.ts'
-import type { Message } from './worklet.ts'
+import { voice, type BankIndex } from './voices.ts'
+import type { Message, Reply } from './worklet.ts'
+import { decodeSamples, fetchSamples } from './samples.ts'
 import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
 export type CreamDebug = {
@@ -28,6 +29,10 @@ export type CreamDebug = {
   marks: () => Mark[]
   /** The simulated agent edit: replaces the active tab's code in one undoable transaction (B-018). */
   agentEdit?: (text: string) => void
+  /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
+  worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
+  /** Sample files that failed to load or decode, empty when the whole bank is in. */
+  sampleFailures: string[]
 }
 
 declare global {
@@ -46,6 +51,10 @@ export class Transport {
   private total = 0
   private readonly sounding = new SoundingTimeline()
   private eventTimes: number[] = []
+  private readonly fetched = typeof window === 'undefined' ? undefined : fetchSamples()
+  private bank: BankIndex = { counts: {}, gains: {} }
+  private failures: string[] = []
+  private readonly replies: ((r: Reply) => void)[] = []
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -61,6 +70,13 @@ export class Transport {
         level: () => t.level(),
         audibleTime: () => t.audibleTime(),
         marks: () => t.sounding.marks(),
+        worklet: async () => {
+          await t.ready
+          if (!t.node) return { frames: {}, played: {} }
+          const r = await t.ask({ type: 'report' })
+          return r.type === 'report' ? { frames: r.frames, played: r.played } : { frames: {}, played: {} }
+        },
+        get sampleFailures() { return [...t.failures] },
       }
     }
   }
@@ -79,7 +95,35 @@ export class Transport {
       this.analyser = new AnalyserNode(ctx, { fftSize: 2048 })
       node.connect(this.analyser)
       this.node = node
+      node.port.onmessage = (m: MessageEvent<Reply>) => {
+        this.replies.shift()?.(m.data)
+      }
+      await this.loadSamples(ctx)
     })())
+  }
+
+  // The first Play waits for the bank, so bd, sd and hh sound as samples from the very first event.
+  private async loadSamples(ctx: AudioContext) {
+    let loaded
+    try {
+      loaded = await decodeSamples(ctx, await this.fetched!)
+    } catch (e) {
+      console.warn('Creamymusic: the sample bank did not load', e)
+      this.failures = ['manifest.json']
+      return
+    }
+    this.failures = loaded.failed
+    const transfer = Object.values(loaded.samples).flatMap((s) => s.channels.map((c) => c.buffer))
+    await this.ask({ type: 'samples', samples: loaded.samples }, transfer)
+    this.bank = loaded.index
+  }
+
+  /** Posts a message the worklet answers; replies come back in the order the messages were sent. */
+  private ask(message: Message, transfer: Transferable[] = []) {
+    return new Promise<Reply>((resolve) => {
+      this.replies.push(resolve)
+      this.node!.port.postMessage(message, transfer)
+    })
   }
 
   async play(pattern: PatternNode) {
@@ -93,7 +137,7 @@ export class Transport {
         send: (events) => {
           this.eventTimes.push(...events.map((e) => e.time))
           if (this.eventTimes.length > 1000) this.eventTimes.splice(0, this.eventTimes.length - 1000)
-          this.post({ type: 'events', events: events.map(voice) })
+          this.post({ type: 'events', events: events.map((e) => voice(e, this.bank)) })
         },
         cps: this.cps,
         mark: (marks) => this.sounding.add(marks),

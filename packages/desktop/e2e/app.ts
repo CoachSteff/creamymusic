@@ -4,7 +4,13 @@ import { _electron, type ElectronApplication, type Page } from '@playwright/test
 
 declare global {
   interface Window {
-    __creamDebug?: { scheduled: number; playing: boolean; level(): number }
+    __creamDebug?: {
+      scheduled: number
+      playing: boolean
+      level(): number
+      worklet(): Promise<{ frames: Record<string, number>; played: Record<string, number> }>
+      sampleFailures: string[]
+    }
   }
 }
 
