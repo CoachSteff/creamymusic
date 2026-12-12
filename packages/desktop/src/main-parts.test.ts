@@ -15,6 +15,11 @@ describe('csp', () => {
     expect(csp).toContain("object-src 'none'")
   })
 
+  it('never allows eval', () => {
+    expect(contentSecurityPolicy()).toContain("script-src 'self';")
+    expect(contentSecurityPolicy(["'sha256-x'"])).not.toContain('unsafe-eval')
+  })
+
   it('hashes inline scripts so script-src needs no unsafe-inline', () => {
     const [hash] = inlineScriptHashes('<script>var a = 1</script><script type="module" src="/x.js"></script>')
     expect(inlineScriptHashes('<script src="/a.js"></script>')).toEqual([])

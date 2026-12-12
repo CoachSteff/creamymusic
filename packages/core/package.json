@@ -11,6 +11,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "gen:validators": "node scripts/gen-validators.ts",
     "gen:allowlist": "node scripts/gen-allowlist.ts"
   },
   "dependencies": {
