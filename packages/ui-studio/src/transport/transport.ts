@@ -31,8 +31,10 @@ export type CreamDebug = {
   marks: () => Mark[]
   /** The simulated agent edit: replaces the active tab's code in one undoable transaction (B-018). */
   agentEdit?: (text: string) => void
-  /** Operations the step grid (B-022) and the piano roll (B-023) applied, oldest first. */
+  /** Operations the step grid (B-022), the piano roll (B-023) and the arpeggiator (B-077) applied, oldest first. */
   gridOps?: () => unknown[]
+  /** The events of the pattern last handed to Play (or swapped in by a panel edit) over cycles 0..n, as "begin-end value". */
+  playedEvents?: (cycles: number) => string[]
   /** Runs the agent on the live code against recorded model replies, with no network (B-102, tests only). */
   runAgent?: (input: {
     provider: 'openai' | 'anthropic'

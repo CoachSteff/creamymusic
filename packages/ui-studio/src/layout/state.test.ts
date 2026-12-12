@@ -14,7 +14,7 @@ describe('layout state', () => {
 
   it('round-trips through storage', () => {
     const store = memory()
-    const layout = { open: { grid: true, pianoRoll: true, mixer: true, timeline: false }, sizes: { chat: 400, grid: 300, pianoRoll: 250, timeline: 160, mixer: 300 } }
+    const layout = { open: { grid: true, pianoRoll: true, arp: true, mixer: true, timeline: false }, sizes: { chat: 400, grid: 300, pianoRoll: 250, arp: 180, timeline: 160, mixer: 300 } }
     saveLayout(store, layout)
     expect(loadLayout(store)).toEqual(layout)
   })

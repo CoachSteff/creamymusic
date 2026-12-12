@@ -13,3 +13,5 @@ export type { Grid, GridRow, GridSteps, GridView, Lane, LaneCell, LaneView } fro
 export { noteNumber, noteName } from './notes.ts'
 export { treeToRoll, rollToTree, moveNote, pitchOf, valueAt, ROLL_MAX_STEPS } from './pianoroll.ts'
 export type { Roll, RollNote, RollView, RollMove } from './pianoroll.ts'
+export { transpose, arpRandom } from './arp.ts'
+export { addArp, arpsOf, ARP_DEFAULTS } from './arpview.ts'
