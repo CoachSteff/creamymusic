@@ -34,6 +34,7 @@ export function createDesktopPlatform(bridge: DesktopBridge, env: WebEnv = brows
       hasKey: (p) => bridge.llm.hasKey(p),
       forgetKey: (p) => bridge.llm.forgetKey(p),
       complete: (request) => bridge.llm.complete(request),
+      call: (request) => bridge.llm.call(request),
     },
     storage,
     async detectCapabilities() {

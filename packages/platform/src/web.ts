@@ -5,6 +5,7 @@ import {
   type Capability,
   type CapabilityReport,
   type Llm,
+  type LlmCall,
   type LlmProviderId,
   type LlmRequest,
   type Midi,
@@ -215,6 +216,15 @@ export const providers: Record<LlmProviderId, ProviderSpec> = {
     headers: (key) => ({ authorization: `Bearer ${key}` }),
     ...openAiShape,
   },
+  // Azure OpenAI's v1 API: {endpoint}/openai/v1/chat/completions with an `api-key` header, `model` naming the
+  // deployment (https://learn.microsoft.com/en-us/rest/api/microsoft-foundry/azureopenai/chat). The host comes
+  // from the request's `endpoint`, checked by llmUrl; this url is only the path.
+  azure: {
+    url: '/openai/v1/chat/completions',
+    needsKey: true,
+    headers: (key) => ({ 'api-key': key ?? '' }),
+    ...openAiShape,
+  },
   anthropic: {
     url: 'https://api.anthropic.com/v1/messages',
     needsKey: true,
@@ -237,6 +247,43 @@ export const providers: Record<LlmProviderId, ProviderSpec> = {
   },
   // LM Studio's default local server; it needs `--cors` to accept calls from a page (ADR-003).
   local: { url: 'http://localhost:1234/v1/chat/completions', needsKey: false, headers: () => ({}), ...openAiShape },
+  // Ollama's OpenAI-compatible endpoint (https://docs.ollama.com/api/openai-compatibility).
+  ollama: { url: 'http://localhost:11434/v1/chat/completions', needsKey: false, headers: () => ({}), ...openAiShape },
+}
+
+export const LLM_PROVIDERS = Object.keys(providers) as LlmProviderId[]
+
+export const isLlmProvider = (p: unknown): p is LlmProviderId => typeof p === 'string' && (LLM_PROVIDERS as string[]).includes(p)
+
+/** Azure OpenAI resource hosts. Only these may receive an Azure key, whatever endpoint the caller names. */
+const AZURE_HOST = /^[a-z0-9][a-z0-9-]*\.(openai\.azure\.com|cognitiveservices\.azure\.com|services\.ai\.azure\.com)$/i
+
+/** The URL a request goes to. For Azure it is built from `endpoint`, which must be an https Azure resource host. */
+export function llmUrl(provider: LlmProviderId, endpoint?: string): string {
+  if (provider !== 'azure') return providers[provider].url
+  let host: URL
+  try {
+    host = new URL(endpoint ?? '')
+  } catch {
+    throw new Error('Azure OpenAI needs the resource endpoint, such as https://my-resource.openai.azure.com')
+  }
+  if (host.protocol !== 'https:' || !AZURE_HOST.test(host.hostname) || host.port || host.username || host.password) {
+    throw new Error(`Not an Azure OpenAI resource endpoint: ${endpoint}`)
+  }
+  return `https://${host.hostname}${providers.azure.url}`
+}
+
+/** Rejects anything that is not a well-formed LlmCall, so a caller cannot smuggle other fields or a stream through. */
+export function checkLlmCall(raw: unknown): LlmCall {
+  const q = raw as Partial<LlmCall> | null
+  if (!q || !isLlmProvider(q.provider)) throw new Error('Unknown LLM provider')
+  const body = q.body
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('LLM call needs a JSON object body')
+  if (typeof body.model !== 'string' || body.model.length === 0) throw new Error('LLM call needs a model')
+  if (body.stream !== undefined && body.stream !== false) throw new Error('Streaming LLM calls are not supported')
+  if (q.endpoint !== undefined && typeof q.endpoint !== 'string') throw new Error('endpoint must be a string')
+  // A JSON round trip drops functions, prototypes and anything else that is not plain data.
+  return { provider: q.provider, body: JSON.parse(JSON.stringify(body)) as Record<string, unknown>, endpoint: q.endpoint }
 }
 
 export function webLlm(env: WebEnv, storage: PlatformStorage): Llm {
@@ -247,23 +294,32 @@ export function webLlm(env: WebEnv, storage: PlatformStorage): Llm {
     if (s.status === 'unavailable') return { status: 'unavailable', reason: `Your API key cannot be kept: ${s.reason}` }
     return available
   }
+  async function send(provider: LlmProviderId, endpoint: string | undefined, body: unknown): Promise<unknown> {
+    await ensure('llm', capability)
+    const spec = providers[provider]
+    const url = llmUrl(provider, endpoint)
+    const key = await storage.get(keyName(provider))
+    if (spec.needsKey && !key) throw new Error(`No API key stored for ${provider}`)
+    const res = await env.fetch!(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...spec.headers(key) },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) throw new Error(`${provider} answered ${res.status}`)
+    return res.json()
+  }
   return {
     capability,
     setKey: (p, key) => storage.set(keyName(p), key),
     hasKey: async (p) => (await storage.get(keyName(p))) !== undefined,
     forgetKey: (p) => storage.remove(keyName(p)),
     async complete(request) {
-      await ensure('llm', capability)
-      const spec = providers[request.provider]
-      const key = await storage.get(keyName(request.provider))
-      if (spec.needsKey && !key) throw new Error(`No API key stored for ${request.provider}`)
-      const res = await env.fetch!(spec.url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...spec.headers(key) },
-        body: JSON.stringify(spec.body(request)),
-      })
-      if (!res.ok) throw new Error(`${request.provider} answered ${res.status}`)
-      return spec.text(await res.json())
+      const json = await send(request.provider, request.endpoint, providers[request.provider].body(request))
+      return providers[request.provider].text(json)
+    },
+    async call(raw) {
+      const request = checkLlmCall(raw)
+      return send(request.provider, request.endpoint, request.body)
     },
   }
 }

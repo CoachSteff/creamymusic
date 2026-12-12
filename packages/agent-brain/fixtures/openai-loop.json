@@ -1,0 +1,40 @@
+{
+  "$comment": "A model that calls get_tree on every turn and never answers. Used by src/agent.test.ts to show runAgent stops at maxSteps. Shape as in the OpenAI doc below; replayed for every request.",
+  "docs": [
+    "https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create"
+  ],
+  "provider": "openai",
+  "model": "gpt-5.5",
+  "response": {
+    "id": "chatcmpl-loop",
+    "object": "chat.completion",
+    "created": 1765574400,
+    "model": "gpt-5.5",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_loop",
+              "type": "function",
+              "function": {
+                "name": "get_tree",
+                "arguments": "{}"
+              }
+            }
+          ]
+        },
+        "logprobs": null,
+        "finish_reason": "tool_calls"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 120,
+      "completion_tokens": 20,
+      "total_tokens": 140
+    }
+  }
+}

@@ -3,7 +3,7 @@ export const name = '@creamymusic/platform'
 export * from './types.ts'
 export { browserEnv, type WebEnv, type WebNavigator, type WebSerial, type WebSerialPort } from './env.ts'
 export { createBuffer, sharedMemoryCapability, type AudioBufferMemory } from './shared-memory.ts'
-export { createWebPlatform, providers } from './web.ts'
+export { checkLlmCall, createWebPlatform, isLlmProvider, LLM_PROVIDERS, llmUrl, providers } from './web.ts'
 export { createDesktopPlatform } from './desktop.ts'
 export { desktopBridge, DESKTOP_BRIDGE_KEY, type DesktopBridge } from './bridge.ts'
 

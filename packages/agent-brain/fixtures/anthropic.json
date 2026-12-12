@@ -1,0 +1,364 @@
+{
+  "$comment": "Replayed by src/adapters.contract.test.ts through a stubbed fetch. Response shapes are written from the docs below; ids, text and token counts are invented. The second edit uses an unknown param, so the third request must carry a tool_result with is_error: true. Tools are checked separately via toolExample.",
+  "docs": [
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+    "https://github.com/anthropics/anthropic-sdk-typescript/blob/main/src/resources/messages/messages.ts"
+  ],
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "prompt": "Swap the hi-hat for a snare.",
+  "url": "https://api.anthropic.com/v1/messages",
+  "headers": {
+    "x-api-key": "placeholder-not-a-key",
+    "anthropic-version": "2023-06-01"
+  },
+  "exchanges": [
+    {
+      "response": {
+        "id": "msg_01A",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-5",
+        "content": [
+          {
+            "type": "text",
+            "text": "Let me look at the song first."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01A",
+            "name": "get_tree",
+            "input": {}
+          }
+        ],
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 300,
+          "output_tokens": 40
+        }
+      },
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 4096,
+        "system": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "msg_01B",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-5",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_01B",
+            "name": "apply_operation",
+            "input": {
+              "operation": {
+                "op": "set-param",
+                "id": "a2",
+                "param": "sound",
+                "value": "sd"
+              }
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 300,
+          "output_tokens": 40
+        }
+      },
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 4096,
+        "system": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Let me look at the song first."
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_01A",
+                "name": "get_tree",
+                "input": {}
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_01A",
+                "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "msg_01C",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-5",
+        "content": [
+          {
+            "type": "text",
+            "text": "The param is called value."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_01C",
+            "name": "apply_operation",
+            "input": {
+              "operation": {
+                "op": "set-param",
+                "id": "a2",
+                "param": "value",
+                "value": "sd"
+              }
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 300,
+          "output_tokens": 40
+        }
+      },
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 4096,
+        "system": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Let me look at the song first."
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_01A",
+                "name": "get_tree",
+                "input": {}
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_01A",
+                "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "id": "toolu_01B",
+                "name": "apply_operation",
+                "input": {
+                  "operation": {
+                    "op": "set-param",
+                    "id": "a2",
+                    "param": "sound",
+                    "value": "sd"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_01B",
+                "content": "Error: the operation was not applied.\nunknown param \"sound\" for atom at /param; did you mean \"span\"?",
+                "is_error": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "msg_01D",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-5",
+        "content": [
+          {
+            "type": "text",
+            "text": "Done: the second step (a2) now plays sd."
+          }
+        ],
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 300,
+          "output_tokens": 40
+        }
+      },
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 4096,
+        "system": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Let me look at the song first."
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_01A",
+                "name": "get_tree",
+                "input": {}
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_01A",
+                "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "id": "toolu_01B",
+                "name": "apply_operation",
+                "input": {
+                  "operation": {
+                    "op": "set-param",
+                    "id": "a2",
+                    "param": "sound",
+                    "value": "sd"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_01B",
+                "content": "Error: the operation was not applied.\nunknown param \"sound\" for atom at /param; did you mean \"span\"?",
+                "is_error": true
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "The param is called value."
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_01C",
+                "name": "apply_operation",
+                "input": {
+                  "operation": {
+                    "op": "set-param",
+                    "id": "a2",
+                    "param": "value",
+                    "value": "sd"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_01C",
+                "content": "{\"applied\":\"set-param\",\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"sd\"}]}}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "status": "done",
+    "steps": 4,
+    "text": "Done: the second step (a2) now plays sd.",
+    "root": {
+      "id": "q1",
+      "type": "seq",
+      "children": [
+        {
+          "id": "a1",
+          "type": "atom",
+          "value": "bd"
+        },
+        {
+          "id": "a2",
+          "type": "atom",
+          "value": "sd"
+        }
+      ]
+    }
+  },
+  "toolExample": {
+    "name": "play",
+    "description": "Starts playing the current song in the studio, looping, at the current tempo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  }
+}

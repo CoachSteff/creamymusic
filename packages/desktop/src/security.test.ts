@@ -73,7 +73,7 @@ describe('preload', () => {
     const api = exposed[0]!.api as Record<string, Record<string, unknown>>
     expect(Object.keys(api).sort()).toEqual(['llm', 'osc', 'versions'])
     expect(Object.keys(api.osc!)).toEqual(['send'])
-    expect(Object.keys(api.llm!).sort()).toEqual(['complete', 'forgetKey', 'hasKey', 'setKey'])
+    expect(Object.keys(api.llm!).sort()).toEqual(['call', 'complete', 'forgetKey', 'hasKey', 'setKey'])
     // Every function goes to a named channel; ipcRenderer itself never crosses the bridge.
     const send = api.osc!.send as (...a: unknown[]) => Promise<unknown>
     expect(await send({ host: '127.0.0.1', port: 1 }, { address: '/a', args: [] })).toEqual([
@@ -81,6 +81,8 @@ describe('preload', () => {
     ])
     const complete = api.llm!.complete as (...a: unknown[]) => Promise<unknown[]>
     expect((await complete({}))[0]).toBe('llm:request')
+    const call = api.llm!.call as (...a: unknown[]) => Promise<unknown[]>
+    expect((await call({}))[0]).toBe('llm:call')
   })
 })
 
@@ -88,10 +90,10 @@ describe('ipc', () => {
   it('refuses calls that do not come from the app page', async () => {
     const { registerIpc } = await import('./ipc.ts')
     const ipc = { handle: (c: string, fn: (event: unknown, ...args: unknown[]) => unknown) => handlers.set(c, fn) }
-    const llm = { complete: vi.fn(async () => 'ok'), setKey: vi.fn(), hasKey: vi.fn(), forgetKey: vi.fn() }
+    const llm = { complete: vi.fn(async () => 'ok'), call: vi.fn(async () => ({})), setKey: vi.fn(), hasKey: vi.fn(), forgetKey: vi.fn() }
     const osc = { send: vi.fn(async () => {}) }
     registerIpc(ipc as never, { llm: llm as never, osc: osc as never })
-    expect([...handlers.keys()].sort()).toEqual(['llm:forget-key', 'llm:has-key', 'llm:request', 'llm:set-key', 'osc:send'])
+    expect([...handlers.keys()].sort()).toEqual(['llm:call', 'llm:forget-key', 'llm:has-key', 'llm:request', 'llm:set-key', 'osc:send'])
     const request = handlers.get('llm:request')!
     expect(await request({ senderFrame: { url: 'app://creamymusic/index.html' } }, { provider: 'local' })).toBe('ok')
     expect(() => request({ senderFrame: { url: 'https://evil.example/' } }, {})).toThrow(/IPC refused/)

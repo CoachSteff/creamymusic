@@ -1,0 +1,237 @@
+{
+  "$comment": "Replayed by src/adapters.contract.test.ts through a stubbed fetch. Response shapes are written from the docs below; ids, text and token counts are invented. Each request body is what the adapter must send (tools are checked separately via toolExample).",
+  "docs": [
+    "https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create"
+  ],
+  "provider": "openai",
+  "model": "gpt-5.5",
+  "prompt": "Swap the hi-hat for a snare.",
+  "url": "https://api.openai.com/v1/chat/completions",
+  "headers": {
+    "authorization": "Bearer placeholder-not-a-key"
+  },
+  "exchanges": [
+    {
+      "response": {
+        "id": "chatcmpl-abc123",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "gpt-5.5",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_abc123",
+                  "type": "function",
+                  "function": {
+                    "name": "get_tree",
+                    "arguments": "{}"
+                  }
+                }
+              ]
+            },
+            "logprobs": null,
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        }
+      },
+      "request": {
+        "model": "gpt-5.5",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "chatcmpl-abc124",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "gpt-5.5",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "id": "call_abc124",
+                  "type": "function",
+                  "function": {
+                    "name": "apply_operation",
+                    "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"a2\",\"param\":\"value\",\"value\":\"sd\"}}"
+                  }
+                }
+              ]
+            },
+            "logprobs": null,
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        }
+      },
+      "request": {
+        "model": "gpt-5.5",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_abc123",
+                "type": "function",
+                "function": {
+                  "name": "get_tree",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_abc123",
+            "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "chatcmpl-abc125",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "gpt-5.5",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Done: the second step (a2) now plays sd.",
+              "refusal": null
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        }
+      },
+      "request": {
+        "model": "gpt-5.5",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_abc123",
+                "type": "function",
+                "function": {
+                  "name": "get_tree",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_abc123",
+            "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_abc124",
+                "type": "function",
+                "function": {
+                  "name": "apply_operation",
+                  "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"a2\",\"param\":\"value\",\"value\":\"sd\"}}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_abc124",
+            "content": "{\"applied\":\"set-param\",\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"sd\"}]}}"
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "status": "done",
+    "steps": 3,
+    "text": "Done: the second step (a2) now plays sd.",
+    "root": {
+      "id": "q1",
+      "type": "seq",
+      "children": [
+        {
+          "id": "a1",
+          "type": "atom",
+          "value": "bd"
+        },
+        {
+          "id": "a2",
+          "type": "atom",
+          "value": "sd"
+        }
+      ]
+    }
+  },
+  "toolExample": {
+    "type": "function",
+    "function": {
+      "name": "play",
+      "description": "Starts playing the current song in the studio, looping, at the current tempo.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  }
+}

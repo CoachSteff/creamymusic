@@ -1,7 +1,7 @@
 // The shape of the desktop preload bridge. Kept free of runtime imports, so the Electron preload can bundle
 // it without pulling in the web implementation.
 
-import type { LlmProviderId, LlmRequest, OscMessage } from './types.ts'
+import type { LlmCall, LlmProviderId, LlmRequest, OscMessage } from './types.ts'
 
 /** The name the preload uses for `contextBridge.exposeInMainWorld`. */
 export const DESKTOP_BRIDGE_KEY = 'creamymusicDesktop'
@@ -14,6 +14,7 @@ export interface DesktopBridge {
   }
   llm: {
     complete(request: LlmRequest): Promise<string>
+    call(request: LlmCall): Promise<unknown>
     setKey(provider: LlmProviderId, key: string): Promise<void>
     hasKey(provider: LlmProviderId): Promise<boolean>
     forgetKey(provider: LlmProviderId): Promise<void>
