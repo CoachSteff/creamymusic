@@ -1,0 +1,138 @@
+{
+  "$comment": "B-102: replayed by src/agent/host.test.ts and e2e/agent.pw.ts through a stubbed llm.call, one reply per request. Shape as in the OpenAI doc below; ids, text and token counts are invented. The node ids are the ones the studio's parser gives \"bd hh sd hh\" (n1 to n4, seq n5).",
+  "docs": [
+    "https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create"
+  ],
+  "provider": "openai",
+  "model": "gpt-5.5",
+  "prompt": "Swap both hi-hats for claps.",
+  "replies": [
+    {
+      "id": "chatcmpl-b102-1",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_1_0",
+                "type": "function",
+                "function": {
+                  "name": "get_tree",
+                  "arguments": "{}"
+                }
+              },
+              {
+                "id": "call_1_1",
+                "type": "function",
+                "function": {
+                  "name": "list_samples",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 120,
+        "completion_tokens": 20,
+        "total_tokens": 140
+      }
+    },
+    {
+      "id": "chatcmpl-b102-2",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_2_0",
+                "type": "function",
+                "function": {
+                  "name": "apply_operation",
+                  "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"n2\",\"param\":\"value\",\"value\":\"cp\"}}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 120,
+        "completion_tokens": 20,
+        "total_tokens": 140
+      }
+    },
+    {
+      "id": "chatcmpl-b102-3",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_3_0",
+                "type": "function",
+                "function": {
+                  "name": "apply_operation",
+                  "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"n4\",\"param\":\"value\",\"value\":\"cp\"}}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 120,
+        "completion_tokens": 20,
+        "total_tokens": 140
+      }
+    },
+    {
+      "id": "chatcmpl-b102-4",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Done: steps 2 and 4 (n2, n4) now play cp.",
+            "refusal": null
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 120,
+        "completion_tokens": 20,
+        "total_tokens": 140
+      }
+    }
+  ]
+}

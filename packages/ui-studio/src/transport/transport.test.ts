@@ -57,6 +57,17 @@ describe('Scheduler', () => {
     expect(sent.map((e) => [e.time, e.params.s])).toEqual([[0.05, 'bd'], [1.05, 'hh']])
   })
 
+  it('changes tempo while playing without a jump: the next onset follows on from the cursor', () => {
+    const { s, sent, at } = setup()
+    s.play(parseMini('bd*4'))
+    at(0.45) // the window reaches cycle 0.5
+    s.setCps(2)
+    at(0.7) // at 2 cps from cycle 0.5 (0.55 s), the window reaches cycle 1
+    s.stop()
+    expect(s.cps).toBe(2)
+    expect(sent.map((e) => e.time)).toEqual([0.05, 0.3, 0.55, 0.675])
+  })
+
   it('schedules nothing once stopped', () => {
     const { s, sent, at } = setup()
     s.play(parseMini('bd*8'))
