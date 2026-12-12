@@ -18,7 +18,7 @@ test('the accepted brand pairs are read from design-check', () => {
 })
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
-  for (const panels of ['default', 'all panels', 'step grid'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -33,6 +33,14 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         }))
       }, theme)
       // B-022: with the step grid, the active tab holds code the grid can show, and one cell has the focus.
+      // B-023: with the piano roll, the active tab holds notes and one note is selected.
+      if (panels === 'piano roll')
+        await page.evaluate(() => {
+          localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+            active: 't2',
+            tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"c3 e3 g3 ~, c2*4"' : `"bd*${n}"` })),
+          }))
+        })
       if (panels === 'step grid')
         await page.evaluate(() => {
           localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
@@ -48,6 +56,11 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Step grid' }).click()
         await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
         await expect(page.getByRole('grid')).toBeVisible()
+      }
+      if (panels === 'piano roll') {
+        await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Piano roll' }).click()
+        await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
+        await expect(page.getByTestId('piano-roll')).toBeVisible()
       }
       await expect(page.getByTestId('capabilities')).toBeVisible()
       await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(3)

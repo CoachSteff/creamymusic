@@ -24,7 +24,8 @@ function browserStorage(): Storage | undefined {
 }
 
 // The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat;
-// `tools` fills tool panels (the step grid, B-022), and a tool panel without content shows its placeholder.
+// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023), and a tool panel without content shows
+// its placeholder.
 export function Studio({
   title,
   editor,
@@ -104,7 +105,7 @@ export function Studio({
               </div>
             </Panel>
             {tool('grid', 'The step grid shows the code as rows of steps.')}
-            {tool('pianoRoll', 'The piano roll comes with B-023.')}
+            {tool('pianoRoll', 'The piano roll shows the code as notes by pitch and step.')}
             {tool('timeline', 'The arrangement timeline comes with B-035.')}
           </div>
           {splitter('chat', 'vertical')}

@@ -107,18 +107,29 @@ function laneOf(node: PatternNode): Lane | string {
 
 /** The grid of a tree, with the lanes it was read from; or the reason it cannot be shown. */
 export function treeToGrid(tree: PatternNode | PatternDocument): GridView {
-  const root = tree && typeof tree === 'object' && 'root' in tree ? tree.root : tree;
-  if (!root || typeof root !== 'object' || !(NODE_TYPES as readonly string[]).includes((root as PatternNode).type))
-    return { ok: false, reason: reasonFor(root) };
+  const read = readLanes(tree, (steps) =>
+    (GRID_STEPS as readonly number[]).includes(steps) ? undefined : `${steps} ${steps === 1 ? 'step' : 'steps'} per cycle; the grid shows 4, 8 or 16.`);
+  if (!read.ok) return read;
   try {
-    return readGrid(root);
+    return readGrid(read);
   } catch (e) {
     if (e instanceof GridDuplicate) return { ok: false, reason: e.message };
     throw e;
   }
 }
 
-function readGrid(root: PatternNode): GridView {
+/** The lanes of a tree, all of one step count. */
+export type LaneView = { ok: true; lanes: Lane[]; steps: number; rootId: string; stacked: boolean };
+
+/**
+ * The lanes of a tree, shared by the step grid and the piano roll (B-023): a sequence of steps, a generated
+ * lane, or a stack of them, all with one step count that `fits` accepts (it returns the reason otherwise).
+ * The reasons name "the grid"; the piano roll renames it.
+ */
+export function readLanes(tree: PatternNode | PatternDocument, fits: (steps: number) => string | undefined): LaneView | { ok: false; reason: string } {
+  const root = tree && typeof tree === 'object' && 'root' in tree ? tree.root : tree;
+  if (!root || typeof root !== 'object' || !(NODE_TYPES as readonly string[]).includes((root as PatternNode).type))
+    return { ok: false, reason: reasonFor(root) };
   if (root.type === 'silence') return { ok: false, reason: 'The pattern is empty; write steps such as "bd ~ sd ~" to start a grid.' };
   const stacked = root.type === 'stack';
   const lanes: Lane[] = [];
@@ -131,8 +142,12 @@ function readGrid(root: PatternNode): GridView {
   if (counts.length > 1)
     return { ok: false, reason: `Rows of ${counts.join(' and ')} steps play at once (polymeter); the grid needs one step count.` };
   const steps = counts[0];
-  if (!(GRID_STEPS as readonly number[]).includes(steps))
-    return { ok: false, reason: `${steps} ${steps === 1 ? 'step' : 'steps'} per cycle; the grid shows 4, 8 or 16.` };
+  const misfit = fits(steps);
+  if (misfit) return { ok: false, reason: misfit };
+  return { ok: true, lanes, steps, rootId: root.id, stacked };
+}
+
+function readGrid({ lanes, steps, rootId, stacked }: LaneView): GridView {
 
   const rows: GridRow[] = [];
   const rowOf = new Map<Value, GridRow>();
@@ -149,7 +164,7 @@ function readGrid(root: PatternNode): GridView {
       row.cells[i] = true;
     });
   }
-  return { ok: true, grid: { steps: steps as GridSteps, rows }, lanes, rootId: root.id, stacked };
+  return { ok: true, grid: { steps: steps as GridSteps, rows }, lanes, rootId, stacked };
 }
 
 class GridDuplicate extends Error {
@@ -170,7 +185,7 @@ export function freshIds(root: PatternNode, prefix = 'g'): () => string {
   };
 }
 
-const stepNode = (value: Value | null, id: string): PatternNode =>
+export const stepNode = (value: Value | null, id: string): PatternNode =>
   value === null ? { id, type: 'silence' } : { id, type: 'atom', value };
 
 const seqOf = (values: (Value | null)[], id: () => string): PatternNode =>
