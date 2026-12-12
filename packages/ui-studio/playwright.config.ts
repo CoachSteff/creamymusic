@@ -10,6 +10,12 @@ export default defineConfig({
   // Builds dist-e2e/ for csp.pw.ts (B-063).
   globalSetup: './e2e/build-for-csp.ts',
   fullyParallel: true,
+  // Every run leaves a report in e2e-report/ (git-ignored), so a flake names its test (B-100).
+  reporter: [
+    ['list'],
+    ['json', { outputFile: 'e2e-report/results.json' }],
+    ['html', { outputFolder: 'e2e-report/html', open: 'never' }],
+  ],
   use: { baseURL: `http://localhost:${port}` },
   webServer: {
     command: `npx vite --port ${port} --strictPort`,

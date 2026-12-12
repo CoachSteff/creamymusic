@@ -5,10 +5,14 @@ import { expect, test, type Page } from '@playwright/test'
 
 const LIMIT_MS = 150
 
+// The click is the first gesture, which warms the audio graph (context and worklet module). Play is pressed
+// once that warm-up is done, as it is when a person types a pattern, so the latency is Play's alone: under
+// machine load a fast test typist would otherwise also time the end of the worklet module load (B-100).
 async function typeAndPlay(page: Page, code: string) {
   await page.locator('.cm-content').click()
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type(code)
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.audioReady)).toBe(true)
   await page.keyboard.press('Control+Enter')
 }
 
