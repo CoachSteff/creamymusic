@@ -7,9 +7,7 @@ const parse = findParser(mini as unknown as Record<string, unknown>)
 
 // Cases the parser is known to fail, with the reason. `it.fails` keeps them visible: once the parser is
 // fixed the test turns red, and the entry must be removed. Never edit an expectation to match the parser.
-const KNOWN_GAPS: Record<string, string> = {
-  'elo-04': 'B-049 parser throws MiniSyntaxError: "@" and "_" are not supported inside <>',
-}
+const KNOWN_GAPS: Record<string, string> = {}
 
 describe('mini-notation behaviour (B-053)', () => {
   it('holds at least 60 cases, at least 3 per operator, each citing a public doc page', () => {
