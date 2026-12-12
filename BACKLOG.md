@@ -64,25 +64,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-new-jade · worker: 261212-prime-prairie · attempt: 1
 
-### B-061 Apply the build-time licence rule  `P2`
-- Added: 2026-12-12 · source: B-047 report (261212-light-dolphin) and the sprint lead's check of main
-- Decided: Steff, 12 Dec 2026: build-time-only tools may carry MPL-2.0, CC-BY-4.0 or BlueOak-1.0.0; runtime code
-  stays MIT, ISC, BSD, Apache-2.0 or OFL; GPL, AGPL and LGPL are banned everywhere.
-- Done when:
-  - `CONTRIBUTING.md` states the rule (done 12 Dec 2026, by the sprint lead).
-  - ADR-006 states the rule (in B-007).
-  - `npm run licences` at the root reads `package-lock.json` and prints one line per package (name, version,
-    licence, runtime or dev); it exits 0 on main and is reusable by the B-032 audit.
-  - It exits 1 on test fixtures: an MPL-2.0 runtime dependency, a GPL dev dependency, an LGPL package, and a
-    package with no licence field; a Vitest test covers all four plus a passing fixture.
-  - Runtime or dev is taken from the lockfile's `dev` flag, not guessed from the name.
-- Notes: main holds 12 lightningcss packages (MPL-2.0), caniuse-lite (CC-BY-4.0) and graceful-fs (BlueOak-1.0.0),
-  all through `@cream/ui-studio` (Tailwind v4, Vite 6).
-  - `spikes/pattern-core` has an `npm run licences` script to start from. Sharpened in sprint 261212-new-jade.
-- Checked: 2026-12-12.
-- Started: 2026-12-12
-- Sprint: 261212-new-jade · worker: 261212-bold-cliff · attempt: 1
-
 ### B-048 Define the pattern tree schema  `P2`
 - Added: 2026-12-12 · source: ADR-001
 - Done when:
@@ -532,7 +513,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
-### B-010 Check the name Cream for conflicts  `P2`
+#### B-061 Apply the build-time licence rule  `P2`
+- Done: 2026-12-12 · evidence: CONTRIBUTING.md and ADR-006 state the rule; `npm run licences` lists 192 packages, exit 0 on main
+  (lightningcss x12, caniuse-lite, graceful-fs as dev/ok); exits 1 on the mpl-runtime, gpl-dev, lgpl and no-licence
+  fixtures, 0 on pass; scope from the lockfile `dev` flag only (`devOptional` counts as runtime); `npm test` 15/15 ·
+  commit e12d1c5, merge f1820a4 · worker 261212-bold-cliff
+
+## B-010 Check the name Cream for conflicts  `P2`
 - Done: 2026-12-12 · evidence, checked by the sprint lead on b010:
   - `docs/research/name-check.md`: 12 rows (EUIPO eSearch plus for classes 9 and 42, USPTO 009 and 042, npm package,
     npm scope, GitHub, Mac App Store), each with a URL, the date 2026-12-12 and a verdict. TMview and Benelux were
