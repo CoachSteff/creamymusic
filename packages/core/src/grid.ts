@@ -6,7 +6,7 @@
 import type { Operation } from './ops.ts';
 import { query } from './query.ts';
 import { parseRational, r } from './rational.ts';
-import { walk, type PatternNode, type Value } from './tree.ts';
+import { NODE_TYPES, walk, type PatternDocument, type PatternNode, type Value } from './tree.ts';
 
 export const GRID_STEPS = [4, 8, 16] as const;
 export type GridSteps = (typeof GRID_STEPS)[number];
@@ -28,7 +28,7 @@ const PARAM_TYPES = new Set<PatternNode['type']>(['fast', 'slow', 'euclid', 'deg
 
 /** Why the grid cannot show `node`, in one line. */
 function reasonFor(node: PatternNode): string {
-  switch (node.type) {
+  switch (node?.type) {
     case 'alternate':
       if (hasBelow(node, 'alternate')) return 'Nested alternation (<a <b c>>) changes from cycle to cycle; the grid shows one repeating cycle.';
       if (node.children.every((c) => c.type === node.children[0].type && PARAM_TYPES.has(c.type)))
@@ -42,7 +42,9 @@ function reasonFor(node: PatternNode): string {
     case 'seq': return 'A subdivided step ([a b]) does not fit the grid; use 8 or 16 steps instead.';
     case 'fast': return 'A sped-up group or a fractional step count (*n) does not fit the grid.';
     case 'euclid': return 'A euclidean rhythm over a group does not fit the grid.';
-    default: return `A ${node.type} node does not fit the grid.`;
+    case 'atom': return 'A single step (one sound per cycle) does not fit the grid; it shows 4, 8 or 16 steps.';
+    case 'silence': return 'A rest on its own has no steps to show; the grid shows 4, 8 or 16 steps.';
+    default: return 'This is not a pattern node the grid knows; it shows sequences of steps.';
   }
 }
 
@@ -78,10 +80,19 @@ function laneOf(node: PatternNode): Lane | string {
       if (!isPlain(node.child)) return reasonFor(node);
       let steps = node.type === 'euclid' ? node.steps : 0;
       if (node.type === 'fast') {
-        const f = parseRational(node.factor);
+        let f;
+        try {
+          f = parseRational(node.factor);
+        } catch {
+          return `The factor "${node.factor}" is not a number; the grid needs a whole step count.`;
+        }
+        if (f.n <= 0n) return `A factor of ${node.factor} plays no steps; the grid needs 4, 8 or 16.`;
         if (f.d !== 1n || f.n > 64n) return reasonFor(node);
         steps = Number(f.n);
       }
+      if (Number.isInteger(steps) && steps > 64) return `${steps} steps per cycle; the grid shows 4, 8 or 16.`;
+      if (!Number.isInteger(steps) || steps < 1)
+        return `A euclidean rhythm of ${steps} steps plays no steps; the grid needs 4, 8 or 16.`;
       const cells = generatedCells(node, steps);
       return cells ? { id: node.id, kind: 'generated', cells } : reasonFor(node);
     }
@@ -95,7 +106,10 @@ function laneOf(node: PatternNode): Lane | string {
 }
 
 /** The grid of a tree, with the lanes it was read from; or the reason it cannot be shown. */
-export function treeToGrid(root: PatternNode): GridView {
+export function treeToGrid(tree: PatternNode | PatternDocument): GridView {
+  const root = tree && typeof tree === 'object' && 'root' in tree ? tree.root : tree;
+  if (!root || typeof root !== 'object' || !(NODE_TYPES as readonly string[]).includes((root as PatternNode).type))
+    return { ok: false, reason: reasonFor(root) };
   try {
     return readGrid(root);
   } catch (e) {

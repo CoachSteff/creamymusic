@@ -57,10 +57,12 @@ const FIXTURES = [
   'rim ~ ~ rim ~ ~ rim ~ ~ ~ rim ~ ~ ~ ~ ~',
   'bd - sd -',
   'bd ~ sd ~,\n hh ~ hh ~,\n ~ cp ~ ~',
+  'bd(0,8)',
+  'bd(8,8)',
 ];
 
 describe('treeToGrid and gridToTree', () => {
-  it('has 30 fixtures', () => expect(new Set(FIXTURES).size).toBe(30));
+  it('has at least 30 fixtures', () => expect(new Set(FIXTURES).size).toBeGreaterThanOrEqual(30));
 
   for (const src of FIXTURES) {
     it(`${JSON.stringify(src)}: tree to grid and back plays the same events over 4 cycles`, () => {
@@ -147,6 +149,29 @@ describe('trees the grid cannot show open read-only with a one-line reason', () 
       expect(tree).toEqual(before);
     });
   }
+
+  it('never throws on raw nodes: zero or broken factors and step counts, documents, non-nodes', () => {
+    const bd: PatternNode = { id: 'a', type: 'atom', value: 'bd' };
+    const raw: [unknown, RegExp][] = [
+      [{ id: 'f', type: 'fast', factor: '0', child: bd }, /factor of 0 plays no steps/],
+      [{ id: 'f', type: 'fast', factor: '-4', child: bd }, /factor of -4 plays no steps/],
+      [{ id: 'f', type: 'fast', factor: 'x', child: bd }, /not a number/],
+      [{ id: 'e', type: 'euclid', pulses: 0, steps: 0, rotation: 0, child: bd }, /0 steps plays no steps/],
+      [{ id: 'e', type: 'euclid', pulses: 3, steps: 1e6, rotation: 0, child: bd }, /1000000 steps per cycle/],
+      [{ id: 'q', type: 'seq', children: [] }, /^0 steps per cycle/],
+      [{ id: 'x', type: 'nonsense' }, /not a pattern node/],
+      [undefined, /not a pattern node/],
+    ];
+    for (const [node, reason] of raw) {
+      const view = treeToGrid(node as PatternNode);
+      expect(view.ok).toBe(false);
+      expect((view as { reason: string }).reason).toMatch(reason);
+      expect((view as { reason: string }).reason).not.toMatch(/undefined|\n/);
+    }
+    // A whole document is read through its root.
+    expect(treeToGrid(makeDocument(parseMini('bd(0,8)')))).toMatchObject({ ok: true, grid: { steps: 8, rows: [] } });
+    expect(treeToGrid(makeDocument(parseMini('bd(8,8)')))).toMatchObject({ ok: true, grid: { steps: 8, rows: [{ sound: 'bd' }] } });
+  });
 
   it('patterned arguments written inline do not parse, so they never reach the grid', () => {
     expect(() => parseMini('bd*<2 4>')).toThrow(/patterned/);
