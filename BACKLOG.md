@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 121
+next_id: 126
 last_groomed: 2026-12-12
 ---
 
@@ -120,6 +120,37 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand ("View" and "Canvas view" read as the same thing)
 - Done when:
   1. The topbar group that toggles docked panels is labelled "Panels" (visible and accessible name), and the e2e specs that find it by name pass.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-121 Keep keyboard-held notes sounding across Stop  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (Stop rebuilds the worklet engine, silencing held keys that still show as pressed)
+- Done when:
+  1. A key held on the on-screen or computer keyboard keeps sounding through Stop and Play, or Stop releases it and the key shows as released; Playwright checks `__creamDebug.liveNotes()` and aria-pressed agree.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-122 Pick up MIDI inputs plugged in after Connect  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
+- Done when:
+  1. The platform MIDI layer listens for `statechange`, and a fake MIDIAccess that adds an input after Connect shows it in the keyboard panel without "Refresh" (Playwright).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-123 Make the keyboard one Tab stop with a roving tabindex  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (25 keys are 25 Tab stops)
+- Done when:
+  1. Tab enters the keyboard once, arrow keys move between keys, Space/Enter plays the focused key; axe zero violations (Playwright, 3 browsers).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-124 Keep sharps darker than naturals on the keyboard in every theme  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (in dark and stage the "black" keys use --cm-fg and read light)
+- Done when:
+  1. In light, dark and stage, the sharp keys are darker than the natural keys (computed luminance check in Playwright), using only docs/design.md tokens.
+- Notes: decided by the sprint lead under R24 (piano convention); Steff may overrule.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-125 Add velocity and sustain pedal to the keyboard  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
+- Done when:
+  1. MIDI note-on velocity scales the voice gain, and CC64 holds released notes until the pedal lifts (unit test on the engine and a fake-MIDI Playwright test).
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-106 Guard and cover live tempo changes in the transport  `P3`
