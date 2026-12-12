@@ -21,6 +21,9 @@ npm run dev        # studio on http://localhost:4150
 Browser tests run the studio in Chromium, Firefox and WebKit with Playwright. Install the browsers once with
 `npx playwright install chromium firefox webkit`, then run `npm run test:e2e`.
 
+The macOS desktop app builds with `npm run desktop:build` and is tested with `npm run test:desktop`
+([docs/desktop.md](docs/desktop.md)).
+
 ## Layout
 
 The npm workspaces live in `packages/`. Each is a placeholder for now.
@@ -34,5 +37,6 @@ The npm workspaces live in `packages/`. Each is a placeholder for now.
 | `@creamymusic/agent-brain` | The agent layer |
 | `@creamymusic/ui-studio` | The studio web app (Vite, React 19, Tailwind v4) |
 | `@creamymusic/platform` | One interface for MIDI, serial, OSC, LLM and storage, with capability detection (ADR-005) |
+| `@creamymusic/desktop` | The macOS desktop app: Electron shell, OSC bridge and LLM proxy in the main process ([docs/desktop.md](docs/desktop.md)) |
 
 `spikes/` holds throwaway experiments and is not part of the workspaces.

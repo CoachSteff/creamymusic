@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 74
+next_id: 75
 last_groomed: 2026-12-12
 ---
 
@@ -56,30 +56,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
 - Sprint: 261212-calm-zinc · worker: 261212-zesty-tide · attempt: 1
-
-### B-012 Wrap the studio in an Electron desktop shell  `P2`
-- Added: 2026-12-12 · source: research brief, ADR-002
-- Done when:
-  - `npm run desktop:build` produces an unsigned macOS arm64 `.app` (signing is B-005); a Playwright
-    `_electron` test launches the built app, types the B-008 pattern, presses Ctrl+Enter and sees
-    `__creamDebug.scheduled > 0` and `level() > 0.01`.
-  - The app's MIDI output list (desktop platform layer, B-011 contract) shows every CoreMIDI output; with
-    the IAC Driver bus online in Audio MIDI Setup it lists "IAC Driver". If the bus is offline on this Mac,
-    the report says so and a test with a stubbed `requestMIDIAccess` proves the list is wired.
-  - An OSC bridge in the main process (clean-room, own OSC 1.0 encoder) sends `/creamymusic/test` to UDP
-    127.0.0.1:57120; a test listener receives and decodes it byte for byte.
-  - LLM calls go through the main process: a `llm:request` IPC channel proxies an HTTPS-style request;
-    a test against a local stub server proves the renderer's request reaches it, and the renderer's CSP
-    `connect-src` blocks direct calls to any provider origin.
-  - Security baseline: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, a preload with
-    a typed `contextBridge` API only; checked by a unit test that reads the BrowserWindow options.
-  - `docs/desktop.md` records the measured `.app` size and the Electron version; `npm run licences` passes
-    (Electron MIT, no GPL/AGPL/LGPL).
-- Notes: write the OSC bridge clean-room, not from Strudel's `server.js`. The old "300 MB vs 60 MB" figure
-  has no source (ADR-002). New package `packages/desktop`.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-calm-zinc · worker: 261212-calm-bluff · attempt: 1
 
 ## Ready
 
@@ -241,6 +217,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when: `spctl --assess` accepts the built `.app` on a Mac that has never seen it.
 - Notes: Steff has an Apple Developer ID (12 Dec 2026). Use Electron's notarisation tooling. Depends on B-012.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Notes: also flip the Electron fuses (RunAsNode, inspect args off); B-012 left them at defaults because Playwright needs --inspect.
 
 ### B-033 Add the mixer with channel strips and meters  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -267,6 +244,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ## Open
+
+### B-074 Persist desktop LLM keys with safeStorage  `P3`
+- Added: 2026-12-12 · source: B-012 worker 261212-calm-bluff
+- Done when: (not yet defined) a key set in the desktop app survives a restart, stored only through Electron safeStorage (Keychain), never in plain files or localStorage.
+- Checked: 2026-12-12
 
 ### B-073 Close and reorder editor tabs  `P3`
 - Added: 2026-12-12 · source: B-018 worker 261212-true-olive
@@ -405,6 +387,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-012 Wrap the studio in an Electron desktop shell  `P2`
+- Done: 2026-12-12 · evidence: lead re-run after merging main: `npm run desktop:build` builds unsigned Creamymusic.app (Electron 45.7.0, 253.3 MiB), `npm run test:desktop` 9/9 (plays on Ctrl+Enter with scheduled > 0 and level > 0.01; OSC /creamymusic/test received byte for byte on UDP 57120; llm:request reaches a local stub while CSP blocks api.anthropic.com; no Node in the page); MIDI list = CoreMIDI destinations, IAC Driver bus offline on this Mac so proven with a stubbed requestMIDIAccess (`EXPECT_IAC=1 npm run test:desktop` once online); security.test.ts checks contextIsolation, sandbox, nodeIntegration off, typed contextBridge; docs/desktop.md records size and version; `npm test` 382/382, typecheck ok, licences 277/0 failing, web e2e 120 passed · commits f753d53, 3679ef6, d28e233, merge 0bf2b64 · worker 261212-calm-bluff
+- Notes: script-src keeps 'unsafe-eval' for ajv until B-063; LLM keys in main-process memory only; Electron fuses at defaults until B-005.
 
 ### B-018 Add a multi-tab editor with persistence and undo  `P2`
 - Done: 2026-12-12 · evidence: e2e/tabs.pw.ts passes in Chromium, Firefox, WebKit (3 tabs + rename + reload restore names, code, active tab; 100-step per-tab undo, 101st a no-op, tabs independent; agentEdit undone in one step; arrow/Home/End, role=tablist); axe.pw.ts passes with three tabs; lead re-run after merging main: full e2e 120 passed / 21 skipped, `npm test` 357/357, typecheck ok, licences 225/0 failing · commits e7dc0ff, 324f720, merge eeb7a13 · worker 261212-true-olive

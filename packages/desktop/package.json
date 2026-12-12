@@ -1,0 +1,22 @@
+{
+  "name": "@creamymusic/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Creamymusic macOS desktop app: Electron shell with MIDI, an OSC bridge and LLM calls through the main process (B-012).",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@creamymusic/platform": "^0.0.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.7.0",
+    "esbuild": "0.25.12"
+  }
+}

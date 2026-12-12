@@ -1,0 +1,87 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { contentSecurityPolicy, inlineScriptHashes } from './csp.ts'
+import { checkRequest, LlmProxy, providerUrl } from './llm.ts'
+import { checkTarget } from './osc-bridge.ts'
+import { appProtocolHandler, resolveAppPath } from './protocol.ts'
+
+describe('csp', () => {
+  it('allows connections to the app itself only', () => {
+    const csp = contentSecurityPolicy()
+    expect(csp).toContain("connect-src 'self';")
+    expect(csp).not.toMatch(/anthropic|openai|https:|\*/)
+    expect(csp).toContain("object-src 'none'")
+  })
+
+  it('hashes inline scripts so script-src needs no unsafe-inline', () => {
+    const [hash] = inlineScriptHashes('<script>var a = 1</script><script type="module" src="/x.js"></script>')
+    expect(inlineScriptHashes('<script src="/a.js"></script>')).toEqual([])
+    expect(hash).toMatch(/^'sha256-[A-Za-z0-9+/]+=*'$/)
+    expect(contentSecurityPolicy([hash!])).toContain(hash)
+    expect(contentSecurityPolicy([hash!])).not.toContain("'unsafe-inline' 'sha")
+  })
+})
+
+describe('app protocol', () => {
+  const root = mkdtempSync(join(tmpdir(), 'creamymusic-protocol-'))
+  writeFileSync(join(root, 'index.html'), '<script>1</script>')
+
+  it('never serves a path outside the renderer folder', () => {
+    expect(resolveAppPath(root, 'app://creamymusic/')).toBe(join(root, 'index.html'))
+    expect(resolveAppPath(root, 'app://creamymusic/assets/a.js')).toBe(join(root, 'assets/a.js'))
+    // The URL parser folds %2e%2e segments itself, so this one lands inside the folder.
+    expect(resolveAppPath(root, 'app://creamymusic/%2e%2e/%2e%2e/etc/passwd')).toBe(join(root, 'etc/passwd'))
+    expect(resolveAppPath(root, 'app://creamymusic/..%2f..%2fetc%2fpasswd')).toBeUndefined()
+    expect(resolveAppPath(root, 'app://other/index.html')).toBeUndefined()
+  })
+
+  it('serves files with the CSP header and refuses other methods', async () => {
+    const handle = appProtocolHandler(root)
+    const res = await handle(new Request('app://creamymusic/index.html'))
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-security-policy')).toContain("connect-src 'self'")
+    expect(res.headers.get('content-security-policy')).toContain("'sha256-")
+    expect((await handle(new Request('app://creamymusic/missing.js'))).status).toBe(404)
+    expect((await handle(new Request('app://creamymusic/index.html', { method: 'POST', body: 'x' }))).status).toBe(405)
+  })
+})
+
+describe('llm proxy', () => {
+  const request = { provider: 'anthropic', model: 'm', messages: [{ role: 'user', content: 'hi' }] }
+
+  it('validates the request shape', () => {
+    expect(() => checkRequest({ ...request, provider: 'evil' })).toThrow(/Unknown LLM provider/)
+    expect(() => checkRequest({ ...request, messages: [{ role: 'tool', content: 'x' }] })).toThrow(/Malformed/)
+    expect(() => checkRequest({ ...request, maxTokens: -1 })).toThrow(/maxTokens/)
+    expect(checkRequest({ ...request, extra: 'dropped' })).toEqual({ ...request, maxTokens: undefined })
+  })
+
+  it('needs a key for a hosted provider and sends it only from the main process', async () => {
+    const fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'yo' }] }) }))
+    const proxy = new LlmProxy(fetch, {})
+    await expect(proxy.complete(request)).rejects.toThrow(/No API key/)
+    proxy.setKey('anthropic', 'k')
+    expect(await proxy.complete(request)).toBe('yo')
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, { headers: Record<string, string> }]
+    expect(url).toBe('https://api.anthropic.com/v1/messages')
+    expect(init.headers['x-api-key']).toBe('k')
+    proxy.forgetKey('anthropic')
+    expect(proxy.hasKey('anthropic')).toBe(false)
+  })
+
+  it('takes a provider URL override only from the main process environment', () => {
+    expect(providerUrl('local', { CREAMYMUSIC_LLM_URL_LOCAL: 'http://127.0.0.1:9/v1' })).toBe('http://127.0.0.1:9/v1')
+    expect(providerUrl('local', { CREAMYMUSIC_LLM_URL_LOCAL: 'file:///etc/passwd' })).toBe('http://localhost:1234/v1/chat/completions')
+  })
+})
+
+describe('osc target', () => {
+  it('takes IP addresses and localhost only, with a valid port', () => {
+    expect(checkTarget({ host: '127.0.0.1', port: 57120 })).toEqual({ host: '127.0.0.1', port: 57120 })
+    expect(checkTarget({ host: '::1', port: 57120 })).toEqual({ host: '::1', port: 57120 })
+    expect(() => checkTarget({ host: 'example.com', port: 57120 })).toThrow(/IP address/)
+    expect(() => checkTarget({ host: '127.0.0.1', port: 70000 })).toThrow(/port/)
+  })
+})
