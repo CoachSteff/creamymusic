@@ -163,3 +163,6 @@ Questions for Steff, and for an attorney if she wants to go ahead:
    "Cream".
 
 Nothing was registered, reserved or claimed.
+
+**Decision, 12 December 2026:** Steff keeps Creamymusic and accepts the risk of EUTM 019319382; the Benelux
+gap stays open. See `docs/decisions/ADR-008-name-creamymusic.md`.
