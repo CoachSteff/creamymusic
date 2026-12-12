@@ -1,18 +1,23 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createPlatform, type Platform } from '@creamymusic/platform'
 import { Capabilities } from './Capabilities.tsx'
 import { MidiOutputs } from './MidiOutputs.tsx'
 import { LivePanel } from './editor/LivePanel.tsx'
 import { Studio } from './layout/Studio.tsx'
+import { LiveCode } from './grid/live.ts'
+import { StepGrid } from './grid/StepGrid.tsx'
 
 export const title = 'Creamymusic'
 
-// `editor` fills the Code panel; it defaults to the live code editor (B-008).
+// `editor` fills the Code panel; it defaults to the live code editor (B-008). The step grid (B-022) edits the
+// same code through `live`.
 export function App({ platform = defaultPlatform(), editor }: { platform?: Platform; editor?: ReactNode }) {
+  const [live] = useState(() => new LiveCode())
   return (
     <Studio
       title={title}
-      editor={editor ?? <LivePanel />}
+      editor={editor ?? <LivePanel live={live} />}
+      tools={{ grid: <StepGrid live={live} /> }}
       chat={
         <>
           <p className="cm-soft">The agent chat is not built yet.</p>

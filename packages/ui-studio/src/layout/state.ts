@@ -3,7 +3,7 @@
 
 export const LAYOUT_KEY = 'creamymusic.layout.v1'
 
-export const toolPanels = ['pianoRoll', 'mixer', 'timeline'] as const
+export const toolPanels = ['grid', 'pianoRoll', 'mixer', 'timeline'] as const
 export type ToolPanel = (typeof toolPanels)[number]
 export type SizeKey = 'chat' | ToolPanel
 
@@ -15,6 +15,7 @@ export interface LayoutState {
 // Pixels: the chat panel's width, and the heights of the tool panels.
 export const limits: Record<SizeKey, readonly [min: number, max: number]> = {
   chat: [240, 720],
+  grid: [96, 600],
   pianoRoll: [96, 600],
   timeline: [96, 600],
   mixer: [96, 600],
@@ -22,8 +23,8 @@ export const limits: Record<SizeKey, readonly [min: number, max: number]> = {
 
 // Design spec, "Notebook, not a cockpit": a new session shows code and agent chat only.
 export const defaultLayout: LayoutState = {
-  open: { pianoRoll: false, mixer: false, timeline: false },
-  sizes: { chat: 360, pianoRoll: 200, timeline: 160, mixer: 200 },
+  open: { grid: false, pianoRoll: false, mixer: false, timeline: false },
+  sizes: { chat: 360, grid: 220, pianoRoll: 200, timeline: 160, mixer: 200 },
 }
 
 export function clampSize(key: SizeKey, px: number): number {

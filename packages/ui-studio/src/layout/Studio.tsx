@@ -5,10 +5,11 @@ import { applyTheme, currentTheme, isTheme, THEME_KEY, themeLabels, themes, type
 
 export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
 
-const panelTitles: Record<ToolPanel, string> = { pianoRoll: 'Piano roll', mixer: 'Mixer', timeline: 'Timeline' }
+const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', mixer: 'Mixer', timeline: 'Timeline' }
 const panelIds: Record<SizeKey | 'code', string> = {
   code: 'panel-code',
   chat: 'panel-chat',
+  grid: 'panel-step-grid',
   pianoRoll: 'panel-piano-roll',
   mixer: 'panel-mixer',
   timeline: 'panel-timeline',
@@ -22,10 +23,25 @@ function browserStorage(): Storage | undefined {
   }
 }
 
-// The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat.
-export function Studio({ title, editor, chat }: { title: string; editor?: ReactNode; chat?: ReactNode }) {
-  const [layout, setLayout] = useState<LayoutState>(() => loadLayout(browserStorage()))
-  useEffect(() => saveLayout(browserStorage(), layout), [layout])
+// The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat;
+// `tools` fills tool panels (the step grid, B-022), and a tool panel without content shows its placeholder.
+export function Studio({
+  title,
+  editor,
+  chat,
+  tools = {},
+}: {
+  title: string
+  editor?: ReactNode
+  chat?: ReactNode
+  tools?: Partial<Record<ToolPanel, ReactNode>>
+}) {
+  const [loaded] = useState<LayoutState>(() => loadLayout(browserStorage()))
+  const [layout, setLayout] = useState(loaded)
+  // Nothing is written until something changes, so opening the studio never overwrites what is stored.
+  useEffect(() => {
+    if (layout !== loaded) saveLayout(browserStorage(), layout)
+  }, [layout, loaded])
 
   const setOpen = (p: ToolPanel, open: boolean) => setLayout((l) => ({ ...l, open: { ...l.open, [p]: open } }))
   const setSize = (k: SizeKey, px: number) =>
@@ -47,8 +63,12 @@ export function Studio({ title, editor, chat }: { title: string; editor?: ReactN
       <>
         {splitter(p, 'horizontal')}
         <Panel id={panelIds[p]} title={panelTitles[p]} dense style={{ height: layout.sizes[p] }} onHide={() => setOpen(p, false)}>
-          <p className="cm-section-label">Placeholder</p>
-          <p className="cm-soft">{note}</p>
+          {tools[p] ?? (
+            <>
+              <p className="cm-section-label">Placeholder</p>
+              <p className="cm-soft">{note}</p>
+            </>
+          )}
         </Panel>
       </>
     )
@@ -83,7 +103,8 @@ export function Studio({ title, editor, chat }: { title: string; editor?: ReactN
                 {editor ?? <p className="cm-soft">The code editor goes here (B-008).</p>}
               </div>
             </Panel>
-            {tool('pianoRoll', 'The step grid and piano roll come with B-022 and B-023.')}
+            {tool('grid', 'The step grid shows the code as rows of steps.')}
+            {tool('pianoRoll', 'The piano roll comes with B-023.')}
             {tool('timeline', 'The arrangement timeline comes with B-035.')}
           </div>
           {splitter('chat', 'vertical')}

@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 97
+next_id: 100
 last_groomed: 2026-12-12
 ---
 
@@ -11,34 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-022 Build the bi-directional step sequencer  `P3`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  1. `treeToGrid` and `gridToTree` convert between a pattern tree and a step grid (rows per sound, 4, 8 or 16 steps).
-     For 30 grid fixtures, tree to grid and back gives identical `query` events over 4 cycles (vitest).
-  2. A tree the grid cannot show (nested alternation, polymeter, patterned arguments, at least 5 cases in a test)
-     opens read-only with a one-line reason instead of being rewritten.
-  3. A grid panel in the studio: a cell click applies exactly one B-048 operation through `apply()`, the code view
-     shows the change within one animation frame (e2e measures it), and a playing pattern hot-swaps without stopping.
-  4. The grid is keyboard operable (arrow keys move, Space toggles) and the axe test passes.
-  5. `npm test`, `npm run typecheck` and the full web e2e suite pass.
-- Notes: sharpened in sprint 261212-misty-topaz: what the grid refuses, the one-operation rule, keyboard access.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-golden-cloud · attempt: 2
-- Notes (review, 2026-12-12): attempt 1 failed line 2: `bd(0,8)` gives the reason "A undefined node does not fit the grid." Everything else passed (581 unit, 188 e2e, grid and axe 144/144 over 3 repeats; Gemini PASS, 0 findings; the *0 probe was refuted, since the schema rejects factor 0).
-
-### B-093 Keep the user's parameters when a drum falls back to its synth stand-in  `P2`
-- Added: 2026-12-12 · source: Gemini probe of B-089 (confirmed by the lead; the B-008 fallback already did this)
-- Done when:
-  1. In packages/ui-studio/src/transport/voices.ts the fallback merges as `{ ...drum, ...event.params, s: drum.s }`,
-     so `gain`, `attack` and other parameters the pattern sets survive while the bank loads or after it fails.
-  2. A vitest test sets gain 0.123 and attack 0.5 on bd and sd with an empty bank and gets both back; the drum
-     defaults still apply where the pattern sets nothing.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-pearl-marsh · attempt: 1
 
 ### B-020 Add the benchmark harness for the PRD targets  `P2`
 - Added: 2026-12-12 · source: PRD section 6
@@ -96,16 +68,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   261212-misty-topaz).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
-
-### B-091 Stop the mini-notation parser overflowing on deep brackets  `P3`
-- Added: 2026-12-12 · source: B-085 worker 261212-wild-palm
-- Done when:
-  1. `parseDocument` on 10,000 nested `[` throws MiniSyntaxError naming the line and column where nesting passes
-     MAX_TREE_DEPTH (from @creamymusic/core), never a RangeError (vitest; today 3,000 levels overflow).
-  2. Nesting at exactly MAX_TREE_DEPTH still parses, and the B-053 behaviour suite passes unchanged.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-apt-flood · attempt: 1
+- Sprint: 261212-misty-topaz · worker: 261212-wild-pulsar · attempt: 1
 
 ## Ready
 
@@ -372,6 +335,32 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. Play, Stop, Play pressed within 50 ms ends playing, with exactly one scheduler running (e2e).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
+### B-097 Keep note defaults when a pattern passes an undefined parameter  `P3`
+- Added: 2026-12-12 · source: B-093 worker 261212-pearl-marsh
+- Done when:
+  1. The note path in packages/ui-studio/src/transport/voices.ts drops undefined values before merging over NOTE, as the
+     drum path does since B-093, so `gain: undefined` keeps NOTE's gain 0.4 (vitest).
+  2. `npm test` and the web e2e suite pass.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-098 Look up sound names with own-property checks only  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-093 (confirmed by the lead: `s: 'constructor'` maps to "constructor:NaN")
+- Done when:
+  1. voices.ts and the sample bank index look names up with `Object.hasOwn` (or a Map), so `constructor`, `valueOf`,
+     `__proto__` and `toString` play nothing and produce no `:NaN` key (vitest over those four names, with an empty and
+     a loaded bank).
+  2. `npm test` and the web e2e suite pass.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-099 Cap step replication so `a!200000` fails readably  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-091 (confirmed by the lead: `a!200000` throws RangeError, `a!100000` parses)
+- Done when:
+  1. The `!` replicate count in packages/mini/src/parse.ts has a named maximum (for example 4096 steps per sequence),
+     and a larger count throws MiniSyntaxError with line and column (vitest at 200,000 and 10,000,000).
+  2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the
+     B-053 behaviour suite passes unchanged.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
 ## Open
 
 ### B-096 Add per-event controls (gain, velocity) to the pattern tree  `P3`
@@ -538,6 +527,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-022 Build the bi-directional step sequencer  `P3`
+- Done: 2026-12-12 · evidence: attempt 1 failed line 2 (`bd(0,8)` reason read "A undefined node"); attempt 2 (70bd000): `bd(0,8)` and `bd(8,8)` round-trip as grids, raw-node guards return one-line reasons (8 cases, none containing "undefined"), treeToGrid accepts a node or a document. Lead re-run: 32 grid fixtures round-trip over 4 cycles plus 200 seeded random grids; 19 read-only cases; e2e/grid.pw.ts and axe.pw.ts 144/144 over 3 repeats (code view updates within one frame, one op per click, playback never stops), then 48/48 after attempt 2. Gemini 3.1 Pro: attempt 1 PASS, 0 findings, probes 13/14 (the *0 crash refuted: the schema rejects factor 0); attempt 2 PASS, 0 findings, probes 15/15. On merged main (2e056c5): `npm test` 639/639, typecheck ok, licences 311/0, e2e 188 passed, 22 skipped, desktop 9/9 · commits ac8c8a0, 70bd000, merge 2e056c5 · worker 261212-golden-cloud
+
+### B-093 Keep the user's parameters when a drum falls back to its synth stand-in  `P2`
+- Done: 2026-12-12 · evidence: lead re-run: voices.ts merges drum defaults, then event.params without undefined values, then the stand-in's own s (stricter than the literal line, so an explicit undefined cannot wipe note 36); the new transport test gets gain 0.123 and attack 0.5 back on bd and sd with an empty bank; `npm test` 489/489. Gemini 3.1 Pro: PASS, 0 findings, probes 6/8 (both failures are prototype-named sounds, confirmed, older than this item, filed as B-098). On merged main (2e056c5): `npm test` 639/639, typecheck ok, licences 311/0, e2e 188 passed, 22 skipped, desktop 9/9 · commit dcfd94c, merge 48861eb · worker 261212-pearl-marsh
+
+### B-091 Stop the mini-notation parser overflowing on deep brackets  `P3`
+- Done: 2026-12-12 · evidence: lead re-run: 10,000 nested [ gives MiniSyntaxError "brackets are nested more than 256 deep (the maximum is 256) at line 1, column 257"; [ and < are covered, and the curly-brace group is not mini-notation in this parser (it fails at column 1, still a MiniSyntaxError); exactly 256 levels parse; mini depth and behaviour tests 218/218 (B-053 suite unchanged). Note: 256 nested < give tree depth 257, which core then rejects readably. Gemini 3.1 Pro: PASS, 0 findings, probes 8/8 (one exposed `a!200000` overflowing, confirmed, filed as B-099). On merged main (2e056c5): `npm test` 639/639, typecheck ok, licences 311/0, e2e 188 passed, 22 skipped, desktop 9/9 · commit 938b1fd, merge 196eeeb · worker 261212-apt-flood
 
 ### B-025 Build the analysis layer: the tree plus Meyda  `P2`
 - Done: 2026-12-12 · evidence: lead re-run on b025 merged with main: meyda 5.6.3 MIT on registry.npmjs.org, pinned exactly; `npx vitest run packages/mir-analyzer` 41/41 (24 keys right with Krumhansl-Kessler profiles, 1 kHz centroid within 5 %, full-scale sine -3.01 dBFS within 0.1 dB, noise vs low-passed noise); `npm run bench:analysis -w @creamymusic/mir-analyzer` p95 58 ms (load 15) and 65 ms on main (load 35), limit 200 ms. Gemini 3.1 Pro: PASS, 0 findings, probes 11/11 passed. On merged main (ac09bc2): `npm test` 488/488, typecheck ok, licences 311/0, e2e 161 passed, 22 skipped · commit 18fd95d, merge ac09bc2 · worker 261212-bright-hawk
