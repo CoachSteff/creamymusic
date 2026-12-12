@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 72
+next_id: 73
 last_groomed: 2026-12-12
 ---
 
@@ -77,13 +77,23 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-012 Wrap the studio in an Electron desktop shell  `P2`
 - Added: 2026-12-12 · source: research brief, ADR-002
 - Done when:
-  - `npm run desktop:build` produces a macOS `.app` that launches and plays the B-008 pattern.
-  - The app lists the macOS IAC Driver as a MIDI output.
-  - An OSC bridge in the main process sends a UDP message that a listener on 57120 receives.
-  - The app sends LLM calls through the main process.
-- Notes: measure and record the real `.app` size; the old "300 MB vs 60 MB" figure has no source (ADR-002).
-  The desktop implementation of the platform layer (B-011). Write the OSC bridge clean-room, not from
-  Strudel's `server.js`.
+  - `npm run desktop:build` produces an unsigned macOS arm64 `.app` (signing is B-005); a Playwright
+    `_electron` test launches the built app, types the B-008 pattern, presses Ctrl+Enter and sees
+    `__creamDebug.scheduled > 0` and `level() > 0.01`.
+  - The app's MIDI output list (desktop platform layer, B-011 contract) shows every CoreMIDI output; with
+    the IAC Driver bus online in Audio MIDI Setup it lists "IAC Driver". If the bus is offline on this Mac,
+    the report says so and a test with a stubbed `requestMIDIAccess` proves the list is wired.
+  - An OSC bridge in the main process (clean-room, own OSC 1.0 encoder) sends `/creamymusic/test` to UDP
+    127.0.0.1:57120; a test listener receives and decodes it byte for byte.
+  - LLM calls go through the main process: a `llm:request` IPC channel proxies an HTTPS-style request;
+    a test against a local stub server proves the renderer's request reaches it, and the renderer's CSP
+    `connect-src` blocks direct calls to any provider origin.
+  - Security baseline: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, a preload with
+    a typed `contextBridge` API only; checked by a unit test that reads the BrowserWindow options.
+  - `docs/desktop.md` records the measured `.app` size and the Electron version; `npm run licences` passes
+    (Electron MIT, no GPL/AGPL/LGPL).
+- Notes: write the OSC bridge clean-room, not from Strudel's `server.js`. The old "300 MB vs 60 MB" figure
+  has no source (ADR-002). New package `packages/desktop`.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-013 Set up licensed sample banks with an offline cache  `P2`
@@ -100,20 +110,47 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ### B-018 Add a multi-tab editor with persistence and undo  `P2`
 - Added: 2026-12-12 · source: PRD section 5
-- Done when, in Playwright:
-  - After creating 3 tabs, renaming one by double-click and reloading, all 3 tabs come back with their
-    content.
-  - 100 edits can be undone step by step and the 101st undo does nothing.
-  - An agent edit (simulated) is preceded by an undo snapshot.
-- Notes: undo works on tree operations (B-048), not on text.
+- Done when, in Playwright (`packages/ui-studio/e2e/tabs.pw.ts`, Chromium, Firefox and WebKit):
+  - After creating 3 tabs, renaming one by double-click (Enter commits, Escape cancels) and reloading, all 3
+    tabs come back with their names, content and the active tab.
+  - Each tab has its own undo history: 100 edits in one tab can be undone step by step, the 101st undo
+    changes nothing, and undo in tab B never touches tab A.
+  - `window.__creamDebug.agentEdit(text)` (the simulated agent edit) replaces the active tab's code in one
+    transaction; a single undo afterwards restores the exact text from before it.
+  - The tab strip is keyboard reachable (arrow keys move between tabs, `role="tablist"`), and `e2e/axe.pw.ts`
+    still passes with three tabs open.
+  - `npm test`, `npm run typecheck` and `npm run licences` pass.
+- Notes: undo here is CodeMirror text history per tab, persisted state in localStorage
+  `creamymusic.tabs.v1`. Undo over tree operations (B-048) belongs to the agent layer, B-072.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-019 Highlight active tokens during playback  `P2`
 - Added: 2026-12-12 · source: PRD section 2
-- Done when: playing `"c3 [e3 g3]"` highlights each token while it sounds, verified by a Playwright test
-  that samples the highlighted range over one cycle.
-- Notes: uses the source spans from B-049.
+- Done when:
+  - Playing `"c3 [e3 g3]"` at 1 cps highlights each token while it sounds: a Playwright test samples the
+    highlighted source range every 25 ms over one cycle and sees `c3` for the first half, `e3` in the third
+    quarter, `g3` in the last quarter, each sample within 30 ms of its event's audio time (Chromium, Firefox, WebKit).
+  - Highlights follow audio time (`AudioContext.currentTime` minus output latency), not scheduling time,
+    so the 100 ms look-ahead does not show tokens early.
+  - Stacked tokens (`"[c3, e3]"`) light up together; on stop every highlight clears within one frame.
+  - With `prefers-reduced-motion: reduce` the highlight still shows but does not animate.
+  - `npm test`, `npm run typecheck` pass; e2e `live.pw.ts` still passes.
+- Notes: events carry `nodeId` (core query.ts) and every node has a source `span` (B-049); map nodeId to
+  span, draw with a CodeMirror decoration. Highlight colour from the design tokens.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-071 Make the playback e2e test reliable under load  `P3`
+- Added: 2026-12-12 · source: sprint 261212-crisp-tide review
+- Done when:
+  - live.pw.ts "Ctrl+Enter plays" measures its 2 s window from the first scheduled event's audio time
+    (not from the key press) and still asserts 8 onsets at 1 cps, so the B-008 criterion keeps its meaning.
+  - 10 full `npm run test:e2e` runs in a row pass (all three browsers), each while another full
+    `npm run test:e2e` runs at the same time on a second port (`STUDIO_PORT`); the log of the runs is kept
+    in the report.
+  - No other test's timeout is raised to get there.
+- Notes: at 1 cps "bd hh sd hh" makes exactly 8 events in 2 s, so the old criterion sat on the edge; under
+  load it saw 7. The port half is done: Playwright reads `STUDIO_PORT` (B-016).
+- Promoted: 2026-12-12 · by: sprint
 
 ### B-020 Add the benchmark harness for the PRD targets  `P2`
 - Added: 2026-12-12 · source: PRD section 6
@@ -256,13 +293,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Open
 
-### B-071 Make the playback e2e test reliable under load  `P3`
-- Added: 2026-12-12 · source: sprint 261212-crisp-tide review
-- Done when: (not yet defined) live.pw.ts "Ctrl+Enter plays" passes 10 full `npm run test:e2e` runs in a row while
-  another suite runs on a second port.
-- Notes: at 1 cps "bd hh sd hh" makes exactly 8 events in 2 s, so the B-008 criterion sits on the edge; under load
-  it saw 7 (Chromium, WebKit, Firefox, once each across several runs). Options: measure over 2.5 s, or count from
-  the first scheduled event. The port half is done: Playwright reads `STUDIO_PORT` (B-016).
+### B-072 Undo agent edits as tree operations  `P3`
+- Added: 2026-12-12 · source: sprint 261212-calm-zinc, split from B-018
+- Done when: (not yet defined) an agent's B-048 operations are undone as one step each, with the text re-derived from the tree.
 - Checked: 2026-12-12
 
 ### B-063 Precompile the tree validator for a strict CSP  `P3`
