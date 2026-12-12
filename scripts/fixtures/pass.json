@@ -1,0 +1,16 @@
+{
+  "name": "fixture",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": { "name": "fixture", "license": "MIT" },
+    "node_modules/ok-runtime": { "version": "1.0.0", "license": "MIT" },
+    "node_modules/ok-dev": { "version": "1.0.0", "license": "MPL-2.0", "dev": true },
+    "node_modules/either": { "version": "1.0.0", "license": "(MIT OR GPL-3.0-or-later)" },
+    "node_modules/both": { "version": "1.0.0", "license": "Apache-2.0 AND BSD-3-Clause" },
+    "node_modules/font": { "version": "1.0.0", "license": "OFL-1.1" },
+    "node_modules/ok-dev/node_modules/nested": { "version": "2.0.0", "license": "CC-BY-4.0", "dev": true, "optional": true },
+    "packages/app": { "name": "@fixture/app", "version": "0.0.0", "license": "MIT" },
+    "node_modules/@fixture/app": { "resolved": "packages/app", "link": true }
+  }
+}

@@ -12,7 +12,7 @@ Thank you for helping. Two rules come before anything else.
 Dependencies that ship to users at runtime must carry a permissive licence (MIT, ISC, BSD, Apache-2.0, or
 OFL for fonts). Tools that only run at build time may also carry MPL-2.0, CC-BY-4.0 or BlueOak-1.0.0, for
 example lightningcss through Tailwind and Vite (Steff, 12 Dec 2026). GPL, AGPL and LGPL packages are not
-accepted anywhere.
+accepted anywhere. `npm run licences` checks package-lock.json against this rule and must pass before you commit.
 
 The work queue is [BACKLOG.md](BACKLOG.md). The decisions behind the design are in
 [docs/decisions/](docs/decisions/).
