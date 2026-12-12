@@ -27,7 +27,11 @@ export function voice(event: SoundEvent, bank: BankIndex): SoundEvent {
   const count = bank.counts[name]
   if (!count) {
     const drum = DRUMS[name]
-    return drum ? { ...event, params: { ...drum } } : event
+    if (!drum) return event
+    // Keep what the pattern set (gain, attack, ...) over the stand-in's defaults, but not an explicit
+    // undefined, which would wipe a default such as bd's note 36; the stand-in keeps its own synth.
+    const set = Object.fromEntries(Object.entries(event.params).filter(([, v]) => v !== undefined))
+    return { ...event, params: { ...drum, ...set, s: drum.s } }
   }
   const n = colon < 0 ? 0 : Math.floor(Number(s.slice(colon + 1))) || 0
   const params: SoundParams = { ...event.params, s: sampleKey(name, ((n % count) + count) % count) }
