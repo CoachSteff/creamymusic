@@ -4,7 +4,7 @@
    [1] the recorded CS-Workx base values match the local ui-design-system (skipped if absent),
    [2] WCAG AA on every text pair (4.5:1) and UI pair (3:1) we ship, in all three themes,
    [3] docs/design/specimen.html declares exactly the resolved hexes,
-   [2b] B-064: the CS-Workx brand rules as written (reported) and the compliant options (gated),
+   [2b] B-064/B-066: the CS-Workx brand rules as written, with Creamymusic's accent (reported), and the compliant options (gated),
    [4] every --cm- colour token in docs/design.md names its CS-Workx source and its three hexes.
    Run: node scripts/design-check.mjs            (exit 0 = pass)
         node scripts/design-check.mjs --css      (print the theme CSS blocks for the specimen)
@@ -28,8 +28,15 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y
 const mix = (a, b, p) => { const A = rgb(a), B = rgb(b); return hex(A.map((v, i) => v + (B[i] - v) * p / 100)); };
 const clamp = (v) => Math.max(0, Math.min(255, v));
 
+const OV = spec.override || {};
 const resolve = (f, theme) => {
   if (typeof f === "string") {
+    if (f.startsWith("#")) return f;
+    const o = OV[f];
+    if (o) {
+      const v = o.value;
+      return resolve(v.light ? v[MODE[theme] ? "dark" : "light"] : v, theme);
+    }
     const b = spec.base[f];
     if (!b) throw new Error(`unknown base token ${f}`);
     return b[MODE[theme]];
@@ -42,7 +49,7 @@ const resolve = (f, theme) => {
   throw new Error("bad formula " + JSON.stringify(f));
 };
 const describe = (f) => {
-  if (typeof f === "string") return "`" + f.replace(/^(light|dark):/, "") + "`" + (/^(light|dark):/.test(f) ? ` (${f.split(":")[0]})` : "");
+  if (typeof f === "string") return "`" + f.replace(/^(light|dark):/, "") + "`" + (/^(light|dark):/.test(f) ? ` (${f.split(":")[0]})` : "") + (OV[f] ? " (Creamymusic value)" : "");
   if (f.mix) return `${typeof f.mix[0] === "string" ? describe(f.mix[0]) : `(${describe(f.mix[0])})`} + ${f.mix[2]}% ${describe(f.mix[1])}`;
   if (f.step) return `${describe(f.step[1])} stepped ${f.step[2]}× further from ${describe(f.step[0])}`;
 };
@@ -137,40 +144,57 @@ for (const [label, fg, bg, min] of pairs) {
 console.log("  · stage-dark bg " + T.stage["--cm-bg"] + (lum(T.stage["--cm-bg"]) < lum("#393939") ? " is darker than #393939" : " is NOT darker than #393939"));
 if (!(lum(T.stage["--cm-bg"]) < lum("#393939"))) fail("stage-dark must be darker than #393939");
 
-/* [2b] B-064: the CS-Workx brand rules, restored or proven impossible --- */
-console.log("[2b] B-064 brand rules and options (rule rows are reported; option rows are gated)");
-const B = spec.base, sig = B["--color-signature"][0], strong = B["--color-signature-strong"][0], white = "#FFFFFF";
+/* [2b] B-064/B-066: the CS-Workx brand rules with Creamymusic's accent, restored or proven impossible */
+console.log("[2b] B-064/B-066 brand rules and options (rule rows are reported; option rows are gated)");
+const B = spec.base, V = (n, th) => resolve(n, th);
+const sigL = V("--color-signature", "light"), sigD = V("--color-signature", "dark");
+const strongL = V("--color-signature-strong", "light"), strongD = V("--color-signature-strong", "dark"), white = "#FFFFFF";
 const lp = B["--color-paper"][0], lpa = B["--color-paper-alt"][0], ls = B["--color-surface"][0], ink = B["--color-ink"][0];
 const dp = B["--color-paper"][1], dpa = B["--color-paper-alt"][1], dsf = B["--color-surface"][1], draised = B["--surface-raised"][1];
-const dInk = B["--color-ink"][1], dSoft = B["--color-signature-soft"][0];
+const sp = T.stage["--cm-bg"], spa = T.stage["--cm-bg-alt"], ssf = T.stage["--cm-surface"], sraised = T.stage["--cm-raised"];
+const dInk = B["--color-ink"][1], lSoft = V("--color-signature-soft", "light");
+const link3B = mix(sigD, lp, 45);
 const brand = [
   // [id, label, fg, bg, min or null (null = the CS-Workx rule as written, reported only)]
-  ["1 rule", "white on #00BFFF fill", white, sig, null],
-  ["1 rule", "white on --color-signature-strong (hover token)", white, strong, null],
-  ["1A", "ink (--color-on-sunflower) on #00BFFF fill", ink, sig, 4.5],
-  ["1B", "white on --color-signature + 40% --color-ink (#0B7DA2, new shade)", white, mix(sig, ink, 40), 4.5],
+  ["1 rule", "white on the light accent fill", white, sigL, null],
+  ["1 rule", "white on the dark accent fill", white, sigD, null],
+  ["1A", "ink (--color-on-sunflower) on the light accent fill", ink, sigL, 4.5],
+  ["1A", "ink (--color-on-sunflower) on the dark accent fill", ink, sigD, 4.5],
+  ["1B", "white on the light hover shade --color-signature-strong", white, strongL, 4.5],
+  ["1B", "white on the dark hover shade --color-signature-strong", white, strongD, 4.5],
   ["1C", "white on ink fill", white, ink, 4.5],
-  ["1C", "blue inset bar on ink fill (non-text)", sig, ink, 3],
-  ["2 rule", "#00BFFF text on light paper", sig, lp, null],
-  ["2 rule", "#00BFFF text on light paper-alt", sig, lpa, null],
-  ["2 rule", "#00BFFF text on white surface", sig, ls, null],
-  ["2 rule", "--color-signature-strong text on light paper", strong, lp, null],
+  ["1C", "light blue inset bar on ink fill (non-text)", sigL, ink, 3],
+  ["2 rule", "accent text on light paper", sigL, lp, null],
+  ["2 rule", "accent text on light paper-alt", sigL, lpa, null],
+  ["2 rule", "accent text on white surface", sigL, ls, null],
   ["2A", "ink link text on light paper", ink, lp, 4.5],
   ["2A", "ink link text on light paper-alt", ink, lpa, 4.5],
-  ["2A", "blue underline on light paper (decorative, reported)", sig, lp, null],
-  ["2B", "--color-signature + 50% --color-ink (#0E6D8B) on light paper", mix(sig, ink, 50), lp, 4.5],
-  ["2B", "--color-signature + 50% --color-ink (#0E6D8B) on light paper-alt", mix(sig, ink, 50), lpa, 4.5],
-  ["2B", "--color-signature + 50% --color-ink (#0E6D8B) on white", mix(sig, ink, 50), ls, 4.5],
-  ["2C", "ink label on --color-signature-soft badge", ink, dSoft, 4.5],
+  ["2A", "blue underline on light paper (non-text)", sigL, lp, 3],
+  ["2A", "blue underline on light paper-alt (decorative, reported)", sigL, lpa, null],
+  ["2B", "hover-shade text on light paper", strongL, lp, 4.5],
+  ["2B", "hover-shade text on white", strongL, ls, 4.5],
+  ["2B", "hover-shade text on light paper-alt (reported; 2B keeps blue text off it)", strongL, lpa, null],
+  ["2C", "ink label on --color-signature-soft badge", ink, lSoft, 4.5],
   ["2C", "ink-soft eyebrow on light paper, blue marker beside it", B["--color-ink-soft"][0], lp, 4.5],
-  ["3 rule", "#00BFFF link on dark paper (restored)", sig, dp, 4.5],
-  ["3 rule", "#00BFFF link on dark paper-alt (restored)", sig, dpa, 4.5],
-  ["3 rule", "#00BFFF link on dark --surface-raised (restored)", sig, draised, 4.5],
-  ["3 rule", "#00BFFF link on dark surface (cards)", sig, dsf, null],
+  ["3 rule", "accent link on dark paper", sigD, dp, null],
+  ["3 rule", "accent link on dark paper-alt", sigD, dpa, null],
+  ["3 rule", "accent link on dark --surface-raised", sigD, draised, null],
+  ["3 rule", "accent link on dark surface (cards)", sigD, dsf, null],
+  ["3 rule", "accent link on stage page", sigD, sp, null],
+  ["3 rule", "accent link on stage chrome", sigD, spa, null],
+  ["3 rule", "accent link on stage cards", sigD, ssf, null],
+  ["3 rule", "accent link on stage raised", sigD, sraised, null],
+  ["3A", "dark ink link text on dark paper", dInk, dp, 4.5],
   ["3A", "dark ink link text on dark surface", dInk, dsf, 4.5],
-  ["3A", "blue underline on dark surface (non-text)", sig, dsf, 3],
-  ["3B", "--color-signature + 15% paper (#26C8FE) on dark surface, new shade", mix(sig, lp, 15), dsf, 4.5],
-  ["3C", "#00BFFF link on a card set in --surface-raised", sig, draised, 4.5],
+  ["3A", "blue underline on dark paper (non-text)", sigD, dp, 3],
+  ["3A", "blue underline on dark --surface-raised (non-text)", sigD, draised, 3],
+  ["3A", "blue underline on dark surface (decorative, reported)", sigD, dsf, null],
+  ["3B", `--color-signature + 45% paper (${link3B}, new shade) on dark paper`, link3B, dp, 4.5],
+  ["3B", `--color-signature + 45% paper (${link3B}, new shade) on dark paper-alt`, link3B, dpa, 4.5],
+  ["3B", `--color-signature + 45% paper (${link3B}, new shade) on dark surface`, link3B, dsf, 4.5],
+  ["3B", `--color-signature + 45% paper (${link3B}, new shade) on dark --surface-raised`, link3B, draised, 4.5],
+  ["3C", "accent link kept on stage page", sigD, sp, 4.5],
+  ["3C", "accent link kept on stage chrome", sigD, spa, 4.5],
 ];
 const brandRatios = [];
 for (const [id, label, fg, bg, min] of brand) {
@@ -213,7 +237,7 @@ for (const n of Object.keys(spec.tokens)) {
 }
 {
   const missing = brandRatios.filter(([, r]) => !md.includes(r + ":1"));
-  missing.length ? fail(`design.md lacks B-064 ratios ${missing.map(([i, r]) => `${i} ${r}`).join(", ")}`) : ok(`design.md quotes all ${brandRatios.length} B-064 ratios`);
+  missing.length ? fail(`design.md lacks B-064/B-066 ratios ${missing.map(([i, r]) => `${i} ${r}`).join(", ")}`) : ok(`design.md quotes all ${brandRatios.length} B-064/B-066 ratios`);
 }
 const nonColour = md.split("\n").filter((l) => /^\| `--cm-(font|text|leading|space|row|control|radius|pad|gap|touch|dense)/.test(l));
 for (const l of nonColour) /`--(font|text|leading|space|radius|touch|tracking|weight)[\w-]*`/.test(l.split("|").slice(2).join("|")) ? ok(l.split("|")[1].trim()) : fail(`${l.split("|")[1].trim()}: no CS-Workx source`);
