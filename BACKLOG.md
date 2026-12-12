@@ -101,24 +101,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-vivid-cliff · worker: 261212-zesty-eagle · attempt: 1
 
-### B-011 Add the platform layer with capability detection  `P2`
-- Added: 2026-12-12 · source: research brief, ADR-005
-- Done when:
-  - `packages/platform` exposes `midi`, `serial`, `osc`, `llm` and `storage` interfaces, as in ADR-005, with a
-    web implementation, each covered by Vitest unit tests.
-  - Playwright (pinned, Apache-2.0) on Firefox and WebKit loads the studio from the Vite server on port 4150
-    with zero console errors.
-  - The studio detects each capability instead of assuming it: on WebKit it shows "MIDI unavailable in this
-    browser" instead of failing; on Chromium and Firefox, which have Web MIDI (ADR-005 [1][2]), it does not.
-    A Playwright test asserts all three.
-  - SharedArrayBuffer is used only when `crossOriginIsolated` is true, with a fallback covered by a test.
-  - `npm test`, `npm run typecheck` and `npm run licences` exit 0.
-- Notes: sharpened in sprint 261212-vivid-cliff: ADR-005 as the interface source, port 4150, licence check.
-  The old criterion said Firefox lacks MIDI; ADR-005 shows it has Web MIDI, so only WebKit gets the message.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-vivid-cliff · worker: 261212-fresh-raven · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -488,6 +470,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-011 Add the platform layer with capability detection  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on merged main): [1] midi, serial, osc, llm, storage with web impl, Vitest
+  with fakes, 215/215 · [2] Playwright 1.66.0 pinned, Firefox and WebKit load from port 4150 with zero console errors
+  · [3] WebKit shows "MIDI unavailable in this browser", Chromium and Firefox show "permission needed", one test,
+  12/12 e2e · [4] SharedArrayBuffer only when crossOriginIsolated, fallback tested · [5] test, typecheck, licences
+  (200 packages, 0 failing) exit 0 · commit e53cb41, merge on main
+- Notes: the dev server sends no COOP/COEP headers yet, so the studio uses the fallback. Worker 261212-fresh-raven.
 
 ### B-067 Restore the CS-Workx colour scheme in the design spec  `P1`
 - Done: 2026-12-12 · evidence: #00BFFF in all themes with white on fill and blue links, specimen PNGs viewed by the lead;
