@@ -10,6 +10,10 @@ import type { Message } from './worklet.ts'
 export type CreamDebug = {
   /** Events scheduled since the page loaded. */
   scheduled: number
+  /** Audio-clock start times of the most recent scheduled events (up to 1000), oldest first. */
+  eventTimes: number[]
+  /** AudioContext.currentTime, 0 before the first Play. */
+  audioTime: number
   playing: boolean
   audioState: AudioContextState | 'none'
   cps: number
@@ -33,12 +37,15 @@ export class Transport {
   private ready: Promise<void> | undefined
   private cps = 0.5
   private total = 0
+  private eventTimes: number[] = []
 
   constructor() {
     if (typeof window !== 'undefined') {
       const t = this
       window.__creamDebug = {
         get scheduled() { return t.total + (t.scheduler?.scheduled ?? 0) },
+        get eventTimes() { return [...t.eventTimes] },
+        get audioTime() { return t.ctx?.currentTime ?? 0 },
         get playing() { return t.scheduler?.playing ?? false },
         get audioState() { return t.ctx?.state ?? 'none' },
         get cps() { return t.cps },
@@ -73,7 +80,11 @@ export class Transport {
       this.total += this.scheduler?.scheduled ?? 0
       this.scheduler = new Scheduler({
         now: () => this.ctx!.currentTime,
-        send: (events) => this.post({ type: 'events', events: events.map(voice) }),
+        send: (events) => {
+          this.eventTimes.push(...events.map((e) => e.time))
+          if (this.eventTimes.length > 1000) this.eventTimes.splice(0, this.eventTimes.length - 1000)
+          this.post({ type: 'events', events: events.map(voice) })
+        },
         cps: this.cps,
       })
     }
