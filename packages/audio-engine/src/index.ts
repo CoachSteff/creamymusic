@@ -1,7 +1,7 @@
 export const name = '@creamymusic/audio-engine'
 
 export * from './params.ts'
-export { Engine, renderOffline, BLOCK } from './engine.ts'
+export { Engine, renderOffline, BLOCK, softClip, KNEE, CEILING } from './engine.ts'
 export type { EngineOptions, RenderOptions } from './engine.ts'
 export type { Sample, SampleBank } from './voice.ts'
 export { encodeWav, decodeWav } from './wav.ts'

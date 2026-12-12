@@ -2,6 +2,7 @@
 // Time is measured in cycles and is always an exact Rational.
 
 import { parseRational, r, Rational } from './rational.ts';
+import { depthIssue, ValidationError } from './schema.ts';
 import type { PatternNode, Transform, Value } from './tree.ts';
 
 export type Span = { begin: Rational; end: Rational };
@@ -45,7 +46,7 @@ function querySlots(children: PatternNode[], weights: Rational[], span: Span): E
       const width = slotEnd.sub(slotBegin);
       const toInner = (t: Rational) => c.add(t.sub(slotBegin).div(width));
       const toOuter = (t: Rational) => slotBegin.add(t.sub(c).mul(width));
-      for (const e of queryNode(child, { begin: toInner(begin), end: toInner(end) })) {
+      for (const e of queryTree(child, { begin: toInner(begin), end: toInner(end) })) {
         out.push(mapEvent(e, toOuter));
       }
     });
@@ -100,7 +101,7 @@ function withTransform(t: Transform, child: PatternNode, id: string): PatternNod
   return t.op === 'rev' ? { id, type: 'rev', child } : { id, type: t.op, factor: t.factor, child };
 }
 
-export function queryNode(node: PatternNode, span: Span): Event[] {
+function queryTree(node: PatternNode, span: Span): Event[] {
   if (!span.begin.lt(span.end)) return [];
   switch (node.type) {
     case 'silence':
@@ -118,7 +119,7 @@ export function queryNode(node: PatternNode, span: Span): Event[] {
       return querySlots(node.children, node.children.map((_, i) => parseRational(node.weights?.[i] ?? '1')), span);
 
     case 'stack':
-      return node.children.flatMap((c) => queryNode(c, span));
+      return node.children.flatMap((c) => queryTree(c, span));
 
     case 'alternate': {
       const n = BigInt(node.children.length);
@@ -127,7 +128,7 @@ export function queryNode(node: PatternNode, span: Span): Event[] {
         // The chosen child plays its own cycle number `own`, so nested alternations advance in turn.
         const own = (cycle - index) / n;
         const shift = new Rational(cycle - own);
-        return queryNode(node.children[Number(index)], mapSpan(s, (t) => t.sub(shift)))
+        return queryTree(node.children[Number(index)], mapSpan(s, (t) => t.sub(shift)))
           .map((e) => mapEvent(e, (t) => t.add(shift)));
       });
     }
@@ -141,14 +142,14 @@ export function queryNode(node: PatternNode, span: Span): Event[] {
     case 'slow': {
       const k = parseRational(node.factor);
       const f = node.type === 'fast' ? k : ONE.div(k);
-      return queryNode(node.child, mapSpan(span, (t) => t.mul(f))).map((e) => mapEvent(e, (t) => t.div(f)));
+      return queryTree(node.child, mapSpan(span, (t) => t.mul(f))).map((e) => mapEvent(e, (t) => t.div(f)));
     }
 
     case 'rev':
       return perCycle(span).flatMap(({ cycle, span: s }) => {
         const mirror = new Rational(2n * cycle + 1n);
         const reflect = (t: Rational) => mirror.sub(t);
-        return queryNode(node.child, { begin: reflect(s.end), end: reflect(s.begin) }).map((e) => ({
+        return queryTree(node.child, { begin: reflect(s.end), end: reflect(s.begin) }).map((e) => ({
           ...e,
           whole: { begin: reflect(e.whole.end), end: reflect(e.whole.begin) },
           part: { begin: reflect(e.part.end), end: reflect(e.part.begin) },
@@ -157,14 +158,14 @@ export function queryNode(node: PatternNode, span: Span): Event[] {
 
     case 'degrade': {
       const amount = parseRational(node.amount).toNumber();
-      return queryNode(node.child, span).filter((e) => chance(node.seed, e.whole.begin) >= amount);
+      return queryTree(node.child, span).filter((e) => chance(node.seed, e.whole.begin) >= amount);
     }
 
     case 'every': {
       const n = BigInt(node.n);
       const transformed = withTransform(node.transform, node.child, `${node.id}~t`);
       return perCycle(span).flatMap(({ cycle, span: s }) =>
-        queryNode(((cycle % n) + n) % n === 0n ? transformed : node.child, s));
+        queryTree(((cycle % n) + n) % n === 0n ? transformed : node.child, s));
     }
   }
 }
@@ -188,6 +189,13 @@ export function defragment(events: Event[]): Event[] {
     else out.push({ ...e, part: { ...e.part } });
   }
   return sortEvents(out);
+}
+
+/** Events of `node` in `span`, as fragments. Throws ValidationError if the tree is deeper than MAX_TREE_DEPTH. */
+export function queryNode(node: PatternNode, span: Span): Event[] {
+  const deep = depthIssue(node);
+  if (deep) throw new ValidationError([deep]);
+  return queryTree(node, span);
 }
 
 /** The public entry point. Fragments cut by internal cycle boundaries are rejoined. */

@@ -2,7 +2,7 @@
 // mutates its input. Each is checked before and after it is applied; a bad operation throws an
 // OperationError that names the node id and the field, and the document is left unchanged.
 
-import { formatIssue, operationIssues, validateDocument, type Issue } from './schema.ts';
+import { depthIssue, formatIssue, operationIssues, validateDocument, type Issue } from './schema.ts';
 import {
   findNode, findParent, isListNode, walk,
   type ListNode, type PatternDocument, type PatternNode, type RationalString, type SourceSpan, type Transform, type Value,
@@ -82,6 +82,8 @@ const idsOf = (node: PatternNode) => new Set([...walk(node)].map(({ node: n }) =
 
 /** Applies one operation. Throws OperationError and leaves `doc` untouched if it is invalid. */
 export function apply(doc: PatternDocument, op: Operation): PatternDocument {
+  const deep = depthIssue(doc.root);
+  if (deep) throw new OperationError([deep]);
   const shape = operationIssues(op);
   if (shape.length) throw new OperationError(shape);
 

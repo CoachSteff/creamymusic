@@ -58,8 +58,38 @@ export function childrenOf(node: PatternNode): PatternNode[] {
 
 /** Every node in the tree, depth first, with its parent (undefined for the root). */
 export function* walk(root: PatternNode, parent?: PatternNode): Generator<{ node: PatternNode; parent?: PatternNode }> {
-  yield { node: root, parent };
-  for (const c of childrenOf(root)) yield* walk(c, root);
+  // An explicit stack rather than recursion, so a deep tree cannot overflow the call stack.
+  const stack: { node: PatternNode; parent?: PatternNode }[] = [{ node: root, parent }];
+  while (stack.length) {
+    const next = stack.pop()!;
+    yield next;
+    const children = childrenOf(next.node);
+    for (let i = children.length - 1; i >= 0; i--) stack.push({ node: children[i], parent: next.node });
+  }
+}
+
+/**
+ * The deepest tree any core entry point accepts, counted in nodes from the root (a lone atom has depth 1).
+ * Deeper trees are rejected up front with a readable issue, because the recursive passes (the schema check,
+ * query) would otherwise overflow the call stack.
+ */
+export const MAX_TREE_DEPTH = 256;
+
+/**
+ * The first node, if any, that lies deeper than MAX_TREE_DEPTH, found without recursion. Accepts untrusted
+ * data: it follows only `children` arrays and `child` objects, and never reads more than MAX_TREE_DEPTH + 1 levels.
+ */
+export function tooDeep(root: unknown): { node: unknown; depth: number } | undefined {
+  const stack: [unknown, number][] = [[root, 1]];
+  while (stack.length) {
+    const [node, depth] = stack.pop()!;
+    if (typeof node !== 'object' || node === null) continue;
+    if (depth > MAX_TREE_DEPTH) return { node, depth };
+    const { children, child } = node as { children?: unknown; child?: unknown };
+    if (Array.isArray(children)) for (const c of children) stack.push([c, depth + 1]);
+    if (child !== undefined) stack.push([child, depth + 1]);
+  }
+  return undefined;
 }
 
 export function findNode(root: PatternNode, id: string): PatternNode | undefined {
