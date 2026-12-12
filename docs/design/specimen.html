@@ -23,6 +23,8 @@
   --cm-accent-soft: #E3F4FB;
   --cm-on-accent: #1B1A17;
   --cm-link: #1B1A17;
+  --cm-link-card: #1B1A17;
+  --cm-link-mark: #00BFFF;
   --cm-playhead: #1B1A17;
   --cm-success: #1F6B47;
   --cm-error: #A62B2B;
@@ -53,7 +55,9 @@
   --cm-accent: #00BFFF;
   --cm-accent-soft: #1E4250;
   --cm-on-accent: #1B1A17;
-  --cm-link: #26C8FE;
+  --cm-link: #00BFFF;
+  --cm-link-card: #FBF9F6;
+  --cm-link-mark: #00BFFF;
   --cm-playhead: #00BFFF;
   --cm-success: #7FD1A2;
   --cm-error: #FF9A9A;
@@ -85,6 +89,8 @@
   --cm-accent-soft: #1E4250;
   --cm-on-accent: #1B1A17;
   --cm-link: #00BFFF;
+  --cm-link-card: #00BFFF;
+  --cm-link-mark: #00BFFF;
   --cm-playhead: #00BFFF;
   --cm-success: #7FD1A2;
   --cm-error: #FF9A9A;
@@ -133,7 +139,10 @@ h1 { font-size: 1.75rem; }
 h2 { font-size: 1.125rem; margin-top: 0; }
 p { margin: 0 0 0.75rem; max-width: 68ch; }
 .soft { color: var(--cm-fg-soft); }
-a { color: var(--cm-link); text-decoration: underline; text-underline-offset: 2px; }
+a { color: var(--cm-link); text-decoration: underline 2px var(--cm-link-mark); text-underline-offset: 3px; }
+.card a { color: var(--cm-link-card); }
+.eyebrow::before { content: ""; display: inline-block; width: 1rem; height: 3px; border-radius: 2px; background: var(--cm-accent); vertical-align: middle; margin-right: 0.5rem; }
+.badge { display: inline-block; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0 0.5rem; border-radius: 999px; background: var(--cm-accent-soft); color: var(--cm-fg); }
 .ok { color: var(--cm-success); } .err { color: var(--cm-error); }
 
 .card { background: var(--cm-surface); border: 1px solid var(--cm-border); border-radius: 16px; padding: var(--cm-pad); margin-bottom: 1rem; box-shadow: 0 1px 2px rgba(27, 26, 23, 0.06); }
@@ -203,8 +212,9 @@ pre { margin: 0; font-family: var(--cm-font-mono); font-size: var(--cm-text-code
 <span class="ln">3</span>  s(<span class="str">"<span class="sounding">bd</span> bd bd bd"</span>),
 <span class="ln">4</span>  n(<span class="str">"0 3 5 7"</span>).fast(<span class="kw">2</span>)
 <span class="ln">5</span>)</pre>
-<p class="soft" style="margin:0.5rem 0 0">The highlighted token is sounding now.</p></div>
-<div class="card"><h2>Controls</h2><div class="row"><button class="btn primary">Play</button><button class="btn">Render</button><button class="btn quiet">Share</button><button class="btn focus">Focused</button><button class="btn" disabled>Disabled</button></div><div class="row"><span class="seg" role="group" aria-label="Density"><span class="on">Comfort</span><span>Dense</span></span><button class="toggle" aria-pressed="true" aria-label="Mute">M</button><button class="toggle" aria-pressed="false" aria-label="Solo">S</button><span class="slider" role="slider" aria-label="Gain" aria-valuenow="62"><span class="fill"></span><span class="thumb"></span></span></div></div>
+<p class="soft" style="margin:0.5rem 0 0">The highlighted token is sounding now. <a href="#">Link on a card</a>.</p></div>
+<div class="card"><h2>Controls</h2><div class="row"><button class="btn primary">Play</button><button class="btn">Render</button><button class="btn quiet">Share</button><button class="btn focus">Focused</button><button class="btn" disabled>Disabled</button><span class="badge">Agent</span></div><div class="row"><span class="seg" role="group" aria-label="Density"><span class="on">Comfort</span><span>Dense</span></span><button class="toggle" aria-pressed="true" aria-label="Mute">M</button><button class="toggle" aria-pressed="false" aria-label="Solo">S</button><span class="slider" role="slider" aria-label="Gain" aria-valuenow="62"><span class="fill"></span><span class="thumb"></span></span></div>
+<p class="soft" style="margin:0">Play shows B-064 option 1A, ink on the blue fill, until Steff chooses.</p></div>
 <div class="panel dense"><div class="panel-head"><span class="label">Mixer, dense mode</span><span class="soft">8 tracks</span></div>
 <div class="track"><span class="stripe" style="background:var(--cm-track-1)"></span><span class="name">1 Kick</span><span class="clip" style="border-color:var(--cm-track-1);background:color-mix(in srgb, var(--cm-surface), var(--cm-track-1) 20%)">s("bd*4")</span><span class="hmeter"><i style="width:86%"></i></span><button class="toggle" aria-pressed="false" aria-label="Mute Kick">M</button></div>
 <div class="track"><span class="stripe" style="background:var(--cm-track-2)"></span><span class="name">2 Snare</span><span class="clip" style="border-color:var(--cm-track-2);background:color-mix(in srgb, var(--cm-surface), var(--cm-track-2) 20%)">s("~ sd")</span><span class="hmeter"><i style="width:72%"></i></span><button class="toggle" aria-pressed="false" aria-label="Mute Snare">M</button></div>
@@ -228,8 +238,9 @@ pre { margin: 0; font-family: var(--cm-font-mono); font-size: var(--cm-text-code
 <span class="ln">3</span>  s(<span class="str">"<span class="sounding">bd</span> bd bd bd"</span>),
 <span class="ln">4</span>  n(<span class="str">"0 3 5 7"</span>).fast(<span class="kw">2</span>)
 <span class="ln">5</span>)</pre>
-<p class="soft" style="margin:0.5rem 0 0">The highlighted token is sounding now.</p></div>
-<div class="card"><h2>Controls</h2><div class="row"><button class="btn primary">Play</button><button class="btn">Render</button><button class="btn quiet">Share</button><button class="btn focus">Focused</button><button class="btn" disabled>Disabled</button></div><div class="row"><span class="seg" role="group" aria-label="Density"><span class="on">Comfort</span><span>Dense</span></span><button class="toggle" aria-pressed="true" aria-label="Mute">M</button><button class="toggle" aria-pressed="false" aria-label="Solo">S</button><span class="slider" role="slider" aria-label="Gain" aria-valuenow="62"><span class="fill"></span><span class="thumb"></span></span></div></div>
+<p class="soft" style="margin:0.5rem 0 0">The highlighted token is sounding now. <a href="#">Link on a card</a>.</p></div>
+<div class="card"><h2>Controls</h2><div class="row"><button class="btn primary">Play</button><button class="btn">Render</button><button class="btn quiet">Share</button><button class="btn focus">Focused</button><button class="btn" disabled>Disabled</button><span class="badge">Agent</span></div><div class="row"><span class="seg" role="group" aria-label="Density"><span class="on">Comfort</span><span>Dense</span></span><button class="toggle" aria-pressed="true" aria-label="Mute">M</button><button class="toggle" aria-pressed="false" aria-label="Solo">S</button><span class="slider" role="slider" aria-label="Gain" aria-valuenow="62"><span class="fill"></span><span class="thumb"></span></span></div>
+<p class="soft" style="margin:0">Play shows B-064 option 1A, ink on the blue fill, until Steff chooses.</p></div>
 <div class="panel dense"><div class="panel-head"><span class="label">Mixer, dense mode</span><span class="soft">8 tracks</span></div>
 <div class="track"><span class="stripe" style="background:var(--cm-track-1)"></span><span class="name">1 Kick</span><span class="clip" style="border-color:var(--cm-track-1);background:color-mix(in srgb, var(--cm-surface), var(--cm-track-1) 20%)">s("bd*4")</span><span class="hmeter"><i style="width:86%"></i></span><button class="toggle" aria-pressed="false" aria-label="Mute Kick">M</button></div>
 <div class="track"><span class="stripe" style="background:var(--cm-track-2)"></span><span class="name">2 Snare</span><span class="clip" style="border-color:var(--cm-track-2);background:color-mix(in srgb, var(--cm-surface), var(--cm-track-2) 20%)">s("~ sd")</span><span class="hmeter"><i style="width:72%"></i></span><button class="toggle" aria-pressed="false" aria-label="Mute Snare">M</button></div>
@@ -253,8 +264,9 @@ pre { margin: 0; font-family: var(--cm-font-mono); font-size: var(--cm-text-code
 <span class="ln">3</span>  s(<span class="str">"<span class="sounding">bd</span> bd bd bd"</span>),
 <span class="ln">4</span>  n(<span class="str">"0 3 5 7"</span>).fast(<span class="kw">2</span>)
 <span class="ln">5</span>)</pre>
-<p class="soft" style="margin:0.5rem 0 0">The highlighted token is sounding now.</p></div>
-<div class="card"><h2>Controls</h2><div class="row"><button class="btn primary">Play</button><button class="btn">Render</button><button class="btn quiet">Share</button><button class="btn focus">Focused</button><button class="btn" disabled>Disabled</button></div><div class="row"><span class="seg" role="group" aria-label="Density"><span class="on">Comfort</span><span>Dense</span></span><button class="toggle" aria-pressed="true" aria-label="Mute">M</button><button class="toggle" aria-pressed="false" aria-label="Solo">S</button><span class="slider" role="slider" aria-label="Gain" aria-valuenow="62"><span class="fill"></span><span class="thumb"></span></span></div></div>
+<p class="soft" style="margin:0.5rem 0 0">The highlighted token is sounding now. <a href="#">Link on a card</a>.</p></div>
+<div class="card"><h2>Controls</h2><div class="row"><button class="btn primary">Play</button><button class="btn">Render</button><button class="btn quiet">Share</button><button class="btn focus">Focused</button><button class="btn" disabled>Disabled</button><span class="badge">Agent</span></div><div class="row"><span class="seg" role="group" aria-label="Density"><span class="on">Comfort</span><span>Dense</span></span><button class="toggle" aria-pressed="true" aria-label="Mute">M</button><button class="toggle" aria-pressed="false" aria-label="Solo">S</button><span class="slider" role="slider" aria-label="Gain" aria-valuenow="62"><span class="fill"></span><span class="thumb"></span></span></div>
+<p class="soft" style="margin:0">Play shows B-064 option 1A, ink on the blue fill, until Steff chooses.</p></div>
 <div class="panel dense"><div class="panel-head"><span class="label">Mixer, dense mode</span><span class="soft">8 tracks</span></div>
 <div class="track"><span class="stripe" style="background:var(--cm-track-1)"></span><span class="name">1 Kick</span><span class="clip" style="border-color:var(--cm-track-1);background:color-mix(in srgb, var(--cm-surface), var(--cm-track-1) 20%)">s("bd*4")</span><span class="hmeter"><i style="width:86%"></i></span><button class="toggle" aria-pressed="false" aria-label="Mute Kick">M</button></div>
 <div class="track"><span class="stripe" style="background:var(--cm-track-2)"></span><span class="name">2 Snare</span><span class="clip" style="border-color:var(--cm-track-2);background:color-mix(in srgb, var(--cm-surface), var(--cm-track-2) 20%)">s("~ sd")</span><span class="hmeter"><i style="width:72%"></i></span><button class="toggle" aria-pressed="false" aria-label="Mute Snare">M</button></div>

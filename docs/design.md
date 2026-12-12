@@ -1,6 +1,6 @@
 # Creamymusic design spec
 
-*B-014, 12 December 2026. Status: proposed, for Steff's review.*
+*B-014, 12 December 2026; brand rules revised under B-064 the same day. Status: three choices open for Steff (see B-064 below).*
 
 This spec sets the look of Creamymusic: its themes, its two densities, its code font, its track colours and its
 meters. Every value is derived from the CS-Workx design tokens (`CS-Workx/ui-design-system`, `tokens/variables.css`).
@@ -18,6 +18,7 @@ The files that belong to this spec:
 | [`scripts/design-check.mjs`](../scripts/design-check.mjs) | resolves the formulas, checks WCAG AA, checks this file and the specimen against them |
 | [`docs/design/specimen.html`](design/specimen.html) | the three themes side by side; `?theme=light`, `?theme=dark` or `?theme=stage` shows one |
 | [`docs/design/specimen-light.png`](design/specimen-light.png), [`-dark`](design/specimen-dark.png), [`-stage`](design/specimen-stage.png), [`-all`](design/specimen-all.png) | screenshots, headless Chrome, 560 px wide per theme |
+| [`docs/design/brand-options.html`](design/brand-options.html), [`brand-options.png`](design/brand-options.png) | B-064: the CS-Workx brand rules that cannot pass AA, and the options for each |
 | [`docs/design/contrast.txt`](design/contrast.txt) | the saved output of the check |
 
 Run `node scripts/design-check.mjs` after any change. `--table` prints the token table below and `--css` prints the
@@ -81,8 +82,10 @@ the dark mode for stage-dark.
 | `--cm-fg-faint` | disabled text, ticks, slider tracks (never readable text) | `--color-ink-faint` | `#8A8378` | `#9E978D` | `#9E978D` |
 | `--cm-accent` | the one accent: primary fill, focus ring, selection | `--color-signature` | `#00BFFF` | `#00BFFF` | `#00BFFF` |
 | `--cm-accent-soft` | sounding-token highlight, callouts | `--color-signature-soft` | `#E3F4FB` | `#1E4250` | `#1E4250` |
-| `--cm-on-accent` | text on the accent fill | `--color-on-sunflower` | `#1B1A17` | `#1B1A17` | `#1B1A17` |
-| `--cm-link` | link text | light `--color-ink`; dark `--color-signature` + 15% `--color-paper` (light); stage `--color-signature` | `#1B1A17` | `#26C8FE` | `#00BFFF` |
+| `--cm-on-accent` | text on the accent fill (B-064 option 1A, pending Steff) | `--color-on-sunflower` | `#1B1A17` | `#1B1A17` | `#1B1A17` |
+| `--cm-link` | link text on page, chrome and raised grounds | light `--color-ink`; dark `--color-signature`; stage `--color-signature` | `#1B1A17` | `#00BFFF` | `#00BFFF` |
+| `--cm-link-card` | link text on cards (--cm-surface) | light `--color-ink`; dark `--color-ink`; stage `--color-signature` | `#1B1A17` | `#FBF9F6` | `#00BFFF` |
+| `--cm-link-mark` | link underline (decorative; the underline, not its colour, marks the link) | `--color-signature` | `#00BFFF` | `#00BFFF` | `#00BFFF` |
 | `--cm-playhead` | playhead and focus edge | light `--color-ink`; dark `--color-signature`; stage `--color-signature` | `#1B1A17` | `#00BFFF` | `#00BFFF` |
 | `--cm-success` | success text, code strings | `--color-success` | `#1F6B47` | `#7FD1A2` | `#7FD1A2` |
 | `--cm-error` | error text | `--color-error` | `#A62B2B` | `#FF9A9A` | `#FF9A9A` |
@@ -100,24 +103,73 @@ the dark mode for stage-dark.
 | `--cm-meter-hot` | level above -3 dBFS and the clip lamp | `--color-crimson` + 15% `--color-paper` (light) | `#B33D55` | `#B33D55` | `#B33D55` |
 | `--cm-meter-peak` | peak-hold line | `--color-paper` (light) | `#FBF9F6` | `#FBF9F6` | `#FBF9F6` |
 
-### Where Creamymusic departs from CS-Workx, and why
+### The CS-Workx brand rules: what is kept, and what cannot be (B-064)
 
-Creamymusic must pass WCAG AA and axe with no violations (PRD, section 6). Three CS-Workx brand exceptions do not, so
-Creamymusic takes a stricter path while keeping the same tokens.
+Creamymusic must pass WCAG AA and axe with no violations (PRD, section 6). Steff chose to keep the CS-Workx brand
+rules and find compliant ways to honour them (12 December 2026). Each rule below is either restored in a form that
+passes, or shown by its computed ratio to be impossible, with at most three compliant options that stay closest to
+the brand look. The ratios come from `node scripts/design-check.mjs`, section [2b], which also checks that this file
+and [`brand-options.html`](design/brand-options.html) quote them. The options are shown side by side in
+[`brand-options.html`](design/brand-options.html) and [`brand-options.png`](design/brand-options.png).
 
-- **Text on the blue fill is ink, not white.** `--cm-on-accent` is `--color-on-sunflower` (`#1B1A17`), 8.2:1 on
-  `#00BFFF`; white is 2.1:1. The blue itself is unchanged.
-- **No blue text on light grounds.** In light, `--cm-link` is ink with an underline (2.0:1 for blue on paper). In
-  dark, links are `#00BFFF` with 15% `--color-paper` (light) mixed in, `#26C8FE`, because pure `#00BFFF` is 4.38:1
-  on the dark `--color-surface` `#474747`. Stage-dark uses `#00BFFF` unchanged.
-- **The light focus edge and playhead are ink.** `--cm-playhead` is ink in light, matching the CS-Workx focus ring,
-  which already puts a 1 px ink edge inside the blue for this reason.
-- **`--cm-fg-faint` is not for readable text.** CS-Workx ink-faint is 3.6:1 on light paper. Creamymusic uses it for
-  disabled text (exempt), tick marks and slider tracks (3:1), and for the unlit CLIP label, which sits on the dark
-  meter well at 4.6:1 or better.
-- **Borders are decorative.** Hairlines (`--cm-border`) separate; they never carry a control's boundary on their own.
-  Controls are identified by their label, their fill, or, for sliders, an ink thumb on a `--cm-fg-faint` track. The
-  blue slider fill is a supplement, not the value indicator.
+**One pattern runs through the options.** No blue in the CS-Workx ramp reaches 4.5:1 against white or the light paper
+(the darkest, `--color-signature-strong` `#0A9BD4`, reaches 3.16:1 at best). A passing blue for text therefore means
+a new, darker shade, and the shade that works, about `#0E6D8B`, is almost the teal `#0A6E8F` that Steff retired on
+9 October 2026. The options that keep the brand intact instead keep `#00BFFF` itself and change what sits on it or
+beside it.
+
+#### 1. White text on the `#00BFFF` fill: cannot pass
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| white on `--color-signature` `#00BFFF` | 2.12:1 | fails, below even the 3:1 floor for large text |
+| white on `--color-signature-strong` `#0A9BD4` (the hover token) | 3.16:1 | large text only (24 px, or 18.7 px bold); app buttons use 12 px, so it fails there |
+
+No size or weight rescues white on `#00BFFF`. Options:
+
+| Option | What changes | Ratio | Brand cost |
+|---|---|---|---|
+| **1A, recommended** | the fill stays `#00BFFF`; the label is `--color-on-sunflower` ink `#1B1A17` | 8.20:1 | the blue button looks identical from across the room; only the label turns dark |
+| 1B | white label on a darker fill, `--color-signature` + 40% `--color-ink` = `#0B7DA2` | 4.70:1 | **a new shade outside the token ramp**, close to the retired teal; the button no longer shows the signature blue |
+| 1C | white label on an ink fill, with a 3 px `#00BFFF` inset bar, as on the active nav item | 17.40:1, bar 8.20:1 | the primary button turns dark; blue becomes a marker, not a fill |
+
+The specimen uses 1A until Steff chooses (`--cm-on-accent`).
+
+#### 2. Blue text on light grounds: cannot pass
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| `#00BFFF` text on light `--color-paper` | 2.02:1 | fails, below 3:1 |
+| `#00BFFF` text on light `--color-paper-alt` | 1.79:1 | fails, below 3:1 |
+| `#00BFFF` text on white `--color-surface` | 2.12:1 | fails, below 3:1 |
+| `--color-signature-strong` text on light paper | 3.00:1 | large text only; links and eyebrows are small |
+
+Options:
+
+| Option | What changes | Ratio | Brand cost |
+|---|---|---|---|
+| **2A, recommended for links** | link text is ink, underlined 2 px in `#00BFFF` (`--cm-link-mark`) | 16.56:1 on paper, 14.66:1 on paper-alt; the underline is 2.02:1 | the blue stays on every link as its underline; the underline, not its colour, marks the link (WCAG 1.4.1), so its ratio is reported, not required |
+| 2B | blue text in `--color-signature` + 50% `--color-ink` = `#0E6D8B` | 5.58:1 on paper, 4.94:1 on paper-alt, 5.87:1 on white | **a new shade outside the token ramp**, effectively the teal `#0A6E8F` Steff retired on 9 October 2026; choosing it reverses that decision |
+| **2C, recommended for eyebrows and badges** | eyebrows in `--color-ink-soft` with a 16 x 3 px `#00BFFF` bar before them (the CS-Workx SigRule, small); badges ink on `--color-signature-soft` | 8.09:1 eyebrow, 15.41:1 badge | blue stays as a mark beside the words rather than in them |
+
+The specimen uses 2A for links and 2C for eyebrows and badges.
+
+#### 3. Blue links in dark: restored, except on cards
+
+CS-Workx dark links are `#00BFFF`, and Creamymusic restores them: `--cm-link` is `#00BFFF` in dark and stage-dark.
+They pass on the dark page (5.44:1), panel chrome (6.67:1) and raised menus and dialogs (4.74:1), and on every
+stage-dark ground. The one ground where they fail is the dark card, `--color-surface` `#474747`, at 4.38:1. That is
+why B-014 lightened them to `#26C8FE`; B-064 drops that shade from the default. For links on dark cards
+(`--cm-link-card`), the options are:
+
+| Option | What changes | Ratio | Brand cost |
+|---|---|---|---|
+| **3A, recommended** | on cards, link text is ink with the `#00BFFF` underline, the same rule as in light | 8.84:1, underline 4.38:1 | one link rule for light and dark cards; blue stays as the underline |
+| 3B | on cards, links in `--color-signature` + 15% light `--color-paper` = `#26C8FE` | 4.77:1 | **a new shade outside the token ramp**, barely distinguishable from `#00BFFF` |
+| 3C | cards that carry links are set on `--surface-raised` `#424242` instead | 4.74:1 | uses an existing token, but a card then looks like a dialog |
+
+The specimen uses 3A. In stage-dark the card surface is `#2B2B2B`, where `#00BFFF` passes, so `--cm-link-card` is
+`#00BFFF` there.
 
 ## Dense mode
 
@@ -211,7 +263,7 @@ use tabular figures. The footer and Settings > About carry "Designed by CoachSte
 `node scripts/design-check.mjs` checks, in all three themes: body and secondary text, links, success and error on
 every ground; text on the accent and on the accent tint; pressed toggles; text on all eight clip tints; the CLIP lamp
 labels (all 4.5:1); and the faint ink, playhead and focus edge, slider thumb, eight track stripes and four meter
-colours (all 3:1). It uses the same WCAG 2 formula as `ui-design-system/scripts/check.mjs`. That script reads only
+colours (all 3:1). Section [2b] reports each CS-Workx brand rule as written and gates each B-064 option (see above). It uses the same WCAG 2 formula as `ui-design-system/scripts/check.mjs`. That script reads only
 its own repository's files, so it cannot check Creamymusic's tokens; the equivalent lives in this repository. When
 the design system is on the machine (default `~/Developer/ui-design-system`, or `CSWORKX_DS`), the check also
 confirms every recorded CS-Workx value still matches the master, so drift there shows up here.
