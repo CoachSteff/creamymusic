@@ -174,7 +174,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
 
   return (
     <section aria-label="Live code" className="my-6 flex max-w-3xl flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => run(code.current)}
@@ -189,13 +189,13 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
         >
           Stop
         </button>
-        <span data-testid="transport-status" className="text-sm text-[var(--cm-fg-soft)]">
+        <span data-testid="transport-status" className="min-w-0 flex-1 text-sm text-[var(--cm-fg-soft)]">
           {playing ? 'Playing' : 'Stopped'}
           {samples === 'loading' && ' · Loading samples, drums play as synths'}
           {samples === 'failed' && ' · Samples did not load, drums play as synths'}
           {' · Ctrl+Enter to play, Ctrl+. to stop'}
         </span>
-        <div className="ml-auto">
+        <div className="shrink-0">
           <TempoControl cps={tempo} onCps={(cps) => transport.current!.setTempo(cps)} />
         </div>
       </div>

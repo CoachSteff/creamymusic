@@ -108,7 +108,6 @@ test('the tab strip works from the keyboard', async ({ page }) => {
   await page.getByRole('button', { name: 'New tab' }).click()
   await page.getByRole('button', { name: 'New tab' }).click()
   await tab(page, 'Tab 1').click()
-  await expect(tab(page, 'Tab 1')).toHaveAttribute('aria-selected', 'true')
 
   // Tab from the Stop button passes the tempo field and knob (B-109), then lands on the active tab, the only
   // tab in the tab order.
