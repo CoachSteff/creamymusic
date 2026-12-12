@@ -29,7 +29,7 @@ The npm workspaces live in `packages/`. Each is a placeholder for now.
 |---|---|
 | `@creamymusic/core` | Pattern core: time, events, combinators |
 | `@creamymusic/mini` | Mini-notation parser |
-| `@creamymusic/audio-engine` | WebAudio synthesis and samples |
+| `@creamymusic/audio-engine` | Synth voices, sampler and effects: one DSP code path for Node (WAV) and the browser (AudioWorklet) |
 | `@creamymusic/mir-analyzer` | Onsets, tempo, key |
 | `@creamymusic/agent-brain` | The agent layer |
 | `@creamymusic/ui-studio` | The studio web app (Vite, React 19, Tailwind v4) |
