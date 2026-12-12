@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 68
+next_id: 71
 last_groomed: 2026-12-12
 ---
 
@@ -39,31 +39,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   www.gnu.org `agpl-3.0.html` and `gpl-faq.html` (#GPLStaticVsDynamic, #MereAggregation): the whole host times out
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
-
-### B-049 Build the mini-notation parser with source spans  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `packages/mini` parses sequences, `[]`, `<>`, `,`, `*n`, `/n`, `(k,n,r)`, `~`, `!`, `@n`, `?` and `.` into
-    B-048 tree nodes, each carrying its `[start, end)` UTF-16 span; every parsed tree validates against
-    `packages/core/schema`, and a Vitest test asserts `src.slice(start, end)` equals the token for every leaf.
-  - Each operator has at least 3 unit tests of its documented behaviour (events over 2 cycles via the core
-    query), and the B-053 cases, once merged, pass against it.
-  - `npm run bench` exists at the root and prints p50 and p95 parse time for a generated 2,000-character file;
-    p95 is under 15 ms in Node.
-  - A syntax error throws a typed error with 1-based line and column; Vitest covers 5 malformed inputs.
-  - `npm test`, `npm run typecheck` and `npm run licences` exit 0.
-- Notes:
-  - Clean-room (B-054). Work from the documented behaviour, not from krill.pegjs.
-  - Sharpened in sprint 261212-vivid-cliff: schema validation, span check, typed error, root bench script.
-    `@n`, `?` and `.` added because the public docs list them beside the others.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-vivid-cliff · worker: 261212-pearl-glacier · attempt: 2
-- Notes (review, 12 Dec 2026): merged into main (0a0fc12). Lead re-ran criteria 1, 3, 4, 5: pass (194 tests,
-  bench p95 0.41 ms, typecheck and licences clean). Criterion 2 unit tests pass; the B-053 clause waits on that suite.
-  Schema: new `degrade` node for "?". Not supported yet: patterned arguments such as `a*<2 3>`.
-- Notes (attempt 2, 12 Dec 2026): criterion 2 fails on B-053 case elo-04, `<[g3,b3,e4]@2 [a3,c3,e4] [b3,d3,f#4]>*2`,
-  because `@` inside `<>` throws. Sent back to the worker.
 
 ## Ready
 
@@ -413,7 +388,30 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: For example `fast`, `slow` and `every` applied to a pattern; the code surface beyond mini-notation.
 - Checked: 2026-12-12.
 
+### B-069 Check nested alternation inside a weighted `<>`  `P3`
+- Added: 2026-12-12 · source: B-049 worker 261212-pearl-glacier
+- Done when: (not yet defined) behaviour cases from the docs or REPL for a `<>` with `@n` that contains another `<>`.
+- Notes: a weighted `<>` becomes a slowed weighted seq, so an inner `<>` may advance differently than in a plain
+  alternate. No B-053 case covers it.
+- Checked: 2026-12-12
+
+### B-070 Support patterned arguments such as `a*<2 3>` and `(3,8,<0 2>)`  `P3`
+- Added: 2026-12-12 · source: B-049 hand-back
+- Done when: (not yet defined) the parser accepts patterned arguments to `*`, `/`, `!` and Euclid, with behaviour
+  cases from the public docs.
+- Checked: 2026-12-12
+
 ## Blocked
+
+### B-068 Choose the Euclid rotation convention  `P2`
+- Added: 2026-12-12 · source: B-053 worker 261212-vital-aurora
+- Done when: Steff's choice is recorded in an ADR, and the B-053 Euclid cases (euc-03 to euc-05, euc-07, euc-10)
+  and the core agree with it in `npm test`.
+- Waiting on: Steff, should a shifted Euclid rhythm follow the Tidal docs (now) or match Strudel, so existing
+  Strudel patterns sound the same?
+- Notes: Strudel rotates `(k,n,r)` the other way from the Tidal doc table, and its (3,4) and (7,8) start on another
+  beat. Each case records what the REPL showed in `observed`.
+- Checked: 2026-12-12
 
 ### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
 - Added: 2026-12-12 · source: Steff (hosted web app; address chosen 12 Dec 2026)
@@ -434,6 +432,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-049 Build the mini-notation parser with source spans  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on merged main): [1] 13 operators parse to schema-valid trees with UTF-16
+  spans, slice test per leaf · [2] 3 or more unit tests per operator, and all 67 B-053 cases pass (attempt 2 fixed
+  elo-04, `@`/`_` inside `<>`) · [3] `npm run bench` p95 0.26 ms vs 15 ms · [4] MiniSyntaxError with line and column,
+  11 malformed inputs · [5] test 318/318, typecheck, licences (202, 0 failing) exit 0 · commits e4aaece, 4d22c20,
+  2c6a7f3, merges on main
+- Notes: new core `degrade` node for "?". Patterned arguments (`a*<2 3>`) are not supported yet. Worker
+  261212-pearl-glacier, 2 attempts.
 
 ### B-053 Build the mini-notation behaviour suite  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on branch and merged main): [1] 67 cases in 12 JSON files, at least 4 per
