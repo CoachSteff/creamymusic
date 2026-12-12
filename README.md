@@ -1,10 +1,10 @@
-# Cream
+# Creamymusic
 
-Cream is an agent-first algorithmic music workstation: you write patterns, and an AI agent reads and edits
+Creamymusic is an agent-first algorithmic music workstation: you write patterns, and an AI agent reads and edits
 them with you. The engine is original, clean-room work (see [docs/clean-room.md](docs/clean-room.md)).
 
-- Hosted app: https://cream.coachsteff.live
-- Repository: https://github.com/CoachSteff/cream
+- Hosted app: https://creamymusic.coachsteff.live
+- Repository: https://github.com/CoachSteff/creamymusic
 - Licence: MIT ([LICENSE](LICENSE)); contributions need a DCO sign-off ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Getting started
@@ -24,12 +24,12 @@ The npm workspaces live in `packages/`. Each is a placeholder for now.
 
 | Package | Purpose |
 |---|---|
-| `@cream/core` | Pattern core: time, events, combinators |
-| `@cream/mini` | Mini-notation parser |
-| `@cream/audio-engine` | WebAudio synthesis and samples |
-| `@cream/mir-analyzer` | Onsets, tempo, key |
-| `@cream/agent-brain` | The agent layer |
-| `@cream/ui-studio` | The studio web app (Vite, React 19, Tailwind v4) |
-| `@cream/platform` | Electron, MIDI, OSC and storage bridges |
+| `@creamymusic/core` | Pattern core: time, events, combinators |
+| `@creamymusic/mini` | Mini-notation parser |
+| `@creamymusic/audio-engine` | WebAudio synthesis and samples |
+| `@creamymusic/mir-analyzer` | Onsets, tempo, key |
+| `@creamymusic/agent-brain` | The agent layer |
+| `@creamymusic/ui-studio` | The studio web app (Vite, React 19, Tailwind v4) |
+| `@creamymusic/platform` | Electron, MIDI, OSC and storage bridges |
 
 `spikes/` holds throwaway experiments and is not part of the workspaces.

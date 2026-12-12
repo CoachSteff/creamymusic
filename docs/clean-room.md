@@ -1,8 +1,8 @@
 # Clean-room protocol
 
-Cream's engine is written from scratch (ADR-001) and licensed MIT. Strudel and TidalCycles are copyleft
+Creamymusic's engine is written from scratch (ADR-001) and licensed MIT. Strudel and TidalCycles are copyleft
 (AGPL and GPL), so code copied from them, or closely paraphrased from them, would break their licence and
-Cream's. This protocol keeps the engine original. It applies to people and to AI agents alike.
+Creamymusic's. This protocol keeps the engine original. It applies to people and to AI agents alike.
 
 ## Allowed inputs
 

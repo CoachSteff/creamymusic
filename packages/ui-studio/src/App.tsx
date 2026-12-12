@@ -1,4 +1,4 @@
-export const title = 'Cream'
+export const title = 'Creamymusic'
 
 export function App() {
   return (

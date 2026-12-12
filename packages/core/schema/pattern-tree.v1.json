@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://creamymusic.coachsteff.live/schema/pattern-tree/v1",
-  "title": "Cream pattern tree, version 1",
+  "title": "Creamymusic pattern tree, version 1",
   "description": "A song as a typed JSON tree with a stable id on every node. The code, grid, piano roll and timeline are views of it; agents change it only through the operations in $defs/operation (ADR-001).",
   "type": "object",
   "required": [

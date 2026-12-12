@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { name } from './index.ts'
 
-describe('@cream/mini', () => {
+describe('@creamymusic/mini', () => {
   it('exports its package name', () => {
-    expect(name).toBe('@cream/mini')
+    expect(name).toBe('@creamymusic/mini')
   })
 })
