@@ -97,3 +97,69 @@ non-use challenge after five years, but that is a fight, not a plan.
 **npm:** `@cream` is taken (an existing user, row 8). Fallback scope: **`@cream-music`**, verified free
 on 2026-12-12 by the same registry endpoints (row 9), with `@creamcode` also free. If the name changes,
 check the new scope the same way before choosing it. Nothing was registered, reserved or claimed.
+
+---
+
+# Name check: "Creamymusic", 12 December 2026
+
+Backlog item B-062. Steff chose "Creamymusic" on 12 Dec 2026 after the STOP verdict above. The plan is to
+use it as the app name, the repo CoachSteff/creamymusic, the npm scope `@creamymusic` and the address
+creamymusic.coachsteff.live. Is the name safe in Nice classes 9 (software), 41 (music, entertainment) and
+42 (software services)? This section uses the same checks as B-010. The B-010 section above is history and
+stays unchanged.
+
+This is not legal advice: it is a desk search of public registers, and a trademark attorney should
+confirm before any filing or launch.
+
+## How it was checked
+
+Every check ran on 2026-12-12 against the register itself. EUIPO eSearch plus was read in a real
+browser. "creamymusic" and "creamy music" returned 0 trade marks each. "creamy" returned 115 trade marks
+over two pages of 100, and both pages were parsed. Every mark that lists class 9, 41 or 42 was kept, and
+the goods of the live ones were opened.
+
+USPTO was read through the JSON search service behind tmsearch.uspto.gov, the index the B-010 check used.
+The queries were a phrase and a fuzzy match on the wordmark for CREAMYMUSIC and CREAMY MUSIC. Then every
+mark starting with "creamy" (515 records) was filtered on live marks in classes 009, 041 and 042, plus a
+query for any live wordmark that contains both "cream" and "music". TMview did not load in the browser
+within 25 seconds, as during B-010, so the Benelux (BOIP) register is again not searched.
+
+npm, GitHub and the App Store were queried through their own APIs, and the domains through `whois`.
+
+## Results
+
+| # | Register | Query | URL | Checked | Result | Verdict |
+|---|---|---|---|---|---|---|
+| 1 | EUIPO eSearch plus | "creamymusic" | https://euipo.europa.eu/eSearch/#basic/1+1+1+1/100+100+100+100/creamymusic | 2026-12-12 | 0 trade marks, 0 owners. | No identical EU mark. |
+| 2 | EUIPO eSearch plus | "creamy music" | https://euipo.europa.eu/eSearch/#basic/1+1+1+1/100+100+100+100/creamy%20music | 2026-12-12 | 0 trade marks, 0 owners. | No identical EU mark. |
+| 3 | EUIPO eSearch plus | "creamy", all 115 marks, kept class 9, 41 or 42 | https://euipo.europa.eu/eSearch/#details/trademarks/019319382 | 2026-12-12 | EUTM 019319382, **creamy** (figurative; Vienna codes 02.09.01, 27.03.02, 27.05.25). Owner: Essence Expert sp. z o.o., Warsaw; representative Patent-Service Kancelaria, Łódź. Filed 19/02/2026, **registered 07/06/2026** with no oppositions, expires 19/02/2036. Classes 5, 9 and 32. Class 9 covers: "Downloadable software applications; Mobile apps; Web application software; Software and applications for mobile devices; Utility software; **Software**." | **Conflict, class 9.** The goods are identical: Creamymusic is web application software and a desktop app. "Creamy" is the whole of the earlier mark and the distinctive part of ours, and "music" only describes what the software is for. That is the usual likelihood-of-confusion pattern in EU opposition practice. The mark is six months old, so a non-use attack is not possible before June 2031. |
+| 4 | EUIPO eSearch plus | same | https://euipo.europa.eu/eSearch/#details/trademarks/018839320 | 2026-12-12 | EUTM 018839320, **Magical Angel Creamy Mami**, Pierrot Co., Ltd (the Japanese anime studio), registered. Classes 3, 9, 14, 16, 18, 20, 21, 24, 25, 28, 30, 32, 38, 41, 43. Class 9 covers "computer software; computer programs; ... downloadable music files". | Same goods, but a long character name in which "Creamy" is not dominant on its own. A lower risk, worth an attorney's look. |
+| 5 | EUIPO eSearch plus | same | https://euipo.europa.eu/eSearch/#basic/1+1+1+1/100+100+100+100/creamy | 2026-12-12 | The other marks in 9, 41 or 42: W00922088 **creamy creation** (Creamy Creation B.V.; 29, 40, 42 for dairy manufacturing and research, IR accepted), and 014586028 **Speaker Creamy** (LG Electronics; 9, registration expired). The other 111 hits are food, cosmetics, tobacco and the like. | No block from these. |
+| 6 | USPTO | CREAMYMUSIC and CREAMY MUSIC, phrase and fuzzy match on the wordmark | https://tmsearch.uspto.gov/search/search-results?query=creamymusic (index: `tmsearch.uspto.gov/prod-stage-v1-0-0/tmsearch`) | 2026-12-12 | 0 hits for each spelling. | No identical US mark. |
+| 7 | USPTO | live marks starting with "creamy", classes 009, 041, 042 | same index | 2026-12-12 | 515 records, 3 live in these classes: reg. 7758176 AKKO CREAMY (9, keyboard switches), reg. 7749182 CREAMY CREATION (40, 42, food manufacturing), reg. 6338617 CREAMYEXOTICA (41, adult entertainment). The only live exact CREAMY, reg. 8340121, is in classes 3 and 5. | No US mark on "Creamy" for music or general software. |
+| 8 | USPTO | live wordmarks containing both "cream" and "music" | same index | 2026-12-12 | 15 records, 4 live: ICE CREAM MUSICAL (41, 25; cabaret shows), MUSIC ICE CREAM (25, shirts), CREAM CITY MUSIC (35, 37; an instrument shop). | Not software; low risk in the US. |
+| 9 | npm, package | `npm view creamymusic` | https://www.npmjs.com/package/creamymusic | 2026-12-12 | `E404`. | Package name `creamymusic` is free. |
+| 10 | npm, scope | `npm view @creamymusic/core`; registry org and user endpoints | https://registry.npmjs.org/-/org/creamymusic/package | 2026-12-12 | `@creamymusic/core` returns `E404`. The org and user endpoints both answer `{"error":"Scope not found"}`, the same as the control scope `zzqxnotascope123`. | Scope `@creamymusic` is free. |
+| 11 | GitHub | `creamymusic in:name`; `"creamy music"`; user and repo endpoints | https://github.com/search?q=creamymusic&type=repositories | 2026-12-12 | 0 repos for each query; `api.github.com/users/creamymusic` and `api.github.com/repos/CoachSteff/creamymusic` are both 404. | Free. |
+| 12 | App Store | iTunes Search API, "creamy music", `entity=macSoftware` and `software`, countries be and us | https://itunes.apple.com/search?term=creamy+music&entity=macSoftware&country=be | 2026-12-12 | be: 0 Mac apps and 0 iOS apps. us: 15 Mac and 18 iOS hits, all generic "… Music" apps, none named Creamy or Creamymusic. | Free. |
+| 13 | Domains | `whois` | https://www.dnsbelgium.be/en/whois | 2026-12-12 | creamymusic.be AVAILABLE; creamymusic.eu AVAILABLE; creamymusic.io "Domain not found"; creamymusic.com registered 2011-01-29 at GoDaddy; creamymusic.app: the whois server returned no record, so it is unconfirmed. creamymusic.coachsteff.live already resolves (148.230.112.252), because coachsteff.live is Steff's own domain. | The .be, .eu and .io domains are free; .com is taken; the hosted address is Steff's own. |
+
+## Overall verdict: STOP, conflict in class 9 (EU)
+
+Everything outside the trademark registers is clear: npm, the scope, GitHub, the App Store and the
+.be/.eu domains. The US is clear. In the EU, no mark is identical to CREAMYMUSIC or CREAMY MUSIC. But
+EUTM 019319382 **creamy** was registered in June 2026 for "software" and "web application software" in
+class 9 (row 3). Creamymusic adds only a descriptive word to it, for identical goods, in the EU market,
+which is the same conflict pattern that stopped "Cream" in B-010. Under B-062 a conflict in any class
+stops the item, so nothing has been renamed.
+
+Questions for Steff, and for an attorney if she wants to go ahead:
+
+1. Accept the risk of row 3 on an attorney's advice, for example because the earlier mark is figurative and
+   the owner sells food supplements, or choose another name.
+2. If another name: run the same checks on it before any rename. A name whose distinctive part is not a
+   registered word in class 9 is the bar.
+3. TMview did not load, so the Benelux (BOIP) register is still unsearched for this name, as it was for
+   "Cream".
+
+Nothing was registered, reserved or claimed.
