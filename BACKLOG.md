@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 62
+next_id: 63
 last_groomed: 2026-12-12
 ---
 
@@ -34,24 +34,6 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
 - Sprint: 261212-amber-fountain · worker: 261212-agile-willow · attempt: 1
-
-### B-010 Check the name Cream for conflicts  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when:
-  - `docs/research/name-check.md` lists the results for "Cream" with a URL, the date checked and a
-    one-line verdict each, for: EUIPO (TMview or eSearch) and USPTO, in Nice classes 9 and 42; the npm
-    package `cream` and the `@cream` scope; GitHub repos for music or audio software named Cream; and the
-    Mac App Store.
-  - The npm lines quote the command and its output (`npm view cream name version`, and the registry answer
-    for the `@cream` scope).
-  - It ends with an overall verdict, go, caution or stop, and a fallback npm scope if `@cream` is taken.
-- Notes:
-  - The PRD claims the npm scope `@cream`. If it is taken, the packages need another scope.
-  - Searching registries is reading; registering or reserving anything is outward-facing and out of scope.
-  - Sharpened in sprint 261212-amber-fountain: Nice classes, reproducible npm evidence, overall verdict.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-amber-fountain · worker: 261212-snug-ivy · attempt: 1
 
 ## Ready
 
@@ -466,6 +448,17 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ## Blocked
 
+### B-062 Decide the public name and the npm scope  `P1`
+- Added: 2026-12-12 · source: B-010 verdict (`docs/research/name-check.md`)
+- Done when: the chosen name and scope are recorded in an ADR, and the README, `packages/*/package.json` and the
+  PRD use them (`grep -r "@cream/" packages` matches the chosen scope).
+- Waiting on: Steff. The name check says STOP for "Cream" on its own: Cream Global (Creamfields) holds EU marks
+  covering software and digital music, and `@cream` on npm is taken. Keep Cream with a qualifier and a new scope,
+  ask a trademark attorney first, or pick another name?
+- Notes: B-003 (public repo), B-041 (hosting at cream.coachsteff.live) and B-042 (release) wait on this too. The
+  packages use `@cream/` provisionally; `@cream-music` and `@creamcode` were free on 2026-12-12.
+- Checked: 2026-12-12.
+
 ### B-061 Decide whether build-time tools may carry MPL-2.0, CC-BY-4.0 or BlueOak licences  `P1`
 - Added: 2026-12-12 · source: B-047 report (261212-light-dolphin) and the sprint lead's check of main
 - Done when: `CONTRIBUTING.md` and ADR-006 state the rule, and the licence audit (B-032) applies it to the lockfile.
@@ -496,6 +489,17 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Checked: 2026-12-12.
 
 ## Done
+### B-010 Check the name Cream for conflicts  `P2`
+- Done: 2026-12-12 · evidence, checked by the sprint lead on b010:
+  - `docs/research/name-check.md`: 12 rows (EUIPO eSearch plus for classes 9 and 42, USPTO 009 and 042, npm package,
+    npm scope, GitHub, Mac App Store), each with a URL, the date 2026-12-12 and a verdict. TMview and Benelux were
+    not searched directly, as the file says. The EUIPO rows were read by the worker; the lead could not re-open
+    them from the shell.
+  - npm re-run by the lead: `npm view cream` gives 0.0.26; the `@cream` org endpoint answers `{}` (it exists);
+    `@cream-music` answers "Scope not found" for both org and user.
+  - Ends with the verdict STOP for "Cream" alone as the brand, with `@cream-music` as the fallback scope, plus a
+    not-legal-advice line.
+  - Commit 8c15294, merged into main. Worker: 261212-snug-ivy.
 ### B-047 Spike: an agent-first pattern core of our own  `P1`
 - Done: 2026-12-12 · evidence, re-run by the sprint lead on a fresh clone of b047:
   - `spikes/pattern-core/src/tree.ts`: typed JSON tree with node ids; seq, stack, alternate, euclid, fast, slow,
