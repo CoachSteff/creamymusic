@@ -27,28 +27,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath · worker: 261212-windy-zinc · attempt: 1
 
-### B-078 Add an on-screen keyboard  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when:
-  1. A piano keyboard of at least two octaves sits in the canvas (or a docked panel), with octave down and up.
-  2. Clicking or touching a key sounds a note on the selected instrument; Playwright sees the event in
-     `__creamDebug` and the key shows as pressed while held.
-  3. The computer keyboard plays one octave on the A row (A W S E D F T G Y H U J K), with Z and X shifting the
-     octave; key repeat does not retrigger notes.
-  4. A MIDI note-on from the platform layer (B-011) lights and sounds the key where Web MIDI exists; where it does
-     not (WebKit), the keyboard still works and says MIDI is unavailable.
-  5. Notes sounding from the playing pattern light up on the keyboard, following the audible time (B-019).
-  6. Every key is a labelled button with its note name, and axe reports zero violations.
-  7. `npm test`, `npm run typecheck`, `npm run licences` and the full web e2e suite pass in Chromium, Firefox, WebKit.
-- Notes: recording what is played into code or the piano roll is a separate item, not part of this one.
-  Sharpened in sprint 261212-jade-heath: the keyboard is a tool panel (layout key `keys`, like `arp`); if B-076's view
-  registry is on main when you merge, add one entry there too. "Selected instrument" means a sound chooser in the
-  panel listing the B-013 bank and the synth voices. Key repeat: ignore `KeyboardEvent.repeat`. The computer-keyboard
-  keys play only while the panel has focus, so typing code never sounds notes (e2e).
-- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
-- Started: 2026-12-12
-- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-lucid-crystal · attempt: 1
-
 ### B-109 Add a tempo control to the transport bar  `P2`
 - Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (tempo is only settable through `__creamDebug.setCps`)
 - Done when:
@@ -598,6 +576,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-078 Add an on-screen keyboard  `P2`
+- Done: 2026-12-13 · commits 313bd00, ee893a7, f51b882, merge 36cde07 · evidence (lead re-run): [1]-[6] e2e/keys.pw.ts with
+  views and tabs 72/72 in 3 browsers (25 keys C3-C5 with octave down/up; mouse, touch and a flbass sample in
+  `__creamDebug.liveNotes()` with aria-pressed while held; A row plays 48-60, Z/X shift, key repeat gives one note-on,
+  typing code sounds nothing; a fake MIDIAccess lights and sounds D4, and without Web MIDI the panel says so and still
+  plays; pattern notes light on audible time; every key a button named by its note, axe zero in 3 themes) · [7] main
+  36cde07: npm test 839/839, typecheck 0, licences 311/0, design-check 0, full web e2e 357 passed, 0 failed, 33 skipped
+  at load 100. The keyboard is both the `keys` tool panel and the fifth canvas view (Cmd/Ctrl+5).
+  Gemini 3.1 Pro: PASS, 0 findings, probes 22/22 passed. Follow-ups: B-121 to B-125.
 
 ### B-076 Add a view switcher to the canvas  `P2`
 - Done: 2026-12-13 · commit 4770092, merge 5cbc13b · evidence (lead re-run): [1]-[4] e2e/views.pw.ts 15/15 in 3 browsers
