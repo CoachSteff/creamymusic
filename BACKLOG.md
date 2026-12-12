@@ -99,21 +99,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-calm-zinc · worker: 261212-calm-bluff · attempt: 1
 
-### B-071 Make the playback e2e test reliable under load  `P3`
-- Added: 2026-12-12 · source: sprint 261212-crisp-tide review
-- Done when:
-  - live.pw.ts "Ctrl+Enter plays" measures its 2 s window from the first scheduled event's audio time
-    (not from the key press) and still asserts 8 onsets at 1 cps, so the B-008 criterion keeps its meaning.
-  - 10 full `npm run test:e2e` runs in a row pass (all three browsers), each while another full
-    `npm run test:e2e` runs at the same time on a second port (`STUDIO_PORT`); the log of the runs is kept
-    in the report.
-  - No other test's timeout is raised to get there.
-- Notes: at 1 cps "bd hh sd hh" makes exactly 8 events in 2 s, so the old criterion sat on the edge; under
-  load it saw 7. The port half is done: Playwright reads `STUDIO_PORT` (B-016).
-- Promoted: 2026-12-12 · by: sprint
-- Started: 2026-12-12
-- Sprint: 261212-calm-zinc · worker: 261212-strong-bison · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -433,6 +418,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-071 Make the playback e2e test reliable under load  `P3`
+- Done: 2026-12-12 · evidence: live.pw.ts times its 2 s window from the first event's audio time and asserts exactly 8 onsets 0.25 s apart; worker 10/10 full e2e runs (108 passed each) beside a parallel load run on a second port, logs in session 261212-strong-bison data; lead re-run `--repeat-each 5` 60/60 with three workers loading the Mac; no timeout raised; `npm test` 353/353, typecheck ok · commits 954c9f1, merge f898665 · worker 261212-strong-bison
 
 ### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on main after merge): [1] `npm view @astryxdesign/core` 0.7.23 MIT, pinned
