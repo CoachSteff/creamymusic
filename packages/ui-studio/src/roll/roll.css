@@ -1,0 +1,69 @@
+/* The piano roll (B-023), inside a dense tool panel. Neutral ramp, like the step grid: a note is filled with the
+   ink, the selected note with the accent (selection, docs/design.md); black-key rows sit on the alternate ground
+   and every fourth step starts a beat. */
+
+.cm-roll-wrap {
+  --cm-roll-row: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-gap);
+}
+.cm-roll {
+  display: grid;
+  width: max-content;
+  max-width: 100%;
+}
+.cm-roll-key {
+  padding-inline-end: 8px;
+  font-family: var(--cm-font-mono, ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace);
+  font-size: 11px;
+  line-height: var(--cm-roll-row);
+  color: var(--cm-fg-soft);
+  white-space: nowrap;
+}
+.cm-roll-key.cm-black {
+  background: var(--cm-bg-alt);
+}
+.cm-roll-cell {
+  border-block-end: 1px solid var(--cm-border);
+  border-inline-start: 1px solid var(--cm-border);
+  background: var(--cm-surface);
+}
+.cm-roll-cell.cm-black {
+  background: var(--cm-bg-alt);
+}
+.cm-roll-cell.cm-beat {
+  border-inline-start-color: var(--cm-border-strong);
+}
+.cm-note {
+  z-index: 1;
+  margin: 1px;
+  padding: 0;
+  border: 1px solid var(--cm-fg);
+  border-radius: 3px;
+  background: var(--cm-fg);
+  cursor: grab;
+  touch-action: none;
+  transition: background-color 180ms var(--cm-ease), border-color 180ms var(--cm-ease);
+}
+.cm-note[data-selected] {
+  background: var(--cm-accent);
+  border-color: var(--cm-accent);
+}
+.cm-note[data-dragging] {
+  cursor: grabbing;
+}
+.cm-note:focus-visible {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-note {
+    transition: none;
+  }
+}
+@media (pointer: coarse) {
+  .cm-roll-wrap {
+    --cm-roll-row: 28px;
+  }
+}

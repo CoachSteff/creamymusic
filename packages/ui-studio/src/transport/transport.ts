@@ -31,7 +31,7 @@ export type CreamDebug = {
   marks: () => Mark[]
   /** The simulated agent edit: replaces the active tab's code in one undoable transaction (B-018). */
   agentEdit?: (text: string) => void
-  /** Operations the step grid applied, oldest first (B-022). */
+  /** Operations the step grid (B-022) and the piano roll (B-023) applied, oldest first. */
   gridOps?: () => unknown[]
   /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
   worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>

@@ -6,18 +6,19 @@ import { LivePanel } from './editor/LivePanel.tsx'
 import { Studio } from './layout/Studio.tsx'
 import { LiveCode } from './grid/live.ts'
 import { StepGrid } from './grid/StepGrid.tsx'
+import { PianoRoll } from './roll/PianoRoll.tsx'
 
 export const title = 'Creamymusic'
 
-// `editor` fills the Code panel; it defaults to the live code editor (B-008). The step grid (B-022) edits the
-// same code through `live`.
+// `editor` fills the Code panel; it defaults to the live code editor (B-008). The step grid (B-022) and the piano
+// roll (B-023) edit the same code through `live`.
 export function App({ platform = defaultPlatform(), editor }: { platform?: Platform; editor?: ReactNode }) {
   const [live] = useState(() => new LiveCode())
   return (
     <Studio
       title={title}
       editor={editor ?? <LivePanel live={live} />}
-      tools={{ grid: <StepGrid live={live} /> }}
+      tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} /> }}
       chat={
         <>
           <p className="cm-soft">The agent chat is not built yet.</p>
