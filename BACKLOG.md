@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 66
+next_id: 67
 last_groomed: 2026-12-12
 ---
 
@@ -11,6 +11,19 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
+
+### B-066 Switch the Creamymusic accent to #24A0ED  `P2`
+- Added: 2026-12-12 · source: Steff (use #24A0ED instead of #00BFFF, 12 Dec 2026)
+- Done when:
+  - `docs/design/tokens.json`, `docs/design.md`, the specimen and `brand-options.html` use #24A0ED wherever Creamymusic
+    used #00BFFF, with any derived shades recomputed from it; `grep -rni "00BFFF" docs/design docs/design.md` finds only
+    the history note that records the switch.
+  - `docs/design.md` states the decision with date and the computed ratio of #24A0ED on every ground it is used on,
+    and `brand-options.html` re-presents each rule that still fails with at most three options and their ratios.
+  - Specimen and option PNGs are regenerated; `node scripts/design-check.mjs` passes with 0 failures.
+- Notes: lead's numbers: #24A0ED is 2.87:1 with white, 6.07:1 with ink #1B1A17, 4.03:1 on dark paper #393939, 3.24:1 on
+  dark cards #474747, 4.94:1 on #2B2B2B, 5.88:1 on #1D1D1D. B-065's choices are re-asked after this item.
+- Started: 2026-12-12
 
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
@@ -435,7 +448,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-12 · source: B-064
 - Done when: `docs/design.md`, the specimen and `tokens.json` carry Steff's three choices (fill, light-ground blue,
   dark-card links), the other options are removed from the specimen, and `node scripts/design-check.mjs` passes.
-- Waiting on: Steff, which option per rule in `docs/design/brand-options.html` (recommended 1A, 2A with 2C, 3A).
+- Waiting on: Steff, which option per rule in `docs/design/brand-options.html`, re-asked once B-066 has redone them with #24A0ED.
 - Checked: 2026-12-12.
 
 ### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
