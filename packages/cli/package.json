@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The cream command: renders a pattern document or mini-notation to a WAV without a browser.",
+  "description": "The cream command: renders a pattern document or mini-notation to a WAV without a browser, and serves the agent tools over MCP.",
   "license": "MIT",
   "bin": {
     "cream": "./src/cli.ts"
@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@creamymusic/agent-brain": "0.0.0",
     "@creamymusic/audio-engine": "0.0.0",
     "@creamymusic/core": "0.0.0",
     "@creamymusic/mini": "0.0.0"

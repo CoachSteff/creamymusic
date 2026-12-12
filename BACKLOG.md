@@ -136,6 +136,26 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      recorded in the item.
   4. `npm test`, `npm run typecheck` and `npm run licences` pass.
 - Notes: sharpened in sprint 261212-misty-topaz; headless tools only, the studio host is B-102.
+- Evidence (session 261212-polished-willow, 12 Dec 2026):
+  1. packages/cli/src/mcp.ts, hand-written JSON-RPC 2.0, one message per line, no SDK. It speaks the 2026-07-28
+     spec (server/discover, version in each request's `_meta`, -32022 for an unknown version) and the earlier
+     `initialize` handshake (2024-11-05 to 2025-11-25). The headless host keeps the tree in memory and starts from a
+     silence node `root` (or `cream mcp <file>`); `render` gained `out` to write the WAV through audio-engine's
+     `render()` + `encodeWav`. play, stop and set_tempo answer "... not available without the studio ...".
+     list_samples returns `[]` with a note: Node has no sample bank, so drum names render silent (follow-up below).
+  2. packages/cli/test/mcp.test.ts spawns `cli.ts mcp`, lists the 8 tools, builds `<[c3 e3 g3] [d3 f3 a3] [e3 g3 b3]
+     [c4 g3 e3]>` with one replace and three inserts, renders 4 cycles to a WAV: 352800 frames, RMS above -40 dBFS.
+  3. Command (run in a temp dir, config written there only):
+     `claude -p --strict-mcp-config --mcp-config /tmp/b052-claude.exCr/mcp.json --allowedTools mcp__cream__get_tree,...
+     --max-turns 15 --output-format stream-json --verbose "<build a 4-cycle melody by tree operations, render to
+     /tmp/b052-claude.exCr/four.wav>"`, config `{"mcpServers":{"cream":{"type":"stdio","command":"npx","args":
+     ["--prefix","<repo>","cream","mcp"]}}}`. Claude Code 2.1.332 reported the server `connected`; the model loaded
+     the tools, sent one `apply_operation` (replace root with an `alternate` of 4 bars of note atoms, one wrapped in
+     `rev`), then `render {cycles: 4, out: ...}`. 4 turns, $0.15. WAV, decoded independently: 44100 Hz, 2 channels,
+     352800 frames (8.0 s), RMS -7.95 dBFS, peak -0.81 dBFS.
+  4. `npm test` 53 files / 827 tests pass; `npm run typecheck` passes (cli tsconfig gained DOM.Iterable, which
+     platform's web code needs now that cli imports agent-brain); `npm run licences` 311 packages, 0 failing.
+- Follow-up: load the CC0 sample bank from ui-studio/public/samples in Node so headless renders play drums.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-028 Build the agent eval set  `P3`
