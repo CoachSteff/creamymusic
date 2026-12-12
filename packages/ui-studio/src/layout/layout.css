@@ -352,3 +352,39 @@
   justify-content: center;
   width: 16px;
 }
+
+/* The canvas view control (B-076): one segmented row, the checked segment filled like a pressed toggle. */
+.cm-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius);
+  overflow: hidden;
+}
+.cm-segment {
+  min-height: var(--cm-control);
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid var(--cm-border-strong);
+  background: var(--cm-surface);
+  color: var(--cm-fg);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 180ms var(--cm-ease), color 180ms var(--cm-ease);
+}
+.cm-segment:first-child {
+  border-left: 0;
+}
+.cm-segment[aria-checked="true"] {
+  background: var(--cm-fg);
+  color: var(--cm-bg);
+}
+.cm-segment:focus-visible {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .cm-segment {
+    min-height: var(--cm-touch);
+  }
+}

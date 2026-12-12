@@ -5,7 +5,7 @@
 
 import type { EditorState } from '@codemirror/state'
 import { query, r, type PatternNode } from '@creamymusic/core'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { evaluate } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
 import { EditorTabs } from '../tabs/EditorTabs.tsx'
@@ -25,9 +25,14 @@ export type LivePanelProps = {
   states: Map<string, EditorState>
   onTabs: (songId: string, tabs: TabsState) => void
   onCps: (songId: string, cps: number) => void
+  /**
+   * Another canvas view (B-076), shown in place of the code editor under Play and Stop. The editor stays mounted
+   * but hidden, so its undo history, the grid's writes into it and the playing pattern are untouched.
+   */
+  view?: ReactNode
 }
 
-export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps) {
+export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanelProps) {
   const latest = useRef({ song, onCps })
   latest.current = { song, onCps }
   const transport = useRef<Transport>(null)
@@ -183,6 +188,8 @@ export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps)
           {' · Ctrl+Enter to play, Ctrl+. to stop'}
         </span>
       </div>
+      {view}
+      <div hidden={!!view} className="flex flex-col gap-3">
       <EditorTabs
         key={song.id}
         tabs={song.tabs}
@@ -197,6 +204,7 @@ export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps)
         onEditor={(write) => (live.write = write)}
         extensions={[highlight.current]}
       />
+      </div>
       {error && (
         <p role="alert" data-testid="editor-error" style={{ fontFamily: MONO }} className="text-sm text-[var(--cm-error)]">
           {error}

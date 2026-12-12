@@ -1,0 +1,154 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// B-076: the canvas view control. One main view per song, chosen with a radio group or Cmd/Ctrl+1..9.
+
+const group = (page: Page) => page.getByRole('radiogroup', { name: 'Canvas view' })
+const radio = (page: Page, name: string) => group(page).getByRole('radio', { name, exact: true })
+const canvas = (page: Page) => page.getByTestId('panel-code')
+const library = (page: Page) => page.evaluate(() => localStorage.getItem('creamymusic.library.v1'))
+const LABELS = ['Code', 'Step grid', 'Piano roll', 'Arpeggiator']
+
+async function fresh(page: Page, code = '"bd ~ sd ~, hh*4"') {
+  await page.goto('/')
+  await page.evaluate((c) => {
+    localStorage.clear()
+    localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: c }] }))
+  }, code)
+  await page.reload()
+  await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
+}
+
+test('1. one control in the canvas header swaps the main view between Code and every built view', async ({ page }) => {
+  await fresh(page)
+  await expect(canvas(page).locator('.cm-panel-head').getByRole('radiogroup', { name: 'Canvas view' })).toBeVisible()
+  await expect(group(page).getByRole('radio')).toHaveText(LABELS)
+  // Views not built yet are not shown.
+  for (const name of ['Arrangement', 'Tracker', 'Notation']) await expect(radio(page, name)).toHaveCount(0)
+  // Opening the studio writes nothing.
+  expect(await library(page)).toBeNull()
+
+  await expect(page.locator('.cm-content')).toBeVisible()
+  await radio(page, 'Step grid').click()
+  await expect(canvas(page).getByRole('heading', { name: 'Step grid' })).toBeVisible()
+  await expect(canvas(page).getByRole('grid')).toBeVisible()
+  await expect(page.locator('.cm-content')).toBeHidden()
+  // Play and Stop stay in reach in every view.
+  await expect(canvas(page).getByRole('button', { name: 'Play' })).toBeVisible()
+
+  await radio(page, 'Piano roll').click()
+  await expect(canvas(page).getByTestId('piano-roll').or(canvas(page).getByTestId('roll-readonly'))).toBeVisible()
+  await expect(canvas(page).getByRole('grid')).toHaveCount(0)
+  await radio(page, 'Arpeggiator').click()
+  await expect(canvas(page).getByRole('heading', { name: 'Arpeggiator' })).toBeVisible()
+  await radio(page, 'Code').click()
+  await expect(page.locator('.cm-content')).toBeVisible()
+  await expect(page.locator('.cm-content')).toContainText('bd ~ sd ~')
+})
+
+test('1b. a grid edit in the canvas lands in the code, and a docked panel of the same view points to the canvas', async ({ page }) => {
+  await fresh(page)
+  await radio(page, 'Step grid').click()
+  await canvas(page).getByRole('button', { name: 'bd, step 2', exact: true }).click()
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Step grid' }).click()
+  await expect(page.getByTestId('panel-step-grid')).toContainText('The step grid is the main view in the canvas.')
+  await expect(page.getByRole('grid')).toHaveCount(1)
+  await radio(page, 'Code').click()
+  await expect(page.locator('.cm-content')).toContainText('bd bd sd ~')
+  // Now the docked panel shows the grid itself.
+  await expect(page.getByTestId('panel-step-grid').getByRole('grid')).toBeVisible()
+})
+
+test('2. Cmd/Ctrl+1..9 select the views in order; the control is a radio group the keyboard can drive', async ({ page }) => {
+  await fresh(page)
+  for (const [i, name] of [...LABELS.entries()].reverse()) {
+    await page.keyboard.press(`ControlOrMeta+${i + 1}`)
+    await expect(radio(page, name)).toHaveAttribute('aria-checked', 'true')
+  }
+  // A digit with no view does nothing.
+  await page.keyboard.press('ControlOrMeta+9')
+  await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
+  // The shortcut works from inside the editor too.
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+3')
+  await expect(radio(page, 'Piano roll')).toHaveAttribute('aria-checked', 'true')
+
+  // Roving focus: only the checked radio is in the Tab order; the arrows move and select, wrapping.
+  await expect(group(page).locator('[role="radio"][tabindex="0"]')).toHaveCount(1)
+  await radio(page, 'Piano roll').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(radio(page, 'Arpeggiator')).toBeFocused()
+  await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('ArrowRight')
+  await expect(radio(page, 'Code')).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Home')
+  await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('End')
+  await expect(radio(page, 'Arpeggiator')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(radio(page, 'Arpeggiator')).not.toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(radio(page, 'Arpeggiator')).toBeFocused()
+})
+
+test('3. the active view is kept per song and survives a reload', async ({ page }) => {
+  await fresh(page)
+  await page.getByRole('button', { name: 'Show library' }).click()
+  await radio(page, 'Piano roll').click()
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  // A new song opens on Code.
+  await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
+  await radio(page, 'Arpeggiator').click()
+  const songs = () => library(page).then((l) => JSON.parse(l!).projects[0].songs.map((s: { view?: string }) => s.view))
+  expect(await songs()).toEqual(['pianoRoll', 'arp'])
+
+  await page.getByRole('treeitem', { name: 'Song 1', exact: true }).click()
+  await expect(radio(page, 'Piano roll')).toHaveAttribute('aria-checked', 'true')
+  await page.reload()
+  await expect(radio(page, 'Piano roll')).toHaveAttribute('aria-checked', 'true')
+  await expect(canvas(page).getByRole('heading', { name: 'Piano roll' })).toBeVisible()
+  await page.getByRole('treeitem', { name: 'Song 2', exact: true }).click()
+  await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
+  await page.reload()
+  await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
+})
+
+test('4. switching views 10 times in 4 s during playback leaves the audio untouched', async ({ page }) => {
+  await fresh(page, '"bd hh sd hh"')
+  // 1 cps: one onset every 0.25 s.
+  await page.evaluate(() => window.__creamDebug!.setCps(1))
+  await page.getByRole('button', { name: 'Play' }).click()
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.eventTimes.length)).toBeGreaterThan(4)
+  await page.evaluate(() => {
+    const w = window as unknown as { stopped: number; sample: ReturnType<typeof setInterval> }
+    w.stopped = 0
+    w.sample = setInterval(() => void (window.__creamDebug!.playing || w.stopped++), 10)
+  })
+  const start = await page.evaluate(() => window.__creamDebug!.audioTime)
+  // Ten switches, 400 ms apart: by click and by shortcut, through every view.
+  for (let i = 0; i < 10; i++) {
+    const n = ((i + 1) % LABELS.length) + 1
+    if (i % 2) await radio(page, LABELS[n - 1]).click()
+    else await page.keyboard.press(`ControlOrMeta+${n}`)
+    await expect(radio(page, LABELS[n - 1])).toHaveAttribute('aria-checked', 'true')
+    await page.waitForTimeout(400)
+  }
+  const end = await page.evaluate(() => window.__creamDebug!.audioTime)
+  expect(end - start).toBeGreaterThanOrEqual(3.9)
+  // Wait until the audio clock is past the window, so every onset in it has been scheduled.
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.audioTime)).toBeGreaterThan(end + 0.5)
+  const { stopped, times } = await page.evaluate(() => {
+    const w = window as unknown as { stopped: number; sample: ReturnType<typeof setInterval> }
+    clearInterval(w.sample)
+    return { stopped: w.stopped, times: window.__creamDebug!.eventTimes }
+  })
+  expect(stopped).toBe(0)
+  await expect(page.getByTestId('transport-status')).toContainText('Playing')
+  const onsets = [...new Set(times.filter((t) => t >= start && t <= end).map((t) => t.toFixed(6)))].map(Number).sort((a, b) => a - b)
+  // Evenly spaced on the quarter-cycle grid, with none missing: (end - start) / 0.25 onsets, give or take the edges.
+  expect(onsets.length).toBeGreaterThanOrEqual(Math.floor((end - start) / 0.25))
+  onsets.forEach((t, i) => expect(t - onsets[0]).toBeCloseTo(i * 0.25, 6))
+  console.log(`${onsets.length} onsets over ${(end - start).toFixed(2)} s of audio time, 10 view switches`)
+  await page.getByRole('button', { name: 'Stop' }).click()
+})

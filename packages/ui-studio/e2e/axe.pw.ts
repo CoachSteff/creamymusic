@@ -18,7 +18,8 @@ test('the accepted brand pairs are read from design-check', () => {
 })
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library'] as const) {
+  // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -34,14 +35,14 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       }, theme)
       // B-022: with the step grid, the active tab holds code the grid can show, and one cell has the focus.
       // B-023: with the piano roll, the active tab holds notes and one note is selected.
-      if (panels === 'piano roll')
+      if (panels === 'piano roll' || panels === 'canvas piano roll' || panels === 'canvas arpeggiator')
         await page.evaluate(() => {
           localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
             active: 't2',
             tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"c3 e3 g3 ~, c2*4"' : `"bd*${n}"` })),
           }))
         })
-      if (panels === 'step grid')
+      if (panels === 'step grid' || panels === 'canvas step grid')
         await page.evaluate(() => {
           localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
             active: 't2',
@@ -78,8 +79,16 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
         await expect(page.getByTestId('piano-roll')).toBeVisible()
       }
+      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator' }[panels as string]
+      if (canvasView) {
+        await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
+        await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()
+        if (panels === 'canvas step grid') await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
+        if (panels === 'canvas piano roll') await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
+      }
       await expect(page.getByTestId('capabilities')).toBeVisible()
-      await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(3)
+      // In another canvas view the code tabs are hidden with the editor.
+      if (!canvasView) await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(3)
 
       const { violations } = await new AxeBuilder({ page }).analyze()
       const remaining = violations
