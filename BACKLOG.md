@@ -40,6 +40,23 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
+### B-068 Match Strudel's Euclid rotation convention  `P2`
+- Added: 2026-12-12 · source: B-053 worker 261212-vital-aurora
+- Decided: Steff, 12 Dec 2026, 18:38: shifted Euclid rhythms match the Strudel live-coding page, so shared Strudel
+  patterns sound the same in Creamymusic.
+- Done when:
+  - `docs/decisions/ADR-009-euclid-rotation.md` records the choice in the ADR-001 format (Status and date, Context,
+    Considered options, Decision, Consequences, Sources), citing the REPL observations in the B-053 cases.
+  - The expected events of euc-03 to euc-05, euc-07 and euc-10 in `packages/mini/test/behaviour/euclid.json` equal
+    their recorded `observed` REPL values, each case notes the change, and no other case's expected value changes
+    (`git diff` shows only those five).
+  - The core implements that convention: `npm test` passes with zero failures and zero expected fails, and every
+    Euclid case passes.
+  - `npm run typecheck`, `npm run licences` and `npm run bench` exit 0.
+- Notes: clean-room (docs/clean-room.md). REPL observation is an allowed input; Strudel source is not.
+- Started: 2026-12-12
+- Sprint: 261212-vivid-cliff · worker: 261212-azure-wave · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -402,16 +419,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12
 
 ## Blocked
-
-### B-068 Choose the Euclid rotation convention  `P2`
-- Added: 2026-12-12 · source: B-053 worker 261212-vital-aurora
-- Done when: Steff's choice is recorded in an ADR, and the B-053 Euclid cases (euc-03 to euc-05, euc-07, euc-10)
-  and the core agree with it in `npm test`.
-- Waiting on: Steff, should a shifted Euclid rhythm follow the Tidal docs (now) or match Strudel, so existing
-  Strudel patterns sound the same?
-- Notes: Strudel rotates `(k,n,r)` the other way from the Tidal doc table, and its (3,4) and (7,8) start on another
-  beat. Each case records what the REPL showed in `observed`.
-- Checked: 2026-12-12
 
 ### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
 - Added: 2026-12-12 · source: Steff (hosted web app; address chosen 12 Dec 2026)
