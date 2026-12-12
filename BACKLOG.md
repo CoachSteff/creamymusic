@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 56
+next_id: 61
 last_groomed: 2026-12-12
 ---
 
@@ -60,22 +60,6 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
 - Sprint: 261212-amber-fountain · worker: 261212-agile-willow · attempt: 1
-
-### B-009 Rewrite the PRD for our own engine  `P2`
-- Added: 2026-12-12 · source: research brief, ADR-001
-- Done when:
-  - `docs/prd.md` replaces the Strudel-based architecture with ADR-001: the package list (the seven of
-    B-006), the pipeline, the scheduler numbers to be measured, and the agent tools working on node IDs.
-  - It keeps the verified research facts (papers, MIR libraries, licences), each with its URL.
-  - Every requirement of `docs/source/prd.md` is either kept, changed or dropped, in a traceability table
-    that names the backlog ID carrying it; every ID cited exists in `BACKLOG.md` (checked by script).
-  - `@strudel` and `superdough` appear only in the change log or the traceability table.
-  - It ends with a change log.
-  - `git diff main -- docs/source` is empty.
-- Notes: sharpened in sprint 261212-amber-fountain: traceability to backlog IDs and a mechanical check.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-amber-fountain · worker: 261212-quiet-pulsar · attempt: 1
 
 ### B-010 Check the name Cream for conflicts  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
@@ -476,6 +460,36 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - Essentia's models are CC BY-NC-ND.
 - Checked: 2026-12-12.
 
+### B-056 Add continuous signals and modulation as tree nodes  `P3`
+- Added: 2026-12-12 · source: B-009 traceability (session 261212-quiet-pulsar), `docs/prd.md` section 10
+- Done when: (not yet defined)
+- Notes: LFOs, perlin noise and `range`, as in the original PRD (`bmod`).
+- Checked: 2026-12-12.
+
+### B-057 Add tonal nodes: scales, modes and chord voicings  `P3`
+- Added: 2026-12-12 · source: B-009 traceability (session 261212-quiet-pulsar), `docs/prd.md` section 10
+- Done when: (not yet defined)
+- Notes: Valence control (B-039) needs them.
+- Checked: 2026-12-12.
+
+### B-058 Add additive synthesis to the audio engine  `P3`
+- Added: 2026-12-12 · source: B-009 traceability (session 261212-quiet-pulsar), `docs/prd.md` section 10
+- Done when: (not yet defined)
+- Notes: In the original PRD, missing from B-050.
+- Checked: 2026-12-12.
+
+### B-059 Add loop regions and scene transitions to the timeline  `P3`
+- Added: 2026-12-12 · source: B-009 traceability (session 261212-quiet-pulsar), `docs/prd.md` section 10
+- Done when: (not yet defined)
+- Notes: Missing from B-035.
+- Checked: 2026-12-12.
+
+### B-060 Define a text grammar for transforms outside the mini-notation string  `P3`
+- Added: 2026-12-12 · source: B-009 traceability (session 261212-quiet-pulsar), `docs/prd.md` section 10
+- Done when: (not yet defined)
+- Notes: For example `fast`, `slow` and `every` applied to a pattern; the code surface beyond mini-notation.
+- Checked: 2026-12-12.
+
 ## Blocked
 
 ### B-041 Deploy the hosted web app to cream.coachsteff.live  `P2`
@@ -497,6 +511,16 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Checked: 2026-12-12.
 
 ## Done
+### B-009 Rewrite the PRD for our own engine  `P2`
+- Done: 2026-12-12 · evidence, re-run by the sprint lead on b009:
+  - `docs/prd.md` (592 lines): section 3.1 lists the seven B-006 packages, 3.2 the pipeline, 3.6 the scheduler
+    targets measured by B-020, 4.1 the agent tools on node IDs.
+  - Section 9.3 keeps the research facts with URLs; all 23 distinct URLs answer 200 with `curl -sIL`, except
+    cream.coachsteff.live, which is not deployed yet (B-041).
+  - Section 10 traces 59 original requirements; `comm -23` of cited IDs against `BACKLOG.md` prints nothing.
+  - `@strudel` and `superdough` only on lines 503, 504, 527 (traceability) and 577–578 (change log).
+  - Ends with a change log; `git diff main...b009 -- docs/source` is empty.
+  - Commit dd1ce51, merged into main. Worker: 261212-quiet-pulsar.
 ### B-006 Set up the monorepo skeleton  `P1`
 - Done: 2026-12-12 · evidence, re-run by the sprint lead on a fresh clone of b006:
   - `npm ci && npm run typecheck && npm test` exit 0, 7/7 tests; lockfile committed, `engines.node` `>=22`.
