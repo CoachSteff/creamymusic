@@ -2,12 +2,20 @@
 // first load. Samples are immutable (manifest.json pins their sha256), so they are served cache-first;
 // everything else is network-first with the cache as the fallback, so online behaviour never changes.
 // The page sends the URLs it loaded before this worker took control ({type: 'cache', urls}); the worker
-// caches them and the whole sample bank, then answers {type: 'cached', failed}.
+// caches them and the whole sample bank, then answers {type: 'cached', failed}. On a first visit the page has
+// already put the sample files it fetched into this cache (src/transport/samples.ts), so they download once.
+// The cache name carries a hash of samples/manifest.json (B-086), written by scripts/gen-sw-cache.ts; a new
+// bank gets a new cache, and activating drops every older creamymusic-* cache.
 
-const CACHE = 'creamymusic-v1'
+const CACHE = 'creamymusic-2d2554c31f7feca7'
 
 self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const name of await caches.keys()) {
+    if (name.startsWith('creamymusic-') && name !== CACHE) await caches.delete(name)
+  }
+  await self.clients.claim()
+})()))
 
 const sameOrigin = (url) => new URL(url, self.location.href).origin === self.location.origin
 const isSample = (url) => new URL(url).pathname.startsWith(new URL('samples/', self.registration.scope).pathname)

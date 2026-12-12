@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "gen:sw-cache": "node scripts/gen-sw-cache.ts",
     "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.pw.ts --project=chromium"
   },
   "dependencies": {

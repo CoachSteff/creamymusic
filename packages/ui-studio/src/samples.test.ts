@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, win32 } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Manifest } from './transport/samples.ts'
 
@@ -12,9 +12,12 @@ const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')) a
 const SHIPPABLE = new Set(['CC0-1.0', 'MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'LicenseRef-PublicDomain'])
 const files = manifest.sounds.flatMap((s) => s.files)
 
+/** A path relative to the bank with forward slashes, as the manifest writes it, whatever the OS separator. */
+const bankPath = (path: string) => path.replaceAll('\\', '/')
+
 const onDisk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
   const p = join(dir, n)
-  return statSync(p).isDirectory() ? onDisk(p) : [relative(root, p)]
+  return statSync(p).isDirectory() ? onDisk(p) : [bankPath(relative(root, p))]
 })
 
 describe('starter sample bank', () => {
@@ -36,6 +39,11 @@ describe('starter sample bank', () => {
   it('has bd, sd, hh, cp, oh and a tonal sound, 5 MB or less in total', () => {
     expect(manifest.sounds.map((s) => s.name)).toEqual(expect.arrayContaining(['bd', 'sd', 'hh', 'cp', 'oh', 'flbass']))
     expect(files.reduce((n, f) => n + f.bytes, 0)).toBeLessThanOrEqual(5_000_000)
+  })
+
+  it('compares paths with forward slashes, so Windows paths match the manifest', () => {
+    expect(bankPath(win32.relative('C:\\cream\\public\\samples', 'C:\\cream\\public\\samples\\bd\\x.wav'))).toBe('bd/x.wav')
+    expect(bankPath('flbass/01.wav')).toBe('flbass/01.wav')
   })
 
   it('ships no file the manifest does not list', () => {

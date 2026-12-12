@@ -4,6 +4,7 @@
 // gesture, so the first Play never waits for the bank. The worklet resamples from DECODE_RATE as needed.
 
 import type { Sample } from '@creamymusic/audio-engine'
+import { sampleCacheName } from './sample-cache.ts'
 import { sampleKey, type BankIndex } from './voices.ts'
 
 export type ManifestFile = { file: string; sha256: string; bytes: number; origin: string }
@@ -18,17 +19,54 @@ export type LoadedBank = { index: BankIndex; samples: Record<string, Sample>; fa
 
 const base = () => new URL('samples/', document.baseURI)
 
+/**
+ * The cache the service worker serves samples from, when this page is not yet under its control (a first
+ * visit): the page puts what it fetched there, so the worker need not download the bank a second time (B-086).
+ */
+async function workerCache(manifest: ArrayBuffer): Promise<Cache | undefined> {
+  try {
+    if (!/^https?:$/.test(location.protocol) || !('caches' in globalThis) || !('serviceWorker' in navigator)) return undefined
+    if (navigator.serviceWorker.controller) return undefined // the worker caches what it serves
+    return await caches.open(await sampleCacheName(manifest))
+  } catch {
+    return undefined
+  }
+}
+
+async function fetchFile(url: URL, cache: Cache | undefined): Promise<ArrayBuffer | undefined> {
+  try {
+    const res = await fetch(url)
+    if (!res.ok) return undefined
+    const [bytes] = await Promise.all([res.arrayBuffer(), cache?.put(url, res.clone()).catch(() => {})])
+    return bytes
+  } catch {
+    return undefined
+  }
+}
+
+let settle!: () => void
+/**
+ * Settles (never rejects) once the page's first fetch of the bank is over, cache writes included. offline.ts
+ * waits for it before the worker caches the bank, so the two never download the same file at once.
+ */
+export const samplesFetched = new Promise<void>((resolve) => (settle = resolve))
+
 /** Fetches the manifest and every file's bytes; a file that fails is listed in `failed`, not thrown. */
 export async function fetchSamples() {
-  const manifest = (await (await fetch(new URL('manifest.json', base()))).json()) as Manifest
-  const bytes = await Promise.all(manifest.sounds.map((s) => Promise.all(s.files.map(async (f) => {
-    try {
-      const res = await fetch(new URL(f.file, base()))
-      return res.ok ? await res.arrayBuffer() : undefined
-    } catch {
-      return undefined
-    }
-  }))))
+  try {
+    return await fetchBank()
+  } finally {
+    settle()
+  }
+}
+
+async function fetchBank() {
+  const res = await fetch(new URL('manifest.json', base()))
+  if (!res.ok) throw new Error(`samples/manifest.json answered ${res.status}`)
+  const raw = await res.arrayBuffer()
+  const manifest = JSON.parse(new TextDecoder().decode(raw)) as Manifest
+  const cache = await workerCache(raw)
+  const bytes = await Promise.all(manifest.sounds.map((s) => Promise.all(s.files.map((f) => fetchFile(new URL(f.file, base()), cache)))))
   return { manifest, bytes }
 }
 
