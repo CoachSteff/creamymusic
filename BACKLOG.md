@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 90
+next_id: 91
 last_groomed: 2026-12-12
 ---
 
@@ -11,34 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-007 Record the remaining architecture decisions  `P2`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when:
-  - `docs/decisions/` holds ADR-002 to ADR-007 in the format of ADR-001, each with Status and date,
-    Context, Considered options, Decision, Consequences and Sources headings:
-    - ADR-002: Electron, not Tauri, because WebKit has no Web MIDI or Web Serial.
-    - ADR-003: the user's own LLM key, stored on the device, and no shared key in the client.
-    - ADR-004: Hocuspocus for collaboration, with y-webrtc as the serverless option.
-    - ADR-005: one platform interface for MIDI, serial, OSC, LLM and storage, with a web and a desktop
-      implementation.
-    - ADR-006: MIT for the whole public repo, contributions under a DCO sign-off, and no copyleft
-      dependencies (GPL or AGPL), which would turn the combined work copyleft.
-    - ADR-007: analysis comes from the tree plus Meyda. Essentia comes later, only as a separate program
-      (Steff, 12 Dec 2026).
-  - Every source URL in the six files answers HTTP 200 or a redirect to one, checked with `curl -sIL`, and
-    each factual claim traces to a source or to a dated Steff decision.
-- Notes:
-  - ADR-001 is done (B-046). All the evidence is in the research brief.
-  - Sharpened in sprint 261212-amber-fountain: considered options, a fixed heading set, live URLs.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-amber-fountain · worker: 261212-agile-willow · attempt: 1
-- Notes (review, 12 Dec 2026): ADR-002 to ADR-007 merged into main (fc923b0, a6e2674); criterion 1 passes, all six
-  headings in every file, and ADR-006 records Steff's licence and name decisions. Criterion 2 fails on 3 of 49 URLs,
-  www.gnu.org `agpl-3.0.html` and `gpl-faq.html` (#GPLStaticVsDynamic, #MereAggregation): the whole host times out
-  from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
-  re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
 ### B-089 Decode the sample bank before the first Play  `P1`
 - Added: 2026-12-12 · source: sprint 261212-misty-topaz, review of B-013
@@ -375,6 +347,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. Tabs reorder by touch drag without scrolling the page (touch-action set; a Playwright test with hasTouch).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
+### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
+- Added: 2026-12-12 · source: orchestrator 261212-aware-canyon (decision on the B-013 808 question, R24; Steff may overrule)
+- Done when:
+  1. An 808-style kit (bd, sd, hh, oh, cp at least) is in the sample bank, and its manifest entry links the
+     rights holder's own CC0 or public-domain dedication, or states that the one-shots were rendered by our engine (MIT).
+  2. docs/samples.md lists it like the other packs, and the sha256 manifest test passes.
+- Notes: tidalcycles/sounds-tr808-fischer does not qualify: the public-domain claim comes from the collection maintainer,
+  not from Michael Fischer.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
 ## Open
 
 ### B-080 Add a listener that turns an existing track into code  `P3`
@@ -535,6 +517,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-007 Record the remaining architecture decisions  `P2`
+- Done: 2026-12-12 · evidence: criterion 1 passed at review (ADR-002 to ADR-007, six headings each, fc923b0, a6e2674); criterion 2: www.gnu.org still timed out from this Mac in curl and in Yab, so on the orchestrator's instruction (261212-aware-canyon) the three gnu.org sources in ADR-006 and ADR-007 now cite the dated Wayback copies (GPL FAQ 9 Dec 2026, AGPL-3.0 11 Dec 2026) plus spdx.org/licenses/AGPL-3.0-only.html, with the switch stated in each Sources note; `curl -sIL` on all 48 unique URLs in the six files: 48 answer 200; the FAQ copy holds both id="GPLStaticVsDynamic" and id="MereAggregation" · lead commit below · worker 261212-agile-willow
 
 ### B-013 Set up licensed sample banks with an offline cache  `P2`
 - Done: 2026-12-12 · evidence: lead re-run on b013 merged with main: docs/samples.md lists VCSL (CC0-1.0) and cleary/samples-flbass (CC0-1.0), both licence files fetched at the pinned commits and read as CC0 1.0 Universal, Dirt-Samples absent; 10 files, 3,191,426 bytes, sha256 manifest test; e2e/samples.pw.ts: the worklet holds the decoded buffers, bd:0/sd:0/hh:0 played, same-origin only, offline reload plays with zero failed sample requests (Chromium, WebKit; Firefox skipped because its service-worker fetches ignore setOffline); desktop app:// serves the samples, `npm run test:desktop` 9/9. Gemini 3.1 Pro: PASS, 2 findings (2 confirmed minor, filed as B-086), probes 28/28 passed. On merged main: `npm test` 433/433, typecheck ok, licences 278/0, e2e 155 passed, 22 skipped on the second run (the first run had 1 failure under load, the Firefox default-tempo test, now B-089), desktop 9/9 · commit 2d832d1, merge d190ed3 · worker 261212-windy-cove
