@@ -27,15 +27,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath · worker: 261212-windy-zinc · attempt: 1
 
-### B-109 Add a tempo control to the transport bar  `P2`
-- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (tempo is only settable through `__creamDebug.setCps`)
-- Done when:
-  1. The transport bar shows the tempo in BPM (cps × 240 at four beats per cycle) with a labelled number input and the B-016 knob; a change applies while playing from the next slice (B-106) and is saved per song (B-075).
-  2. Playwright sets 120 BPM while playing and finds `__creamDebug.eventTimes` spacing change to match; axe reports zero violations in light, dark and stage.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-- Started: 2026-12-12
-- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-safe-granite · attempt: 2 (tabs.pw.ts Firefox regression: b109 24/27, main 27/27)
-
 ### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
 - Added: 2026-12-12 · source: Gemini review of B-013 and B-013 worker 261212-windy-cove
 - Done when:
@@ -576,6 +567,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-109 Add a tempo control to the transport bar  `P2`
+- Done: 2026-12-13 · commits 6c72e03, 10356ea, a9df152 (+ merge a2efae9), merge 41f324b · evidence (lead re-run): [1] a
+  "Tempo" group in the transport bar with a "BPM" number field and the B-016 knob (12-960 BPM, cps x 240), invalid input
+  refused with aria-invalid; changes go through Transport.setTempo, so they apply live and are saved per song ·
+  [2] e2e/tempo.pw.ts 24/24 in 3 browsers (60 to 120 BPM while playing: eventTimes gaps 1.0 s then 0.5 s, nothing
+  skipped or doubled; axe zero in light, dark, stage) · main 41f324b: npm test 844/844, typecheck 0, licences 311/0,
+  full web e2e 381 passed, 0 failed, 33 skipped at load 47.
+  Attempt 1 sent back: Firefox tabs.pw.ts 24/27 on b109 against 27/27 on main; cause found by the worker: the transport
+  bar wrapped while "Loading samples..." showed and jumped 48 px when the bank was ready, so early clicks missed. Fixed by
+  a non-wrapping bar; the test-side wait was reverted. Attempt 2: Firefox tabs 27/27.
+  Gemini 3.1 Pro: attempt 1 PASS, 0 findings, probes 10/10; attempt 2 PASS, 0 findings, probes 11/11.
 
 ### B-078 Add an on-screen keyboard  `P2`
 - Done: 2026-12-13 · commits 313bd00, ee893a7, f51b882, merge 36cde07 · evidence (lead re-run): [1]-[6] e2e/keys.pw.ts with
