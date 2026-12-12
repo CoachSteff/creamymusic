@@ -3,13 +3,22 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Music information retrieval: onsets, tempo, key. Placeholder.",
+  "description": "Music information retrieval: key, density, onsets and register from the pattern tree; level and spectrum from rendered audio (Meyda).",
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bench:analysis": "node bench/analysis.bench.ts"
+  },
+  "dependencies": {
+    "@creamymusic/audio-engine": "0.0.0",
+    "@creamymusic/core": "0.0.0",
+    "meyda": "5.6.3"
+  },
+  "devDependencies": {
+    "@creamymusic/mini": "0.0.0"
   }
 }
