@@ -6,7 +6,7 @@ const group = (page: Page) => page.getByRole('radiogroup', { name: 'Canvas view'
 const radio = (page: Page, name: string) => group(page).getByRole('radio', { name, exact: true })
 const canvas = (page: Page) => page.getByTestId('panel-code')
 const library = (page: Page) => page.evaluate(() => localStorage.getItem('creamymusic.library.v1'))
-const LABELS = ['Code', 'Step grid', 'Piano roll', 'Arpeggiator']
+const LABELS = ['Code', 'Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard']
 
 async function fresh(page: Page, code = '"bd ~ sd ~, hh*4"') {
   await page.goto('/')
@@ -79,17 +79,19 @@ test('2. Cmd/Ctrl+1..9 select the views in order; the control is a radio group t
   await expect(radio(page, 'Arpeggiator')).toBeFocused()
   await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('ArrowRight')
+  await expect(radio(page, 'Keyboard')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
   await expect(radio(page, 'Code')).toBeFocused()
   await page.keyboard.press('ArrowLeft')
-  await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
+  await expect(radio(page, 'Keyboard')).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('Home')
   await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
   await page.keyboard.press('End')
-  await expect(radio(page, 'Arpeggiator')).toBeFocused()
+  await expect(radio(page, 'Keyboard')).toBeFocused()
   await page.keyboard.press('Shift+Tab')
-  await expect(radio(page, 'Arpeggiator')).not.toBeFocused()
+  await expect(radio(page, 'Keyboard')).not.toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(radio(page, 'Arpeggiator')).toBeFocused()
+  await expect(radio(page, 'Keyboard')).toBeFocused()
 })
 
 test('3. the active view is kept per song and survives a reload', async ({ page }) => {

@@ -53,6 +53,11 @@ export class Voice {
     this.reverbSend = p.room ?? 0;
   }
 
+  /** Starts the release now, for a voice held open (Engine.hold). */
+  release() {
+    this.env.close();
+  }
+
   /** Renders samples [from, to) of the current block into the buses. */
   render(b: Buses, from: number, to: number) {
     const f = this.frame;

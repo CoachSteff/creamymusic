@@ -2,7 +2,8 @@
 // AudioContext clock, up to the look-ahead early); `active(t)` answers for an audible time t, so a token
 // lights up when it is heard, not when it is scheduled.
 
-export type Mark = { time: number; duration: number; nodeId: string }
+/** `note` is the event's MIDI note when it has one, for the keyboard's sounding keys (B-078). */
+export type Mark = { time: number; duration: number; nodeId: string; note?: number }
 
 /** Marks that ended this long before the newest query are dropped. */
 const KEEP = 2
@@ -20,10 +21,19 @@ export class SoundingTimeline {
 
   /** The node ids whose event covers audible time `t`, each once, in scheduling order. */
   active(t: number): string[] {
+    return [...new Set(this.covering(t).map((m) => m.nodeId))]
+  }
+
+  /** The MIDI notes (rounded) of the events covering audible time `t`, each once, lowest first. */
+  notes(t: number): number[] {
+    const notes = new Set<number>()
+    for (const m of this.covering(t)) if (m.note !== undefined && Number.isFinite(m.note)) notes.add(Math.round(m.note))
+    return [...notes].sort((a, b) => a - b)
+  }
+
+  private covering(t: number): Mark[] {
     this.list = this.list.filter((m) => m.time + m.duration > t - KEEP)
-    const ids = new Set<string>()
-    for (const m of this.list) if (m.time <= t && t < m.time + m.duration) ids.add(m.nodeId)
-    return [...ids]
+    return this.list.filter((m) => m.time <= t && t < m.time + m.duration)
   }
 
   /** The marks still kept, for tests. */

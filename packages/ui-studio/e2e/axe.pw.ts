@@ -19,7 +19,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -67,7 +67,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await expect(page.getByRole('treeitem', { name: 'Sketches' })).toBeFocused()
       }
       if (panels === 'all panels')
-        for (const name of ['Step grid', 'Piano roll', 'Mixer', 'Timeline'])
+        for (const name of ['Step grid', 'Piano roll', 'Keyboard', 'Mixer', 'Timeline'])
           await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()
       if (panels === 'step grid') {
         await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Step grid' }).click()
@@ -79,7 +79,14 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
         await expect(page.getByTestId('piano-roll')).toBeVisible()
       }
-      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator' }[panels as string]
+      // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
+      if (panels === 'keyboard') {
+        await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Keyboard' }).click()
+        await page.getByRole('button', { name: 'C4', exact: true }).hover()
+        await page.mouse.down()
+        await expect(page.getByRole('button', { name: 'C4', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      }
+      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard' }[panels as string]
       if (canvasView) {
         await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
         await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()

@@ -4,7 +4,7 @@
 // AudioWorkletProcessor in the browser.
 
 import { StereoDelay, Reverb } from './effects.ts';
-import { DEFAULTS, type SoundEvent } from './params.ts';
+import { DEFAULTS, type SoundEvent, type SoundParams } from './params.ts';
 import { Voice, type Buses, type SampleBank } from './voice.ts';
 
 export type EngineOptions = { sampleRate: number; seed?: number; samples?: SampleBank };
@@ -27,6 +27,7 @@ export class Engine {
   private readonly reverb: Reverb;
   private buses: Buses;
   private readonly tmp: [number, number] = [0, 0];
+  private readonly held = new Map<string, Voice>();
 
   constructor(opts: EngineOptions) {
     this.sampleRate = opts.sampleRate;
@@ -50,6 +51,23 @@ export class Engine {
     const rest = this.pending.slice(this.next).sort((a, b) => a.start - b.start || a.index - b.index);
     this.pending = rest;
     this.next = 0;
+  }
+
+  /**
+   * Starts a voice at the next block that holds its gate open until release(id): a live note (B-078). Holding an
+   * id that is already held releases the old voice first. Scheduled events are not touched.
+   */
+  hold(id: string, params: SoundParams) {
+    this.release(id);
+    const voice = new Voice(params, Infinity, this.sampleRate, (Math.imul(this.seed, 1000003) + this.scheduled++) | 0, this.samples);
+    this.voices.push(voice);
+    this.held.set(id, voice);
+  }
+
+  /** Releases the voice held as `id`; nothing happens for an unknown id. */
+  release(id: string) {
+    this.held.get(id)?.release();
+    this.held.delete(id);
   }
 
   /** Renders the next left.length frames into left and right (overwriting them). */

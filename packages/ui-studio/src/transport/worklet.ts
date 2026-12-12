@@ -3,9 +3,11 @@
 // A 'stop' message drops everything pending and every sounding voice; the sample bank stays.
 // 'samples' adds decoded samples to the bank and answers with their lengths; 'report' answers with how many
 // events of each sample key the worklet has received (the e2e tests read both through __creamDebug).
+// 'note-on' starts a voice held open until its 'note-off' (the on-screen keyboard, B-078), beside the scheduled
+// events and on the same engine, so both go through one master stage.
 
 import { Engine } from '@creamymusic/audio-engine/engine'
-import type { SampleBank, SoundEvent } from '@creamymusic/audio-engine'
+import type { SampleBank, SoundEvent, SoundParams } from '@creamymusic/audio-engine'
 
 declare const sampleRate: number
 declare const currentFrame: number
@@ -17,6 +19,8 @@ export type Message =
   | { type: 'stop' }
   | { type: 'samples'; samples: SampleBank }
   | { type: 'report' }
+  | { type: 'note-on'; id: string; params: SoundParams }
+  | { type: 'note-off'; id: string }
 
 export type Reply =
   | { type: 'samples'; frames: Record<string, number> }
@@ -42,15 +46,21 @@ class LiveProcessor extends AudioWorkletProcessor {
         this.reply({ type: 'samples', frames: this.frames() })
       } else if (data.type === 'report') {
         this.reply({ type: 'report', frames: this.frames(), played: { ...this.played } })
+      } else if (data.type === 'note-on') {
+        this.count(data.params.s)
+        this.engine.hold(data.id, data.params)
+      } else if (data.type === 'note-off') {
+        this.engine.release(data.id)
       } else {
-        for (const e of data.events) {
-          const s = e.params.s
-          if (s !== undefined && this.bank[s]) this.played[s] = (this.played[s] ?? 0) + 1
-        }
+        for (const e of data.events) this.count(e.params.s)
         if (this.origin === undefined) this.queued.push(...data.events)
         else this.add(data.events)
       }
     }
+  }
+
+  private count(s: string | undefined) {
+    if (s !== undefined && this.bank[s]) this.played[s] = (this.played[s] ?? 0) + 1
   }
 
   private frames() {

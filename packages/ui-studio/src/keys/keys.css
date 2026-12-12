@@ -1,0 +1,106 @@
+/* The on-screen keyboard (B-078), inside a dense tool panel. The keys are data, so they may be a cockpit, but they
+   use the neutral ramp and the one accent only: white keys on the surface, black keys in ink, a held key in the
+   accent, a key the pattern sounds in the accent tint with the playhead edge (as the sounding token, B-019). */
+
+.cm-keys {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-gap);
+  outline: none;
+}
+.cm-keys:focus-visible .cm-keys-bed {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 2px;
+}
+.cm-keys-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: calc(var(--cm-gap) * 3);
+}
+.cm-keys-field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--cm-gap);
+}
+.cm-keys-octave {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cm-gap);
+}
+.cm-keys-range {
+  min-width: 7em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.cm-keys-midi,
+.cm-keys-help {
+  margin: 0;
+}
+.cm-keys-midi {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cm-gap);
+}
+
+.cm-keys-bed {
+  --cm-key-w: 28px;
+  position: relative;
+  flex: none;
+  width: calc(var(--cm-key-w) * var(--cm-keys-whites));
+  height: 112px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (pointer: coarse) {
+  .cm-keys-bed {
+    --cm-key-w: var(--cm-touch);
+    height: 160px;
+  }
+}
+
+.cm-key {
+  position: absolute;
+  top: 0;
+  padding: 0 0 4px;
+  border: 1px solid var(--cm-border-strong);
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: background-color 180ms var(--cm-ease);
+}
+.cm-key-white {
+  left: calc(var(--cm-key-w) * var(--cm-key-i));
+  width: var(--cm-key-w);
+  height: 100%;
+  border-radius: 0 0 var(--cm-radius) var(--cm-radius);
+  background: var(--cm-surface);
+  color: var(--cm-fg-soft);
+}
+.cm-key-black {
+  z-index: 1;
+  left: calc(var(--cm-key-w) * var(--cm-key-i) - var(--cm-key-w) * 0.32);
+  width: calc(var(--cm-key-w) * 0.64);
+  height: 62%;
+  border-color: var(--cm-fg);
+  border-radius: 0 0 var(--cm-radius) var(--cm-radius);
+  background: var(--cm-fg);
+}
+.cm-key[data-sounding] {
+  background: var(--cm-accent-soft);
+  color: var(--cm-fg);
+  box-shadow: inset 0 -2px 0 var(--cm-playhead);
+}
+.cm-key[aria-pressed="true"] {
+  background: var(--cm-accent);
+  border-color: var(--cm-accent);
+  color: var(--cm-on-accent);
+}
+.cm-key:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 1px;
+}

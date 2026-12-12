@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CASES, DURATION, SAMPLE_RATE, SEED, STRESS_16, testSample } from '../test/cases.ts';
 import { differenceDb } from '../test/compare.ts';
-import { CEILING, KNEE, renderOffline, softClip } from './engine.ts';
+import { BLOCK, CEILING, Engine, KNEE, renderOffline, softClip } from './engine.ts';
 import { harmonics } from './oscillators.ts';
 import { decodeWav, encodeWav } from './wav.ts';
 import { soundEvents, noteNumber } from './from-core.ts';
@@ -171,5 +171,45 @@ describe('master soft clipper (B-081)', () => {
     expect(peak).toBeGreaterThan(KNEE); // the sum really does exceed full scale and reaches the clipper
     expect(peak).toBeLessThan(CEILING);
     expect(runs).toBe(0);
+  });
+});
+
+describe('held voices (B-078)', () => {
+  const sr = 48000;
+  const params = { s: 'triangle', note: 60, attack: 0.005, decay: 0.05, sustain: 0.5, release: 0.05 };
+  const run = (engine: Engine, blocks: number, at?: (block: number) => void) => {
+    const out: number[] = [];
+    for (let b = 0; b < blocks; b++) {
+      at?.(b);
+      const l = new Float32Array(BLOCK), rr = new Float32Array(BLOCK);
+      engine.process(l, rr);
+      out.push(...l);
+    }
+    return out;
+  };
+
+  it('a voice held for n blocks sounds like an event of that duration', () => {
+    const held = new Engine({ sampleRate: sr });
+    const a = run(held, 60, (b) => {
+      if (b === 0) held.hold('k', params);
+      if (b === 20) held.release('k');
+    });
+    const timed = new Engine({ sampleRate: sr });
+    timed.schedule([{ time: 0, duration: (20 * BLOCK) / sr, params }]);
+    const b = run(timed, 60);
+    expect(a).toEqual(b);
+    expect(Math.max(...a.map(Math.abs))).toBeGreaterThan(0.1);
+    expect(a.slice(-BLOCK).every((v) => v === 0)).toBe(true);
+  });
+
+  it('holds until released, and leaves scheduled events alone', () => {
+    const engine = new Engine({ sampleRate: sr });
+    engine.schedule([{ time: 0, duration: 0.01, params: { ...params, note: 72 } }]);
+    const out = run(engine, 200, (b) => b === 0 && engine.hold('k', params));
+    expect(out.slice(-BLOCK).some((v) => v !== 0)).toBe(true);
+    engine.release('unknown');
+    engine.release('k');
+    const after = run(engine, 40);
+    expect(after.slice(-BLOCK).every((v) => v === 0)).toBe(true);
   });
 });

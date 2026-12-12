@@ -6,7 +6,7 @@
 import type { PatternNode } from '@creamymusic/core'
 import workletUrl from './worklet.ts?worker&url'
 import { Scheduler } from './scheduler.ts'
-import { voice, type BankIndex } from './voices.ts'
+import { liveVoice, voice, type BankIndex } from './voices.ts'
 import type { Message, Reply } from './worklet.ts'
 import { loadBank, type LoadedBank } from './samples.ts'
 import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
@@ -55,11 +55,17 @@ export type CreamDebug = {
   sampleFailures: string[]
   /** 'loading' until the bank is fetched and decoded, then 'ready' (or 'failed' if the manifest did not load). */
   samples: SamplesState
+  /** Live notes played on the keyboard panel (B-078), oldest first, up to 200. */
+  liveNotes: () => LiveNote[]
   /** Milliseconds from the last Play that started playback to the scheduler's first slice; undefined before. */
   playLatency: number | undefined
 }
 
 export type SamplesState = 'loading' | 'ready' | 'failed'
+
+/** Where a live note came from: a pointer on a key, the computer keyboard, or a MIDI input. */
+export type NoteSource = 'pointer' | 'key' | 'midi'
+export type LiveNote = { type: 'on' | 'off'; note: number; instrument: string; source: NoteSource }
 
 declare global {
   interface Window {
@@ -88,6 +94,9 @@ export class Transport {
   private playStarted: number | undefined
   private playLatency: number | undefined
   private readonly replies: ((r: Reply) => void)[] = []
+  private readonly live: LiveNote[] = []
+  /** The live notes held now, by id. */
+  private readonly held = new Map<string, Omit<LiveNote, 'type'>>()
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -132,6 +141,7 @@ export class Transport {
         get sampleFailures() { return [...t.failures] },
         get samples() { return t.samplesState },
         get playLatency() { return t.playLatency },
+        liveNotes: () => [...t.live],
       }
     }
   }
@@ -212,6 +222,37 @@ export class Transport {
     return this.scheduler?.playing ?? false
   }
 
+  /**
+   * Sounds MIDI note `note` on `instrument` now and holds it until noteOff(id): the keyboard's live path (B-078).
+   * It goes straight to the worklet, beside the scheduler, so a playing pattern is not touched.
+   */
+  noteOn(id: string, note: number, instrument: string, source: NoteSource, velocity = 1) {
+    if (this.held.has(id)) this.noteOff(id)
+    this.held.set(id, { note, instrument, source })
+    this.log({ type: 'on', note, instrument, source })
+    const startup = this.start()
+    if (this.ctx?.state === 'suspended') void this.ctx.resume()
+    startup.then(
+      () => this.post({ type: 'note-on', id, params: liveVoice(note, instrument, velocity, this.bank) }),
+      () => {},
+    )
+  }
+
+  /** Releases the live note `id`; nothing happens if it is not held. */
+  noteOff(id: string) {
+    const note = this.held.get(id)
+    if (!note) return
+    this.held.delete(id)
+    this.log({ type: 'off', ...note })
+    // Chained on the same promise as its note-on, so the worklet always gets the two in order.
+    this.ready?.then(() => this.post({ type: 'note-off', id }), () => {})
+  }
+
+  private log(n: LiveNote) {
+    this.live.push(n)
+    if (this.live.length > 200) this.live.splice(0, this.live.length - 200)
+  }
+
   /** Tempo in cycles per second. */
   get tempo() {
     return this.cps
@@ -248,6 +289,11 @@ export class Transport {
   /** The ids of the pattern nodes heard right now; empty when stopped. */
   soundingNodes(): string[] {
     return this.ctx ? this.sounding.active(audibleTime(this.ctx)) : []
+  }
+
+  /** The MIDI notes the playing pattern sounds right now, by audible time; empty when stopped. */
+  soundingNotes(): number[] {
+    return this.ctx ? this.sounding.notes(audibleTime(this.ctx)) : []
   }
 
   level() {

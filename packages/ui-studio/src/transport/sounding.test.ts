@@ -48,6 +48,24 @@ describe('scheduler marks', () => {
       .toEqual(['c3', 'e3', 'g3'])
     expect(marked.map((m) => m.time)).toEqual(sent.map((e) => e.time))
     expect(marked.slice(0, 3).map((m) => m.duration)).toEqual([0.5, 0.25, 0.25])
+    expect(marked.slice(0, 3).map((m) => m.note)).toEqual([48, 52, 55])
+  })
+})
+
+describe('sounding notes (B-078)', () => {
+  it('answers with the notes covering audible time, each once, lowest first; drums have none', () => {
+    const t = new SoundingTimeline()
+    t.add([
+      { time: 1, duration: 1, nodeId: 'a', note: 64 },
+      { time: 1, duration: 1, nodeId: 'b', note: 60 },
+      { time: 1.5, duration: 0.5, nodeId: 'c', note: 64.2 },
+      { time: 1, duration: 1, nodeId: 'd' },
+    ])
+    expect(t.notes(0.5)).toEqual([])
+    expect(t.notes(1.2)).toEqual([60, 64])
+    expect(t.notes(1.6)).toEqual([60, 64])
+    expect(t.active(1.6)).toEqual(['a', 'b', 'c', 'd'])
+    expect(t.notes(2)).toEqual([])
   })
 })
 

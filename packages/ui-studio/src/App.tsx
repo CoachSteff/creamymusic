@@ -11,6 +11,7 @@ import { views } from './views/registry.tsx'
 import { resolveView, shownViews } from './views/views.ts'
 import { PianoRoll } from './roll/PianoRoll.tsx'
 import { ArpPanel } from './arp/ArpPanel.tsx'
+import { KeysPanel } from './keys/KeysPanel.tsx'
 import { LibraryColumn } from './library/LibraryColumn.tsx'
 import { activeSong, loadLibrary, saveLibrary, updateSong, type Library } from './library/model.ts'
 import type { TabsState } from './tabs/model.ts'
@@ -26,7 +27,7 @@ function storage(): Storage | undefined {
 }
 
 // `editor` fills the Code panel; it defaults to the live code editor (B-008). The step grid (B-022), the piano
-// roll (B-023) and the arpeggiator (B-077) edit the same code through `live`. The library (B-075) holds the songs;
+// roll (B-023) and the arpeggiator (B-077) edit the same code through `live`; the keyboard (B-078) plays through it. The library (B-075) holds the songs;
 // the editor shows the open one. The canvas shows one view of the open song (B-076), chosen per song.
 export function App({ platform = defaultPlatform(), editor }: { platform?: Platform; editor?: ReactNode }) {
   const [live] = useState(() => new LiveCode())
@@ -63,7 +64,7 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
           <LivePanel live={live} song={song} states={songStates} onTabs={onTabs} onCps={onCps} view={View && <View live={live} />} />
         )
       }
-      tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} />, arp: <ArpPanel live={live} /> }}
+      tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} />, arp: <ArpPanel live={live} />, keys: <KeysPanel live={live} platform={platform} /> }}
       chat={
         <>
           <p className="cm-soft">The agent chat is not built yet.</p>
