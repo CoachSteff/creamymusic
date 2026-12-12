@@ -1,0 +1,121 @@
+// Checks untrusted JSON (a loaded song, an agent's edit) against schema/pattern-tree.v1.json, plus the rules
+// a JSON Schema cannot express: unique ids, factors > 0, pulses <= steps, one weight per child.
+
+import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
+import schema from '../schema/pattern-tree.v1.json' with { type: 'json' };
+import { parseRational } from './rational.ts';
+import { SCHEMA_ID, walk, type PatternDocument, type PatternNode } from './tree.ts';
+
+export { schema };
+
+/** One problem, located by the id of the nearest node and the field inside it. */
+export type Issue = { nodeId: string | undefined; field: string; message: string };
+
+export class ValidationError extends Error {
+  readonly issues: Issue[];
+  constructor(issues: Issue[]) {
+    super(`Invalid pattern document:\n${issues.map(formatIssue).join('\n')}`);
+    this.name = 'ValidationError';
+    this.issues = issues;
+  }
+}
+
+export const formatIssue = (i: Issue) => `node ${i.nodeId ?? '(none)'}, field ${i.field}: ${i.message}`;
+
+export const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
+ajv.addSchema(schema);
+const validateDoc = ajv.getSchema(SCHEMA_ID)!;
+const validateOp = ajv.getSchema(`${SCHEMA_ID}#/$defs/operation`)!;
+
+/** Maps an ajv error to the nearest enclosing node id and the field path below it. */
+function toIssue(data: unknown, e: ErrorObject): Issue {
+  const segments = e.instancePath.split('/').slice(1).map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
+  let cursor: unknown = data;
+  let nodeId: string | undefined;
+  let fieldStart = 0;
+  segments.forEach((s, i) => {
+    cursor = (cursor as Record<string, unknown> | undefined)?.[s];
+    const id = (cursor as { id?: unknown } | undefined)?.id;
+    if (cursor && typeof cursor === 'object' && typeof id === 'string' && 'type' in cursor) {
+      nodeId = id;
+      fieldStart = i + 1;
+    }
+  });
+  if (nodeId === undefined) {
+    const id = (data as { id?: unknown } | undefined)?.id;
+    if (typeof id === 'string') nodeId = id;
+  }
+  const extra = (e.params as { missingProperty?: string; additionalProperty?: string });
+  const path = [...segments.slice(fieldStart), extra.missingProperty ?? extra.additionalProperty]
+    .filter((s) => s !== undefined);
+  return { nodeId, field: path.join('.') || '(node)', message: e.message ?? e.keyword };
+}
+
+const schemaIssues = (data: unknown, errors: ErrorObject[] | null | undefined): Issue[] =>
+  (errors ?? []).filter((e) => e.keyword !== 'if').map((e) => toIssue(data, e));
+
+const isPositive = (x: string) => {
+  try { return parseRational(x).n > 0n; } catch { return false; }
+};
+
+/** Checks one node's semantic rules (not its children). */
+export function nodeIssues(node: PatternNode): Issue[] {
+  const out: Issue[] = [];
+  const add = (field: string, message: string) => out.push({ nodeId: node.id, field, message });
+  if (node.span && node.span.end < node.span.start) add('span', 'end must be >= start');
+  switch (node.type) {
+    case 'seq':
+      if (node.weights) {
+        if (node.weights.length !== node.children.length) add('weights', 'must have one weight per child');
+        node.weights.forEach((w, i) => { if (!isPositive(w)) add(`weights.${i}`, 'must be a rational > 0'); });
+      }
+      break;
+    case 'euclid':
+      if (node.pulses > node.steps) add('pulses', 'must be <= steps');
+      break;
+    case 'fast':
+    case 'slow':
+      if (!isPositive(node.factor)) add('factor', 'must be a rational > 0');
+      break;
+    case 'every':
+      if (node.transform.op !== 'rev' && !isPositive(node.transform.factor)) add('transform.factor', 'must be a rational > 0');
+      break;
+  }
+  return out;
+}
+
+/** All problems with a document; an empty list means it is valid. */
+export function validateDocument(data: unknown): Issue[] {
+  if (!validateDoc(data)) return schemaIssues(data, validateDoc.errors);
+  const out: Issue[] = [];
+  const seen = new Set<string>();
+  for (const { node } of walk((data as PatternDocument).root)) {
+    if (seen.has(node.id)) out.push({ nodeId: node.id, field: 'id', message: 'duplicate id' });
+    seen.add(node.id);
+    out.push(...nodeIssues(node));
+  }
+  return out;
+}
+
+export function assertDocument(data: unknown): asserts data is PatternDocument {
+  const issues = validateDocument(data);
+  if (issues.length) throw new ValidationError(issues);
+}
+
+/** Schema check of an operation's shape; per-node checks happen when it is applied. */
+export function operationIssues(data: unknown): Issue[] {
+  if (validateOp(data)) return [];
+  const op = (data ?? {}) as { id?: unknown; parentId?: unknown };
+  const target = typeof op.id === 'string' ? op.id : typeof op.parentId === 'string' ? op.parentId : undefined;
+  return schemaIssues(data, validateOp.errors).map((i) => ({ ...i, nodeId: i.nodeId ?? target }));
+}
+
+/** Text form of a document, stable and human-readable. */
+export const serialise = (doc: PatternDocument): string => `${JSON.stringify(doc, null, 2)}\n`;
+
+/** Parses and validates; throws ValidationError on any problem. */
+export function load(text: string): PatternDocument {
+  const data: unknown = JSON.parse(text);
+  assertDocument(data);
+  return data;
+}
