@@ -11,7 +11,7 @@
 //              @ and _ inside <> stretch a step over n cycles of the alternation
 //   term     := '[' pattern ']' | '<' pattern '>' | '~' | '-' | word
 
-import { makeDocument, parseRational, type PatternDocument, type PatternNode, type RationalString, type SourceSpan } from '@creamymusic/core';
+import { makeDocument, MAX_TREE_DEPTH, parseRational, type PatternDocument, type PatternNode, type RationalString, type SourceSpan } from '@creamymusic/core';
 
 /** A syntax error, located by 0-based `offset` and 1-based `line` and `column` (UTF-16 code units). */
 export class MiniSyntaxError extends SyntaxError {
@@ -65,6 +65,9 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
   let seed = options.seed ?? 0;
   let counter = 0;
   let pos = 0;
+  // How many '[' and '<' are open at `pos`. Capped at MAX_TREE_DEPTH so deep nesting fails with a
+  // MiniSyntaxError instead of overflowing the call stack ("[[[a]]]" collapses, so this counts brackets).
+  let depth = 0;
   const id = () => `${prefix}${++counter}`;
   const at = (i = pos) => (i < source.length ? source.charCodeAt(i) : -1);
   const ch = (i = pos) => source[i] as string | undefined;
@@ -195,11 +198,14 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
     const start = pos;
     const c = ch();
     if (c === '[' || c === '<') {
+      if (depth >= MAX_TREE_DEPTH) fail(`brackets are nested more than ${MAX_TREE_DEPTH} deep (the maximum is ${MAX_TREE_DEPTH})`);
+      depth++;
       pos++;
       const close = c === '[' ? ']' : '>';
       const inner = parsePattern(close, start);
       if (ch() !== close) fail(`expected "${close}" to close the "${c}" at line ${lineColumn(source, start).line}, column ${lineColumn(source, start).column} but found ${describe()}`);
       pos++;
+      depth--;
       if (inner.type !== 'atom' && inner.type !== 'silence') inner.span = span(start, pos);
       return inner;
     }
