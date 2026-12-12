@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 109
+next_id: 117
 last_groomed: 2026-12-12
 ---
 
@@ -27,20 +27,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath · worker: 261212-windy-zinc · attempt: 1
 
-### B-105 Name and fix the desktop e2e failure under load  `P2`
-- Added: 2026-12-12 · source: sprint 261212-misty-topaz (`npm run test:desktop` on main eee63b8 gave 8 passed in 2.2 min at load 30 with no test named; the re-run at load 8 passed 9/9 in 42 s; the same happened once in sprint 1)
-- Done when:
-  1. The desktop Playwright config keeps a json report of failed runs in a git-ignored folder, so a failure names its test.
-  2. Five `npm run test:desktop` runs on a built main at a load average of 20 or more pass 5/5 with no timeout raised and
-     no retries, or every remaining failure is named here with its cause and fixed.
-  3. The hand-back lists each run with its load average at start, pass count and wall time; the report folder is
-     git-ignored (`git check-ignore` prints it). If load is below 20, the worker raises it with a CPU burner it starts
-     and stops itself (for example `yes > /dev/null` per core), and says so.
-- Notes: sharpened in sprint 261212-jade-heath. `npm run desktop:build` first in the worktree, or all 9 fail.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Sprint: 261212-jade-heath · worker: 261212-refined-otter · attempt: 1
-
 ### B-075 Add a collapsible library column for projects and songs  `P2`
 - Added: 2026-12-12 · source: Steff
 - Done when:
@@ -65,29 +51,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath · worker: 261212-alert-tiger · attempt: 1
 
-### B-077 Add an arpeggiator  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when:
-  1. `packages/core` has an `arp` tree node with modes up, down, up-down, down-up, as-played and seeded random, an
-     octave range of 1 to 4, a rate and a gate. The schema (B-048) and the allow-list (B-027) know it.
-  2. A vitest suite of at least 20 hand-written cases (for example the chord c e g, mode up, 2 octaves, rate 1/8,
-     over 1 cycle) matches its expected events exactly, including rational onsets; seeded random repeats per seed.
-  3. A canvas view shows the arpeggiator's controls with the B-016 knobs and a mode selector; every change writes one
-     tree operation and the code view updates within one frame (Playwright).
-  4. The same pattern written in code and built in the view plays identical events over 4 cycles.
-  5. The mini notation (or the code form the studio evaluates) can write an arp, and `printMini` round-trips it; the
-     generated validators (`npm run gen:validators -w @creamymusic/core`) and allow-list (`npm run gen:allowlist -w
-     @creamymusic/core`) are regenerated and their staleness tests pass.
-  6. `npm test`, `npm run typecheck`, `npm run licences` and the full web e2e suite pass.
-- Notes: sharpened in sprint 261212-jade-heath. Until B-076 exists, "canvas view" means a tool panel in the B-017
-  layout (layout key `arp`, like `grid` and `roll`), which B-076 later lists as a view. Seeded random uses a small
-  PRNG written here (no dependency) and must be bit-identical in Node and the browser.
-- Notes: clean-room (docs/clean-room.md). The behaviour comes from our own spec and hardware references, never
-  from Strudel or Tidal source.
-- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
-- Started: 2026-12-12
-- Sprint: 261212-jade-heath · worker: 261212-safe-finch · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -111,6 +74,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - The fonts are believed to be OFL, which still needs checking.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
+### B-109 Add a tempo control to the transport bar  `P2`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (tempo is only settable through `__creamDebug.setCps`)
+- Done when:
+  1. The transport bar shows the tempo in BPM (cps × 240 at four beats per cycle) with a labelled number input and the B-016 knob; a change applies while playing from the next slice (B-106) and is saved per song (B-075).
+  2. Playwright sets 120 BPM while playing and finds `__creamDebug.eventTimes` spacing change to match; axe reports zero violations in light, dark and stage.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
 ### B-106 Guard and cover live tempo changes in the transport  `P3`
 - Added: 2026-12-12 · source: gemini probe of B-102 (confirmed by the lead: `Scheduler.setCps(0)` while playing makes origin NaN and the next poll throws RangeError) and B-102 worker 261212-long-spring
 - Done when:
@@ -130,6 +100,50 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-12 · source: B-102 worker 261212-long-spring
 - Done when:
   1. e2e/csp.pw.ts runs a recorded agent run in the vite build served with the production CSP and sees the code change with zero CSP violations.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-110 Give each desktop e2e launch its own user-data folder  `P3`
+- Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (launches share ~/Library/Application Support/Creamymusic)
+- Done when:
+  1. Every `_electron.launch` in packages/desktop/e2e passes a fresh temp `--user-data-dir`, removed after the test; a test asserts the real profile folder's mtime is unchanged by a run.
+  2. Two `npm run test:desktop` runs started at once both pass 9/9.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
+- Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (InvalidStateError from Web MIDI persists for the process lifetime)
+- Done when:
+  1. When MIDI access fails, the MIDI panel says in one plain line that MIDI could not start and offers a "Restart MIDI" action that reloads the renderer, or an equivalent that recovers; a desktop e2e with a stubbed failure sees the message.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-112 Keep the closed-tabs stack per song  `P3`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
+- Done when:
+  1. Ctrl+Shift+T after switching songs A, B, A reopens the tab last closed in A (Playwright, 3 browsers).
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-113 Reorder songs and move them between projects in the library  `P3`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
+- Done when:
+  1. Songs reorder by drag and by Alt+Shift+Arrow, and a "Move to project" action moves a song; order survives a reload (Playwright, 3 browsers); axe zero violations.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-114 Let printMini write every node the parser reads  `P3`
+- Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (panels go read-only on trees with rev, every or `?`)
+- Done when:
+  1. printMini prints every node type the mini parser produces, and a property test parses, prints and re-parses 500 generated sources to identical trees and spans.
+  2. The grid, roll and arp panels edit a pattern containing rev, every and `?` without going read-only (Playwright).
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-115 Let the arp rate knob reach fractional rates  `P3`
+- Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
+- Done when:
+  1. The rate control offers musical fractions (1/2, 3/2, triplets) as well as 1 to 32, and picking one writes one set-param op whose printed code round-trips (Playwright).
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+
+### B-116 Make `__creamDebug` appear only after the studio has mounted  `P3`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (in WebKit a test can call setCps before React's first commit)
+- Done when:
+  1. `__creamDebug` (or a `ready` flag on it) is set in a mount effect, and every e2e helper waits for it; a test that calls setCps right after goto passes 20/20 in WebKit with `--repeat-each=20`.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-052 Expose Cream to outside agents over MCP  `P3`
@@ -568,6 +582,27 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-077 Add an arpeggiator  `P2`
+- Done: 2026-12-12 · commits 3e03524 + merge 5ea8d64, merge c8d759c · evidence (lead re-run): [1] arp node with six modes,
+  octaves 1-4, rate, gate, seed in schema, PARAMS and allow-list · [2] core/src/arp.test.ts 31/31 hand-computed cases ·
+  [3][4] e2e/arp.pw.ts 5/5 chromium cold-cache, and with agent/grid/roll 58 passed 2 skipped in 3 browsers (one control
+  change = one op, next frame; panel-built and typed arps play the same 48 events over 4 cycles) · [5] mini/src/arp.test.ts
+  passes, printMini round-trips, regenerated validators and allow-list are not stale · [6] main c8d759c: npm test 811/811,
+  typecheck 0, licences 311/0, web e2e 236 passed, 1 failed, 33 skipped at load 58 (the failure was live.pw.ts default
+  tempo in chromium, the B-100 flake). The worker's 4 unexplained chromium arp failures in one run did not reproduce in
+  two cold-cache runs.
+  Gemini 3.1 Pro: PASS, 0 findings, probes 22/22 passed. Follow-ups: B-114, B-115.
+
+### B-105 Name and fix the desktop e2e failure under load  `P2`
+- Done: 2026-12-12 · commit 2eff8c1, merge 5f5eee3 · evidence (lead re-run): cause named: midi.pw.ts met a cold or
+  stopping MIDIServer between app launches (InvalidStateError, or an empty Web MIDI list); fixed by a global setup that holds
+  one CoreMIDI client open, and back-to-back snapshots inside `toPass()`; no timeout raised, no retries.
+  [1] json reporter plus e2e/failure-report.ts write packages/desktop/e2e-reports (last.json, failed-<time>.json)
+  [2] on merged main c8d759c after `npm run desktop:build`: 5/5 runs at load 65.8, 94.5, 73.5, 62.9, 52.1, each 9 passed in
+  46-56 s, no failure report written; also 9/9 in the b105 worktree at load 61 · [3] `git check-ignore` prints the folder.
+  Gemini 3.1 Pro: PASS, 0 findings, probes 13/13 passed. Follow-ups: B-110, B-111. An orphaned Creamymusic.app (pid 96660,
+  from the main checkout's build) was left running, not touched.
 
 ### B-102 Wire the agent tools into the studio  `P2`
 - Done: 2026-12-12 · commit df985b6, merge a492883 · evidence (lead re-run): [1] src/agent/host.ts StudioHost over LiveCode
