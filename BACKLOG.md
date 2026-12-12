@@ -266,8 +266,12 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 ### B-025 Spike: choose the MIR engine  `P2`
 - Added: 2026-12-12 · source: research brief
 - Done when:
-  - `docs/research/mir-engine.md` compares Meyda plus a JS key detector, essentia.js 0.1.3, and one more
-    candidate on:
+  - `docs/research/mir-engine.md` compares four routes:
+    - (a) symbolic analysis of the tree (key, density, rhythm read straight from the notes)
+    - (b) Meyda (MIT) plus our own key and onset detection, written from published methods
+    - (c) essentia.js as a separate AGPL program that Cream calls with audio in and JSON out
+    - (d) a commercial Essentia licence from UPF
+  - The routes are compared on:
     - key accuracy over 24 rendered patterns in known keys
     - tempo error over 10 patterns
     - bundle size
@@ -275,8 +279,9 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
     - licence
   - An ADR records the choice.
 - Notes:
-  - Cream is MIT (ADR-006), so no copyleft dependency may be linked. essentia.js (AGPL) is out unless it
-    runs as a separate program.
+  - Cream is MIT (ADR-006), so essentia.js (AGPL) may not be linked into the app. It can run as a separate
+    program, published in its own AGPL repo, or under a UPF licence.
+  - Ask UPF whether a commercial licence exists, and what it costs.
   - essentia.js has had no release since 2021, and its models are CC BY-NC-ND.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
