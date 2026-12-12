@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 61
+next_id: 62
 last_groomed: 2026-12-12
 ---
 
@@ -11,32 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ## Doing
-
-### B-047 Spike: an agent-first pattern core of our own  `P1`
-- Added: 2026-12-12 · source: Steff, "a music coder, not a Strudel clone"
-- Done when:
-  - A clean-room prototype in `spikes/pattern-core/` stores a pattern as a typed JSON tree with node IDs,
-    written under `docs/clean-room.md`.
-  - The tree supports seq, stack, alternate, euclid, fast, slow, every and a mini-notation subset.
-  - A rational-time `query(start, end)` returns events with exact fractions, no floats in event times.
-  - `cd spikes/pattern-core && npm install && npm test` exits 0, with Vitest comparing at least 20
-    mini-notation patterns against hand-written expected events over 4 cycles; each case cites its public
-    doc page or the literature it came from.
-  - A split-invariance test passes for all 20: `query(0,4)` equals `query(0,1)` to `query(3,4)` joined.
-  - `npm run render` writes `out.wav` in Node without a browser; the header gives the expected duration
-    within 1 ms, and its RMS is above -40 dBFS.
-  - `grep -ri strudel spikes/pattern-core/package-lock.json` finds nothing, and every dependency is MIT,
-    ISC, BSD or Apache-2.0.
-  - `docs/research/own-engine.md` reports the lines of code (`wc -l`), the hours spent, what was hard, and
-    a verdict on ADR-001: holds, or raise with Steff.
-- Notes:
-  - Keep everything inside `spikes/pattern-core/`, with its own `package.json`, so it runs in parallel with
-    B-006.
-  - This tests ADR-001. If it shows the decision is wrong, raise it with Steff before B-048.
-  - Sharpened in sprint 261212-amber-fountain: exact time, split invariance, cited cases, licence check.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-amber-fountain · worker: 261212-light-dolphin · attempt: 1
 
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
@@ -492,6 +466,17 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ## Blocked
 
+### B-061 Decide whether build-time tools may carry MPL-2.0, CC-BY-4.0 or BlueOak licences  `P1`
+- Added: 2026-12-12 · source: B-047 report (261212-light-dolphin) and the sprint lead's check of main
+- Done when: `CONTRIBUTING.md` and ADR-006 state the rule, and the licence audit (B-032) applies it to the lockfile.
+- Waiting on: Steff. Tailwind v4 and Vite need lightningcss (MPL-2.0); may build-time-only tools carry
+  MPL-2.0, CC-BY-4.0 (caniuse-lite) or BlueOak-1.0.0 (graceful-fs), even though shipped code stays permissive?
+- Notes: main already holds 12 lightningcss packages (MPL-2.0), 1 CC-BY-4.0 and 1 BlueOak-1.0.0, all through
+  `@cream/ui-studio` (Tailwind v4, Vite 6). CONTRIBUTING.md allows only MIT, ISC, BSD, Apache-2.0 and OFL.
+  MPL-2.0 is file-level copyleft and does not reach the combined work. The spike avoided it by pinning
+  vitest 4 with vite 7.
+- Checked: 2026-12-12.
+
 ### B-041 Deploy the hosted web app to cream.coachsteff.live  `P2`
 - Added: 2026-12-12 · source: Steff (hosted web app; address chosen 12 Dec 2026)
 - Done when:
@@ -511,6 +496,17 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Checked: 2026-12-12.
 
 ## Done
+### B-047 Spike: an agent-first pattern core of our own  `P1`
+- Done: 2026-12-12 · evidence, re-run by the sprint lead on a fresh clone of b047:
+  - `spikes/pattern-core/src/tree.ts`: typed JSON tree with node ids; seq, stack, alternate, euclid, fast, slow,
+    every, rev; mini subset in `src/mini.ts`. Worker attests clean-room inputs only (public docs, Toussaint 2005).
+  - Times are BigInt rationals; a test checks exact 1/3 steps over 3000 cycles.
+  - `npm install && npm test`: 61/61 pass; 24 cited mini-notation cases over 4 cycles.
+  - The split-invariance suite passes (1-cycle, 1/3 and 3/7 slices).
+  - `npm run render`: 8.000000 s against 8 s expected, off by 0.000 ms; RMS -18.04 dBFS; PASS.
+  - `grep -ri strudel package-lock.json` exit 1; `npm run licences`: 115 packages, all MIT, Apache-2.0, ISC or BSD.
+  - `docs/research/own-engine.md`: 690 lines of src, about 0.3 agent hours, verdict "ADR-001 holds".
+  - Commit a947f83, merged into main. Worker: 261212-light-dolphin.
 ### B-009 Rewrite the PRD for our own engine  `P2`
 - Done: 2026-12-12 · evidence, re-run by the sprint lead on b009:
   - `docs/prd.md` (592 lines): section 3.1 lists the seven B-006 packages, 3.2 the pipeline, 3.6 the scheduler
