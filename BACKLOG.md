@@ -37,6 +37,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      defaults still apply where the pattern sets nothing.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-pearl-marsh · attempt: 1
 
 ### B-020 Add the benchmark harness for the PRD targets  `P2`
 - Added: 2026-12-12 · source: PRD section 6
@@ -58,6 +59,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Sharpened in sprint 261212-misty-topaz: named corpora, a results schema, a load guard.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-quiet-elk · attempt: 1
 
 ### B-026 Build the agent tool harness and provider adapters  `P3`
 - Added: 2026-12-12 · source: PRD section 3, ADR-001
@@ -77,6 +79,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261212-misty-topaz: derived schemas, readable errors, doc-cited fixtures, no live calls.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-vivid-dove · attempt: 1
 
 ### B-023 Build the bi-directional piano roll  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -101,6 +104,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. Nesting at exactly MAX_TREE_DEPTH still parses, and the B-053 behaviour suite passes unchanged.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-apt-flood · attempt: 1
 
 ## Ready
 
