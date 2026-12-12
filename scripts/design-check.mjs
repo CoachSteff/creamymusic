@@ -4,6 +4,7 @@
    [1] the recorded CS-Workx base values match the local ui-design-system (skipped if absent),
    [2] WCAG AA on every text pair (4.5:1) and UI pair (3:1) we ship, in all three themes,
    [3] docs/design/specimen.html declares exactly the resolved hexes,
+   [2b] B-064: the CS-Workx brand rules as written (reported) and the compliant options (gated),
    [4] every --cm- colour token in docs/design.md names its CS-Workx source and its three hexes.
    Run: node scripts/design-check.mjs            (exit 0 = pass)
         node scripts/design-check.mjs --css      (print the theme CSS blocks for the specimen)
@@ -108,10 +109,11 @@ for (const th of spec.themes) {
   for (const g of grounds) {
     P(`fg on ${g}`, t["--cm-fg"], t[g], 4.5);
     P(`fg-soft on ${g}`, t["--cm-fg-soft"], t[g], 4.5);
-    P(`link on ${g}`, t["--cm-link"], t[g], 4.5);
+    if (g !== "--cm-surface") P(`link on ${g}`, t["--cm-link"], t[g], 4.5);
     P(`success on ${g}`, t["--cm-success"], t[g], 4.5);
     P(`error on ${g}`, t["--cm-error"], t[g], 4.5);
   }
+  P("link-card on --cm-surface", t["--cm-link-card"], t["--cm-surface"], 4.5);
   P("fg on accent-soft (sounding token, callout)", t["--cm-fg"], t["--cm-accent-soft"], 4.5);
   P("on-accent on accent (primary button)", t["--cm-on-accent"], t["--cm-accent"], 4.5);
   P("bg on fg (pressed toggle, mute/solo)", t["--cm-bg"], t["--cm-fg"], 4.5);
@@ -135,6 +137,49 @@ for (const [label, fg, bg, min] of pairs) {
 console.log("  · stage-dark bg " + T.stage["--cm-bg"] + (lum(T.stage["--cm-bg"]) < lum("#393939") ? " is darker than #393939" : " is NOT darker than #393939"));
 if (!(lum(T.stage["--cm-bg"]) < lum("#393939"))) fail("stage-dark must be darker than #393939");
 
+/* [2b] B-064: the CS-Workx brand rules, restored or proven impossible --- */
+console.log("[2b] B-064 brand rules and options (rule rows are reported; option rows are gated)");
+const B = spec.base, sig = B["--color-signature"][0], strong = B["--color-signature-strong"][0], white = "#FFFFFF";
+const lp = B["--color-paper"][0], lpa = B["--color-paper-alt"][0], ls = B["--color-surface"][0], ink = B["--color-ink"][0];
+const dp = B["--color-paper"][1], dpa = B["--color-paper-alt"][1], dsf = B["--color-surface"][1], draised = B["--surface-raised"][1];
+const dInk = B["--color-ink"][1], dSoft = B["--color-signature-soft"][0];
+const brand = [
+  // [id, label, fg, bg, min or null (null = the CS-Workx rule as written, reported only)]
+  ["1 rule", "white on #00BFFF fill", white, sig, null],
+  ["1 rule", "white on --color-signature-strong (hover token)", white, strong, null],
+  ["1A", "ink (--color-on-sunflower) on #00BFFF fill", ink, sig, 4.5],
+  ["1B", "white on --color-signature + 40% --color-ink (#0B7DA2, new shade)", white, mix(sig, ink, 40), 4.5],
+  ["1C", "white on ink fill", white, ink, 4.5],
+  ["1C", "blue inset bar on ink fill (non-text)", sig, ink, 3],
+  ["2 rule", "#00BFFF text on light paper", sig, lp, null],
+  ["2 rule", "#00BFFF text on light paper-alt", sig, lpa, null],
+  ["2 rule", "#00BFFF text on white surface", sig, ls, null],
+  ["2 rule", "--color-signature-strong text on light paper", strong, lp, null],
+  ["2A", "ink link text on light paper", ink, lp, 4.5],
+  ["2A", "ink link text on light paper-alt", ink, lpa, 4.5],
+  ["2A", "blue underline on light paper (decorative, reported)", sig, lp, null],
+  ["2B", "--color-signature + 50% --color-ink (#0E6D8B) on light paper", mix(sig, ink, 50), lp, 4.5],
+  ["2B", "--color-signature + 50% --color-ink (#0E6D8B) on light paper-alt", mix(sig, ink, 50), lpa, 4.5],
+  ["2B", "--color-signature + 50% --color-ink (#0E6D8B) on white", mix(sig, ink, 50), ls, 4.5],
+  ["2C", "ink label on --color-signature-soft badge", ink, dSoft, 4.5],
+  ["2C", "ink-soft eyebrow on light paper, blue marker beside it", B["--color-ink-soft"][0], lp, 4.5],
+  ["3 rule", "#00BFFF link on dark paper (restored)", sig, dp, 4.5],
+  ["3 rule", "#00BFFF link on dark paper-alt (restored)", sig, dpa, 4.5],
+  ["3 rule", "#00BFFF link on dark --surface-raised (restored)", sig, draised, 4.5],
+  ["3 rule", "#00BFFF link on dark surface (cards)", sig, dsf, null],
+  ["3A", "dark ink link text on dark surface", dInk, dsf, 4.5],
+  ["3A", "blue underline on dark surface (non-text)", sig, dsf, 3],
+  ["3B", "--color-signature + 15% paper (#26C8FE) on dark surface, new shade", mix(sig, lp, 15), dsf, 4.5],
+  ["3C", "#00BFFF link on a card set in --surface-raised", sig, draised, 4.5],
+];
+const brandRatios = [];
+for (const [id, label, fg, bg, min] of brand) {
+  const r = ratio(fg, bg), line = `${id}: ${label}: ${fg} on ${bg} = ${r.toFixed(2)}:1`;
+  brandRatios.push([id, r.toFixed(2)]);
+  if (min === null) console.log(`  · ${line} (reported${r >= 4.5 ? ", passes 4.5" : r >= 3 ? ", passes 3:1 only" : ", fails even 3:1"})`);
+  else r >= min ? ok(`${line} (need ${min})`) : fail(`${line} (need ${min})`);
+}
+
 /* [3] specimen declares the resolved hexes -------------------------------- */
 console.log("[3] docs/design/specimen.html uses the resolved tokens");
 const rd = (f) => (existsSync(join(root, f)) ? readFileSync(join(root, f), "utf8") : "");
@@ -148,6 +193,14 @@ for (const th of spec.themes) {
 if (/(src|href)\s*=\s*["']https?:|url\(\s*["']?https?:|@import/i.test(html)) fail("specimen makes a network request");
 else ok("specimen makes no network requests");
 
+const opts = rd("docs/design/brand-options.html");
+if (!opts) fail("docs/design/brand-options.html missing");
+else {
+  /(src|href)\s*=\s*["']https?:|url\(\s*["']?https?:|@import/i.test(opts) ? fail("brand-options makes a network request") : ok("brand-options makes no network requests");
+  const missing = brandRatios.filter(([, r]) => !opts.includes(r + ":1"));
+  missing.length ? fail(`brand-options lacks ratios ${missing.map(([i, r]) => `${i} ${r}`).join(", ")}`) : ok(`brand-options quotes all ${brandRatios.length} computed ratios`);
+}
+
 /* [4] design.md names a CS-Workx source and the hexes for every token ----- */
 console.log("[4] docs/design.md: every token names its CS-Workx source");
 const md = rd("docs/design.md");
@@ -157,6 +210,10 @@ for (const n of Object.keys(spec.tokens)) {
   const named = /`--(color|surface)-[\w-]+`/.test(row);
   const hexes = spec.themes.every((th) => row.toUpperCase().includes(T[th][n]));
   named && hexes ? ok(`${n}`) : fail(`${n}: ${named ? "" : "no CS-Workx source "}${hexes ? "" : "hexes differ from tokens.json"}`);
+}
+{
+  const missing = brandRatios.filter(([, r]) => !md.includes(r + ":1"));
+  missing.length ? fail(`design.md lacks B-064 ratios ${missing.map(([i, r]) => `${i} ${r}`).join(", ")}`) : ok(`design.md quotes all ${brandRatios.length} B-064 ratios`);
 }
 const nonColour = md.split("\n").filter((l) => /^\| `--cm-(font|text|leading|space|row|control|radius|pad|gap|touch|dense)/.test(l));
 for (const l of nonColour) /`--(font|text|leading|space|radius|touch|tracking|weight)[\w-]*`/.test(l.split("|").slice(2).join("|")) ? ok(l.split("|")[1].trim()) : fail(`${l.split("|")[1].trim()}: no CS-Workx source`);

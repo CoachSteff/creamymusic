@@ -9,6 +9,7 @@
   ✓ --color-ink-soft = #524C42 / #C2BDB6
   ✓ --color-ink-faint = #8A8378 / #9E978D
   ✓ --color-signature = #00BFFF / #00BFFF
+  ✓ --color-signature-strong = #0A9BD4 / #0A9BD4
   ✓ --color-signature-soft = #E3F4FB / #1E4250
   ✓ --color-on-sunflower = #1B1A17 / #1B1A17
   ✓ --color-success = #1F6B47 / #7FD1A2
@@ -38,7 +39,6 @@
   ✓ light: error on --cm-bg-alt: #A62B2B on #F0EBE2 = 5.89:1 (need 4.5)
   ✓ light: fg on --cm-surface: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
   ✓ light: fg-soft on --cm-surface: #524C42 on #FFFFFF = 8.50:1 (need 4.5)
-  ✓ light: link on --cm-surface: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
   ✓ light: success on --cm-surface: #1F6B47 on #FFFFFF = 6.46:1 (need 4.5)
   ✓ light: error on --cm-surface: #A62B2B on #FFFFFF = 7.00:1 (need 4.5)
   ✓ light: fg on --cm-raised: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
@@ -46,6 +46,7 @@
   ✓ light: link on --cm-raised: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
   ✓ light: success on --cm-raised: #1F6B47 on #FFFFFF = 6.46:1 (need 4.5)
   ✓ light: error on --cm-raised: #A62B2B on #FFFFFF = 7.00:1 (need 4.5)
+  ✓ light: link-card on --cm-surface: #1B1A17 on #FFFFFF = 17.40:1 (need 4.5)
   ✓ light: fg on accent-soft (sounding token, callout): #1B1A17 on #E3F4FB = 15.41:1 (need 4.5)
   ✓ light: on-accent on accent (primary button): #1B1A17 on #00BFFF = 8.20:1 (need 4.5)
   ✓ light: bg on fg (pressed toggle, mute/solo): #FBF9F6 on #1B1A17 = 16.56:1 (need 4.5)
@@ -99,24 +100,24 @@
   ✓ light: meter-peak on meter-well: #FBF9F6 on #1B1A17 = 16.56:1 (need 3)
   ✓ dark: fg on --cm-bg: #FBF9F6 on #393939 = 10.99:1 (need 4.5)
   ✓ dark: fg-soft on --cm-bg: #C2BDB6 on #393939 = 6.19:1 (need 4.5)
-  ✓ dark: link on --cm-bg: #26C8FE on #393939 = 5.93:1 (need 4.5)
+  ✓ dark: link on --cm-bg: #00BFFF on #393939 = 5.44:1 (need 4.5)
   ✓ dark: success on --cm-bg: #7FD1A2 on #393939 = 6.35:1 (need 4.5)
   ✓ dark: error on --cm-bg: #FF9A9A on #393939 = 5.69:1 (need 4.5)
   ✓ dark: fg on --cm-bg-alt: #FBF9F6 on #2B2B2B = 13.47:1 (need 4.5)
   ✓ dark: fg-soft on --cm-bg-alt: #C2BDB6 on #2B2B2B = 7.58:1 (need 4.5)
-  ✓ dark: link on --cm-bg-alt: #26C8FE on #2B2B2B = 7.27:1 (need 4.5)
+  ✓ dark: link on --cm-bg-alt: #00BFFF on #2B2B2B = 6.67:1 (need 4.5)
   ✓ dark: success on --cm-bg-alt: #7FD1A2 on #2B2B2B = 7.78:1 (need 4.5)
   ✓ dark: error on --cm-bg-alt: #FF9A9A on #2B2B2B = 6.97:1 (need 4.5)
   ✓ dark: fg on --cm-surface: #FBF9F6 on #474747 = 8.84:1 (need 4.5)
   ✓ dark: fg-soft on --cm-surface: #C2BDB6 on #474747 = 4.98:1 (need 4.5)
-  ✓ dark: link on --cm-surface: #26C8FE on #474747 = 4.77:1 (need 4.5)
   ✓ dark: success on --cm-surface: #7FD1A2 on #474747 = 5.11:1 (need 4.5)
   ✓ dark: error on --cm-surface: #FF9A9A on #474747 = 4.58:1 (need 4.5)
   ✓ dark: fg on --cm-raised: #FBF9F6 on #424242 = 9.56:1 (need 4.5)
   ✓ dark: fg-soft on --cm-raised: #C2BDB6 on #424242 = 5.38:1 (need 4.5)
-  ✓ dark: link on --cm-raised: #26C8FE on #424242 = 5.16:1 (need 4.5)
+  ✓ dark: link on --cm-raised: #00BFFF on #424242 = 4.74:1 (need 4.5)
   ✓ dark: success on --cm-raised: #7FD1A2 on #424242 = 5.52:1 (need 4.5)
   ✓ dark: error on --cm-raised: #FF9A9A on #424242 = 4.95:1 (need 4.5)
+  ✓ dark: link-card on --cm-surface: #FBF9F6 on #474747 = 8.84:1 (need 4.5)
   ✓ dark: fg on accent-soft (sounding token, callout): #FBF9F6 on #1E4250 = 10.25:1 (need 4.5)
   ✓ dark: on-accent on accent (primary button): #1B1A17 on #00BFFF = 8.20:1 (need 4.5)
   ✓ dark: bg on fg (pressed toggle, mute/solo): #393939 on #FBF9F6 = 10.99:1 (need 4.5)
@@ -180,7 +181,6 @@
   ✓ stage: error on --cm-bg-alt: #FF9A9A on #0F0F0F = 9.44:1 (need 4.5)
   ✓ stage: fg on --cm-surface: #FBF9F6 on #2B2B2B = 13.47:1 (need 4.5)
   ✓ stage: fg-soft on --cm-surface: #C2BDB6 on #2B2B2B = 7.58:1 (need 4.5)
-  ✓ stage: link on --cm-surface: #00BFFF on #2B2B2B = 6.67:1 (need 4.5)
   ✓ stage: success on --cm-surface: #7FD1A2 on #2B2B2B = 7.78:1 (need 4.5)
   ✓ stage: error on --cm-surface: #FF9A9A on #2B2B2B = 6.97:1 (need 4.5)
   ✓ stage: fg on --cm-raised: #FBF9F6 on #393939 = 10.99:1 (need 4.5)
@@ -188,6 +188,7 @@
   ✓ stage: link on --cm-raised: #00BFFF on #393939 = 5.44:1 (need 4.5)
   ✓ stage: success on --cm-raised: #7FD1A2 on #393939 = 6.35:1 (need 4.5)
   ✓ stage: error on --cm-raised: #FF9A9A on #393939 = 5.69:1 (need 4.5)
+  ✓ stage: link-card on --cm-surface: #00BFFF on #2B2B2B = 6.67:1 (need 4.5)
   ✓ stage: fg on accent-soft (sounding token, callout): #FBF9F6 on #1E4250 = 10.25:1 (need 4.5)
   ✓ stage: on-accent on accent (primary button): #1B1A17 on #00BFFF = 8.20:1 (need 4.5)
   ✓ stage: bg on fg (pressed toggle, mute/solo): #1D1D1D on #FBF9F6 = 16.04:1 (need 4.5)
@@ -240,11 +241,40 @@
   ✓ stage: meter-hot on meter-well: #B33D55 on #1B1A17 = 3.08:1 (need 3)
   ✓ stage: meter-peak on meter-well: #FBF9F6 on #1B1A17 = 16.56:1 (need 3)
   · stage-dark bg #1D1D1D is darker than #393939
+[2b] B-064 brand rules and options (rule rows are reported; option rows are gated)
+  · 1 rule: white on #00BFFF fill: #FFFFFF on #00BFFF = 2.12:1 (reported, fails even 3:1)
+  · 1 rule: white on --color-signature-strong (hover token): #FFFFFF on #0A9BD4 = 3.16:1 (reported, passes 3:1 only)
+  ✓ 1A: ink (--color-on-sunflower) on #00BFFF fill: #1B1A17 on #00BFFF = 8.20:1 (need 4.5)
+  ✓ 1B: white on --color-signature + 40% --color-ink (#0B7DA2, new shade): #FFFFFF on #0B7DA2 = 4.70:1 (need 4.5)
+  ✓ 1C: white on ink fill: #FFFFFF on #1B1A17 = 17.40:1 (need 4.5)
+  ✓ 1C: blue inset bar on ink fill (non-text): #00BFFF on #1B1A17 = 8.20:1 (need 3)
+  · 2 rule: #00BFFF text on light paper: #00BFFF on #FBF9F6 = 2.02:1 (reported, fails even 3:1)
+  · 2 rule: #00BFFF text on light paper-alt: #00BFFF on #F0EBE2 = 1.79:1 (reported, fails even 3:1)
+  · 2 rule: #00BFFF text on white surface: #00BFFF on #FFFFFF = 2.12:1 (reported, fails even 3:1)
+  · 2 rule: --color-signature-strong text on light paper: #0A9BD4 on #FBF9F6 = 3.00:1 (reported, passes 3:1 only)
+  ✓ 2A: ink link text on light paper: #1B1A17 on #FBF9F6 = 16.56:1 (need 4.5)
+  ✓ 2A: ink link text on light paper-alt: #1B1A17 on #F0EBE2 = 14.66:1 (need 4.5)
+  · 2A: blue underline on light paper (decorative, reported): #00BFFF on #FBF9F6 = 2.02:1 (reported, fails even 3:1)
+  ✓ 2B: --color-signature + 50% --color-ink (#0E6D8B) on light paper: #0E6D8B on #FBF9F6 = 5.58:1 (need 4.5)
+  ✓ 2B: --color-signature + 50% --color-ink (#0E6D8B) on light paper-alt: #0E6D8B on #F0EBE2 = 4.94:1 (need 4.5)
+  ✓ 2B: --color-signature + 50% --color-ink (#0E6D8B) on white: #0E6D8B on #FFFFFF = 5.87:1 (need 4.5)
+  ✓ 2C: ink label on --color-signature-soft badge: #1B1A17 on #E3F4FB = 15.41:1 (need 4.5)
+  ✓ 2C: ink-soft eyebrow on light paper, blue marker beside it: #524C42 on #FBF9F6 = 8.09:1 (need 4.5)
+  ✓ 3 rule: #00BFFF link on dark paper (restored): #00BFFF on #393939 = 5.44:1 (need 4.5)
+  ✓ 3 rule: #00BFFF link on dark paper-alt (restored): #00BFFF on #2B2B2B = 6.67:1 (need 4.5)
+  ✓ 3 rule: #00BFFF link on dark --surface-raised (restored): #00BFFF on #424242 = 4.74:1 (need 4.5)
+  · 3 rule: #00BFFF link on dark surface (cards): #00BFFF on #474747 = 4.38:1 (reported, passes 3:1 only)
+  ✓ 3A: dark ink link text on dark surface: #FBF9F6 on #474747 = 8.84:1 (need 4.5)
+  ✓ 3A: blue underline on dark surface (non-text): #00BFFF on #474747 = 4.38:1 (need 3)
+  ✓ 3B: --color-signature + 15% paper (#26C8FE) on dark surface, new shade: #26C8FE on #474747 = 4.77:1 (need 4.5)
+  ✓ 3C: #00BFFF link on a card set in --surface-raised: #00BFFF on #424242 = 4.74:1 (need 4.5)
 [3] docs/design/specimen.html uses the resolved tokens
-  ✓ light: all 29 colour tokens match
-  ✓ dark: all 29 colour tokens match
-  ✓ stage: all 29 colour tokens match
+  ✓ light: all 31 colour tokens match
+  ✓ dark: all 31 colour tokens match
+  ✓ stage: all 31 colour tokens match
   ✓ specimen makes no network requests
+  ✓ brand-options makes no network requests
+  ✓ brand-options quotes all 26 computed ratios
 [4] docs/design.md: every token names its CS-Workx source
   ✓ --cm-bg
   ✓ --cm-bg-alt
@@ -259,6 +289,8 @@
   ✓ --cm-accent-soft
   ✓ --cm-on-accent
   ✓ --cm-link
+  ✓ --cm-link-card
+  ✓ --cm-link-mark
   ✓ --cm-playhead
   ✓ --cm-success
   ✓ --cm-error
@@ -275,6 +307,7 @@
   ✓ --cm-meter-warn
   ✓ --cm-meter-hot
   ✓ --cm-meter-peak
+  ✓ design.md quotes all 26 B-064 ratios
   ✓ `--cm-text`
   ✓ `--cm-leading`
   ✓ `--cm-row`
@@ -287,5 +320,5 @@
   ✓ `--cm-text-code`
   ✓ `--cm-leading-code`
 
-283 passed, 0 failed
+307 passed, 0 failed
 RESULT: PASS

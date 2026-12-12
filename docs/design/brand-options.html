@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creamymusic brand options (B-064)</title>
+<!-- Standalone: inline CSS, no network requests. Every ratio here is computed by
+     `node scripts/design-check.mjs`, section [2b]; the check fails if one is missing. -->
+<style>
+:root {
+  --paper: #FBF9F6; --paper-alt: #F0EBE2; --surface: #FFFFFF; --border: #E6DFD4;
+  --ink: #1B1A17; --ink-soft: #524C42; --sig: #00BFFF; --sig-strong: #0A9BD4; --sig-soft: #E3F4FB;
+  --d-paper: #393939; --d-surface: #474747; --d-border: #575757; --d-ink: #FBF9F6; --d-ink-soft: #C2BDB6; --d-raised: #424242;
+  --new-fill: #0B7DA2; --new-text: #0E6D8B; --new-link: #26C8FE;
+  --body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 1.5rem; background: var(--paper); color: var(--ink); font: 14px/1.5 var(--body); width: 1360px; }
+h1, h2 { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+h1 { font-size: 1.75rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.125rem; margin: 0 0 0.75rem; }
+p { margin: 0 0 0.75rem; max-width: 68ch; }
+.soft { color: var(--ink-soft); }
+section { margin-top: 1.5rem; }
+.row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+.cell { border: 1px solid var(--border); border-radius: 16px; padding: 1rem; background: var(--surface); }
+.cell.dark { background: var(--d-paper); border-color: var(--d-border); color: var(--d-ink); }
+.cell.dark .soft { color: var(--d-ink-soft); }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 0.5rem; }
+.tag.rule::before { content: "CS-Workx rule as written"; }
+.verdict { font-size: 12px; font-weight: 700; padding: 0 0.5rem; border-radius: 999px; margin-left: 0.25rem; }
+.fail { background: #A61C38; color: #FFFFFF; } .pass { background: #1F6B47; color: #FFFFFF; } .rec { background: var(--ink); color: var(--paper); }
+.cell.dark .rec { background: var(--d-ink); color: var(--ink); }
+.demo { margin: 0.75rem 0; min-height: 3.25rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.btn { font: 600 12px/1 var(--body); height: 2rem; padding: 0 0.875rem; border-radius: 10px; border: 0; }
+.ratios { font-size: 12px; margin: 0; padding-left: 1rem; }
+.ratios li { margin: 0.125rem 0; }
+a { text-underline-offset: 3px; }
+.ul { color: var(--ink); text-decoration: underline 2px var(--sig); }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.bar::before { content: ""; display: inline-block; width: 1rem; height: 3px; border-radius: 2px; background: var(--sig); vertical-align: middle; margin-right: 0.5rem; }
+.badge { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0 0.5rem; border-radius: 999px; background: var(--sig-soft); color: var(--ink); }
+.card { background: var(--d-surface); border-radius: 10px; padding: 0.5rem 0.75rem; }
+.card.raised { background: var(--d-raised); }
+.new { font-size: 12px; font-weight: 600; color: #A62B2B; }
+.cell.dark .new { color: #FF9A9A; }
+</style>
+</head>
+<body>
+<h1>Creamymusic brand options</h1>
+<p class="soft">B-064, 12 December 2026. For each CS-Workx brand rule that cannot pass WCAG AA, the rule as written, then up to three compliant options closest to the brand look. Text needs 4.5:1; large text and non-text marks need 3:1.</p>
+
+<section>
+<h2>1. White text on the #00BFFF fill</h2>
+<div class="row">
+  <div class="cell"><span class="tag rule"></span><span class="verdict fail">fails</span>
+    <div class="demo"><button class="btn" style="background:var(--sig);color:#FFFFFF">Play</button><button class="btn" style="background:var(--sig-strong);color:#FFFFFF">Play (hover)</button></div>
+    <ul class="ratios"><li>white on #00BFFF: 2.12:1, below even 3:1</li><li>white on --color-signature-strong #0A9BD4: 3.16:1, large text only</li></ul></div>
+  <div class="cell"><span class="tag">Option 1A</span><span class="verdict rec">recommended</span>
+    <div class="demo"><button class="btn" style="background:var(--sig);color:var(--ink)">Play</button></div>
+    <ul class="ratios"><li>ink #1B1A17 on #00BFFF: 8.20:1</li><li>the fill stays the signature blue</li></ul></div>
+  <div class="cell"><span class="tag">Option 1B</span><span class="verdict pass">passes</span>
+    <div class="demo"><button class="btn" style="background:var(--new-fill);color:#FFFFFF">Play</button></div>
+    <ul class="ratios"><li>white on #0B7DA2 (signature + 40% ink): 4.70:1</li><li class="new">new shade outside the token ramp</li></ul></div>
+  <div class="cell"><span class="tag">Option 1C</span><span class="verdict pass">passes</span>
+    <div class="demo"><button class="btn" style="background:var(--ink);color:#FFFFFF;box-shadow:inset 3px 0 0 var(--sig)">Play</button></div>
+    <ul class="ratios"><li>white on ink: 17.40:1</li><li>blue inset bar on ink: 8.20:1 (non-text)</li></ul></div>
+</div>
+</section>
+
+<section>
+<h2>2. Blue text on light grounds</h2>
+<div class="row">
+  <div class="cell" style="background:var(--paper)"><span class="tag rule"></span><span class="verdict fail">fails</span>
+    <div class="demo"><span class="eyebrow" style="color:var(--sig)">Eyebrow</span><a href="#" style="color:var(--sig)">A link</a><span style="background:var(--paper-alt);padding:0 0.25rem"><a href="#" style="color:var(--sig)">on tint</a></span><a href="#" style="color:var(--sig-strong)">strong</a></div>
+    <ul class="ratios"><li>#00BFFF on paper: 2.02:1</li><li>#00BFFF on paper-alt: 1.79:1</li><li>#00BFFF on white: 2.12:1</li><li>#0A9BD4 on paper: 3.00:1, large text only</li></ul></div>
+  <div class="cell" style="background:var(--paper)"><span class="tag">Option 2A, links</span><span class="verdict rec">recommended</span>
+    <div class="demo"><a href="#" class="ul">A link</a><span style="background:var(--paper-alt);padding:0 0.25rem"><a href="#" class="ul">on tint</a></span></div>
+    <ul class="ratios"><li>ink on paper: 16.56:1; on paper-alt: 14.66:1</li><li>blue underline: 2.02:1 (decorative; the underline marks the link)</li></ul></div>
+  <div class="cell" style="background:var(--paper)"><span class="tag">Option 2B</span><span class="verdict pass">passes</span>
+    <div class="demo"><span class="eyebrow" style="color:var(--new-text)">Eyebrow</span><a href="#" style="color:var(--new-text)">A link</a></div>
+    <ul class="ratios"><li>#0E6D8B (signature + 50% ink) on paper: 5.58:1; paper-alt: 4.94:1; white: 5.87:1</li><li class="new">new shade, effectively the teal #0A6E8F retired on 9 Oct 2026</li></ul></div>
+  <div class="cell" style="background:var(--paper)"><span class="tag">Option 2C, eyebrows, badges</span><span class="verdict rec">recommended</span>
+    <div class="demo"><span class="eyebrow bar" style="color:var(--ink-soft)">Eyebrow</span><span class="badge">Agent</span></div>
+    <ul class="ratios"><li>ink-soft eyebrow on paper: 8.09:1, blue bar beside it</li><li>ink on --color-signature-soft badge: 15.41:1</li></ul></div>
+</div>
+</section>
+
+<section>
+<h2>3. Blue links in dark</h2>
+<div class="row">
+  <div class="cell dark"><span class="tag rule"></span><span class="verdict pass">restored</span><span class="verdict fail">except cards</span>
+    <div class="demo"><a href="#" style="color:var(--sig)">On the page</a><span class="card"><a href="#" style="color:var(--sig)">On a card</a></span></div>
+    <ul class="ratios"><li>#00BFFF on dark paper: 5.44:1; chrome: 6.67:1; raised: 4.74:1</li><li>#00BFFF on dark card #474747: 4.38:1, fails for text</li></ul></div>
+  <div class="cell dark"><span class="tag">Option 3A, cards</span><span class="verdict rec">recommended</span>
+    <div class="demo"><span class="card"><a href="#" style="color:var(--d-ink);text-decoration:underline 2px var(--sig)">On a card</a></span></div>
+    <ul class="ratios"><li>ink on card: 8.84:1</li><li>blue underline on card: 4.38:1 (non-text, passes 3:1)</li></ul></div>
+  <div class="cell dark"><span class="tag">Option 3B, cards</span><span class="verdict pass">passes</span>
+    <div class="demo"><span class="card"><a href="#" style="color:var(--new-link)">On a card</a></span></div>
+    <ul class="ratios"><li>#26C8FE (signature + 15% paper) on card: 4.77:1</li><li class="new">new shade outside the token ramp</li></ul></div>
+  <div class="cell dark"><span class="tag">Option 3C, cards</span><span class="verdict pass">passes</span>
+    <div class="demo"><span class="card raised"><a href="#" style="color:var(--sig)">On a raised card</a></span></div>
+    <ul class="ratios"><li>#00BFFF on --surface-raised #424242: 4.74:1</li><li>existing token; the card looks like a dialog</li></ul></div>
+</div>
+</section>
+<p class="soft" style="margin-top:1.5rem">Designed by CoachSteff</p>
+</body>
+</html>
