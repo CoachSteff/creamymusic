@@ -12,17 +12,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-066 Switch the Creamymusic accent to #24A0ED  `P2`
-- Added: 2026-12-12 · source: Steff (use #24A0ED instead of #00BFFF, 12 Dec 2026)
+### B-066 Switch the Creamymusic accent to #0088FF (light) and #0091FF (dark)  `P2`
+- Added: 2026-12-12 · source: Steff (use #24A0ED instead of #00BFFF, 12 Dec 2026, 18:05; superseded 18:10 by #0088FF in
+  light and #0091FF in dark)
 - Done when:
-  - `docs/design/tokens.json`, `docs/design.md`, the specimen and `brand-options.html` use #24A0ED wherever Creamymusic
-    used #00BFFF, with any derived shades recomputed from it; `grep -rni "00BFFF" docs/design docs/design.md` finds only
-    the history note that records the switch.
-  - `docs/design.md` states the decision with date and the computed ratio of #24A0ED on every ground it is used on,
+  - `docs/design/tokens.json`, `docs/design.md`, the specimen and `brand-options.html` use #0088FF (light) and #0091FF
+    (dark) wherever Creamymusic used #00BFFF or #24A0ED, derived shades recomputed per mode;
+    `grep -rniE "00BFFF|24A0ED" docs/design docs/design.md` finds only the history note that records both switches.
+  - `docs/design.md` states the decision with date and the computed ratio of each blue on every ground it is used on,
     and `brand-options.html` re-presents each rule that still fails with at most three options and their ratios.
   - Specimen and option PNGs are regenerated; `node scripts/design-check.mjs` passes with 0 failures.
-- Notes: lead's numbers: #24A0ED is 2.87:1 with white, 6.07:1 with ink #1B1A17, 4.03:1 on dark paper #393939, 3.24:1 on
-  dark cards #474747, 4.94:1 on #2B2B2B, 5.88:1 on #1D1D1D. B-065's choices are re-asked after this item.
+- Notes: lead's numbers: #0088FF is 3.52:1 with white, 3.35:1 on paper #FBF9F6, 2.96:1 on #F0EBE2, 4.94:1 with ink;
+  #0091FF is 3.23:1 with white, 5.38:1 with ink, 3.57:1 on #393939, 2.87:1 on #474747, 4.38:1 on #2B2B2B, 5.21:1 on #1D1D1D. B-065's choices are re-asked after this item.
 - Started: 2026-12-12
 - Sprint: 261212-new-jade · worker: 261212-high-crystal · attempt: 1
 
