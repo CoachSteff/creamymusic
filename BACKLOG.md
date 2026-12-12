@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 126
+next_id: 129
 last_groomed: 2026-12-12
 ---
 
@@ -120,6 +120,24 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
 - Done when:
   1. MIDI note-on velocity scales the voice gain, and CC64 holds released notes until the pedal lifts (unit test on the engine and a fake-MIDI Playwright test).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-126 Stop the service worker re-downloading app files on a first visit  `P3`
+- Added: 2026-12-13 · source: B-086 worker 261212-strong-cliff (the worker refetches every URL in its cache message, including JS, CSS and the manifest the page already loaded)
+- Done when:
+  1. A first visit downloads each app file (JS, CSS, manifest.json) once: a Chromium e2e counts requests per URL, page and worker together, and finds 1 for each.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-127 Cap Playwright workers so the e2e suite does not starve itself under load  `P3`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (load 150-205 on 18 CPUs; Firefox runs 2-3x slower)
+- Done when:
+  1. playwright.config.ts sets `workers` from the CPU count and an `E2E_WORKERS` override, documented in docs or CONTRIBUTING.md; a full run at load 100+ finishes no slower than today's default (wall time of 3 runs each, recorded).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-128 Document how to repeat a single e2e spec  `P3`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (`npm run test:e2e -- --repeat-each=N` loses the flag)
+- Done when:
+  1. CONTRIBUTING.md (or packages/ui-studio/README) shows `npx playwright test e2e/<spec> --repeat-each=N` from packages/ui-studio, and the command as written runs (lead runs it once).
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-106 Guard and cover live tempo changes in the transport  `P3`
