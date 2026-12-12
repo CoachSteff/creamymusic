@@ -37,7 +37,8 @@ How the licences were verified (12 December 2026):
 
 To change the bank, put the files under `public/samples/<name>/`, add them to the table in
 `packages/ui-studio/scripts/samples-manifest.mjs`, run `node packages/ui-studio/scripts/samples-manifest.mjs`,
-and update this page.
+then `npm run gen:sw-cache -w @creamymusic/ui-studio` (it renames the service worker's cache after the new
+manifest; `src/sw.test.ts` fails until it has run), and update this page.
 
 ## Clean-Samples, folder by folder
 
@@ -68,3 +69,7 @@ Dirt-Samples is not used anywhere: it has no licence.
 
 The studio's service worker (`packages/ui-studio/public/sw.js`) caches the studio and the whole bank on the
 first visit, so a reload plays offline. The desktop app serves the same files from disk over `app://`.
+On that first visit the page puts the sample files it fetched into the worker's cache itself, and the worker
+caches the rest only after that, so each file downloads once. The cache is named `creamymusic-` plus the first
+16 hex digits of the manifest's SHA-256; a changed bank gets a new cache, and the new worker deletes the older
+`creamymusic-*` caches when it activates (B-086).
