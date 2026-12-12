@@ -1,0 +1,15 @@
+{
+  "name": "@cream/mini",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mini-notation parser. Placeholder.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

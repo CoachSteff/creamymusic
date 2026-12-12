@@ -1,0 +1,27 @@
+{
+  "name": "cream",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cream: an agent-first algorithmic music workstation.",
+  "license": "MIT",
+  "author": "Steff Vanhaverbeke",
+  "repository": "github:CoachSteff/cream",
+  "homepage": "https://cream.coachsteff.live",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @cream/ui-studio",
+    "build": "npm run build -w @cream/ui-studio",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^4.1.12"
+  }
+}
