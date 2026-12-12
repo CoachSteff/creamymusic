@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 73
+next_id: 74
 last_groomed: 2026-12-12
 ---
 
@@ -267,6 +267,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ## Open
+
+### B-073 Close and reorder editor tabs  `P3`
+- Added: 2026-12-12 · source: B-018 worker 261212-true-olive
+- Done when: (not yet defined) a tab can be closed (with undo of the close) and dragged or keyed to a new position, and both survive a reload.
+- Checked: 2026-12-12
 
 ### B-072 Undo agent edits as tree operations  `P3`
 - Added: 2026-12-12 · source: sprint 261212-calm-zinc, split from B-018
