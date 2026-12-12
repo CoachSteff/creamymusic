@@ -38,30 +38,6 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Started: 2026-12-12
 - Sprint: 261212-amber-fountain · worker: 261212-light-dolphin · attempt: 1
 
-### B-006 Set up the monorepo skeleton  `P1`
-- Added: 2026-12-12 · source: session 261212-light-elm
-- Done when:
-  - `git clone <repo> /tmp/cream-check && cd /tmp/cream-check && npm ci && npm run typecheck && npm test`
-    exits 0, with `package-lock.json` committed and `engines.node` set to `>=22`.
-  - `packages/` holds exactly `core`, `mini`, `audio-engine`, `mir-analyzer`, `agent-brain`, `ui-studio`,
-    `platform`, each named `@cream/<name>`, `"license": "MIT"`, with a passing placeholder test.
-  - `LICENSE` is the MIT text, with Steff Vanhaverbeke as the copyright holder, and the root
-    `package.json` says `"license": "MIT"`.
-  - The README names the hosted address cream.coachsteff.live and the repo CoachSteff/cream.
-  - `AGENTS.md` holds pointers only, and `CLAUDE.md` points to it.
-  - Port block 4150–4159 is claimed in `/Users/steffvanhaverbeke/Developer/PORTS.md`.
-  - `npm ls --all` shows no `@strudel` package, and the root workspaces do not include `spikes/`.
-- Notes:
-  - Match the stack of Future Thinking Studio: Vite, React 19, TypeScript, Vitest, Tailwind v4.
-  - Already in place since 12 Dec 2026: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and the port claim.
-    Keep them, and verify them.
-  - Leave `spikes/` out of the npm workspaces and do not touch it. B-047 works there in parallel.
-  - The `@cream` scope is provisional until B-010 reports.
-  - Sharpened in sprint 261212-amber-fountain: `npm ci` from a real clone, lockfile, scope, licence fields.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-amber-fountain · worker: 261212-sleek-brook · attempt: 1
-
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
 - Done when:
@@ -521,6 +497,14 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Checked: 2026-12-12.
 
 ## Done
+### B-006 Set up the monorepo skeleton  `P1`
+- Done: 2026-12-12 · evidence, re-run by the sprint lead on a fresh clone of b006:
+  - `npm ci && npm run typecheck && npm test` exit 0, 7/7 tests; lockfile committed, `engines.node` `>=22`.
+  - `packages/` holds exactly the seven, each `@cream/<name>` and MIT.
+  - `LICENSE` is MIT, "Copyright (c) 2026 Steff Vanhaverbeke"; root licence MIT.
+  - README names cream.coachsteff.live and CoachSteff/cream; `AGENTS.md` pointers only; `CLAUDE.md` points to it.
+  - PORTS.md line 54 claims 4150–4159; `npm ls --all | grep -c strudel` = 0; workspaces `packages/*` only.
+  - Commit 76de0d7, merged into main. Worker: 261212-sleek-brook.
 ### B-054 Write the clean-room protocol  `P1`
 - Done: 2026-12-12 · evidence:
   - `docs/clean-room.md` lists the allowed and forbidden inputs and the separation of sessions.
