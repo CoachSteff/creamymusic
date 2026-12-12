@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 67
+next_id: 68
 last_groomed: 2026-12-12
 ---
 
@@ -11,6 +11,18 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
+
+### B-067 Restore the CS-Workx colour scheme in the design spec  `P1`
+- Added: 2026-12-12 · source: Steff ("bring back my color scheme... it's visible enough", 18:18)
+- Decided: Steff, 12 Dec 2026: CS-Workx colours as written, accent #00BFFF in every theme, white on the blue fill, blue
+  text and links on light and dark. She accepts the contrast ratios as a designer's call; do not re-raise them.
+- Done when:
+  - `docs/design/tokens.json`, `docs/design.md` and the specimen use #00BFFF and the three CS-Workx rules as written;
+    `grep -rniE "0088FF|0091FF|24A0ED|0572D1|0579D1" docs/design docs/design.md` finds nothing outside one history line.
+  - `docs/design/brand-options.html` and its PNG are removed, and `docs/design.md` has no options sections left.
+  - `node scripts/design-check.mjs` exits 0: the brand pairs are listed as accepted by Steff with their ratios, every
+    other pair still gated at AA; specimen PNGs regenerated.
+- Started: 2026-12-12
 
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
@@ -431,13 +443,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Blocked
 
-### B-065 Choose the brand options for the design spec  `P2`
-- Added: 2026-12-12 · source: B-064
-- Done when: `docs/design.md`, the specimen and `tokens.json` carry Steff's three choices (fill, light-ground blue,
-  dark-card links), the other options are removed from the specimen, and `node scripts/design-check.mjs` passes.
-- Waiting on: Steff, which option per rule in `docs/design/brand-options.html`, now redone for #0088FF and #0091FF (B-066 done); recommended 1A, 2A with 2C, 3A.
-- Checked: 2026-12-12.
-
 ### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
 - Added: 2026-12-12 · source: Steff (hosted web app; address chosen 12 Dec 2026)
 - Done when:
@@ -557,6 +562,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   B-032 are updated, and B-021 and B-024 are merged.
 
 ## Dropped
+
+### B-065 Choose the brand options for the design spec  `P2`
+- Dropped: 2026-12-12 · why: Steff restored the CS-Workx colour scheme as written (B-067); no options to choose.
 
 ### B-001 Confirm that the hosted edition is fully open source  `P2`
 - Dropped: 2026-12-12 · why: moot after ADR-001. Steff chose MIT (12 Dec 2026), so the hosted edition may
