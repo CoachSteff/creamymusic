@@ -40,8 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-## Ready
-
 ### B-062 Rename the public brand to Creamymusic  `P1`
 - Added: 2026-12-12 · source: B-010 verdict; Steff chose "Creamymusic" everywhere (12 Dec 2026)
 - Done when:
@@ -63,6 +61,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - The local folder may stay `~/Developer/cream`. B-003, B-041 and B-042 follow this item.
   - Sharpened in sprint 261212-new-jade: class 41 (music services) added, both spellings, wider grep, typecheck.
 - Checked: 2026-12-12.
+- Started: 2026-12-12
+- Sprint: 261212-new-jade · worker: 261212-prime-prairie · attempt: 1
 
 ### B-061 Apply the build-time licence rule  `P2`
 - Added: 2026-12-12 · source: B-047 report (261212-light-dolphin) and the sprint lead's check of main
@@ -80,6 +80,30 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   all through `@cream/ui-studio` (Tailwind v4, Vite 6).
   - `spikes/pattern-core` has an `npm run licences` script to start from. Sharpened in sprint 261212-new-jade.
 - Checked: 2026-12-12.
+- Started: 2026-12-12
+- Sprint: 261212-new-jade · worker: 261212-bold-cliff · attempt: 1
+
+### B-048 Define the pattern tree schema  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `packages/core/schema/` holds a versioned JSON Schema for the tree: node types, IDs, parameters and
+    source spans.
+  - It comes with typed operations: insert, replace, set-param, move, delete.
+  - The schema carries a `$id` with a version (`.../v1`) and is itself valid JSON Schema 2020-12, checked by
+    a validator in the test run.
+  - Vitest covers all of the following, run with `npx vitest run packages/core`:
+    - every operation keeps the tree valid against the schema
+    - an invalid operation (unknown node ID, wrong parameter type, deleting the root) is rejected with an error
+      that names the node ID and the field
+    - serialising and loading the tree gives the same events over 8 cycles
+    - node IDs are stable: an operation never changes the ID of a node it did not target
+  - `npm test` and `npm run typecheck` at the root exit 0.
+- Notes: this replaces B-021. The tree is the source of truth, and code, grid, roll and timeline are views of
+  it. Start from the B-047 spike in `spikes/pattern-core`. Clean-room (B-054). Any new dependency is MIT, ISC,
+  BSD or Apache-2.0. Sharpened in sprint 261212-new-jade.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-new-jade · worker: 261212-first-titanium · attempt: 1
 
 ### B-014 Write the Cream design spec  `P2`
 - Added: 2026-12-12 · source: Steff (UI refs), research brief
@@ -100,6 +124,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   The design system is private and unlicensed (B-002): derive tokens, do not copy its files. Sharpened in
   sprint 261212-new-jade.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-new-jade · worker: 261212-calm-stream · attempt: 1
+
+## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -119,26 +147,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
     AudioContext is `running` and that at least 8 events are scheduled within 2 s.
   - Ctrl+. stops playback, and the test asserts that no events are scheduled after that.
 - Notes: runs on the B-047 core and a minimal B-050 voice. A synth-only pattern is enough until B-013.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-048 Define the pattern tree schema  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `packages/core/schema/` holds a versioned JSON Schema for the tree: node types, IDs, parameters and
-    source spans.
-  - It comes with typed operations: insert, replace, set-param, move, delete.
-  - The schema carries a `$id` with a version (`.../v1`) and is itself valid JSON Schema 2020-12, checked by
-    a validator in the test run.
-  - Vitest covers all of the following, run with `npx vitest run packages/core`:
-    - every operation keeps the tree valid against the schema
-    - an invalid operation (unknown node ID, wrong parameter type, deleting the root) is rejected with an error
-      that names the node ID and the field
-    - serialising and loading the tree gives the same events over 8 cycles
-    - node IDs are stable: an operation never changes the ID of a node it did not target
-  - `npm test` and `npm run typecheck` at the root exit 0.
-- Notes: this replaces B-021. The tree is the source of truth, and code, grid, roll and timeline are views of
-  it. Start from the B-047 spike in `spikes/pattern-core`. Clean-room (B-054). Any new dependency is MIT, ISC,
-  BSD or Apache-2.0. Sharpened in sprint 261212-new-jade.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-049 Build the mini-notation parser with source spans  `P2`
