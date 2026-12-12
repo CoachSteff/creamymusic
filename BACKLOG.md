@@ -37,6 +37,21 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ## Ready
 
+### B-062 Rename the public brand to Creamymusic  `P1`
+- Added: 2026-12-12 · source: B-010 verdict; Steff chose "Creamymusic" (12 Dec 2026)
+- Done when:
+  - `docs/research/name-check.md` gains a Creamymusic section with the same checks as B-010 (EUIPO and USPTO in
+    classes 9 and 42, npm package and scope, GitHub, App Store, domains), each with a URL, date and verdict.
+  - An ADR records the name, the npm scope and the reason (B-010).
+  - The README, the PRD and `packages/*/package.json` use the chosen name and scope:
+    `grep -rn "@cream/" packages docs/prd.md README.md` finds nothing, and `npm ci && npm test` still exits 0.
+- Notes:
+  - Quick check by the sprint lead, 12 Dec 2026: npm package `creamymusic` and scope `@creamymusic` free;
+    no GitHub repo named creamymusic; no App Store app; creamymusic.be free; creamymusic.com registered since 2011
+    (GoDaddy). Trademark registers not yet searched.
+  - B-003 (public repo), B-041 (hosting) and B-042 (release) follow this item.
+- Checked: 2026-12-12.
+
 ### B-014 Write the Cream design spec  `P2`
 - Added: 2026-12-12 · source: Steff (UI refs), research brief
 - Done when:
@@ -447,17 +462,6 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Checked: 2026-12-12.
 
 ## Blocked
-
-### B-062 Decide the public name and the npm scope  `P1`
-- Added: 2026-12-12 · source: B-010 verdict (`docs/research/name-check.md`)
-- Done when: the chosen name and scope are recorded in an ADR, and the README, `packages/*/package.json` and the
-  PRD use them (`grep -r "@cream/" packages` matches the chosen scope).
-- Waiting on: Steff. The name check says STOP for "Cream" on its own: Cream Global (Creamfields) holds EU marks
-  covering software and digital music, and `@cream` on npm is taken. Keep Cream with a qualifier and a new scope,
-  ask a trademark attorney first, or pick another name?
-- Notes: B-003 (public repo), B-041 (hosting at cream.coachsteff.live) and B-042 (release) wait on this too. The
-  packages use `@cream/` provisionally; `@cream-music` and `@creamcode` were free on 2026-12-12.
-- Checked: 2026-12-12.
 
 ### B-061 Decide whether build-time tools may carry MPL-2.0, CC-BY-4.0 or BlueOak licences  `P1`
 - Added: 2026-12-12 · source: B-047 report (261212-light-dolphin) and the sprint lead's check of main
