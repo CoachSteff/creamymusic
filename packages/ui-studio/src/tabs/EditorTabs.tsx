@@ -19,8 +19,11 @@ export type EditorTabsProps = {
   onChange?: (code: string) => void
   /** More editor extensions, in every tab's state. */
   extensions?: Extension[]
-  /** Hands out a writer that puts new code into the active tab as one undo step of its own (the step grid, B-022). */
-  onEditor?: (write: (code: string) => void) => void
+  /**
+   * Hands out a writer that puts new code into the active tab as one undo step of its own (the step grid, B-022),
+   * or with history 'none' outside the undo history (the steps of an agent run, B-102).
+   */
+  onEditor?: (write: (code: string, history?: 'step' | 'none') => void) => void
 }
 
 const storage = () => (typeof localStorage === 'undefined' ? undefined : localStorage)
@@ -59,7 +62,7 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions, onEdi
   useEffect(() => {
     changed.current?.(latest.current.tabs.find((t) => t.id === latest.current.active)!.code)
     // Only the changed stretch is replaced, so the cursor and the sounding highlight stay where they were.
-    onEditor?.((code: string) => {
+    onEditor?.((code: string, history: 'step' | 'none' = 'step') => {
       const view = api.current?.view
       if (!view) return
       const old = view.state.doc.toString()
@@ -70,7 +73,9 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions, onEdi
       if (from === old.length && from === code.length) return
       view.dispatch({
         changes: { from, to: old.length - tail, insert: code.slice(from, code.length - tail) },
-        annotations: [isolateHistory.of('full'), Transaction.userEvent.of('input.grid')],
+        annotations: history === 'none'
+          ? [Transaction.addToHistory.of(false), Transaction.userEvent.of('input.agent')]
+          : [isolateHistory.of('full'), Transaction.userEvent.of('input.grid')],
       })
     })
     const debug = window.__creamDebug
