@@ -3,16 +3,22 @@
 // One EditorView shows the active tab; every tab keeps its own EditorState, so its own undo history.
 // B-073: the close button or Delete closes a tab, "Undo close" or Ctrl/Cmd+Shift+T brings it back with its
 // EditorState, and dragging or Alt+Shift+Arrow moves one.
+// B-075: the tabs belong to a song of the library, which stores them. The owner remounts this component (a React
+// key) when another song opens and hands in that song's EditorStates, so each song keeps its undo histories.
 
 import { isolateHistory } from '@codemirror/commands'
 import { Transaction, type EditorState, type Extension } from '@codemirror/state'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { CodeEditor, type EditorApi } from '../editor/CodeEditor.tsx'
-import { closeTab, loadTabs, moveTab, newTab, reopenTab, saveTabs, type Tab, type TabsState } from './model.ts'
+import { closeTab, moveTab, newTab, reopenTab, type Tab, type TabsState } from './model.ts'
 
 export type EditorTabsProps = {
-  /** The code of the first tab when nothing is stored yet. */
-  initial: string
+  /** The tabs as stored, read once on mount. */
+  tabs: TabsState
+  /** Called with the new tabs after every change; never on mount. */
+  onTabs: (tabs: TabsState) => void
+  /** Each tab's EditorState by tab id, kept by the owner across remounts. */
+  states: Map<string, EditorState>
   onRun: (code: string) => void
   onStop: () => void
   /** Called with the active tab's text on mount, on every edit and on every tab switch. */
@@ -26,7 +32,6 @@ export type EditorTabsProps = {
   onEditor?: (write: (code: string, history?: 'step' | 'none') => void) => void
 }
 
-const storage = () => (typeof localStorage === 'undefined' ? undefined : localStorage)
 const PANEL_ID = 'code-tabpanel'
 const tabId = (id: string) => `code-tab-${id}`
 const look = (active: boolean) =>
@@ -39,13 +44,13 @@ const UNDO_CLOSE_MS = 15_000
 type Closed = { tab: Tab; index: number; editorState?: EditorState }
 type Notice = { text: string; undo: boolean }
 
-export function EditorTabs({ initial, onRun, onStop, onChange, extensions, onEditor }: EditorTabsProps) {
-  const [loaded] = useState<TabsState>(() => loadTabs(storage(), initial))
+export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChange, extensions, onEditor }: EditorTabsProps) {
+  const [loaded] = useState<TabsState>(tabs)
   const [state, setState] = useState(loaded)
   const [editing, setEditing] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const api = useRef<EditorApi>(null)
-  const states = useRef(new Map<string, EditorState>())
+  const states = useRef(stored)
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const closers = useRef(new Map<string, HTMLButtonElement>())
   const closed = useRef<Closed[]>([])
@@ -53,11 +58,23 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions, onEdi
   latest.current = state
   const changed = useRef(onChange)
   changed.current = onChange
+  const report = useRef(onTabs)
+  report.current = onTabs
 
-  // Nothing is written until something changes, so opening the studio never overwrites what is stored.
-  useEffect(() => {
-    if (state !== loaded) saveTabs(storage(), state)
+  // Nothing is reported until something changes, so opening the studio never overwrites what is stored.
+  // A layout effect, so the owner stores it in the same task as the click or key press (a reload may follow).
+  useLayoutEffect(() => {
+    if (state !== loaded) report.current(state)
   }, [state, loaded])
+
+  // Leaving (another song opens): the shown tab's state goes back to the owner with the others.
+  useEffect(
+    () => () => {
+      const view = api.current?.view
+      if (view) states.current.set(latest.current.active, view.state)
+    },
+    [],
+  )
 
   useEffect(() => {
     changed.current?.(latest.current.tabs.find((t) => t.id === latest.current.active)!.code)

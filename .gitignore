@@ -10,3 +10,4 @@ packages/desktop/build/
 dist-e2e/
 bench/results.json
 e2e-report/
+packages/desktop/e2e-reports/

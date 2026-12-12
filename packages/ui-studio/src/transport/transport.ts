@@ -25,7 +25,7 @@ export type CreamDebug = {
   cps: number
   /** Peak absolute sample of the output's last 2048 frames, 0 when silent or not started. */
   level: () => number
-  /** Sets the tempo for the next Play (tests only; the tempo tool is B-026). */
+  /** Sets the tempo, as the agent's set_tempo does (tests). */
   setCps: (cps: number) => void
   /** The audible time: audioTime minus base and output latency, which the token highlight follows (B-019). */
   audibleTime: () => number
@@ -33,8 +33,10 @@ export type CreamDebug = {
   marks: () => Mark[]
   /** The simulated agent edit: replaces the active tab's code in one undoable transaction (B-018). */
   agentEdit?: (text: string) => void
-  /** Operations the step grid (B-022) and the piano roll (B-023) applied, oldest first. */
+  /** Operations the step grid (B-022), the piano roll (B-023) and the arpeggiator (B-077) applied, oldest first. */
   gridOps?: () => unknown[]
+  /** The events of the pattern last handed to Play (or swapped in by a panel edit) over cycles 0..n, as "begin-end value". */
+  playedEvents?: (cycles: number) => string[]
   /** Runs the agent on the live code against recorded model replies, with no network (B-102, tests only). */
   runAgent?: (input: {
     provider: 'openai' | 'anthropic'
@@ -74,6 +76,8 @@ export class Transport {
   private scheduler: Scheduler | undefined
   private ready: Promise<void> | undefined
   private cps = 0.5
+  /** Called when the tempo changes, so the open song can keep it (B-075). */
+  onCps: ((cps: number) => void) | undefined
   private total = 0
   private readonly sounding = new SoundingTimeline()
   private eventTimes: number[] = []
@@ -118,7 +122,7 @@ export class Transport {
         get audioState() { return t.ctx?.state ?? 'none' },
         get audioReady() { return t.node !== undefined },
         get cps() { return t.cps },
-        setCps: (cps: number) => { t.cps = cps },
+        setCps: (cps: number) => t.setTempo(cps),
         level: () => t.level(),
         audibleTime: () => t.audibleTime(),
         marks: () => t.sounding.marks(),
@@ -216,10 +220,14 @@ export class Transport {
     return this.cps
   }
 
-  /** Sets the tempo; a playing pattern changes speed from the next slice on, without stopping. */
-  setTempo(cps: number) {
+  /**
+   * Sets the tempo; a playing pattern changes speed from the next slice on, without stopping. The change is
+   * reported through onCps so the open song keeps it (B-075), unless `quiet`: loading a song's stored tempo.
+   */
+  setTempo(cps: number, quiet = false) {
     this.cps = cps
     if (this.scheduler?.playing) this.scheduler.setCps(cps)
+    if (!quiet) this.onCps?.(cps)
   }
 
   /** The sample names the bank holds and how many variants each has, once it has loaded; empty if it failed. */

@@ -1,7 +1,7 @@
 // Prints a pattern tree back as mini-notation (B-022), so an edit made on the tree (the step grid, later an agent)
 // reaches the code view. It covers what the grid writes: atoms, silences, sequences (with weights), stacks,
-// alternations, fast, slow and euclid. Every printed node gets the source span the parser would give it, so the
-// printed tree can play and highlight without parsing the text again. Trees it cannot print throw PrintError.
+// alternations, fast, slow, euclid and arp (B-077). Every printed node gets the source span the parser would give
+// it, so the printed tree can play and highlight without parsing the text again. Trees it cannot print throw PrintError.
 
 import { parseRational, type PatternNode, type RationalString } from '@creamymusic/core';
 
@@ -71,6 +71,11 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
       case 'euclid': {
         const child = step(node.child);
         out += `(${node.pulses},${node.steps}${node.rotation ? `,${node.rotation}` : ''})`;
+        return { ...node, child, span: { start, end: out.length } };
+      }
+      case 'arp': {
+        const child = step(node.child);
+        out += `^arp(${node.mode},${node.octaves},${node.rate},${node.gate}${node.seed ? `,${node.seed}` : ''})`;
         return { ...node, child, span: { start, end: out.length } };
       }
       default:

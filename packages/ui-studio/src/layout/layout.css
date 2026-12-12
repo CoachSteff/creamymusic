@@ -227,3 +227,128 @@
     transition: none !important;
   }
 }
+
+/* The library column (B-075): chrome, so comfort density on the alternate paper, like the top bar. */
+.cm-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.cm-shell > .cm-body {
+  min-width: 0;
+}
+.cm-library,
+.cm-library-rail {
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--cm-bg-alt);
+  border-right: 1px solid var(--cm-border);
+}
+.cm-library {
+  flex-direction: row;
+}
+.cm-library-column {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cm-library-rail {
+  align-items: center;
+  padding: 8px;
+}
+.cm-library-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cm-gap);
+  padding: 8px var(--cm-pad);
+  border-bottom: 1px solid var(--cm-border);
+}
+.cm-library-head h2 {
+  font-size: 16px;
+}
+.cm-library-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-gap);
+}
+.cm-library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cm-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cm-tree-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--cm-row);
+  padding: 0 8px;
+  border-radius: var(--cm-radius);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.cm-tree-item[aria-level="1"] {
+  font-weight: 600;
+  margin-top: 4px;
+}
+.cm-tree-item[aria-level="2"] {
+  padding-left: 28px;
+}
+.cm-tree-item:hover {
+  background: var(--cm-surface);
+}
+.cm-tree-item[aria-current="true"] {
+  background: var(--cm-surface);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--cm-fg);
+}
+.cm-tree-item:focus-visible {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: -2px;
+}
+.cm-tree-item input {
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  color: var(--cm-fg);
+  background: var(--cm-surface);
+  border: 1px solid var(--cm-accent);
+  border-radius: 6px;
+  padding: 0 6px;
+}
+.cm-library-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--cm-fg-soft);
+}
+.cm-link-button {
+  font: inherit;
+  color: var(--cm-fg);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.cm-twisty {
+  display: inline-flex;
+  justify-content: center;
+  width: 16px;
+}

@@ -1,21 +1,43 @@
 // Code in, sound out: the editor, Play and Stop, and the parser's error when the code does not parse.
 // A failed evaluation keeps the last good pattern playing. `live` shares the code with the step grid (B-022):
 // a grid edit lands in the editor through it and swaps the playing pattern without stopping.
+// B-075: it shows the open song of the library. Opening another song stops playback and sets that song's tempo.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import type { EditorState } from '@codemirror/state'
+import { query, r, type PatternNode } from '@creamymusic/core'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { evaluate } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
 import { EditorTabs } from '../tabs/EditorTabs.tsx'
 import type { LiveCode } from '../grid/live.ts'
+import type { Song } from '../library/model.ts'
+import type { TabsState } from '../tabs/model.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 import { runStudioAgent } from '../agent/host.ts'
 
-const INITIAL = '"bd hh sd hh"'
+export const INITIAL = '"bd hh sd hh"'
 
-export function LivePanel({ live }: { live: LiveCode }) {
+export type LivePanelProps = {
+  live: LiveCode
+  song: Song
+  /** The EditorStates of `song`'s tabs, by tab id; kept across song switches by the owner. */
+  states: Map<string, EditorState>
+  onTabs: (songId: string, tabs: TabsState) => void
+  onCps: (songId: string, cps: number) => void
+}
+
+export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps) {
+  const latest = useRef({ song, onCps })
+  latest.current = { song, onCps }
   const transport = useRef<Transport>(null)
-  transport.current ??= new Transport()
+  // The open song's tempo is set as soon as the transport exists, before the first commit, so a tempo set
+  // through __creamDebug right after load is not overwritten. Tempo changes go to whichever song is open.
+  if (!transport.current) {
+    const t = (transport.current = new Transport())
+    t.setTempo(song.cps, true)
+    t.onCps = (cps) => latest.current.onCps(latest.current.song.id, cps)
+  }
   const code = useRef(INITIAL)
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -27,11 +49,29 @@ export function LivePanel({ live }: { live: LiveCode }) {
     return () => { t.onSamples = undefined }
   }, [])
   const playingCode = useRef<PlayingCode>(undefined)
+  const playedNode = useRef<PatternNode>(undefined)
   const highlight = useRef<ReturnType<typeof soundingHighlight>>(null)
   highlight.current ??= soundingHighlight({
     code: () => playingCode.current,
     active: () => transport.current!.soundingNodes(),
   })
+
+  // Another song opens: playback stops and its tempo is set. A layout effect, so playback stops in the same task
+  // as the switch, before the scheduler's next tick.
+  const songId = useRef(song.id)
+  useLayoutEffect(() => {
+    if (songId.current === song.id) return
+    songId.current = song.id
+    const t = transport.current!
+    if (t.playing) {
+      t.stop()
+      setPlaying(false)
+    }
+    setError(null)
+    t.setTempo(song.cps, true)
+    // Only the song's identity matters here; its cps changes come from the transport itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song.id])
 
   useEffect(() => {
     live.onEdit = ({ code: text, node, offset }) => {
@@ -39,11 +79,16 @@ export function LivePanel({ live }: { live: LiveCode }) {
       setError(null)
       if (!transport.current!.playing) return
       playingCode.current = { text, spans: spanIndex(node, offset) }
+      playedNode.current = node
       void transport.current!.play(node)
     }
     const debug = window.__creamDebug
     if (debug) {
       debug.gridOps = () => [...live.applied]
+      debug.playedEvents = (cycles) => {
+        const node = playedNode.current
+        return node ? query(node, r(0), r(cycles)).map((e) => `${e.whole.begin}-${e.whole.end} ${e.value}`) : []
+      }
       // An agent run against recorded model replies, no network: each llm.call answers with the next reply.
       debug.runAgent = async ({ provider, model, prompt, replies }) => {
         const queue = [...replies]
@@ -67,6 +112,7 @@ export function LivePanel({ live }: { live: LiveCode }) {
       live.onEdit = undefined
       if (debug) {
         delete debug.gridOps
+        delete debug.playedEvents
         delete debug.runAgent
       }
     }
@@ -84,6 +130,7 @@ export function LivePanel({ live }: { live: LiveCode }) {
     setError(null)
     playingCode.current = { text, spans: spanIndex(result.node, result.offset) }
     setPlaying(true)
+    playedNode.current = result.node
     transport.current!.play(result.node).catch((e: unknown) => {
       setPlaying(false)
       setError(`Audio could not start: ${e instanceof Error ? e.message : String(e)}`)
@@ -137,7 +184,10 @@ export function LivePanel({ live }: { live: LiveCode }) {
         </span>
       </div>
       <EditorTabs
-        initial={INITIAL}
+        key={song.id}
+        tabs={song.tabs}
+        states={states}
+        onTabs={(tabs) => onTabs(song.id, tabs)}
         onRun={run}
         onStop={stop}
         onChange={(text) => {

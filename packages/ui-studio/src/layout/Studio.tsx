@@ -5,12 +5,14 @@ import { applyTheme, currentTheme, isTheme, THEME_KEY, themeLabels, themes, type
 
 export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
 
-const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', mixer: 'Mixer', timeline: 'Timeline' }
+const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', arp: 'Arpeggiator', mixer: 'Mixer', timeline: 'Timeline' }
 const panelIds: Record<SizeKey | 'code', string> = {
   code: 'panel-code',
+  library: 'panel-library',
   chat: 'panel-chat',
   grid: 'panel-step-grid',
   pianoRoll: 'panel-piano-roll',
+  arp: 'panel-arp',
   mixer: 'panel-mixer',
   timeline: 'panel-timeline',
 }
@@ -24,17 +26,19 @@ function browserStorage(): Storage | undefined {
 }
 
 // The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat;
-// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023), and a tool panel without content shows
-// its placeholder.
+// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077), and a tool
+// panel without content shows its placeholder. `library` fills the library column (B-075), which collapses to a rail.
 export function Studio({
   title,
   editor,
   chat,
+  library,
   tools = {},
 }: {
   title: string
   editor?: ReactNode
   chat?: ReactNode
+  library?: ReactNode
   tools?: Partial<Record<ToolPanel, ReactNode>>
 }) {
   const [loaded] = useState<LayoutState>(() => loadLayout(browserStorage()))
@@ -47,12 +51,25 @@ export function Studio({
   const setOpen = (p: ToolPanel, open: boolean) => setLayout((l) => ({ ...l, open: { ...l.open, [p]: open } }))
   const setSize = (k: SizeKey, px: number) =>
     setLayout((l) => ({ ...l, sizes: { ...l.sizes, [k]: clampSize(k, px) } }))
+  const toggleLibrary = () => setLayout((l) => ({ ...l, library: !l.library }))
+
+  // Ctrl+B (Cmd+B on macOS) shows or hides the library, wherever the focus is.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'b') return
+      e.preventDefault()
+      toggleLibrary()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const splitter = (k: SizeKey, orientation: 'vertical' | 'horizontal') => (
     <Splitter
-      label={`Resize ${k === 'chat' ? 'agent chat' : panelTitles[k].toLowerCase()}`}
+      label={`Resize ${k === 'chat' ? 'agent chat' : k === 'library' ? 'library' : panelTitles[k].toLowerCase()}`}
       controls={panelIds[k]}
       orientation={orientation}
+      before={k === 'library'}
       value={layout.sizes[k]}
       min={limits[k][0]}
       max={limits[k][1]}
@@ -96,6 +113,45 @@ export function Studio({
         <ThemeControl />
       </header>
 
+      <div className="cm-shell">
+      {layout.library ? (
+        // The splitter sits inside the column, so it belongs to a landmark (axe "region"); the width includes it.
+        <aside id={panelIds.library} data-testid={panelIds.library} aria-labelledby="panel-library-title" className="cm-library" style={{ width: layout.sizes.library }}>
+          <div className="cm-library-column">
+            <div className="cm-library-head">
+              <h2 id="panel-library-title" className="cm-display">
+                Library
+              </h2>
+              <button
+                type="button"
+                className="cm-button"
+                aria-expanded="true"
+                aria-controls={panelIds.library}
+                aria-label="Hide library"
+                title="Ctrl+B, or Cmd+B on macOS"
+                onClick={toggleLibrary}
+              >
+                Hide
+              </button>
+            </div>
+            <div className="cm-library-body">{library}</div>
+          </div>
+          {splitter('library', 'vertical')}
+        </aside>
+      ) : (
+        <aside data-testid="library-rail" aria-label="Library" className="cm-library-rail">
+          <button
+            type="button"
+            className="cm-button"
+            aria-expanded="false"
+            aria-label="Show library"
+            title="Show library: Ctrl+B, or Cmd+B on macOS"
+            onClick={toggleLibrary}
+          >
+            »
+          </button>
+        </aside>
+      )}
       <main className="cm-body">
         <div className="cm-workspace">
           <div className="cm-main">
@@ -106,6 +162,7 @@ export function Studio({
             </Panel>
             {tool('grid', 'The step grid shows the code as rows of steps.')}
             {tool('pianoRoll', 'The piano roll shows the code as notes by pitch and step.')}
+            {tool('arp', 'The arpeggiator plays the notes of a chord one after another.')}
             {tool('timeline', 'The arrangement timeline comes with B-035.')}
           </div>
           {splitter('chat', 'vertical')}
@@ -117,6 +174,7 @@ export function Studio({
         </div>
         {tool('mixer', 'Channel strips and meters come with B-033 and B-016.')}
       </main>
+      </div>
 
       <footer className="cm-footer">
         <span>Designed by CoachSteff</span>

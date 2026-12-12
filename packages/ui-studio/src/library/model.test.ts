@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+import { TABS_KEY } from '../tabs/model.ts'
+import {
+  activeSong,
+  allSongs,
+  createProject,
+  createSong,
+  defaultLibrary,
+  LIBRARY_KEY,
+  loadLibrary,
+  remove,
+  rename,
+  saveLibrary,
+  select,
+  updateSong,
+  type Library,
+} from './model.ts'
+
+function memory(entries: Record<string, string> = {}) {
+  const m = new Map(Object.entries(entries))
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m }
+}
+
+const tabs = (code: string) => ({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code }] })
+
+describe('loading the library', () => {
+  it('starts with one project and one song holding the fallback code', () => {
+    const lib = loadLibrary(memory(), '"bd"')
+    expect(lib).toEqual(defaultLibrary(tabs('"bd"')))
+    expect(activeSong(lib).cps).toBe(0.5)
+  })
+
+  it('migrates the B-018 tabs into the default project', () => {
+    const old = { active: 't2', tabs: [{ id: 't1', name: 'A', code: '"a"' }, { id: 't2', name: 'B', code: '"b"' }] }
+    const lib = loadLibrary(memory({ [TABS_KEY]: JSON.stringify(old) }), '"bd"')
+    expect(lib.projects).toHaveLength(1)
+    expect(activeSong(lib).tabs).toEqual(old)
+  })
+
+  it('falls back to a default project on a corrupt value, without throwing', () => {
+    for (const bad of ['{nope', '42', 'null', '[]', '{"projects":"x"}', '{"projects":[]}', '{"projects":[{"id":"p1","songs":[1,null]}]}'])
+      expect(loadLibrary(memory({ [LIBRARY_KEY]: bad }), '"bd"')).toEqual(defaultLibrary(tabs('"bd"')))
+    // A corrupt library still keeps the old tabs, if there are any.
+    const lib = loadLibrary(memory({ [LIBRARY_KEY]: '{nope', [TABS_KEY]: JSON.stringify(tabs('"old"')) }), '"bd"')
+    expect(activeSong(lib).tabs).toEqual(tabs('"old"'))
+  })
+
+  it('repairs what it can: duplicate ids, blank names, bad tempo, broken tabs and a lost active song', () => {
+    const raw = {
+      active: 'gone',
+      projects: [
+        { id: 'p1', name: ' ', songs: [{ id: 's1', name: 'One', cps: -1, tabs: 'x' }, { id: 's1', name: 'Dup', cps: 1, tabs: tabs('"d"') }] },
+        { id: 'p1', name: 'Dup project', songs: [] },
+      ],
+    }
+    const lib = loadLibrary(memory({ [LIBRARY_KEY]: JSON.stringify(raw) }), '"bd"')
+    expect(lib).toEqual({ active: 's1', seq: 2, projects: [{ id: 'p1', name: 'Untitled project', songs: [{ id: 's1', name: 'One', cps: 0.5, tabs: tabs('"bd"') }] }] })
+  })
+
+  it('round-trips through storage, and the library key wins over the old tabs', () => {
+    const store = memory({ [TABS_KEY]: JSON.stringify(tabs('"old"')) })
+    let lib = createProject(loadLibrary(store, '')).lib
+    lib = updateSong(lib, lib.active, (s) => ({ ...s, cps: 0.75, tabs: tabs('"new"') }))
+    saveLibrary(store, lib)
+    expect(loadLibrary(store, '')).toEqual(lib)
+  })
+
+  it('never hands out an id that is in use, even with a stale counter', () => {
+    const raw = { active: 's7', seq: 3, projects: [{ id: 'p1', name: 'A', songs: [{ id: 's7', name: 'B', cps: 1, tabs: tabs('') }] }] }
+    const lib = loadLibrary(memory({ [LIBRARY_KEY]: JSON.stringify(raw) }), '')
+    expect(lib.seq).toBe(8)
+    expect(createSong(lib, 'p1')!.song.id).toBe('s8')
+  })
+})
+
+describe('changing the library', () => {
+  const base = (): Library => {
+    let lib = defaultLibrary(tabs('"a"'))
+    lib = createSong(lib, 'p1', '"b"')!.lib
+    lib = createProject(lib, '"c"').lib
+    return select(lib, 's1')
+  }
+
+  it('creates projects and songs with free names and ids, and opens the new song', () => {
+    const lib = base()
+    expect(lib.projects.map((p) => [p.id, p.name, p.songs.map((s) => `${s.id} ${s.name}`)])).toEqual([
+      ['p1', 'My project', ['s1 Song 1', 's2 Song 2']],
+      ['p3', 'Project 1', ['s4 Song 1']],
+    ])
+    const { lib: next, song } = createSong(lib, 'p3')!
+    expect(song).toMatchObject({ id: 's5', name: 'Song 2' })
+    expect(next.active).toBe('s5')
+    expect(createSong(lib, 'nope')).toBeUndefined()
+  })
+
+  it('renames projects and songs; a blank or unchanged name changes nothing', () => {
+    const lib = base()
+    expect(rename(lib, 'p1', ' Album ').projects[0].name).toBe('Album')
+    expect(rename(lib, 's2', 'Intro').projects[0].songs[1].name).toBe('Intro')
+    expect(rename(lib, 's2', '   ')).toBe(lib)
+    expect(rename(lib, 's2', 'Song 2')).toBe(lib)
+    expect(rename(lib, 'nope', 'x')).toBe(lib)
+  })
+
+  it('deleting the open song opens the next one, or the one before when it was last', () => {
+    const lib = base()
+    expect(remove(lib, 's1').active).toBe('s2')
+    expect(remove(select(lib, 's4'), 's4').active).toBe('s2')
+    expect(remove(lib, 's2').active).toBe('s1')
+    expect(remove(lib, 'nope')).toBe(lib)
+  })
+
+  it('deleting a project takes its songs; deleting everything leaves one new empty song', () => {
+    const lib = base()
+    const next = remove(lib, 'p1')
+    expect(next.projects.map((p) => p.id)).toEqual(['p3'])
+    expect(next.active).toBe('s4')
+    const empty = remove(next, 'p3')
+    expect(empty.projects).toHaveLength(1)
+    expect(allSongs(empty)).toHaveLength(1)
+    const ids = new Set([...lib.projects.map((p) => p.id), ...allSongs(lib).map((s) => s.id)])
+    expect(ids.has(empty.projects[0].id)).toBe(false)
+    expect(ids.has(empty.active)).toBe(false)
+    // An emptied project with others left: the open song moves to another project.
+    expect(remove(remove(lib, 's1'), 's2')).toMatchObject({ active: 's4' })
+  })
+
+  it('selects only songs that exist', () => {
+    const lib = base()
+    expect(select(lib, 's4').active).toBe('s4')
+    expect(select(lib, 'p1')).toBe(lib)
+    expect(select(lib, 's1')).toBe(lib)
+  })
+})
