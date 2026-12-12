@@ -7,4 +7,7 @@ export default defineConfig({
   testMatch: '**/*.pw.ts',
   workers: 1,
   timeout: 60_000,
+  globalSetup: './e2e/global-setup.ts',
+  // B-105: the json report of the last run, and failed-<time>.json for every run that did not pass.
+  reporter: [['list'], ['json', { outputFile: 'e2e-reports/last.json' }], ['./e2e/failure-report.ts']],
 })
