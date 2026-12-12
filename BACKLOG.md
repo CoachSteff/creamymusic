@@ -24,6 +24,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: lead's numbers: #24A0ED is 2.87:1 with white, 6.07:1 with ink #1B1A17, 4.03:1 on dark paper #393939, 3.24:1 on
   dark cards #474747, 4.94:1 on #2B2B2B, 5.88:1 on #1D1D1D. B-065's choices are re-asked after this item.
 - Started: 2026-12-12
+- Sprint: 261212-new-jade · worker: 261212-high-crystal · attempt: 1
 
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
