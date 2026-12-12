@@ -58,23 +58,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-crisp-tide · worker: 261212-ready-quasar · attempt: 1
 
-### B-017 Build the docked studio layout  `P2`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  1. A first load shows only the code and agent chat panels (docs/design.md, "Notebook is the default"); piano
-     roll, mixer and timeline open from a View control and can be hidden again, asserted in Playwright.
-  2. Splitters are `role="separator"` with arrow-key resizing; a Playwright drag changes a panel by at least 50 px.
-  3. After resizing, opening the mixer and reloading, the same panels are open and every size is within 1 px,
-     verified in Playwright.
-  4. The theme switches between light, dark and stage through the `.theme-*` class on `<html>` and survives a
-     reload; screenshots `docs/design/studio-light.png`, `-dark.png` and `-stage.png` are committed.
-  5. The footer carries "Designed by CoachSteff" and a link to https://github.com/CoachSteff/creamymusic.
-  6. axe reports zero violations, apart from the brand-colour pairs `scripts/design-check.mjs` lists as accepted.
-  7. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0; no new runtime dependency.
-- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
-- Started: 2026-12-12
-- Sprint: 261212-crisp-tide · worker: 261212-smart-sand · attempt: 1
-
 ### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
 - Added: 2026-12-12 · source: Steff (Astryx for controls)
 - Done when:
@@ -455,6 +438,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-017 Build the docked studio layout  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on branch b017): [1]-[6] `npx playwright test` 48/48 in Chromium, Firefox and
+  WebKit (first load code + agent only, View toggles, separator drag >= 50 px, reload keeps panels within 1 px, theme
+  class survives reload, footer credit and source link, axe zero violations excluding only design-check's accepted
+  pairs); docs/design/studio-{light,dark,stage}.png viewed by the lead · [7] `npm test` 333/333, typecheck 0,
+  licences 204/0 failing, design-check PASS; only new dependency @axe-core/playwright 4.14.1 (dev, MPL-2.0) · commits
+  a90ece1, 1d2e2d9, merge on main · worker 261212-smart-sand
+- Notes: B-008's editor mounts with `<App editor={...} />` into `[data-slot="editor"]`. Parallel e2e runs collide on
+  port 4150 because the config sets `reuseExistingServer: false` with a fixed port.
 
 ### B-068 Match Strudel's Euclid rotation convention  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on merged main): [1] ADR-009 with all six ADR-001 headings, cites Steff's
