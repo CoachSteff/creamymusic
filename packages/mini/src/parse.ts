@@ -8,6 +8,7 @@
 //   group    := (step | '_' | '!')+             '_' lengthens the step before it, '!' repeats it
 //   step     := term modifier*
 //   modifier := '*' n | '/' n | '(' k ',' n [',' r] ')' | '@' w | '!' [n] | '?' [p]
+//              @ and _ inside <> stretch a step over n cycles of the alternation
 //   term     := '[' pattern ']' | '<' pattern '>' | '~' | '-' | word
 
 import { makeDocument, parseRational, type PatternDocument, type PatternNode, type RationalString, type SourceSpan } from '@creamymusic/core';
@@ -142,9 +143,14 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
 
   const toAlternate = (groups: Step[][]): PatternNode => {
     const steps = groups.length === 1 ? groups[0] : groups.map((g): Step => ({ ...g[0], node: seqOf(g), weight: '1', end: g[g.length - 1].end }));
-    const weighted = steps.find((s) => s.weight !== '1');
-    if (weighted) fail('"@" and "_" are not supported inside <>', weighted.start);
-    return { id: id(), type: 'alternate', span: stepsSpan(steps), children: steps.map((s) => s.node) };
+    if (steps.every((s) => s.weight === '1')) {
+      return { id: id(), type: 'alternate', span: stepsSpan(steps), children: steps.map((s) => s.node) };
+    }
+    // A step weighted n lasts n cycles of the alternation: the steps play as one weighted sequence
+    // stretched over as many cycles as their weights add up to.
+    const total = steps.reduce((sum, s) => sum.add(parseRational(s.weight)), parseRational('0'));
+    const seq: PatternNode = { id: id(), type: 'seq', span: stepsSpan(steps), children: steps.map((s) => s.node), weights: steps.map((s) => s.weight) };
+    return { id: id(), type: 'slow', span: stepsSpan(steps), factor: total.toString(), child: seq };
   };
 
   // layer := group ('.' group)*; group := (step | '_' | '!')+

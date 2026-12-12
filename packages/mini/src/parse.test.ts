@@ -151,6 +151,18 @@ describe('@n weight', () => {
   });
 });
 
+describe('@n and _ inside <>', () => {
+  it('a weighted step lasts n cycles of the alternation', () => {
+    expect(ev('<a@2 b>', 3)).toEqual(['0-2 a', '2-3 b']);
+  });
+  it('"_" does the same', () => {
+    expect(ev('<a _ b c>', 4)).toEqual(ev('<a@2 b c>', 4));
+  });
+  it('combines with *n', () => {
+    expect(ev('<a@2 b c>*2')).toEqual(['0-1 a', '1-3/2 b', '3/2-2 c']);
+  });
+});
+
 describe('? degrade', () => {
   it('removes about half of the events, the same way every time', () => {
     const n = count('a*16?', 2);
@@ -188,7 +200,7 @@ describe('. grouping', () => {
 const CORPUS = [
   'a b c', '[a b] c', '<a b>', 'a, b', 'a*2', 'a/2', 'a(3,8)', 'a(3,8,2)', 'a ~ b', 'a!3 b', 'a ! b',
   'a@3 b', 'a? b?0.3', 'a b . c', 'bd*2 [~ sn] <hh oh>(3,8,1)',
-  '<[a b]!2 c?, d e>*1.5', '[a@2 b]? <c d>/2', '  [a\n  b , c . d]  ', '0 -1 0.50 .5 c#4 bd:3', 'a _ _ [b c]/2!', '- ~ x',
+  '<[a b]!2 c?, d e>*1.5', '[a@2 b]? <c d>/2', '<[a,b]@2 c _>', '  [a\n  b , c . d]  ', '0 -1 0.50 .5 c#4 bd:3', 'a _ _ [b c]/2!', '- ~ x',
 ];
 
 const leaves = (node: PatternNode) => [...walk(node)].map(({ node: n }) => n).filter((n) => n.type === 'atom' || n.type === 'silence');
@@ -264,9 +276,6 @@ describe('syntax errors', () => {
     const e = error('<a b\n\n c]');
     expect([e.line, e.column]).toEqual([3, 3]);
     expect(e.message).toMatch(/line 3, column 3/);
-  });
-  it('@ inside <>', () => {
-    expect(where('<a@2 b>')).toEqual([1, 2]);
   });
   it('more malformed inputs', () => {
     expect(where('a(5,3)')).toEqual([1, 2]);
