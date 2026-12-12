@@ -40,23 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-### B-068 Match Strudel's Euclid rotation convention  `P2`
-- Added: 2026-12-12 · source: B-053 worker 261212-vital-aurora
-- Decided: Steff, 12 Dec 2026, 18:38: shifted Euclid rhythms match the Strudel live-coding page, so shared Strudel
-  patterns sound the same in Creamymusic.
-- Done when:
-  - `docs/decisions/ADR-009-euclid-rotation.md` records the choice in the ADR-001 format (Status and date, Context,
-    Considered options, Decision, Consequences, Sources), citing the REPL observations in the B-053 cases.
-  - The expected events of euc-03 to euc-05, euc-07 and euc-10 in `packages/mini/test/behaviour/euclid.json` equal
-    their recorded `observed` REPL values, each case notes the change, and no other case's expected value changes
-    (`git diff` shows only those five).
-  - The core implements that convention: `npm test` passes with zero failures and zero expected fails, and every
-    Euclid case passes.
-  - `npm run typecheck`, `npm run licences` and `npm run bench` exit 0.
-- Notes: clean-room (docs/clean-room.md). REPL observation is an allowed input; Strudel source is not.
-- Started: 2026-12-12
-- Sprint: 261212-vivid-cliff · worker: 261212-azure-wave · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -439,6 +422,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-068 Match Strudel's Euclid rotation convention  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on merged main): [1] ADR-009 with all six ADR-001 headings, cites Steff's
+  18:38 decision and 47 REPL observations · [2] only euc-03 to euc-05, euc-07, euc-10 changed expected values (checked
+  by diffing against main), 11 new REPL-cited cases euc-13 to euc-23 · [3] test 329/329, no expected fails, 23 Euclid
+  cases pass · [4] typecheck, licences (202, 0 failing), bench p95 0.20 ms exit 0 · commit 5759d86, merge on main
+- Notes: base pattern is Bjorklund without a forced first fold, r rotates right; when |r| >= n Strudel does not
+  rotate at all, recorded in ADR-009. k > n and negative k are still rejected by the parser. Worker 261212-azure-wave.
 
 ### B-049 Build the mini-notation parser with source spans  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on merged main): [1] 13 operators parse to schema-valid trees with UTF-16
