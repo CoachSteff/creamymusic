@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 97
+next_id: 100
 last_groomed: 2026-12-12
 ---
 
@@ -370,6 +370,32 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. Ctrl+. pressed before the worklet has started leaves `__creamDebug.playing` false and `scheduled` at 0 once
      startup completes (e2e, with worklet startup delayed by page.route on the worklet module or an injected delay).
   2. Play, Stop, Play pressed within 50 ms ends playing, with exactly one scheduler running (e2e).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-097 Keep note defaults when a pattern passes an undefined parameter  `P3`
+- Added: 2026-12-12 · source: B-093 worker 261212-pearl-marsh
+- Done when:
+  1. The note path in packages/ui-studio/src/transport/voices.ts drops undefined values before merging over NOTE, as the
+     drum path does since B-093, so `gain: undefined` keeps NOTE's gain 0.4 (vitest).
+  2. `npm test` and the web e2e suite pass.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-098 Look up sound names with own-property checks only  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-093 (confirmed by the lead: `s: 'constructor'` maps to "constructor:NaN")
+- Done when:
+  1. voices.ts and the sample bank index look names up with `Object.hasOwn` (or a Map), so `constructor`, `valueOf`,
+     `__proto__` and `toString` play nothing and produce no `:NaN` key (vitest over those four names, with an empty and
+     a loaded bank).
+  2. `npm test` and the web e2e suite pass.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-099 Cap step replication so `a!200000` fails readably  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-091 (confirmed by the lead: `a!200000` throws RangeError, `a!100000` parses)
+- Done when:
+  1. The `!` replicate count in packages/mini/src/parse.ts has a named maximum (for example 4096 steps per sequence),
+     and a larger count throws MiniSyntaxError with line and column (vitest at 200,000 and 10,000,000).
+  2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the
+     B-053 behaviour suite passes unchanged.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ## Open
