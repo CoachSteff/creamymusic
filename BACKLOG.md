@@ -40,24 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-### B-018 Add a multi-tab editor with persistence and undo  `P2`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when, in Playwright (`packages/ui-studio/e2e/tabs.pw.ts`, Chromium, Firefox and WebKit):
-  - After creating 3 tabs, renaming one by double-click (Enter commits, Escape cancels) and reloading, all 3
-    tabs come back with their names, content and the active tab.
-  - Each tab has its own undo history: 100 edits in one tab can be undone step by step, the 101st undo
-    changes nothing, and undo in tab B never touches tab A.
-  - `window.__creamDebug.agentEdit(text)` (the simulated agent edit) replaces the active tab's code in one
-    transaction; a single undo afterwards restores the exact text from before it.
-  - The tab strip is keyboard reachable (arrow keys move between tabs, `role="tablist"`), and `e2e/axe.pw.ts`
-    still passes with three tabs open.
-  - `npm test`, `npm run typecheck` and `npm run licences` pass.
-- Notes: undo here is CodeMirror text history per tab, persisted state in localStorage
-  `creamymusic.tabs.v1`. Undo over tree operations (B-048) belongs to the agent layer, B-072.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-calm-zinc · worker: 261212-true-olive · attempt: 1
-
 ### B-019 Highlight active tokens during playback  `P2`
 - Added: 2026-12-12 · source: PRD section 2
 - Done when:
@@ -418,6 +400,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-018 Add a multi-tab editor with persistence and undo  `P2`
+- Done: 2026-12-12 · evidence: e2e/tabs.pw.ts passes in Chromium, Firefox, WebKit (3 tabs + rename + reload restore names, code, active tab; 100-step per-tab undo, 101st a no-op, tabs independent; agentEdit undone in one step; arrow/Home/End, role=tablist); axe.pw.ts passes with three tabs; lead re-run after merging main: full e2e 120 passed / 21 skipped, `npm test` 357/357, typecheck ok, licences 225/0 failing · commits e7dc0ff, 324f720, merge eeb7a13 · worker 261212-true-olive
+- Notes: closing and reordering tabs are not built; module packages/ui-studio/src/tabs, state in localStorage `creamymusic.tabs.v1`.
 
 ### B-071 Make the playback e2e test reliable under load  `P3`
 - Done: 2026-12-12 · evidence: live.pw.ts times its 2 s window from the first event's audio time and asserts exactly 8 onsets 0.25 s apart; worker 10/10 full e2e runs (108 passed each) beside a parallel load run on a second port, logs in session 261212-strong-bison data; lead re-run `--repeat-each 5` 60/60 with three workers loading the Mac; no timeout raised; `npm test` 353/353, typecheck ok · commits 954c9f1, merge f898665 · worker 261212-strong-bison
