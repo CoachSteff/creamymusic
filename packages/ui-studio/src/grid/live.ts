@@ -7,6 +7,7 @@
 import { apply, makeDocument, type Operation, type PatternNode } from '@creamymusic/core'
 import { printMini } from '@creamymusic/mini'
 import { evaluate, type Evaluation } from '../transport/evaluate.ts'
+import type { NoteSource } from '../transport/transport.ts'
 
 export type LiveSnapshot = {
   code: string
@@ -32,6 +33,15 @@ export type LiveControls = {
   listSamples(): Promise<{ name: string; variants: number }[]>
 }
 
+/** The keyboard panel's line to the transport (B-078), lent by the live panel. */
+export type LiveKeys = {
+  noteOn(id: string, note: number, instrument: string, source: NoteSource, velocity?: number): void
+  noteOff(id: string): void
+  /** The MIDI notes the playing pattern sounds now, following the audible time. */
+  soundingNotes(): number[]
+  listSamples(): Promise<{ name: string; variants: number }[]>
+}
+
 export class LiveCode {
   private snap: LiveSnapshot
   private readonly listeners = new Set<() => void>()
@@ -43,6 +53,8 @@ export class LiveCode {
   onEdit?: (edit: LiveEdit) => void
   /** Play, stop, tempo and the sample list; set by the live panel. */
   controls?: LiveControls
+  /** Live notes and the sounding notes; set by the live panel. */
+  keys?: LiveKeys
   /** The code when the open group began. */
   private groupStart: string | undefined
 

@@ -1,0 +1,192 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// B-078: the on-screen keyboard. Two octaves and a C with octave down and up; pointer, touch, the computer
+// keyboard's A row and MIDI input sound notes through the transport's live path (seen in
+// __creamDebug.liveNotes()); a held key shows as pressed; the playing pattern's notes light up on audible time.
+// MIDI input is a fake MIDIAccess injected before the page loads, since this Mac has no MIDI input to play.
+
+async function open(page: Page, code = '"c3 [e3 g3]"') {
+  await page.goto('/')
+  await page.evaluate((c) => {
+    localStorage.clear()
+    localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: c }] }))
+    localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { keys: true }, sizes: { keys: 280 } }))
+  }, code)
+  await page.reload()
+  await expect(page.getByTestId('panel-keys')).toBeVisible()
+}
+
+const panel = (page: Page) => page.getByTestId('panel-keys')
+const key = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true })
+const notes = (page: Page) => page.evaluate(() => window.__creamDebug!.liveNotes())
+const ons = async (page: Page) => (await notes(page)).filter((n) => n.type === 'on').map((n) => n.note)
+
+/** Focuses the keyboard itself, as a click on the panel would. */
+const focusKeys = (page: Page) => page.getByRole('group', { name: 'Piano keyboard' }).focus()
+
+test('two octaves and a C, every key a button named by its note, with octave down and up', async ({ page }) => {
+  await open(page)
+  const keys = panel(page).locator('.cm-key')
+  await expect(keys).toHaveCount(25)
+  await expect(page.getByTestId('keys-range')).toHaveText('C3 to C5')
+  const names = await keys.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+  expect(names.slice(0, 13)).toEqual(['C3', 'C#3', 'D3', 'D#3', 'E3', 'F3', 'F#3', 'G3', 'G#3', 'A3', 'A#3', 'B3', 'C4'])
+  await panel(page).getByRole('button', { name: 'Octave up' }).click()
+  await expect(page.getByTestId('keys-range')).toHaveText('C4 to C6')
+  await expect(key(page, 'C6')).toBeVisible()
+  for (let i = 0; i < 4; i++) await panel(page).getByRole('button', { name: 'Octave down' }).click()
+  await expect(page.getByTestId('keys-range')).toHaveText('C0 to C2')
+  await expect(panel(page).getByRole('button', { name: 'Octave down' })).toBeDisabled()
+})
+
+test('a mouse press sounds the note while held and shows the key pressed', async ({ page }) => {
+  await open(page)
+  const c4 = key(page, 'C4')
+  await c4.hover()
+  await page.mouse.down()
+  await expect(c4).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => notes(page)).toEqual([{ type: 'on', note: 60, instrument: 'triangle', source: 'pointer' }])
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.level())).toBeGreaterThan(0.01)
+  await page.mouse.up()
+  await expect(c4).toHaveAttribute('aria-pressed', 'false')
+  expect((await notes(page)).map((n) => `${n.type} ${n.note}`)).toEqual(['on 60', 'off 60'])
+})
+
+test('a touch sounds the note on the chosen instrument', async ({ page }) => {
+  await open(page)
+  await panel(page).getByRole('combobox', { name: 'Instrument' }).selectOption('sawtooth')
+  const e4 = key(page, 'E4')
+  await e4.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true })
+  await expect(e4).toHaveAttribute('aria-pressed', 'true')
+  await e4.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true })
+  await expect(e4).toHaveAttribute('aria-pressed', 'false')
+  expect(await notes(page)).toEqual([
+    { type: 'on', note: 64, instrument: 'sawtooth', source: 'pointer' },
+    { type: 'off', note: 64, instrument: 'sawtooth', source: 'pointer' },
+  ])
+})
+
+test('the sample bank is in the instrument list and plays pitched', async ({ page }) => {
+  await open(page)
+  const instrument = panel(page).getByRole('combobox', { name: 'Instrument' })
+  await expect(instrument.locator('option[value="flbass"]')).toHaveCount(1)
+  await instrument.selectOption('flbass')
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples)).toBe('ready')
+  await key(page, 'G3').click()
+  await expect.poll(async () => (await page.evaluate(() => window.__creamDebug!.worklet())).played['flbass:0'] ?? 0).toBe(1)
+})
+
+test('the A row plays one octave, Z and X shift it, and key repeat does not retrigger', async ({ page }) => {
+  await open(page)
+  await focusKeys(page)
+  await page.keyboard.down('a')
+  await expect(key(page, 'C3')).toHaveAttribute('aria-pressed', 'true')
+  // A held key sends repeats; none of them sounds a note again.
+  for (let i = 0; i < 5; i++) await page.keyboard.down('a')
+  await page.keyboard.up('a')
+  await expect(key(page, 'C3')).toHaveAttribute('aria-pressed', 'false')
+  expect((await notes(page)).map((n) => `${n.type} ${n.note} ${n.source}`)).toEqual(['on 48 key', 'off 48 key'])
+
+  for (const k of 'wsedftgyhujk') await page.keyboard.press(k)
+  expect((await ons(page)).slice(1)).toEqual([49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60])
+
+  await page.keyboard.press('x')
+  await expect(page.getByTestId('keys-range')).toHaveText('C4 to C6')
+  await page.keyboard.press('a')
+  await page.keyboard.press('z')
+  await page.keyboard.press('z')
+  await expect(page.getByTestId('keys-range')).toHaveText('C2 to C4')
+  await page.keyboard.press('k')
+  expect((await ons(page)).slice(-2)).toEqual([60, 48])
+})
+
+test('typing code never sounds a note', async ({ page }) => {
+  await open(page)
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('"a s d f g h j k z x"')
+  await expect(page.locator('.cm-content')).toHaveText('"a s d f g h j k z x"')
+  await expect(page.getByTestId('keys-range')).toHaveText('C3 to C5')
+  expect(await notes(page)).toEqual([])
+})
+
+test('a MIDI note-on lights and sounds the key, a note-off releases it', async ({ page }) => {
+  // A fake MIDIAccess with one input; window.fakeMidi(bytes) sends a message from it.
+  await page.addInitScript(() => {
+    const input = Object.assign(new EventTarget(), { id: 'fake-1', name: 'Fake keys', manufacturer: 'Test', type: 'input' })
+    const access = { inputs: new Map([['fake-1', input]]), outputs: new Map(), sysexEnabled: false }
+    Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { configurable: true, value: async () => access })
+    ;(window as unknown as { fakeMidi: (b: number[]) => void }).fakeMidi = (bytes) => {
+      const e = new Event('midimessage')
+      Object.defineProperty(e, 'data', { value: new Uint8Array(bytes) })
+      input.dispatchEvent(e)
+    }
+  })
+  await open(page)
+  await panel(page).getByRole('button', { name: 'Connect MIDI input' }).click()
+  await expect(page.getByTestId('keys-midi')).toContainText('MIDI input: Fake keys')
+  const send = (bytes: number[]) => page.evaluate((b) => (window as unknown as { fakeMidi: (b: number[]) => void }).fakeMidi(b), bytes)
+  await send([0x90, 62, 100])
+  await expect(key(page, 'D4')).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => notes(page)).toEqual([{ type: 'on', note: 62, instrument: 'triangle', source: 'midi' }])
+  await send([0x90, 62, 0])
+  await expect(key(page, 'D4')).toHaveAttribute('aria-pressed', 'false')
+  await send([0x92, 67, 90])
+  await send([0x82, 67, 0])
+  expect((await notes(page)).map((n) => `${n.type} ${n.note}`)).toEqual(['on 62', 'off 62', 'on 67', 'off 67'])
+})
+
+test('without Web MIDI the panel says so and the keys still play', async ({ page, browserName }) => {
+  // WebKit has no Web MIDI; elsewhere it is taken away before the page loads.
+  if (browserName !== 'webkit')
+    await page.addInitScript(() => {
+      delete (Navigator.prototype as { requestMIDIAccess?: unknown }).requestMIDIAccess
+    })
+  await open(page)
+  await expect(page.getByTestId('keys-midi')).toHaveText('MIDI is unavailable in this browser; the keys and the computer keyboard still play.')
+  await expect(panel(page).getByRole('button', { name: 'Connect MIDI input' })).toHaveCount(0)
+  await key(page, 'A3').click()
+  await focusKeys(page)
+  await page.keyboard.press('h')
+  expect(await ons(page)).toEqual([57, 57])
+})
+
+type Sample = { t: number; lit: string }
+
+test('the notes the pattern sounds light up, on audible time', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => window.__creamDebug!.setCps(1))
+  await page.evaluate(() => {
+    const w = window as unknown as { samples: Sample[]; stopSampling: () => void }
+    w.samples = []
+    const id = setInterval(() => {
+      const lit = [...document.querySelectorAll('[data-testid="keys-panel"] [data-sounding]')].map((e) => e.getAttribute('aria-label')).join('|')
+      w.samples.push({ t: window.__creamDebug!.audibleTime(), lit })
+    }, 25)
+    w.stopSampling = () => clearInterval(id)
+  })
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.marks().length)).toBeGreaterThan(0)
+  const t0 = await page.evaluate(() => Math.min(...window.__creamDebug!.marks().map((m) => m.time)))
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.audibleTime()), { timeout: 5000 }).toBeGreaterThan(t0 + 2.05)
+  const samples = await page.evaluate(() => {
+    const w = window as unknown as { samples: Sample[]; stopSampling: () => void }
+    w.stopSampling()
+    return w.samples
+  })
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(panel(page).locator('[data-sounding]')).toHaveCount(0)
+
+  // Over two cycles: c3 for the first half of each, e3 for the third quarter, g3 for the last; nothing before it
+  // starts. A sample within 30 ms of an edge (a rAF frame plus the sampling interval) may show either side.
+  const TOLERANCE = 0.03
+  const seen: Record<string, number> = {}
+  for (const s of samples.filter((s) => s.t < t0 + 2)) {
+    const x = s.t < t0 ? s.t - t0 : (s.t - t0) % 1
+    if ([0, 0.5, 0.75, 1].some((b) => Math.abs(x - b) <= TOLERANCE)) continue
+    const expected = x < 0 ? '' : x < 0.5 ? 'C3' : x < 0.75 ? 'E3' : 'G3'
+    expect(s.lit, `at ${x.toFixed(3)} s`).toBe(expected)
+    seen[expected] = (seen[expected] ?? 0) + 1
+  }
+  expect(Object.keys(seen).filter(Boolean).sort()).toEqual(['C3', 'E3', 'G3'])
+})

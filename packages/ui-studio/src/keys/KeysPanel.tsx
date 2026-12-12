@@ -1,0 +1,294 @@
+// The on-screen keyboard (B-078): two octaves and a C that play the chosen instrument by pointer or touch, by the
+// computer keyboard's A row (only while the panel has the focus, so typing code never sounds a note) and by MIDI
+// input where the platform has Web MIDI. Notes the playing pattern sounds light up, following the audible time
+// (B-019). Live notes go to the transport through `live.keys`, beside the scheduler. Until the canvas view
+// switcher (B-076) exists, this is a tool panel with layout key `keys`.
+
+import type { Capability, MidiConnection, Platform } from '@creamymusic/platform'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import type { LiveCode } from '../grid/live.ts'
+import type { NoteSource } from '../transport/transport.ts'
+import { SYNTHS } from '../transport/voices.ts'
+import {
+  clampOctave,
+  COMPUTER_KEYS,
+  DEFAULT_OCTAVE,
+  keyLabel,
+  lowestNote,
+  MAX_OCTAVE,
+  MIN_OCTAVE,
+  OCTAVE_DOWN,
+  OCTAVE_UP,
+  parseMidi,
+  pianoKeys,
+} from './keyboard.ts'
+import './keys.css'
+
+const synthLabels: Record<(typeof SYNTHS)[number], string> = {
+  triangle: 'Triangle (the note voice)',
+  sine: 'Sine',
+  sawtooth: 'Sawtooth',
+  square: 'Square',
+  fm: 'FM',
+}
+
+type Midi =
+  | { state: 'checking' }
+  | { state: 'unavailable' }
+  | { state: 'ready'; capability: Capability }
+  | { state: 'connected'; inputs: string[] }
+  | { state: 'error'; message: string }
+
+export function KeysPanel({ live, platform }: { live: LiveCode; platform: Platform }) {
+  const instrumentId = useId()
+  const helpId = useId()
+  const root = useRef<HTMLDivElement>(null)
+  const [octave, setOctave] = useState(DEFAULT_OCTAVE)
+  const [instrument, setInstrument] = useState<string>('triangle')
+  const [samples, setSamples] = useState<string[]>([])
+  const [sounding, setSounding] = useState<number[]>([])
+  const [midi, setMidi] = useState<Midi>({ state: 'checking' })
+
+  // The notes held now, by who holds them; a ref so every handler sees the latest, a counter to re-render.
+  const held = useRef(new Map<string, number>())
+  const [, setVersion] = useState(0)
+  const current = useRef({ octave, instrument })
+  current.current = { octave, instrument }
+
+  const press = (id: string, note: number, source: NoteSource, velocity = 1) => {
+    held.current.set(id, note)
+    live.keys?.noteOn(id, note, current.current.instrument, source, velocity)
+    setVersion((v) => v + 1)
+  }
+  const release = (id: string) => {
+    if (!held.current.delete(id)) return
+    live.keys?.noteOff(id)
+    setVersion((v) => v + 1)
+  }
+  const releaseAll = (prefix: string) => {
+    for (const id of [...held.current.keys()]) if (id.startsWith(prefix)) release(id)
+  }
+
+  // Everything held is released when the panel closes.
+  useEffect(() => () => {
+    for (const id of held.current.keys()) live.keys?.noteOff(id)
+    held.current.clear()
+  }, [live])
+
+  // The sample bank's sounds join the instrument list once it has loaded. The live panel lends `live.keys`
+  // in its own effect, so this waits a frame for it if needed.
+  useEffect(() => {
+    let cancelled = false
+    let frame = 0
+    const load = () => {
+      if (cancelled) return
+      if (!live.keys) {
+        frame = requestAnimationFrame(load)
+        return
+      }
+      live.keys.listSamples().then((list) => !cancelled && setSamples(list.map((s) => s.name)), () => {})
+    }
+    load()
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+    }
+  }, [live])
+
+  // The pattern's sounding notes, read every frame and stored only when they change.
+  useEffect(() => {
+    let frame = 0
+    let last = ''
+    const tick = () => {
+      const notes = live.keys?.soundingNotes() ?? []
+      const key = notes.join(' ')
+      if (key !== last) {
+        last = key
+        setSounding(notes)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(frame)
+  }, [live])
+
+  useEffect(() => {
+    let cancelled = false
+    platform.midi.capability().then(
+      (capability) => !cancelled && setMidi(capability.status === 'unavailable' ? { state: 'unavailable' } : { state: 'ready', capability }),
+      () => !cancelled && setMidi({ state: 'unavailable' }),
+    )
+    return () => void (cancelled = true)
+  }, [platform])
+
+  // MIDI inputs: every input the platform sees when Connect is pressed plays the keyboard.
+  const stopMidi = useRef<(() => void)[]>([])
+  useEffect(() => () => stopMidi.current.forEach((f) => f()), [])
+  const connectMidi = async () => {
+    stopMidi.current.forEach((f) => f())
+    stopMidi.current = []
+    releaseAll('midi:')
+    let connection: MidiConnection
+    try {
+      connection = await platform.midi.connect()
+    } catch (e) {
+      setMidi({ state: 'error', message: e instanceof Error ? e.message : String(e) })
+      return
+    }
+    const inputs = connection.inputs()
+    for (const input of inputs) {
+      stopMidi.current.push(
+        connection.onMessage(input.id, (data) => {
+          const m = parseMidi(data)
+          if (!m) return
+          const id = `midi:${input.id}:${m.channel}:${m.note}`
+          if (m.type === 'on') press(id, m.note, 'midi', m.velocity / 127)
+          else release(id)
+        }),
+      )
+    }
+    setMidi({ state: 'connected', inputs: inputs.map((i) => i.name || i.id) })
+  }
+
+  const shift = (by: number) => setOctave((o) => clampOctave(o + by))
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const target = e.target as HTMLElement
+    if (target.closest('select, input, textarea')) return
+    const keyNote = target.dataset.note
+    if (keyNote !== undefined && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault()
+      if (!e.repeat) press(`button:${keyNote}`, Number(keyNote), 'key')
+      return
+    }
+    const offset = COMPUTER_KEYS[e.code]
+    if (offset === undefined && e.code !== OCTAVE_DOWN && e.code !== OCTAVE_UP) return
+    e.preventDefault()
+    if (e.repeat) return
+    if (e.code === OCTAVE_DOWN) shift(-1)
+    else if (e.code === OCTAVE_UP) shift(1)
+    else if (!held.current.has(`key:${e.code}`)) press(`key:${e.code}`, lowestNote(current.current.octave) + offset, 'key')
+  }
+  const onKeyUp = (e: KeyboardEvent<HTMLDivElement>) => {
+    const keyNote = (e.target as HTMLElement).dataset.note
+    if (keyNote !== undefined && (e.key === 'Enter' || e.key === ' ')) release(`button:${keyNote}`)
+    release(`key:${e.code}`)
+  }
+
+  const keyDown = (e: PointerEvent<HTMLButtonElement>, note: number) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    press(`pointer:${e.pointerId}`, note, 'pointer')
+  }
+  const keyEnter = (e: PointerEvent<HTMLButtonElement>, note: number) => {
+    // A mouse dragged across the keys plays each one it enters (touch keeps its first key).
+    if (e.pointerType === 'mouse' && e.buttons & 1) press(`pointer:${e.pointerId}`, note, 'pointer')
+  }
+  const keyUp = (e: PointerEvent<HTMLButtonElement>) => release(`pointer:${e.pointerId}`)
+
+  const notesHeld = new Set(held.current.values())
+  const lit = new Set(sounding)
+  const keys = pianoKeys(octave)
+  const range = `${keyLabel(keys[0].note)} to ${keyLabel(keys.at(-1)!.note)}`
+
+  return (
+    <div
+      ref={root}
+      className="cm-keys"
+      data-testid="keys-panel"
+      role="group"
+      aria-label="Piano keyboard"
+      aria-describedby={helpId}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
+      onBlur={(e) => {
+        if (root.current?.contains(e.relatedTarget as Node | null)) return
+        releaseAll('key:')
+        releaseAll('button:')
+      }}
+      onPointerDown={() => {
+        // WebKit does not focus a button on click, so the panel takes the focus for the computer keys.
+        if (!root.current?.contains(document.activeElement)) root.current?.focus({ preventScroll: true })
+      }}
+    >
+      <div className="cm-keys-bar">
+        <div className="cm-keys-field">
+          <label className="cm-control-label" htmlFor={instrumentId}>
+            Instrument
+          </label>
+          <select id={instrumentId} className="cm-select" value={instrument} onChange={(e) => setInstrument(e.target.value)}>
+            <optgroup label="Synths">
+              {SYNTHS.map((s) => (
+                <option key={s} value={s}>
+                  {synthLabels[s]}
+                </option>
+              ))}
+            </optgroup>
+            {samples.length > 0 && (
+              <optgroup label="Samples">
+                {samples.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </div>
+        <div className="cm-keys-octave" role="group" aria-label="Octave">
+          <button type="button" tabIndex={0} className="cm-button" disabled={octave <= MIN_OCTAVE} onClick={() => shift(-1)}>
+            Octave down
+          </button>
+          <span data-testid="keys-range" className="cm-keys-range" aria-live="polite">
+            {range}
+          </span>
+          <button type="button" tabIndex={0} className="cm-button" disabled={octave >= MAX_OCTAVE} onClick={() => shift(1)}>
+            Octave up
+          </button>
+        </div>
+        <p data-testid="keys-midi" className="cm-soft cm-keys-midi">
+          {midi.state === 'checking' && 'Checking for MIDI…'}
+          {midi.state === 'unavailable' && 'MIDI is unavailable in this browser; the keys and the computer keyboard still play.'}
+          {midi.state === 'connected' &&
+            (midi.inputs.length ? `MIDI input: ${midi.inputs.join(', ')}` : 'No MIDI inputs found.')}
+          {midi.state === 'error' && `MIDI did not connect: ${midi.message}`}
+          {(midi.state === 'ready' || midi.state === 'connected' || midi.state === 'error') && (
+            <>
+              {' '}
+              <button type="button" tabIndex={0} className="cm-button" onClick={() => void connectMidi()}>
+                {midi.state === 'connected' ? 'Refresh MIDI inputs' : 'Connect MIDI input'}
+              </button>
+            </>
+          )}
+        </p>
+      </div>
+      <p id={helpId} className="cm-soft cm-keys-help">
+        With the keyboard focused, the A row plays: A W S E D F T G Y H U J K. Z and X shift the octave.
+      </p>
+      <div className="cm-keys-bed" style={{ ['--cm-keys-whites' as string]: keys.filter((k) => !k.black).length }}>
+        {keys.map((k) => (
+          <button
+            key={k.note}
+            type="button"
+            tabIndex={0}
+            className={`cm-key ${k.black ? 'cm-key-black' : 'cm-key-white'}`}
+            style={{ ['--cm-key-i' as string]: k.white }}
+            aria-label={k.label}
+            aria-pressed={notesHeld.has(k.note)}
+            data-note={k.note}
+            data-sounding={lit.has(k.note) || undefined}
+            onPointerDown={(e) => keyDown(e, k.note)}
+            onPointerEnter={(e) => keyEnter(e, k.note)}
+            onPointerUp={keyUp}
+            onPointerLeave={keyUp}
+            onPointerCancel={keyUp}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            {!k.black && k.note % 12 === 0 && <span aria-hidden="true">{k.label}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

@@ -11,7 +11,7 @@ export class Adsr {
   private readonly d: number;
   private readonly r: number;
   private readonly sustain: number;
-  private readonly gate: number;
+  private gate: number;
 
   // Plain fields rather than constructor parameter properties, so Node can strip the types and run this file.
   constructor(attack: number, decay: number, sustain: number, release: number, gate: number, sampleRate: number) {
@@ -20,6 +20,11 @@ export class Adsr {
     this.a = Math.max(0, attack * sampleRate);
     this.d = Math.max(0, decay * sampleRate);
     this.r = Math.max(1, release * sampleRate);
+  }
+
+  /** Closes the gate now, if it is still open, so the release starts with the next sample (a live note-off). */
+  close() {
+    if (this.n < this.gate) this.gate = this.n;
   }
 
   next(): number {

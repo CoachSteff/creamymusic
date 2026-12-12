@@ -38,3 +38,16 @@ export function voice(event: SoundEvent, bank: BankIndex): SoundEvent {
   if (params.gain === undefined && bank.gains[name] !== undefined) params.gain = bank.gains[name]
   return { ...event, params }
 }
+
+/** The synth voices the keyboard offers (B-078), the pattern's note voice first. */
+export const SYNTHS = ['triangle', 'sine', 'sawtooth', 'square', 'fm'] as const
+
+/**
+ * The params for one live note: MIDI `note` on `instrument`, a synth voice or a sound name from the bank, at
+ * `velocity` 0..1. A sample plays transposed from C4; until the bank is in, bd, sd and hh play their stand-ins.
+ */
+export function liveVoice(note: number, instrument: string, velocity: number, bank: BankIndex): SoundParams {
+  if ((SYNTHS as readonly string[]).includes(instrument)) return { ...NOTE, s: instrument, note, gain: (NOTE.gain ?? 1) * velocity }
+  const { params } = voice({ time: 0, duration: 0, params: { s: instrument, note } }, bank)
+  return { ...params, gain: (params.gain ?? 0.8) * velocity }
+}

@@ -5,7 +5,7 @@ import { applyTheme, currentTheme, isTheme, THEME_KEY, themeLabels, themes, type
 
 export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
 
-const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', arp: 'Arpeggiator', mixer: 'Mixer', timeline: 'Timeline' }
+const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', arp: 'Arpeggiator', keys: 'Keyboard', mixer: 'Mixer', timeline: 'Timeline' }
 const panelIds: Record<SizeKey | 'code', string> = {
   code: 'panel-code',
   library: 'panel-library',
@@ -13,6 +13,7 @@ const panelIds: Record<SizeKey | 'code', string> = {
   grid: 'panel-step-grid',
   pianoRoll: 'panel-piano-roll',
   arp: 'panel-arp',
+  keys: 'panel-keys',
   mixer: 'panel-mixer',
   timeline: 'panel-timeline',
 }
@@ -26,7 +27,7 @@ function browserStorage(): Storage | undefined {
 }
 
 // The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat;
-// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077), and a tool
+// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077; the keyboard, B-078), and a tool
 // panel without content shows its placeholder. `library` fills the library column (B-075), which collapses to a rail.
 export function Studio({
   title,
@@ -163,6 +164,7 @@ export function Studio({
             {tool('grid', 'The step grid shows the code as rows of steps.')}
             {tool('pianoRoll', 'The piano roll shows the code as notes by pitch and step.')}
             {tool('arp', 'The arpeggiator plays the notes of a chord one after another.')}
+            {tool('keys', 'The keyboard plays notes by mouse, touch, computer keys and MIDI.')}
             {tool('timeline', 'The arrangement timeline comes with B-035.')}
           </div>
           {splitter('chat', 'vertical')}

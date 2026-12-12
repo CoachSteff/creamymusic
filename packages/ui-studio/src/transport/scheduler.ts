@@ -77,6 +77,6 @@ export class Scheduler {
     this.scheduled += events.length
     const timed = events.map((e) => ({ ...e, time: this.origin + e.time }))
     this.opts.send(timed)
-    this.opts.mark(timed.map((e, i) => ({ time: e.time, duration: e.duration, nodeId: heard[i].nodeId })))
+    this.opts.mark(timed.map((e, i) => ({ time: e.time, duration: e.duration, nodeId: heard[i].nodeId, ...(e.params.note === undefined ? {} : { note: e.params.note }) })))
   }
 }

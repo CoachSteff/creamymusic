@@ -156,7 +156,16 @@ export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps)
       setTempo: (cps) => t.setTempo(cps),
       listSamples: () => t.sampleList(),
     }
-    return () => void (live.controls = undefined)
+    live.keys = {
+      noteOn: (id, note, instrument, source, velocity) => t.noteOn(id, note, instrument, source, velocity),
+      noteOff: (id) => t.noteOff(id),
+      soundingNotes: () => t.soundingNotes(),
+      listSamples: () => t.sampleList(),
+    }
+    return () => {
+      live.controls = undefined
+      live.keys = undefined
+    }
   }, [live, run, stop])
 
   return (
