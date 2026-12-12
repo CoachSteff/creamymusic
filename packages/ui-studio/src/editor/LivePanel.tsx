@@ -4,7 +4,8 @@
 import { useCallback, useRef, useState } from 'react'
 import { evaluate } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
-import { CodeEditor, MONO } from './CodeEditor.tsx'
+import { EditorTabs } from '../tabs/EditorTabs.tsx'
+import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 
 const INITIAL = '"bd hh sd hh"'
@@ -64,7 +65,13 @@ export function LivePanel() {
           {playing ? 'Playing' : 'Stopped'} · Ctrl+Enter to play, Ctrl+. to stop
         </span>
       </div>
-      <CodeEditor initial={INITIAL} onRun={run} onStop={stop} extensions={[highlight.current]} />
+      <EditorTabs
+        initial={INITIAL}
+        onRun={run}
+        onStop={stop}
+        onChange={(text) => (code.current = text)}
+        extensions={[highlight.current]}
+      />
       {error && (
         <p role="alert" data-testid="editor-error" style={{ fontFamily: MONO }} className="text-sm text-[var(--cm-error)]">
           {error}

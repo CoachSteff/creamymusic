@@ -26,12 +26,18 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       await page.evaluate((t) => {
         localStorage.clear()
         localStorage.setItem('creamymusic.theme.v1', t)
+        // B-018: three editor tabs open, the second one active.
+        localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+          active: 't2',
+          tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: `"bd*${n}"` })),
+        }))
       }, theme)
       await page.reload()
       if (panels === 'all panels')
         for (const name of ['Piano roll', 'Mixer', 'Timeline'])
           await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()
       await expect(page.getByTestId('capabilities')).toBeVisible()
+      await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(3)
 
       const { violations } = await new AxeBuilder({ page }).analyze()
       const remaining = violations

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // B-019: while a pattern plays, the editor marks each token while it is heard. Samples are taken in the page
-// every 25 ms: the audible time from window.__creamDebug.audioTime() and the text of every .cm-sounding mark.
+// every 25 ms: the audible time from window.__creamDebug.audibleTime() and the text of every .cm-sounding mark.
 
 type Sample = { t: number; text: string }
 
@@ -20,7 +20,7 @@ async function startSampling(page: Page) {
     w.samples = []
     const id = setInterval(() => {
       const text = [...document.querySelectorAll('.cm-sounding')].map((e) => e.textContent).sort().join('|')
-      w.samples.push({ t: window.__creamDebug!.audioTime(), text })
+      w.samples.push({ t: window.__creamDebug!.audibleTime(), text })
     }, 25)
     w.stopSampling = () => clearInterval(id)
   })
@@ -45,7 +45,7 @@ test('each token is marked while it sounds, on audio time', async ({ page }) => 
   await page.keyboard.press('Control+Enter')
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.marks().length)).toBeGreaterThan(0)
   const t0 = await page.evaluate(() => Math.min(...window.__creamDebug!.marks().map((m) => m.time)))
-  await expect.poll(() => page.evaluate(() => window.__creamDebug!.audioTime()), { timeout: 5000 })
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.audibleTime()), { timeout: 5000 })
     .toBeGreaterThan(t0 + 1.05)
   const samples = await stopSampling(page)
   await page.keyboard.press('Control+.')
@@ -106,5 +106,35 @@ test('the mark animates in, and not with reduced motion', async ({ page }) => {
     const m = await markStyle()
     return m.animation === 'none' && !/^(rgba\(0, 0, 0, 0\)|transparent|)$/.test(m.background)
   }).toBe(true)
+  await page.keyboard.press('Control+.')
+})
+
+test('only the tab that is playing is marked, and the marks follow it back', async ({ page }) => {
+  const tab = (name: string) => page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab', { name, exact: true })
+  await typeCode(page, '"c3"')
+  await page.keyboard.press('Control+Enter')
+  await expect.poll(() => sounding(page)).toBe('c3')
+
+  // A new tab with other text, not run: nothing marked there.
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await typeCode(page, '"e3 c3"')
+  for (let i = 0; i < 4; i++) {
+    expect(await sounding(page)).toBe('')
+    await page.waitForTimeout(50)
+  }
+  // Back to the playing tab: marked again.
+  await tab('Tab 1').click()
+  await expect.poll(() => sounding(page)).toBe('c3')
+
+  // Run the second tab: it is marked, and the first tab no longer is.
+  await tab('Tab 2').click()
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('Control+Enter')
+  await expect.poll(() => sounding(page)).toMatch(/^(e3|c3)$/)
+  await tab('Tab 1').click()
+  for (let i = 0; i < 4; i++) {
+    expect(await sounding(page)).toBe('')
+    await page.waitForTimeout(50)
+  }
   await page.keyboard.press('Control+.')
 })

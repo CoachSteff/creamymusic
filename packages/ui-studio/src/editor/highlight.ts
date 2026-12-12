@@ -4,7 +4,7 @@
 // while a pattern plays keeps the marks on the right tokens.
 
 import { StateEffect, StateField, type Extension } from '@codemirror/state'
-import { Decoration, EditorView, ViewPlugin, type DecorationSet } from '@codemirror/view'
+import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { walk, type PatternNode } from '@creamymusic/core'
 
 export type Range = { from: number; to: number }
@@ -28,18 +28,27 @@ export function spanIndex(root: PatternNode, offset = 0): Map<string, Range> {
   return spans
 }
 
-const setSpans = StateEffect.define<Map<string, Range>>()
-const setActive = StateEffect.define<string[]>()
+// The spans belong to one run of the code. Each tab has its own state, so only the tab whose text was run
+// holds them; every other tab draws nothing while that run plays (B-018).
+const setSpans = StateEffect.define<PlayingCode>()
+const setActive = StateEffect.define<{ code: PlayingCode | undefined; ids: string[] }>()
 
 const mark = Decoration.mark({ class: 'cm-sounding' })
 
-type Sounding = { spans: Map<string, Range>; active: string[]; deco: DecorationSet }
+type Sounding = {
+  code: PlayingCode | undefined
+  spans: Map<string, Range>
+  playing: PlayingCode | undefined
+  active: string[]
+  deco: DecorationSet
+}
 
-function decorate(spans: Map<string, Range>, active: string[]): DecorationSet {
+function decorate(v: Omit<Sounding, 'deco'>): DecorationSet {
+  if (!v.code || v.code !== v.playing) return Decoration.none
   const seen = new Set<string>()
   const ranges = []
-  for (const id of active) {
-    const r = spans.get(id)
+  for (const id of v.active) {
+    const r = v.spans.get(id)
     if (!r || r.from >= r.to || seen.has(`${r.from}:${r.to}`)) continue
     seen.add(`${r.from}:${r.to}`)
     ranges.push(mark.range(r.from, r.to))
@@ -48,9 +57,9 @@ function decorate(spans: Map<string, Range>, active: string[]): DecorationSet {
 }
 
 const sounding = StateField.define<Sounding>({
-  create: () => ({ spans: new Map(), active: [], deco: Decoration.none }),
+  create: () => ({ code: undefined, spans: new Map(), playing: undefined, active: [], deco: Decoration.none }),
   update(value, tr) {
-    let { spans, active } = value
+    let { code, spans, playing, active } = value
     if (tr.docChanged) {
       const mapped = new Map<string, Range>()
       for (const [id, r] of spans) {
@@ -62,12 +71,13 @@ const sounding = StateField.define<Sounding>({
     }
     let changed = tr.docChanged
     for (const e of tr.effects) {
-      if (e.is(setSpans)) (spans = e.value), (changed = true)
-      if (e.is(setActive)) (active = e.value), (changed = true)
+      if (e.is(setSpans)) (code = e.value), (spans = e.value.spans), (changed = true)
+      if (e.is(setActive)) (playing = e.value.code), (active = e.value.ids), (changed = true)
     }
-    return changed ? { spans, active, deco: decorate(spans, active) } : value
+    if (!changed) return value
+    const next = { code, spans, playing, active }
+    return { ...next, deco: decorate(next) }
   },
-  provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
 })
 
 const theme = EditorView.theme({
@@ -82,25 +92,40 @@ const theme = EditorView.theme({
 
 /** The highlight, driven by `source` once per animation frame while the editor exists. */
 export function soundingHighlight(source: SoundingSource): Extension {
-  const loop = ViewPlugin.define((view) => {
-    let code: PlayingCode | undefined
-    let key = ''
-    let frame = requestAnimationFrame(function tick() {
-      const effects: StateEffect<unknown>[] = []
-      const next = source.code()
-      if (next !== code) {
-        code = next
-        // Spans only fit the text they came from; Play with other text in the editor marks nothing.
-        const fits = next && view.state.doc.toString() === next.text
-        effects.push(setSpans.of(fits ? next.spans : new Map()))
+  // The plugin draws the field's marks only while they belong to the run that is playing. It is made again
+  // when a tab switch swaps in another state, so that state's old marks never show, not even for a frame.
+  const pick = (view: EditorView) => {
+    const f = view.state.field(sounding)
+    return f.code && f.code === source.code() ? f.deco : Decoration.none
+  }
+  const loop = ViewPlugin.define(
+    (view) => {
+      // Compared with the state's own field, not with a copy here: a tab switch swaps in another state.
+      let checked: { doc: unknown; code: PlayingCode } | undefined
+      let frame = requestAnimationFrame(function tick() {
+        const effects: StateEffect<unknown>[] = []
+        const code = source.code()
+        const field = view.state.field(sounding)
+        // Spans only fit the text they came from, so a tab with other text keeps none for this run.
+        const doc = view.state.doc
+        if (code && field.code !== code && (checked?.doc !== doc || checked.code !== code)) {
+          checked = { doc, code }
+          if (doc.toString() === code.text) effects.push(setSpans.of(code))
+        }
+        const ids = source.active()
+        if (field.playing !== code || field.active.join(' ') !== ids.join(' ')) effects.push(setActive.of({ code, ids }))
+        if (effects.length) view.dispatch({ effects })
+        frame = requestAnimationFrame(tick)
+      })
+      return {
+        decorations: pick(view),
+        update(u: ViewUpdate) {
+          this.decorations = pick(u.view)
+        },
+        destroy: () => cancelAnimationFrame(frame),
       }
-      const active = source.active()
-      const k = active.join(' ')
-      if (k !== key) (key = k), effects.push(setActive.of(active))
-      if (effects.length) view.dispatch({ effects })
-      frame = requestAnimationFrame(tick)
-    })
-    return { destroy: () => cancelAnimationFrame(frame) }
-  })
+    },
+    { decorations: (p) => p.decorations },
+  )
   return [sounding, theme, loop]
 }
