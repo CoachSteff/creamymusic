@@ -54,36 +54,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-new-jade · worker: 261212-calm-stream · attempt: 1
 
-### B-062 Rename the public brand to Creamymusic  `P1`
-- Added: 2026-12-12 · source: B-010 verdict; Steff chose "Creamymusic" everywhere (12 Dec 2026)
-- Done when:
-  - `docs/research/name-check.md` gains a Creamymusic section with the same checks as B-010 (EUIPO or TMview and
-    USPTO in classes 9, 41 and 42, for CREAMYMUSIC and CREAMY MUSIC, npm package and scope, GitHub, App Store,
-    domains), each with a URL, date and verdict. A conflict in any class stops the item as `blocked`.
-  - An ADR records the name Creamymusic, the npm scope `@creamymusic`, the repo CoachSteff/creamymusic, the address
-    creamymusic.coachsteff.live, and the reason (B-010).
-  - The app title, README, PRD, `AGENTS.md`, `CONTRIBUTING.md` and `packages/*/package.json` use them:
-    `grep -rn --exclude-dir=node_modules "@cream/" packages docs/prd.md README.md AGENTS.md CONTRIBUTING.md package.json package-lock.json`
-    finds nothing; root `package.json` has `repository` CoachSteff/creamymusic and `homepage`
-    https://creamymusic.coachsteff.live; `npm ci && npm test && npm run typecheck` exits 0.
-  - `docs/source/` and the B-010 section of `name-check.md` stay unchanged as history.
-- Notes:
-  - Quick check by the sprint lead, 12 Dec 2026: npm package `creamymusic` and scope `@creamymusic` free;
-    no GitHub repo named creamymusic; no App Store app; creamymusic.be free; creamymusic.com registered since 2011
-    (GoDaddy). Trademark registers not yet searched.
-  - If the trademark search turns up a conflict, stop and ask Steff before renaming.
-  - The local folder may stay `~/Developer/cream`. B-003, B-041 and B-042 follow this item.
-  - Sharpened in sprint 261212-new-jade: class 41 (music services) added, both spellings, wider grep, typecheck.
-- Checked: 2026-12-12.
-- Started: 2026-12-12
-- Notes (review, 12 Dec 2026): criterion 1 written (merge of 3e8bab5) and stops at a class 9 conflict: EUTM 019319382
-  "creamy", figurative, Essence Expert sp. z o.o. (Warsaw), filed 19 Feb 2026, registered 9 Jun 2026, classes 5, 9, 32;
-  confirmed by the lead on trademarkelite.com and worldtrademarksearch.com. CREAMYMUSIC and CREAMY MUSIC: 0 hits at
-  EUIPO and USPTO. Benelux (BOIP via TMview) not searched. Nothing renamed; ADR-008 not written.
-- Decided: Steff, 12 Dec 2026: keep Creamymusic and accept the risk of EUTM 019319382; ADR-008 records the accepted risk.
-- Checked: 2026-12-12.
-- Sprint: 261212-new-jade · worker: 261212-prime-prairie · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -494,6 +464,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-062 Rename the public brand to Creamymusic  `P1`
+- Done: 2026-12-12 · evidence: Creamymusic section in `docs/research/name-check.md` (13 checks; class 9 conflict EUTM
+  019319382, risk accepted by Steff); `docs/decisions/ADR-008-name-creamymusic.md` in ADR-001 format records name, scope,
+  repo, address, reason and the accepted risk; `grep -rn "@cream/"` over the listed paths finds nothing; root
+  `package.json` repository CoachSteff/creamymusic, homepage https://creamymusic.coachsteff.live; on main after merge
+  `npm test` 76/76, typecheck 0, licences 0 failing; no change in `docs/source/` or the B-010 section · commits 3e8bab5,
+  7b7567b, 733bcd2 · worker 261212-prime-prairie
+- Notes: Benelux (BOIP via TMview) still unsearched. Ports comment in vite.config.ts keeps "cream" to match PORTS.md.
 
 ### B-014 Write the Cream design spec  `P2`
 - Done: 2026-12-12 · evidence: `docs/design.md` defines light, dark and stage-dark (page #1D1D1D), dense mode, mono stack,
