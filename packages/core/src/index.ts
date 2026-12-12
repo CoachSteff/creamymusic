@@ -1,4 +1,4 @@
-export const name = '@cream/core'
+export const name = '@creamymusic/core'
 
 export * from './rational.ts'
 export * from './tree.ts'

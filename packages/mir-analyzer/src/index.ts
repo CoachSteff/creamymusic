@@ -1,1 +1,1 @@
-export const name = '@cream/mir-analyzer'
+export const name = '@creamymusic/mir-analyzer'

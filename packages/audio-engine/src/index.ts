@@ -1,1 +1,1 @@
-export const name = '@cream/audio-engine'
+export const name = '@creamymusic/audio-engine'

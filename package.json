@@ -1,13 +1,13 @@
 {
-  "name": "cream",
+  "name": "creamymusic",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Cream: an agent-first algorithmic music workstation.",
+  "description": "Creamymusic: an agent-first algorithmic music workstation.",
   "license": "MIT",
   "author": "Steff Vanhaverbeke",
-  "repository": "github:CoachSteff/cream",
-  "homepage": "https://cream.coachsteff.live",
+  "repository": "github:CoachSteff/creamymusic",
+  "homepage": "https://creamymusic.coachsteff.live",
   "engines": {
     "node": ">=22"
   },
@@ -15,8 +15,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @cream/ui-studio",
-    "build": "npm run build -w @cream/ui-studio",
+    "dev": "npm run dev -w @creamymusic/ui-studio",
+    "build": "npm run build -w @creamymusic/ui-studio",
     "typecheck": "npm run typecheck --workspaces",
     "test": "vitest run",
     "licences": "node scripts/licences.mjs"

@@ -1,4 +1,4 @@
-# Product Requirement Document: Cream, an agent-first music coder
+# Product Requirement Document: Creamymusic, an agent-first music coder
 
 - Status: current. Replaces `docs/source/prd.md` as the working PRD; the original stays unchanged in
   `docs/source/` for reference.
@@ -8,12 +8,12 @@
 - Backlog: every requirement names the `BACKLOG.md` item that carries it. Section 10 traces each
   requirement of the original PRD to its fate and its item.
 
-Cream ships three ways from one codebase: a hosted web app at cream.coachsteff.live, a desktop app (macOS
-first), and a public MIT repository at CoachSteff/cream that anyone can self-host.
+Creamymusic ships three ways from one codebase: a hosted web app at creamymusic.coachsteff.live, a desktop app (macOS
+first), and a public MIT repository at CoachSteff/creamymusic that anyone can self-host.
 
 ---
 
-## 1. The problem Cream solves
+## 1. The problem Creamymusic solves
 
 Computer music production is split across three tools that do not talk to each other.
 
@@ -28,7 +28,7 @@ it never hears the result, so it produces syntax errors, clashing keys, masked f
 that collide. Text-to-audio models produce a finished waveform that cannot be edited per note, split per
 track or steered in real time.
 
-Cream joins the three into one workstation:
+Creamymusic joins the three into one workstation:
 
 1. **A pattern engine of its own.** A song is a typed tree whose patterns are pure functions of rational
    time, written in the compact mini-notation that live coders and language models already know (ADR-001).
@@ -46,21 +46,21 @@ Cream joins the three into one workstation:
 | Sonic Pi | Ruby DSL on a local runtime | SuperCollider | Imperative live loops | Community scripts | Desktop IDE |
 | StruDAW | Browser, on a Strudel engine | WebAudio | Mini-notation plus visual controls | Basic text help | Multi-track DAW, piano roll, step sequencer, tracker |
 | Apfelstrudel | Node/Bun with a Strudel REPL | WebAudio | Strudel code | Agent chat with code-editing tools | Multi-tab REPL, session persistence, undo |
-| **Cream** | TypeScript in browser, Electron and Node | **Its own WebAudio engine, also rendering offline and in Node** | **Typed JSON tree with node IDs; rational `query(start, end)`** | **Closed loop: typed tree operations, headless render, measured by analysis** | **Hybrid DAW: code, grid, roll, timeline, mixer, notation, shared sessions** |
+| **Creamymusic** | TypeScript in browser, Electron and Node | **Its own WebAudio engine, also rendering offline and in Node** | **Typed JSON tree with node IDs; rational `query(start, end)`** | **Closed loop: typed tree operations, headless render, measured by analysis** | **Hybrid DAW: code, grid, roll, timeline, mixer, notation, shared sessions** |
 
 ### 1.2 What governs the architecture
 
 **Low install, three channels.** TidalCycles needs Haskell, SuperCollider and SuperDirt before the first
-sound. Cream runs in the browser with nothing to install, and the same build runs in an Electron shell for
+sound. Creamymusic runs in the browser with nothing to install, and the same build runs in an Electron shell for
 the hardware the browser cannot reach (ADR-002; B-012) and in Node for agents and tests (B-051).
 
 **One tree, many views.** Arbitrary code cannot stay in two-way sync with a piano roll; only a limited set
-of code shapes can. Cream makes a typed tree the source of truth, so every view reads and writes the same
+of code shapes can. Creamymusic makes a typed tree the source of truth, so every view reads and writes the same
 nodes (ADR-001; B-048).
 
 **Measure the sound, not the text.** Kouteili et al. (2025) found virtually no correlation between raw code
 embeddings and raw audio embeddings (Pearson r = 0.0159), so judging a code edit by its text says nothing
-about how it sounds. Cream renders each candidate and measures the audio before it reaches playback
+about how it sounds. Creamymusic renders each candidate and measures the audio before it reaches playback
 (B-029). Source: https://arxiv.org/abs/2508.05473
 
 **Nothing runs as arbitrary code.** Agents and visual editors change the song through schema-checked
@@ -79,7 +79,7 @@ The goals of the original PRD stand. The stories below restate them for the new 
    follows; I edit the code and the grid follows (B-022, B-023). I arrange clips on a timeline and mix them
    on channel strips (B-035, B-033).
 3. **Co-creator with an agent.** I ask "make the bass punchier and add an ambient counter-melody in
-   Dorian". The agent proposes tree edits, Cream renders and measures them, and only a candidate that meets
+   Dorian". The agent proposes tree edits, Creamymusic renders and measures them, and only a candidate that meets
    the constraints reaches the live player, with an undo snapshot first (B-026, B-029, B-018).
 4. **Steering by feel.** I push an energy (arousal) or mood (valence) control and the music follows,
    through deterministic tree edits (B-039).
@@ -98,18 +98,18 @@ The goals of the original PRD stand. The stories below restate them for the new 
 
 ### 3.1 Packages
 
-Cream is a TypeScript monorepo of seven packages, each named `@cream/<name>` and licensed MIT (B-006). The
-scope `@cream` is provisional until the name check reports (B-010).
+Creamymusic is a TypeScript monorepo of seven packages, each named `@creamymusic/<name>` and licensed MIT (B-006). The
+scope `@creamymusic` replaced `@cream`, which is taken on npm (B-010, ADR-008).
 
 | Package | Responsibility | Carried by |
 | :--- | :--- | :--- |
-| `@cream/core` | The tree schema and its typed operations; rational time; pure `query(start, end)`; events; the scheduler clock maths. No browser dependency. | B-047, B-048 |
-| `@cream/mini` | The mini-notation parser. Turns text into tree nodes that each carry their character span, and reports syntax errors by line and column. | B-049, B-053 |
-| `@cream/audio-engine` | Cream's own synths, sampler and effects on WebAudio; the live scheduler; the same graph rendering into an `OfflineAudioContext` and, in Node, to WAV; sample bank loading. | B-050, B-051, B-013 |
-| `@cream/mir-analyzer` | Analysis from the tree (key, density, onsets, register) and from rendered audio through Meyda (RMS, peak, centroid, rolloff, 24-band loudness). | B-025, B-045 |
-| `@cream/agent-brain` | Provider adapters, the tool harness on node IDs, the allow-list and validator, the verification loop, the eval set, the MCP server, the affective controls. | B-026, B-027, B-028, B-029, B-052, B-039 |
-| `@cream/ui-studio` | The studio: docked layout, code editor with tabs and undo, step grid, piano roll, tracker, timeline, mixer, notation, collaboration. | B-017, B-018, B-019, B-022, B-023, B-033, B-034, B-035, B-036, B-037 |
-| `@cream/platform` | One interface for MIDI, serial, OSC, LLM access and storage, with a web and a desktop implementation, and capability detection (ADR-005). | B-011, B-012 |
+| `@creamymusic/core` | The tree schema and its typed operations; rational time; pure `query(start, end)`; events; the scheduler clock maths. No browser dependency. | B-047, B-048 |
+| `@creamymusic/mini` | The mini-notation parser. Turns text into tree nodes that each carry their character span, and reports syntax errors by line and column. | B-049, B-053 |
+| `@creamymusic/audio-engine` | Creamymusic's own synths, sampler and effects on WebAudio; the live scheduler; the same graph rendering into an `OfflineAudioContext` and, in Node, to WAV; sample bank loading. | B-050, B-051, B-013 |
+| `@creamymusic/mir-analyzer` | Analysis from the tree (key, density, onsets, register) and from rendered audio through Meyda (RMS, peak, centroid, rolloff, 24-band loudness). | B-025, B-045 |
+| `@creamymusic/agent-brain` | Provider adapters, the tool harness on node IDs, the allow-list and validator, the verification loop, the eval set, the MCP server, the affective controls. | B-026, B-027, B-028, B-029, B-052, B-039 |
+| `@creamymusic/ui-studio` | The studio: docked layout, code editor with tabs and undo, step grid, piano roll, tracker, timeline, mixer, notation, collaboration. | B-017, B-018, B-019, B-022, B-023, B-033, B-034, B-035, B-036, B-037 |
+| `@creamymusic/platform` | One interface for MIDI, serial, OSC, LLM access and storage, with a web and a desktop implementation, and capability detection (ADR-005). | B-011, B-012 |
 
 The engine packages (`core`, `mini`, `audio-engine`, `mir-analyzer`) are written clean-room under
 `docs/clean-room.md` (B-054).
@@ -118,7 +118,7 @@ The engine packages (`core`, `mini`, `audio-engine`, `mir-analyzer`) are written
 
 ```mermaid
 flowchart LR
-  T["Code text<br/>(mini-notation)"] -->|"@cream/mini<br/>parse with spans"| TR["Song tree<br/>(JSON, node IDs)"]
+  T["Code text<br/>(mini-notation)"] -->|"@creamymusic/mini<br/>parse with spans"| TR["Song tree<br/>(JSON, node IDs)"]
   G["Grid, roll, timeline,<br/>mixer"] -->|"typed operations"| TR
   A["Agent tools"] -->|"typed operations<br/>(schema-checked)"| TR
   TR -->|"query(start, end)"| E["Events<br/>(exact fractions)"]
@@ -127,7 +127,7 @@ flowchart LR
   TR -->|"print"| T
 ```
 
-1. **Text to tree.** `@cream/mini` parses mini-notation into tree nodes. Every node gets a stable ID and
+1. **Text to tree.** `@creamymusic/mini` parses mini-notation into tree nodes. Every node gets a stable ID and
    the span of text it came from. Parse time stays under 15 ms for a 2,000-character file (B-049). Text is
    parsed, never evaluated.
 2. **Edits to tree.** The code view, the visual editors and the agent all change the song through the same
@@ -167,7 +167,7 @@ Requirements on the tree:
 
 ### 3.4 The code surface: mini-notation
 
-Cream reads a compatible subset of the Tidal/Strudel mini-notation, because language models already know
+Creamymusic reads a compatible subset of the Tidal/Strudel mini-notation, because language models already know
 it. Import from Strudel covers that subset only (ADR-001). Behaviour is taken from public documentation
 and checked by a suite of at least 60 cited cases (B-053), never from upstream source (B-054).
 
@@ -211,14 +211,14 @@ is listed as a candidate in the hand-back of B-009.
 
 ### 3.6 The scheduler: numbers to be measured
 
-Cream uses its own lookahead scheduler, built from the standard WebAudio pattern described in "A Tale of
+Creamymusic uses its own lookahead scheduler, built from the standard WebAudio pattern described in "A Tale of
 Two Clocks" (https://web.dev/articles/audio-scheduling): a timer on the main thread or a worker wakes at a
 fixed interval and queries the next window of events, which are then placed exactly on the `AudioContext`
 clock. An edit or an agent hot-swap replaces the tree; the next tick queries the new tree, and the
 transport never stops (B-029).
 
 The original PRD's scheduler figures (a 50 ms tick and a 100 ms minimum latency) were attributed to an
-upstream implementation and were found not to match it (research brief, 12 Dec 2026). Cream does not
+upstream implementation and were found not to match it (research brief, 12 Dec 2026). Creamymusic does not
 inherit them. Its own values are design parameters, set by measurement:
 
 | Parameter | Starting point for measurement | Target | Measured by |
@@ -259,7 +259,7 @@ An example call:
 
 The invented-function problem of open-loop agents disappears by construction: a name that is not in the
 generated allow-list fails validation with a readable error (B-027). The same tools are offered to outside
-agents over MCP (`npx cream mcp`, B-052).
+agents over MCP (`npx creamymusic mcp`, B-052).
 
 **Providers.** OpenAI, Azure OpenAI, Anthropic and OpenAI-compatible endpoints such as LM Studio and Ollama,
 each with contract tests on recorded fixtures (B-026). The user brings their own key, which stays on the
@@ -268,7 +268,7 @@ ports, with guidance for the `--cors` step and Chrome's Local Network Access pro
 
 ### 4.2 The verification loop
 
-When a user asks for a change in words, Cream runs five steps (B-029):
+When a user asks for a change in words, Creamymusic runs five steps (B-029):
 
 1. **Dispatch.** The agent receives the request, the current tree and the latest analysis.
 2. **Propose.** The agent answers with typed operations on node IDs, validated against the schema.
@@ -292,26 +292,26 @@ tokens per provider (B-028).
 Analysis comes first from the tree and second from rendered audio (ADR-007, Steff, 12 Dec 2026):
 
 - **From the tree, without audio:** key and scale, note density, onset positions and register. Checked
-  against 24 patterns in known keys (B-025). Because Cream knows every note it plays, key and rhythm need no
+  against 24 patterns in known keys (B-025). Because Creamymusic knows every note it plays, key and rhythm need no
   audio analysis for its own patterns.
 - **From audio, through Meyda** (MIT, pinned): RMS, peak, spectral centroid, spectral rolloff and the 24 Bark
   bands of loudness, on rendered buffers (B-025) and live in a spectrum and loudness panel (B-045). Meyda
   needs power-of-two frame sizes (typically 512 to 2048 samples).
 - **Essentia later, and only as a separate program.** If the tree plus Meyda falls short, for instance for
   the key of imported samples, Essentia runs as a separate AGPL program with audio in and JSON out, and is
-  never linked into Cream (B-055). Its pre-trained models are excluded: their licence forbids commercial use
+  never linked into Creamymusic (B-055). Its pre-trained models are excluded: their licence forbids commercial use
   and changes.
 
 ### 4.4 Affective controls
 
-Cream maps intent onto two axes, as in Tidal MerzA and its ALCAA agent (Wilson, Fazekas and Wiggins, 2024;
+Creamymusic maps intent onto two axes, as in Tidal MerzA and its ALCAA agent (Wilson, Fazekas and Wiggins, 2024;
 https://arxiv.org/abs/2409.07918):
 
 - **Arousal (energy):** more or fewer Euclidean pulses, denser subdivisions, a brighter filter.
 - **Valence (mood):** mode changes (for example Locrian towards Lydian), different chord voicings, a
   different sample bank.
 
-Cream starts with a deterministic mapping from the two axes to tree operations, testable with `query`. A
+Creamymusic starts with a deterministic mapping from the two axes to tree operations, testable with `query`. A
 learned policy as in the paper is research and needs its own item later (B-039). Every affective change is
 a tree operation, so it can never break the song's syntax.
 
@@ -319,9 +319,9 @@ a tree operation, so it can never break the song's syntax.
 
 ## 5. Audio engine and outputs
 
-### 5.1 Cream's own audio engine
+### 5.1 Creamymusic's own audio engine
 
-`@cream/audio-engine` is Cream's own, written clean-room on WebAudio (ADR-001; B-050). It builds a small
+`@creamymusic/audio-engine` is Creamymusic's own, written clean-room on WebAudio (ADR-001; B-050). It builds a small
 audio graph per event, so polyphonic modulation does not degrade fixed synth instances.
 
 - **Voices:** sine, saw, square, triangle, noise, FM and samples.
@@ -330,11 +330,11 @@ audio graph per event, so polyphonic modulation does not degrade fixed synth ins
 - **Same graph, three targets:** the live `AudioContext`, an `OfflineAudioContext` in the browser, and WAV
   in Node (B-050, B-051). A golden-file test compares each voice against a reference render to within
   -60 dB of difference (B-050).
-- **Headless render:** `npx cream render song.json --cycles 4 -o out.wav` (B-051).
+- **Headless render:** `npx creamymusic render song.json --cycles 4 -o out.wav` (B-051).
 
 ### 5.2 Samples
 
-Every sample pack Cream loads has a clear licence, recorded with its source URL in `docs/samples.md`.
+Every sample pack Creamymusic loads has a clear licence, recorded with its source URL in `docs/samples.md`.
 Dirt-Samples has no licence and is not redistributed; Clean-Samples is the starting point. Packs are served
 from the same origin or with CORS and CORP headers, and cached for offline play, because GitHub has
 rate-limited anonymous raw downloads since May 2025 (B-013).
@@ -349,7 +349,7 @@ lacks a feature (ADR-005; B-011).
 - **OSC** to SuperCollider or SuperDirt, through a bridge in the Electron main process (B-012) and a small
   standalone bridge for web users (B-044).
 - **Serial** to microcontrollers such as Arduino or Bela, in Chromium and Electron only (B-044).
-- **Csound WASM**, only if it can be loaded as a separate module without making Cream LGPL (B-044).
+- **Csound WASM**, only if it can be loaded as a separate module without making Creamymusic LGPL (B-044).
 
 ---
 
@@ -372,7 +372,7 @@ source (B-017).
 
 **Look and controls.** The look follows the CS-Workx design tokens with light, dark and stage-dark themes, a
 dense mode and a mono font (B-014). Standard controls come from Astryx, themed with those tokens (B-015).
-A knob, a dB fader and a meter, which neither kit has, are built for Cream (B-016). Every page passes WCAG
+A knob, a dB fader and a meter, which neither kit has, are built for Creamymusic (B-016). Every page passes WCAG
 AA and axe with no violations (B-014, B-015, B-016).
 
 **Collaboration.** Sessions sync as a Yjs document through Hocuspocus, hosted or self-hosted, with y-webrtc
@@ -384,7 +384,7 @@ in spectator mode (B-038).
 
 ## 7. Distribution, licence and hosting
 
-- **Hosted web app** at https://cream.coachsteff.live, with COOP/COEP (`credentialless`) and a CSP, so that
+- **Hosted web app** at https://creamymusic.coachsteff.live, with COOP/COEP (`credentialless`) and a CSP, so that
   `crossOriginIsolated` is true. Going live needs Steff's yes (B-041). SharedArrayBuffer is used only when
   `crossOriginIsolated` is true, with a tested fallback (B-011).
 - **Desktop app** in Electron, not Tauri, because WebKit has neither Web MIDI nor Web Serial (ADR-002;
@@ -393,7 +393,7 @@ in spectator mode (B-038).
 - **Installable web app** (PWA) as a lighter option, without MIDI or serial in Safari (B-040).
 - **Open source.** MIT for the whole public repo, contributions under a DCO sign-off, and no copyleft
   dependencies (GPL, AGPL or LGPL) (ADR-006). A licence audit of production dependencies passes and is
-  published in `docs/third-party.md` (B-032). The public repo is CoachSteff/cream (B-003); the first
+  published in `docs/third-party.md` (B-032). The public repo is CoachSteff/creamymusic (B-003); the first
   release needs Steff's yes (B-042). Whether the repo gets CI is open (B-043).
 - **Clean room.** No engine code is written by anyone who has read Strudel's or Tidal's source in that
   session (B-054).
@@ -405,7 +405,7 @@ in spectator mode (B-038).
 The original targets stand, except where the engine change alters what is measured. Each is measured by
 the harness in B-020 unless another item is named.
 
-| Metric | Target | How Cream meets it | Item |
+| Metric | Target | How Creamymusic meets it | Item |
 | :--- | :--- | :--- | :--- |
 | Scheduler overhead | p95 under 5 ms per tick | Own scheduler; allocation-free tick | B-020 |
 | Lookahead | Measured; at or under 100 ms with zero late events | Section 3.6 | B-020, B-008 |
@@ -438,7 +438,7 @@ Release work runs alongside: name check (B-010), open-source files (B-032), publ
 
 ### 9.2 Risks
 
-- **Building a whole engine.** Cream no longer inherits a parser, an audio engine or a community. The spike
+- **Building a whole engine.** Creamymusic no longer inherits a parser, an audio engine or a community. The spike
   measures the cost before the rest is planned on it (B-047); the parser and audio engine are the largest
   new pieces (B-049, B-050).
 - **Compatibility with mini-notation.** Users and models expect familiar behaviour. A cited behaviour suite
@@ -500,8 +500,8 @@ Every requirement of `docs/source/prd.md`, by section, with its fate and the bac
 | 3 | StruDAW-style visual DAW: timeline, piano roll, step sequencer, tracker, notation (1) | Kept | Views of the tree | B-017, B-022, B-023, B-035, B-036, B-037 |
 | 4 | Closed-loop agent with Essentia.js and Meyda.js MIR (1) | Changed | Analysis from the tree plus Meyda; Essentia only as a separate program | B-025, B-029, B-055 |
 | 5 | Affective RL inspired by Tidal MerzA (1, 3) | Changed | Deterministic valence/arousal mapping first; learned policy later | B-039 |
-| 6 | Positioning matrix with Cream on `superdough` and a "pure FRP AST" (1) | Changed | Matrix rewritten (1.1) | B-046 |
-| 7 | Use `@strudel/core` to keep zero install, with TypeScript strictness (1) | Changed | Own `@cream/core` in strict TypeScript | B-047, B-048 |
+| 6 | Positioning matrix with Creamymusic on `superdough` and a "pure FRP AST" (1) | Changed | Matrix rewritten (1.1) | B-046 |
+| 7 | Use `@strudel/core` to keep zero install, with TypeScript strictness (1) | Changed | Own `@creamymusic/core` in strict TypeScript | B-047, B-048 |
 | 8 | Bi-directional AST-to-GUI sync via source locations (1, 2) | Changed | The tree is the source of truth; nodes carry spans | B-048, B-049, B-022, B-023 |
 | 9 | Perceptual verification over text similarity (Kouteili et al.) (1) | Kept | Render and measure before going live | B-029, B-028 |
 | 10 | `acorn` parse, string rewrite, location injection, `escodegen` (2) | Dropped | No JavaScript is parsed or run; text is mini-notation parsed to the tree | B-049, B-048 |
@@ -548,10 +548,10 @@ Every requirement of `docs/source/prd.md`, by section, with its fate and the bac
 | 51 | Target: AST transpilation under 15 ms per evaluation (6) | Changed | Parse under 15 ms for 2,000 characters | B-049, B-020 |
 | 52 | Target: 100 history steps per tab (6) | Kept | | B-018 |
 | 53 | Target: collaborative sync under 50 ms (6) | Kept | p95 against a local server | B-034 |
-| 54 | Six-package monorepo with `@cream/mini-parser` (6) | Changed | Seven packages: `mini` renamed, `platform` added | B-006 |
+| 54 | Six-package monorepo with a `mini-parser` package (6) | Changed | Seven packages: `mini` renamed, `platform` added | B-006 |
 | 55 | Four-phase roadmap (7) | Changed | Phase 0 spike and walking skeleton added; items per phase | B-047, B-008 |
 | 56 | Risk: float-to-rational time overhead, mitigated by strict TypeScript (7) | Kept | Rational from parse to query, benchmarked | B-047, B-020 |
-| 57 | Risk: Essentia.js licence and binary size; keep AGPLv3 compliance (7) | Changed | Cream is MIT; Essentia never linked | B-007, B-055, B-032 |
+| 57 | Risk: Essentia.js licence and binary size; keep AGPLv3 compliance (7) | Changed | Creamymusic is MIT; Essentia never linked | B-007, B-055, B-032 |
 | 58 | Risk: LLM hallucination and latency (7) | Kept | Generated allow-list, bounded loop, eval set | B-027, B-026, B-028 |
 | 59 | Risk: browser API fragmentation; capability detection with fallback (7) | Kept | Platform layer; Electron for hardware | B-011, B-012 |
 
@@ -573,7 +573,7 @@ add them to the backlog:
 
 ## Change log
 
-- **2.0, 12 December 2026 (B-009).** Rewritten for Cream's own engine (ADR-001).
+- **2.0, 12 December 2026 (B-009).** Rewritten for Creamymusic's own engine (ADR-001).
   - Replaced the Strudel-based architecture: `@strudel/core`, the `acorn`/`escodegen` transpiler, the
     `peggy`/`krill` grammar and `superdough` are gone. The song is a typed JSON tree with node IDs; time is
     rational with a pure `query(start, end)`; mini-notation is the code surface; the engine renders in Node.

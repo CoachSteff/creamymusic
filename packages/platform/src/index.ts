@@ -1,1 +1,1 @@
-export const name = '@cream/platform'
+export const name = '@creamymusic/platform'

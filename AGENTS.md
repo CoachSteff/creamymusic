@@ -9,5 +9,5 @@ Pointers only. The substance lives in the files below.
 - [docs/source/](docs/source/): the original PRD and documentation, unchanged.
 - [CONTRIBUTING.md](CONTRIBUTING.md): licence (MIT), DCO sign-off, allowed dependencies.
 - Ports: block 4150–4159 in `/Users/steffvanhaverbeke/Developer/PORTS.md`.
-- [README.md](README.md): what Cream is, how to install and run it.
-- [packages/](packages/): the npm workspaces, one `@cream/<name>` package each; the table in the README says what each is for.
+- [README.md](README.md): what Creamymusic is, how to install and run it.
+- [packages/](packages/): the npm workspaces, one `@creamymusic/<name>` package each; the table in the README says what each is for.
