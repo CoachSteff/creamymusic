@@ -1,0 +1,25 @@
+import { fileURLToPath } from 'node:url'
+import { test } from '@playwright/test'
+
+// Regenerates docs/design/studio-{light,dark,stage}.png: `npm run screenshots -w @creamymusic/ui-studio`.
+// Skipped in the normal e2e run so tests never rewrite committed files.
+const out = (t: string) => fileURLToPath(new URL(`../../../docs/design/studio-${t}.png`, import.meta.url))
+
+test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1 to regenerate')
+
+for (const theme of ['light', 'dark', 'stage'] as const) {
+  test(`screenshot ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.evaluate((t) => {
+      localStorage.clear()
+      localStorage.setItem('creamymusic.theme.v1', t)
+    }, theme)
+    await page.reload()
+    for (const name of ['Piano roll', 'Mixer'])
+      await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()
+    await page.getByTestId('capabilities').waitFor()
+    await page.screenshot({ path: out(theme) })
+  })
+}

@@ -1,0 +1,229 @@
+/* The docked studio (B-017). Colours come only from the --cm-* theme tokens (src/theme/tokens.css).
+   Density tokens follow docs/design.md, "Dense mode": the chrome is comfort, tool panels carry `.dense`. */
+
+.cm-studio {
+  --cm-font-display: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --cm-font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cm-text: 14px;
+  --cm-leading: 1.6;
+  --cm-row: 32px;
+  --cm-control: 32px;
+  --cm-pad: 16px;
+  --cm-gap: 12px;
+  --cm-radius: 10px;
+  --cm-radius-lg: 16px;
+  --cm-touch: 44px;
+  --cm-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--cm-bg);
+  color: var(--cm-fg);
+  font-family: var(--cm-font-body);
+  font-size: var(--cm-text);
+  line-height: var(--cm-leading);
+}
+
+.dense {
+  --cm-text: 12px;
+  --cm-leading: 1.35;
+  --cm-row: 24px;
+  --cm-control: 24px;
+  --cm-pad: 8px;
+  --cm-gap: 4px;
+  --cm-radius: 6px;
+  font-size: var(--cm-text);
+  line-height: var(--cm-leading);
+}
+
+.cm-display {
+  font-family: var(--cm-font-display);
+  font-weight: 600;
+}
+
+.cm-soft {
+  color: var(--cm-fg-soft);
+}
+
+.cm-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cm-fg-soft);
+}
+
+/* Chrome: top bar and footer, comfort density in every case. */
+.cm-topbar,
+.cm-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-gap);
+  padding: 8px var(--cm-pad);
+  background: var(--cm-bg-alt);
+  flex: none;
+}
+.cm-topbar {
+  border-bottom: 1px solid var(--cm-border);
+}
+.cm-footer {
+  border-top: 1px solid var(--cm-border);
+  justify-content: space-between;
+  color: var(--cm-fg-soft);
+}
+.cm-footer a {
+  color: var(--cm-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cm-brand {
+  font-size: 20px;
+  margin-right: auto;
+}
+.cm-view,
+.cm-theme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cm-toggle,
+.cm-button,
+.cm-select {
+  min-height: var(--cm-control);
+  padding: 0 12px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius);
+  background: var(--cm-surface);
+  color: var(--cm-fg);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 180ms var(--cm-ease), color 180ms var(--cm-ease);
+}
+.cm-toggle[aria-pressed="true"] {
+  background: var(--cm-fg);
+  color: var(--cm-bg);
+  border-color: var(--cm-fg);
+}
+.cm-toggle:focus-visible,
+.cm-button:focus-visible,
+.cm-select:focus-visible,
+.cm-panel-body:focus-visible,
+.cm-footer a:focus-visible {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .cm-toggle,
+  .cm-button,
+  .cm-select {
+    min-height: var(--cm-touch);
+  }
+}
+
+/* The docked area. Sized panels are flex: none at their stored size; the code panel takes what is left. */
+.cm-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.cm-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.cm-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cm-panel {
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--cm-surface);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  overflow: hidden;
+}
+.cm-panel.cm-grow {
+  flex: 1;
+}
+.cm-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cm-gap);
+  padding: 8px var(--cm-pad);
+  border-bottom: 1px solid var(--cm-border);
+}
+.cm-panel-head h2 {
+  font-size: 16px;
+}
+.dense .cm-panel-head h2 {
+  font-size: 14px;
+}
+.cm-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--cm-pad);
+}
+.cm-slot {
+  height: 100%;
+}
+
+.cm-splitter {
+  flex: none;
+  position: relative;
+  touch-action: none;
+  outline: none;
+}
+.cm-splitter::after {
+  content: "";
+  position: absolute;
+  background: transparent;
+  transition: background-color 180ms var(--cm-ease);
+}
+.cm-splitter-vertical {
+  width: 8px;
+  cursor: col-resize;
+}
+.cm-splitter-vertical::after {
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+}
+.cm-splitter-horizontal {
+  height: 8px;
+  cursor: row-resize;
+}
+.cm-splitter-horizontal::after {
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 2px;
+}
+.cm-splitter:hover::after {
+  background: var(--cm-border-strong);
+}
+.cm-splitter:focus-visible::after {
+  background: var(--cm-playhead);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-studio * {
+    transition: none !important;
+  }
+}
