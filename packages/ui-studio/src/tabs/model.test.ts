@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultTabs, loadTabs, newTab, saveTabs, TABS_KEY } from './model.ts'
+import { closeTab, defaultTabs, loadTabs, moveTab, newTab, reopenTab, saveTabs, TABS_KEY } from './model.ts'
 
 function memory(initial?: string) {
   const m = new Map<string, string>(initial === undefined ? [] : [[TABS_KEY, initial]])
@@ -30,5 +30,46 @@ describe('tabs model', () => {
   it('names and numbers new tabs without clashes', () => {
     const s = { active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: '' }, { id: 't3', name: 'Tab 3', code: '' }] }
     expect(newTab(s)).toEqual({ id: 't4', name: 'Tab 2', code: '' })
+  })
+
+  const three = () => ({
+    active: 't2',
+    tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: `"bd*${n}"` })),
+  })
+  const ids = (s: { tabs: { id: string }[] }) => s.tabs.map((t) => t.id)
+
+  it('closing the active tab activates its right neighbour, or the left one when it was last', () => {
+    expect(closeTab(three(), 't2')).toEqual({ index: 1, state: { active: 't3', tabs: [three().tabs[0], three().tabs[2]] } })
+    expect(closeTab({ ...three(), active: 't3' }, 't3')!.state.active).toBe('t2')
+    expect(closeTab(three(), 't1')!.state.active).toBe('t2')
+  })
+
+  it('never closes the last tab or one that does not exist', () => {
+    expect(closeTab(defaultTabs(''), 't1')).toBeUndefined()
+    expect(closeTab(three(), 'zz')).toBeUndefined()
+  })
+
+  it('reopens a tab at its old position, active', () => {
+    const { state, index } = closeTab(three(), 't2')!
+    expect(reopenTab(state, three().tabs[1], index)).toEqual(three())
+    // The strip got shorter meanwhile: the tab goes last.
+    expect(ids(reopenTab(defaultTabs(''), three().tabs[2], 2))).toEqual(['t1', 't3'])
+    // Its id was taken by a new tab meanwhile: it gets a fresh one.
+    const back = reopenTab(defaultTabs(''), { id: 't1', name: 'Old', code: '' }, 0)
+    expect(ids(back)).toEqual(['t2', 't1'])
+    expect(back.active).toBe('t2')
+  })
+
+  it('moves a tab and keeps the active one', () => {
+    expect(ids(moveTab(three(), 't1', 2))).toEqual(['t2', 't3', 't1'])
+    expect(ids(moveTab(three(), 't3', 0))).toEqual(['t3', 't1', 't2'])
+    expect(ids(moveTab(three(), 't3', 9))).toEqual(['t1', 't2', 't3'])
+    expect(moveTab(three(), 't2', 0).active).toBe('t2')
+  })
+
+  it('stores the new order, which loads back unchanged', () => {
+    const store = memory()
+    saveTabs(store, moveTab(three(), 't1', 2))
+    expect(ids(loadTabs(store, ''))).toEqual(['t2', 't3', 't1'])
   })
 })
