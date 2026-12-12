@@ -5,7 +5,7 @@
 
 import {
   apply, formatIssue, operationIssues, OperationError, query, onsets, r, schema as treeSchema,
-  validateNames, ValidationError, type Operation, type PatternDocument,
+  validateNames, ValidationError, MAX_CPS, MIN_CPS, type Operation, type PatternDocument,
 } from '@creamymusic/core';
 import { render as renderDocument, type RenderResult } from '@creamymusic/audio-engine';
 import { analyseBuffer, analyseTree } from '@creamymusic/mir-analyzer';
@@ -50,8 +50,6 @@ const noArgs: JsonSchema = { type: 'object', properties: {}, additionalPropertie
 
 const MAX_CYCLES = 16;
 const MAX_LISTED_EVENTS = 64;
-const MIN_CPS = 0.05;
-const MAX_CPS = 4;
 
 const cyclesSchema = (what: string): JsonSchema => ({
   type: 'integer', minimum: 1, maximum: MAX_CYCLES, default: 1, description: `Whole cycles to ${what}, from cycle 0.`,
