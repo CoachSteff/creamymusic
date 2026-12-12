@@ -46,7 +46,6 @@ export function KeysPanel({ live, platform }: { live: LiveCode; platform: Platfo
   const [octave, setOctave] = useState(DEFAULT_OCTAVE)
   const [instrument, setInstrument] = useState<string>('triangle')
   const [samples, setSamples] = useState<string[]>([])
-  const [sounding, setSounding] = useState<number[]>([])
   const [midi, setMidi] = useState<Midi>({ state: 'checking' })
 
   // The notes held now, by who holds them; a ref so every handler sees the latest, a counter to re-render.
@@ -95,16 +94,16 @@ export function KeysPanel({ live, platform }: { live: LiveCode; platform: Platfo
     }
   }, [live])
 
-  // The pattern's sounding notes, read every frame and stored only when they change.
+  // The pattern's sounding notes, read every frame and written straight onto the keys, so a key lights in the
+  // frame its note is heard rather than one React commit later.
+  const bed = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let frame = 0
-    let last = ''
     const tick = () => {
-      const notes = live.keys?.soundingNotes() ?? []
-      const key = notes.join(' ')
-      if (key !== last) {
-        last = key
-        setSounding(notes)
+      const lit = new Set(live.keys?.soundingNotes() ?? [])
+      for (const el of bed.current?.querySelectorAll<HTMLElement>('[data-note]') ?? []) {
+        const on = lit.has(Number(el.dataset.note))
+        if (on !== el.hasAttribute('data-sounding')) el.toggleAttribute('data-sounding', on)
       }
       frame = requestAnimationFrame(tick)
     }
@@ -187,7 +186,6 @@ export function KeysPanel({ live, platform }: { live: LiveCode; platform: Platfo
   const keyUp = (e: PointerEvent<HTMLButtonElement>) => release(`pointer:${e.pointerId}`)
 
   const notesHeld = new Set(held.current.values())
-  const lit = new Set(sounding)
   const keys = pianoKeys(octave)
   const range = `${keyLabel(keys[0].note)} to ${keyLabel(keys.at(-1)!.note)}`
 
@@ -266,7 +264,7 @@ export function KeysPanel({ live, platform }: { live: LiveCode; platform: Platfo
       <p id={helpId} className="cm-soft cm-keys-help">
         With the keyboard focused, the A row plays: A W S E D F T G Y H U J K. Z and X shift the octave.
       </p>
-      <div className="cm-keys-bed" style={{ ['--cm-keys-whites' as string]: keys.filter((k) => !k.black).length }}>
+      <div ref={bed} className="cm-keys-bed" style={{ ['--cm-keys-whites' as string]: keys.filter((k) => !k.black).length }}>
         {keys.map((k) => (
           <button
             key={k.note}
@@ -277,7 +275,6 @@ export function KeysPanel({ live, platform }: { live: LiveCode; platform: Platfo
             aria-label={k.label}
             aria-pressed={notesHeld.has(k.note)}
             data-note={k.note}
-            data-sounding={lit.has(k.note) || undefined}
             onPointerDown={(e) => keyDown(e, k.note)}
             onPointerEnter={(e) => keyEnter(e, k.note)}
             onPointerUp={keyUp}
