@@ -27,30 +27,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath · worker: 261212-windy-zinc · attempt: 1
 
-### B-075 Add a collapsible library column for projects and songs  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when:
-  1. A left column lists projects, each with its songs. Songs and projects can be created, renamed and deleted;
-     a delete can be undone until the next action.
-  2. Selecting a song loads its editor tabs (B-018), code and tempo. A Playwright test with 3 songs switches
-     A, B, C, A and finds each song's code, tabs and undo history exactly as left.
-  3. A button and a shortcut collapse the column to a narrow rail and back; the collapsed state and its width
-     survive a reload (`creamymusic.layout.v1`).
-  4. Arrow keys move through the list and Enter opens a song; axe reports zero violations in light, dark and stage.
-  5. Existing work migrates: code in `creamymusic.tabs.v1` lands in a default project on first load, and a test
-     seeds the old key and finds its tabs in the new library.
-  6. Switching songs while playing stops the transport (Playwright: `__creamDebug` reports stopped, no events scheduled
-     after the switch). The library persists in its own key `creamymusic.library.v1`; a corrupt value falls back to a
-     default project without throwing (unit test).
-  7. `npm test`, `npm run typecheck`, `npm run licences` and the full web e2e suite pass in Chromium, Firefox, WebKit.
-- Notes:
-  - In the UI the word is "song", never "session", which clashes with the transport and with collaboration rooms.
-  - Decided (sprint 261212-jade-heath, R24): switching songs while playing stops playback. Criterion 6 checks it.
-  - The column is chrome, so it stays in comfort density (docs/design.md, "the frame is a notebook").
-- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
-- Started: 2026-12-12
-- Sprint: 261212-jade-heath · worker: 261212-alert-tiger · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -582,6 +558,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-075 Add a collapsible library column for projects and songs  `P2`
+- Done: 2026-12-12 · commits 0a228d3 + merges 5c46f2a, 02028e4, merge eb2b6bb · evidence (lead re-run): [1]-[6]
+  e2e/library.pw.ts with tabs and axe 96/96 in 3 browsers (create, rename, delete with undo; A,B,C,A keeps code, tabs,
+  tempo and undo history; Ctrl/Cmd+B rail and width survive reload; ARIA tree keys; axe zero in light, dark, stage and a
+  'library' variant; tabs.v1 migrates to "My project" > "Song 1"; a song switch while playing stops the transport);
+  src/library unit tests 11/11 incl. corrupt-storage fallback · [7] main eb2b6bb: npm test 822/822, typecheck 0,
+  licences 311/0, full web e2e 267 passed, 0 failed, 33 skipped at load 72.
+  Decisions: the library opens as a rail by default (design.md rule 1, change `library: true` in defaultLayout to
+  flip it); one tempo API `setTempo(cps, quiet)` shared with B-102's agent tool, saved per song.
+  Gemini 3.1 Pro: PASS, 0 findings, probes 10/10 passed. Follow-ups: B-109, B-112, B-113, B-116.
 
 ### B-077 Add an arpeggiator  `P2`
 - Done: 2026-12-12 · commits 3e03524 + merge 5ea8d64, merge c8d759c · evidence (lead re-run): [1] arp node with six modes,
