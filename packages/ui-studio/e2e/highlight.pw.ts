@@ -101,7 +101,10 @@ test('the mark animates in, and not with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.keyboard.press('Control+Enter')
   await expect(page.locator('.cm-sounding')).toHaveCount(1)
-  await expect.poll(async () => (await markStyle()).animation).toBe('none')
-  expect((await markStyle()).background).not.toMatch(/^(rgba\(0, 0, 0, 0\)|transparent|)$/)
+  // Still shown (a background colour), but not animated.
+  await expect.poll(async () => {
+    const m = await markStyle()
+    return m.animation === 'none' && !/^(rgba\(0, 0, 0, 0\)|transparent|)$/.test(m.background)
+  }).toBe(true)
   await page.keyboard.press('Control+.')
 })
