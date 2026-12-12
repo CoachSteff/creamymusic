@@ -1,5 +1,6 @@
 // Proves the browser path: renders every golden case in headless Chromium (OfflineAudioContext driving the
-// Engine through an AudioWorklet) and compares it with the Node render of the same events.
+// Engine through an AudioWorklet) and compares it with the Node render of the same events. Then it runs
+// render() (B-051), the one document-to-audio path, on RENDER_DOC in both and requires the same samples and fields.
 // Run: npm run test:browser -w @creamymusic/audio-engine
 // Needs the pinned browser once: npx playwright-core install chromium-headless-shell
 //
@@ -9,7 +10,8 @@
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { renderOffline } from '../src/engine.ts';
-import { CASES, DURATION, SAMPLE_RATE, SEED, testSample } from '../test/cases.ts';
+import { render } from '../src/render.ts';
+import { CASES, DURATION, RENDER_CYCLES, RENDER_DOC, SAMPLE_RATE, SEED, testSample } from '../test/cases.ts';
 import { differenceDb } from '../test/compare.ts';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -18,7 +20,7 @@ const bundle = async (entry, format, globalName) => (await build({
 })).outputFiles[0].text;
 
 const worklet = await bundle('src/worklet.ts', 'esm');
-const page = await bundle('src/browser.ts', 'iife', 'creamy');
+const page = await bundle('src/index.ts', 'iife', 'creamy');
 const ORIGIN = 'https://creamymusic.test';
 
 const browser = await chromium.launch();
@@ -63,8 +65,31 @@ try {
     console.log(`${name}\t${shown}\t${maxDiff.toExponential(2)}\t${identical ? 'yes' : 'no'}`);
     if (!(db <= -60)) failed++;
   }
+
+  // render(): the same function, in-process in Node and through OfflineAudioContext in the browser.
+  const spec = { cycles: RENDER_CYCLES, seed: SEED };
+  const node = await render(RENDER_DOC, spec);
+  const web = await tab.evaluate(async ({ doc, spec }) => {
+    const code = await (await fetch('/worklet.js')).text();
+    const workletUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    const { channels, ...fields } = await window.creamy.render(doc, { ...spec, workletUrl });
+    return { ...fields, channels: channels.map((ch) => Array.from(ch)) };
+  }, { doc: RENDER_DOC, spec });
+  let differing = 0;
+  for (let c = 0; c < 2; c++) {
+    if (web.channels[c].length !== node.channels[c].length) differing = Infinity;
+    else for (let i = 0; i < node.channels[c].length; i++) if (!Object.is(node.channels[c][i], web.channels[c][i])) differing++;
+  }
+  const fields = ['renderMs', 'cycles', 'frames', 'sampleRate'];
+  const sameFields = JSON.stringify(Object.keys(web).filter((k) => k !== 'channels').sort()) === JSON.stringify([...fields].sort())
+    && web.cycles === node.cycles && web.frames === node.frames && web.sampleRate === node.sampleRate
+    && typeof web.renderMs === 'number';
+  console.log(`render()\t${RENDER_CYCLES} cycles, ${node.frames} frames at ${node.sampleRate} Hz\t`
+    + `node ${node.renderMs.toFixed(1)} ms, browser ${web.renderMs.toFixed(1)} ms\t`
+    + `${differing === 0 ? 'bit-identical' : `${differing} samples differ`}\tfields ${sameFields ? 'match' : 'DIFFER'}`);
+  if (differing !== 0 || !sameFields) failed++;
 } finally {
   await browser.close();
 }
-console.log(failed ? `${failed} case(s) differ by more than -60 dB` : 'all cases agree within -60 dB');
+console.log(failed ? `${failed} check(s) failed` : 'all cases agree within -60 dB; render() is bit-identical');
 process.exit(failed ? 1 : 0);

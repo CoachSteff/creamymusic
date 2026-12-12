@@ -5,6 +5,12 @@ path renders offline in Node (`renderOffline`, then `encodeWav` for a 44.1 kHz W
 (`renderInBrowser`: an `OfflineAudioContext` drives the same `Engine` inside an AudioWorklet, `src/worklet.ts`).
 The two renders are bit-identical (`npm run test:browser`).
 
+`render(doc, { cycles, cps, sampleRate })` is the one path from a pattern document to audio: it validates the
+document, queries cycles 0 to `cycles`, and renders exactly round(cycles / cps × sampleRate) frames (defaults
+0.5 cps and 44.1 kHz). In Node it renders in-process; pass `workletUrl` in the browser and the same events go
+through `renderInBrowser`. It returns the channels plus `{ renderMs, cycles, frames, sampleRate }`. The `cream`
+command (`@creamymusic/cli`) and the browser check both call it.
+
 Written clean-room (see `docs/clean-room.md`) from general DSP literature: additive band-limited
 oscillators, the RBJ Audio EQ Cookbook biquads, a Schroeder-Moorer reverb, a linear ADSR and
 Marsaglia's xorshift32 for seeded noise.

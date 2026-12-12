@@ -44,3 +44,22 @@ export const CASES: Record<string, SoundEvent[]> = {
     { time: 0.25, duration: 0.2, params: { s: 'sine', note: 67, pan: 0.85, gain: 0.5 } },
   ],
 };
+
+/** The render() check (B-051): a pattern document rendered by Node and by the browser through the same function. */
+export const RENDER_CYCLES = 4;
+export const RENDER_DOC = {
+  version: 1,
+  root: {
+    id: 'root', type: 'stack', children: [
+      { id: 'kick', type: 'euclid', pulses: 3, steps: 8, rotation: 0, child: { id: 'c2', type: 'atom', value: 'c2' } },
+      { id: 'top', type: 'seq', children: [
+        { id: 'rest', type: 'silence' },
+        { id: 'alt', type: 'alternate', children: [
+          { id: 'noise', type: 'atom', value: 'noise' },
+          { id: 'fm', type: 'atom', value: 'fm' },
+        ] },
+        { id: 'a4', type: 'atom', value: 'a4' },
+      ] },
+    ],
+  },
+};
