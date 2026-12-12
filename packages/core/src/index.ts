@@ -15,3 +15,4 @@ export { treeToRoll, rollToTree, moveNote, pitchOf, valueAt, ROLL_MAX_STEPS } fr
 export type { Roll, RollNote, RollView, RollMove } from './pianoroll.ts'
 export { transpose, arpRandom } from './arp.ts'
 export { addArp, arpsOf, ARP_DEFAULTS } from './arpview.ts'
+export { MIN_CPS, MAX_CPS, BEATS_PER_CYCLE, cpsToBpm, bpmToCps, isValidCps } from './tempo.ts'

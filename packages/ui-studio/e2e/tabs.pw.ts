@@ -109,8 +109,13 @@ test('the tab strip works from the keyboard', async ({ page }) => {
   await page.getByRole('button', { name: 'New tab' }).click()
   await tab(page, 'Tab 1').click()
 
-  // Tab from the Stop button lands on the active tab, the only tab in the tab order.
+  // Tab from the Stop button passes the tempo field and knob (B-109), then lands on the active tab, the only
+  // tab in the tab order.
   await page.getByRole('button', { name: 'Stop' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('spinbutton', { name: 'BPM' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('slider', { name: 'Tempo' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(tab(page, 'Tab 1')).toBeFocused()
 

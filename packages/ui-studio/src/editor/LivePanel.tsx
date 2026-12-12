@@ -2,12 +2,14 @@
 // A failed evaluation keeps the last good pattern playing. `live` shares the code with the step grid (B-022):
 // a grid edit lands in the editor through it and swaps the playing pattern without stopping.
 // B-075: it shows the open song of the library. Opening another song stops playback and sets that song's tempo.
+// B-109: the transport bar shows that tempo and changes it, while playing too.
 
 import type { EditorState } from '@codemirror/state'
 import { query, r, type PatternNode } from '@creamymusic/core'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { evaluate } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
+import { TempoControl } from '../transport/TempoControl.tsx'
 import { EditorTabs } from '../tabs/EditorTabs.tsx'
 import type { LiveCode } from '../grid/live.ts'
 import type { Song } from '../library/model.ts'
@@ -41,8 +43,13 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
   if (!transport.current) {
     const t = (transport.current = new Transport())
     t.setTempo(song.cps, true)
-    t.onCps = (cps) => latest.current.onCps(latest.current.song.id, cps)
+    t.onCps = (cps) => {
+      setShownTempo(cps)
+      latest.current.onCps(latest.current.song.id, cps)
+    }
   }
+  // What the tempo control shows; follows every change, from the control, the agent or a song switch.
+  const [tempo, setShownTempo] = useState(transport.current.tempo)
   const code = useRef(INITIAL)
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -74,6 +81,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
     }
     setError(null)
     t.setTempo(song.cps, true)
+    setShownTempo(song.cps)
     // Only the song's identity matters here; its cps changes come from the transport itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song.id])
@@ -190,12 +198,15 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
         >
           Stop
         </button>
-        <span data-testid="transport-status" className="text-sm text-[var(--cm-fg-soft)]">
+        <span data-testid="transport-status" className="min-w-0 flex-1 text-sm text-[var(--cm-fg-soft)]">
           {playing ? 'Playing' : 'Stopped'}
           {samples === 'loading' && ' · Loading samples, drums play as synths'}
           {samples === 'failed' && ' · Samples did not load, drums play as synths'}
           {' · Ctrl+Enter to play, Ctrl+. to stop'}
         </span>
+        <div className="shrink-0">
+          <TempoControl cps={tempo} onCps={(cps) => transport.current!.setTempo(cps)} />
+        </div>
       </div>
       {view}
       <div hidden={!!view} className="flex flex-col gap-3">
