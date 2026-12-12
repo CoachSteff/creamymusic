@@ -18,8 +18,8 @@ export type Operation = InsertOp | ReplaceOp | SetParamOp | MoveOp | DeleteOp;
 export type ParamValue =
   | { param: 'value'; value: Value }
   | { param: 'weights'; value: RationalString[] }
-  | { param: 'pulses' | 'steps' | 'rotation' | 'n'; value: number }
-  | { param: 'factor'; value: RationalString }
+  | { param: 'pulses' | 'steps' | 'rotation' | 'n' | 'seed'; value: number }
+  | { param: 'factor' | 'amount'; value: RationalString }
   | { param: 'transform'; value: Transform }
   | { param: 'span'; value: SourceSpan };
 export type Param = ParamValue['param'];
@@ -36,6 +36,7 @@ export const PARAMS: Record<PatternNode['type'], Param[]> = {
   slow: ['factor', 'span'],
   rev: ['span'],
   every: ['n', 'transform', 'span'],
+  degrade: ['amount', 'seed', 'span'],
 };
 
 export class OperationError extends Error {

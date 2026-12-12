@@ -1,0 +1,276 @@
+// A hand-written recursive-descent parser for mini-notation, written from the public user documentation
+// (strudel.cc/learn/mini-notation, read as behaviour only) under docs/clean-room.md. It turns text into
+// pattern-tree nodes (packages/core, schema v1); every node it makes carries its [start, end) source span
+// in UTF-16 code units. It never evaluates code.
+//
+//   pattern  := layer (',' layer)*              layers play at the same time (a stack)
+//   layer    := group ('.' group)*              a standalone '.' splits a layer into equal groups
+//   group    := (step | '_' | '!')+             '_' lengthens the step before it, '!' repeats it
+//   step     := term modifier*
+//   modifier := '*' n | '/' n | '(' k ',' n [',' r] ')' | '@' w | '!' [n] | '?' [p]
+//   term     := '[' pattern ']' | '<' pattern '>' | '~' | '-' | word
+
+import { makeDocument, parseRational, type PatternDocument, type PatternNode, type RationalString, type SourceSpan } from '@creamymusic/core';
+
+/** A syntax error, located by 0-based `offset` and 1-based `line` and `column` (UTF-16 code units). */
+export class MiniSyntaxError extends SyntaxError {
+  readonly offset: number;
+  readonly line: number;
+  readonly column: number;
+  readonly reason: string;
+  constructor(reason: string, source: string, offset: number) {
+    const { line, column } = lineColumn(source, offset);
+    super(`${reason} at line ${line}, column ${column}`);
+    this.name = 'MiniSyntaxError';
+    this.reason = reason;
+    this.offset = offset;
+    this.line = line;
+    this.column = column;
+  }
+}
+
+export function lineColumn(source: string, offset: number): { line: number; column: number } {
+  let line = 1;
+  let lineStart = 0;
+  for (let i = 0; i < offset && i < source.length; i++) {
+    if (source.charCodeAt(i) === 10) {
+      line++;
+      lineStart = i + 1;
+    }
+  }
+  return { line, column: offset - lineStart + 1 };
+}
+
+export type ParseOptions = {
+  /** Prefix for generated node ids: `n1`, `n2`, ... by default. */
+  idPrefix?: string;
+  /** Seed of the first `?`; each further `?` in the text takes the next integer. Default 0. */
+  seed?: number;
+};
+
+type Step = { node: PatternNode; weight: RationalString; start: number; end: number };
+
+const isSpace = (c: number) => c === 32 || c === 9 || c === 10 || c === 13;
+const isDigit = (c: number) => c >= 48 && c <= 57;
+// Letters, digits and # . : _ ' - (note names like c#4, sample indices like bd:3, numbers like -0.5),
+// plus any non-ASCII code unit, so names like "café" work.
+const isWordChar = (c: number) => c >= 128 ||
+  (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || isDigit(c) || c === 35 || c === 46 || c === 58 || c === 95 || c === 39 || c === 45;
+const NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/;
+
+/** Parses mini-notation into one pattern node. Throws MiniSyntaxError. */
+export function parseMini(source: string, options: ParseOptions = {}): PatternNode {
+  const prefix = options.idPrefix ?? 'n';
+  let seed = options.seed ?? 0;
+  let counter = 0;
+  let pos = 0;
+  const id = () => `${prefix}${++counter}`;
+  const at = (i = pos) => (i < source.length ? source.charCodeAt(i) : -1);
+  const ch = (i = pos) => source[i] as string | undefined;
+  const fail = (reason: string, offset = pos): never => {
+    throw new MiniSyntaxError(reason, source, offset);
+  };
+  const describe = (i = pos) => (i < source.length ? `"${source[i]}"` : 'end of input');
+  const skipSpace = () => {
+    while (isSpace(at())) pos++;
+  };
+  const expect = (c: string) => {
+    skipSpace();
+    if (ch() !== c) fail(`expected "${c}" but found ${describe()}`);
+    pos++;
+  };
+  // A standalone character: followed by whitespace, a closer, a comma or the end of input.
+  const standalone = (i: number) => {
+    const c = at(i + 1);
+    return c === -1 || isSpace(c) || c === 93 || c === 62 || c === 44;
+  };
+
+  const readNumber = (what: string): string => {
+    const start = pos;
+    if (ch() === '-') pos++;
+    while (isDigit(at()) || ch() === '.') pos++;
+    const text = source.slice(start, pos);
+    if (!NUMBER.test(text)) {
+      if (ch(start) === '<' || ch(start) === '[') fail(`patterned ${what} is not supported; use a number`, start);
+      fail(`expected ${what} as a number but found ${describe(start)}`, start);
+    }
+    return text;
+  };
+  const readPositive = (what: string): RationalString => {
+    const start = pos;
+    const q = parseRational(readNumber(what));
+    if (q.n <= 0n) fail(`${what} must be greater than 0`, start);
+    return q.toString();
+  };
+  const readInt = (what: string): number => {
+    skipSpace();
+    const start = pos;
+    const text = readNumber(what);
+    if (!/^-?\d+$/.test(text)) fail(`${what} must be a whole number, got "${text}"`, start);
+    return Number(text);
+  };
+
+  const span = (start: number, end: number): SourceSpan => ({ start, end });
+
+  // pattern := layer (',' layer)*, ended by `close` or the end of input.
+  const parsePattern = (close: '>' | ']' | undefined, start: number): PatternNode => {
+    const layers: Step[][][] = [parseLayer(close)];
+    while (ch() === ',') {
+      pos++;
+      layers.push(parseLayer(close));
+    }
+    const nodes = layers.map((groups) => (close === '>' ? toAlternate(groups) : toSeq(groups)));
+    if (nodes.length === 1) return nodes[0];
+    return { id: id(), type: 'stack', span: span(start, nodes[nodes.length - 1].span!.end), children: nodes };
+  };
+
+  const stepsSpan = (steps: Step[]) => span(steps[0].start, steps[steps.length - 1].end);
+
+  const seqOf = (steps: Step[]): PatternNode => {
+    if (steps.length === 1 && steps[0].weight === '1') return steps[0].node;
+    const node: PatternNode = { id: id(), type: 'seq', span: stepsSpan(steps), children: steps.map((s) => s.node) };
+    if (steps.some((s) => s.weight !== '1')) node.weights = steps.map((s) => s.weight);
+    return node;
+  };
+
+  // Groups split by '.' become equal slots of one sequence.
+  const toSeq = (groups: Step[][]): PatternNode => {
+    if (groups.length === 1) return seqOf(groups[0]);
+    const all = groups.flat();
+    return { id: id(), type: 'seq', span: stepsSpan(all), children: groups.map(seqOf) };
+  };
+
+  const toAlternate = (groups: Step[][]): PatternNode => {
+    const steps = groups.length === 1 ? groups[0] : groups.map((g): Step => ({ ...g[0], node: seqOf(g), weight: '1', end: g[g.length - 1].end }));
+    const weighted = steps.find((s) => s.weight !== '1');
+    if (weighted) fail('"@" and "_" are not supported inside <>', weighted.start);
+    return { id: id(), type: 'alternate', span: stepsSpan(steps), children: steps.map((s) => s.node) };
+  };
+
+  // layer := group ('.' group)*; group := (step | '_' | '!')+
+  const parseLayer = (close: string | undefined): Step[][] => {
+    const groups: Step[][] = [];
+    let steps: Step[] = [];
+    for (;;) {
+      skipSpace();
+      const c = ch();
+      if (c === undefined || c === ',' || c === close) break;
+      if (c === ']' || c === '>') fail(`unexpected "${c}"`);
+      if ((c === '_' || c === '!' || c === '.') && standalone(pos)) {
+        if (!steps.length) fail(`"${c}" needs a step before it`);
+        pos++;
+        const last = steps[steps.length - 1];
+        if (c === '_') last.weight = parseRational(last.weight).add(parseRational('1')).toString();
+        else if (c === '!') steps.push(copyStep(last));
+        else {
+          groups.push(steps);
+          steps = [];
+        }
+        continue;
+      }
+      steps.push(...parseStep());
+    }
+    if (!steps.length) fail(groups.length ? '"." needs a step after it' : 'empty sequence');
+    groups.push(steps);
+    return groups;
+  };
+
+  // A copy made by '!' gets fresh ids throughout, so ids stay unique; spans still point at the original text.
+  const copyStep = (s: Step): Step => ({ ...s, node: reId(s.node) });
+  const reId = (n: PatternNode): PatternNode => {
+    const fresh = { ...n, id: id() } as PatternNode;
+    if (fresh.span) fresh.span = { ...fresh.span };
+    if ('children' in fresh) fresh.children = fresh.children.map(reId);
+    if ('child' in fresh) fresh.child = reId(fresh.child);
+    return fresh;
+  };
+
+  const parseTerm = (): PatternNode => {
+    const start = pos;
+    const c = ch();
+    if (c === '[' || c === '<') {
+      pos++;
+      const close = c === '[' ? ']' : '>';
+      const inner = parsePattern(close, start);
+      if (ch() !== close) fail(`expected "${close}" to close the "${c}" at line ${lineColumn(source, start).line}, column ${lineColumn(source, start).column} but found ${describe()}`);
+      pos++;
+      if (inner.type !== 'atom' && inner.type !== 'silence') inner.span = span(start, pos);
+      return inner;
+    }
+    if (c === '~' || (c === '-' && !isDigit(at(pos + 1)) && ch(pos + 1) !== '.')) {
+      pos++;
+      return { id: id(), type: 'silence', span: span(start, pos) };
+    }
+    while (isWordChar(at())) pos++;
+    const text = source.slice(start, pos);
+    if (!text) fail(`unexpected ${describe()}`);
+    // A number becomes a number only if it prints back the same way, so the span always equals String(value).
+    const value = NUMBER.test(text) && String(Number(text)) === text ? Number(text) : text;
+    return { id: id(), type: 'atom', value, span: span(start, pos) };
+  };
+
+  const parseStep = (): Step[] => {
+    const start = pos;
+    let node = parseTerm();
+    let weight: RationalString = '1';
+    let copies = 1;
+    for (;;) {
+      const c = ch();
+      if (c === '*' || c === '/') {
+        pos++;
+        const factor = readPositive(c === '*' ? 'the "*" factor' : 'the "/" factor');
+        node = { id: id(), type: c === '*' ? 'fast' : 'slow', span: span(start, pos), factor, child: node };
+      } else if (c === '(') {
+        const open = pos;
+        pos++;
+        const pulses = readInt('the pulse count');
+        expect(',');
+        const steps = readInt('the step count');
+        let rotation = 0;
+        skipSpace();
+        if (ch() === ',') {
+          pos++;
+          rotation = readInt('the rotation');
+        }
+        expect(')');
+        if (steps < 1) fail('a euclidean rhythm needs at least 1 step', open);
+        if (pulses < 0 || pulses > steps) fail(`pulses must be from 0 to ${steps}`, open);
+        node = { id: id(), type: 'euclid', span: span(start, pos), pulses, steps, rotation, child: node };
+      } else if (c === '@') {
+        pos++;
+        weight = readPositive('the "@" weight');
+      } else if (c === '!') {
+        pos++;
+        if (isDigit(at())) {
+          const s = pos;
+          const n = readInt('the "!" count');
+          if (n < 1) fail('the "!" count must be at least 1', s);
+          copies = n;
+        } else copies++;
+      } else if (c === '?') {
+        pos++;
+        let amount = '0.5';
+        if (isDigit(at()) || ch() === '.') {
+          const s = pos;
+          const q = parseRational(readNumber('the "?" probability'));
+          if (q.n > q.d) fail('the "?" probability must be from 0 to 1', s);
+          amount = q.toString();
+        }
+        node = { id: id(), type: 'degrade', span: span(start, pos), amount, seed: seed++, child: node };
+      } else break;
+    }
+    const first: Step = { node, weight, start, end: pos };
+    const out = [first];
+    for (let i = 1; i < copies; i++) out.push(copyStep(first));
+    return out;
+  };
+
+  skipSpace();
+  if (pos >= source.length) return { id: id(), type: 'silence' };
+  const tree = parsePattern(undefined, pos);
+  if (pos < source.length) fail(`unexpected ${describe()}`);
+  return tree;
+}
+
+/** Parses mini-notation into a versioned pattern document (schema v1). */
+export const parseDocument = (source: string, options?: ParseOptions): PatternDocument => makeDocument(parseMini(source, options));

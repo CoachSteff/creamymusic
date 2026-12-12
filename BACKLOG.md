@@ -12,19 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-067 Restore the CS-Workx colour scheme in the design spec  `P1`
-- Added: 2026-12-12 · source: Steff ("bring back my color scheme... it's visible enough", 18:18)
-- Decided: Steff, 12 Dec 2026: CS-Workx colours as written, accent #00BFFF in every theme, white on the blue fill, blue
-  text and links on light and dark. She accepts the contrast ratios as a designer's call; do not re-raise them.
-- Done when:
-  - `docs/design/tokens.json`, `docs/design.md` and the specimen use #00BFFF and the three CS-Workx rules as written;
-    `grep -rniE "0088FF|0091FF|24A0ED|0572D1|0579D1" docs/design docs/design.md` finds nothing outside one history line.
-  - `docs/design/brand-options.html` and its PNG are removed, and `docs/design.md` has no options sections left.
-  - `node scripts/design-check.mjs` exits 0: the brand pairs are listed as accepted by Steff with their ratios, every
-    other pair still gated at AA; specimen PNGs regenerated.
-- Started: 2026-12-12
-- Sprint: 261212-new-jade · worker: 261212-zesty-lynx · attempt: 1
-
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
 - Done when:
@@ -53,6 +40,85 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
+### B-049 Build the mini-notation parser with source spans  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `packages/mini` parses sequences, `[]`, `<>`, `,`, `*n`, `/n`, `(k,n,r)`, `~`, `!`, `@n`, `?` and `.` into
+    B-048 tree nodes, each carrying its `[start, end)` UTF-16 span; every parsed tree validates against
+    `packages/core/schema`, and a Vitest test asserts `src.slice(start, end)` equals the token for every leaf.
+  - Each operator has at least 3 unit tests of its documented behaviour (events over 2 cycles via the core
+    query), and the B-053 cases, once merged, pass against it.
+  - `npm run bench` exists at the root and prints p50 and p95 parse time for a generated 2,000-character file;
+    p95 is under 15 ms in Node.
+  - A syntax error throws a typed error with 1-based line and column; Vitest covers 5 malformed inputs.
+  - `npm test`, `npm run typecheck` and `npm run licences` exit 0.
+- Notes:
+  - Clean-room (B-054). Work from the documented behaviour, not from krill.pegjs.
+  - Sharpened in sprint 261212-vivid-cliff: schema validation, span check, typed error, root bench script.
+    `@n`, `?` and `.` added because the public docs list them beside the others.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-vivid-cliff · worker: 261212-pearl-glacier · attempt: 1
+- Notes (review, 12 Dec 2026): merged into main (0a0fc12). Lead re-ran criteria 1, 3, 4, 5: pass (194 tests,
+  bench p95 0.41 ms, typecheck and licences clean). Criterion 2 unit tests pass; the B-053 clause waits on that suite.
+  Schema: new `degrade` node for "?". Not supported yet: patterned arguments such as `a*<2 3>`.
+
+### B-053 Build the mini-notation behaviour suite  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `packages/mini/test/behaviour/` holds at least 60 cases as JSON data, each a mini-notation string, its
+    expected events over 2 cycles as exact fractions (begin, end, value), and the strudel.cc or
+    tidalcycles.org doc URL it came from; at least 3 cases per operator listed in B-049.
+  - Every cited URL answers HTTP 200 (or a redirect to one) with `curl -sIL`.
+  - A runner in `packages/mini/test/` runs every case in `npm test`; until B-049 lands, cases whose parser
+    is missing are reported as skipped, not passed.
+  - `grep -rniE "strudel/|krill|superdough" packages/mini` finds only doc URLs.
+- Notes:
+  - This is the evidence for "reads mini-notation". It uses only public documentation (B-054).
+  - Sharpened in sprint 261212-vivid-cliff: written by a different session than the parser, so the spec and
+    the implementation are independent (classic clean-room split).
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-vivid-cliff · worker: 261212-vital-aurora · attempt: 1
+
+### B-050 Build the audio engine: synths, sampler, effects  `P2`
+- Added: 2026-12-12 · source: ADR-001
+- Done when:
+  - `packages/audio-engine` plays sine, saw, square, triangle, noise, FM and samples, with an ADSR envelope,
+    lpf/hpf with resonance, delay, reverb, gain and pan, each as an event parameter.
+  - The same voice code renders into a browser `OfflineAudioContext` and, in Node, to a 44.1 kHz WAV.
+  - A golden-file Vitest test covers each of the 7 sources and each of the 6 processors (ADSR, lpf, hpf,
+    delay, reverb, pan): the render differs from the committed reference by at most -60 dB (RMS of the
+    difference relative to the reference). Noise is seeded, so the renders are deterministic.
+  - Band-limited oscillators: a 5 kHz saw at 44.1 kHz shows aliasing energy at least 40 dB below the
+    fundamental, in a Vitest test.
+  - `npm test`, `npm run typecheck` and `npm run licences` exit 0; any new dependency is MIT, ISC, BSD or
+    Apache-2.0.
+- Notes:
+  - This is the largest new piece. Strudel's superdough is AGPL and must not be read (B-054).
+  - Sharpened in sprint 261212-vivid-cliff: counted golden files, seeded noise, aliasing check.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-vivid-cliff · worker: 261212-zesty-eagle · attempt: 1
+
+### B-011 Add the platform layer with capability detection  `P2`
+- Added: 2026-12-12 · source: research brief, ADR-005
+- Done when:
+  - `packages/platform` exposes `midi`, `serial`, `osc`, `llm` and `storage` interfaces, as in ADR-005, with a
+    web implementation, each covered by Vitest unit tests.
+  - Playwright (pinned, Apache-2.0) on Firefox and WebKit loads the studio from the Vite server on port 4150
+    with zero console errors.
+  - The studio detects each capability instead of assuming it: on WebKit it shows "MIDI unavailable in this
+    browser" instead of failing; on Chromium and Firefox, which have Web MIDI (ADR-005 [1][2]), it does not.
+    A Playwright test asserts all three.
+  - SharedArrayBuffer is used only when `crossOriginIsolated` is true, with a fallback covered by a test.
+  - `npm test`, `npm run typecheck` and `npm run licences` exit 0.
+- Notes: sharpened in sprint 261212-vivid-cliff: ADR-005 as the interface source, port 4150, licence check.
+  The old criterion said Firefox lacks MIDI; ADR-005 shows it has Web MIDI, so only WebKit gets the message.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-vivid-cliff · worker: 261212-fresh-raven · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -75,28 +141,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: runs on the B-047 core and a minimal B-050 voice. A synth-only pattern is enough until B-013.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-049 Build the mini-notation parser with source spans  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `packages/mini` parses sequences, `[]`, `<>`, `,`, `*n`, `/n`, `(k,n,r)`, `~` and `!` into tree nodes,
-    each carrying its character span.
-  - Each operator is checked against at least 3 examples of its documented behaviour (B-053).
-  - Parse time is under 15 ms for a 2,000-character file in `npm run bench`.
-  - A syntax error points to the line and column.
-- Notes: clean-room (B-054). Work from the documented behaviour, not from krill.pegjs.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-050 Build the audio engine: synths, sampler, effects  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `packages/audio-engine` plays sine, saw, square, triangle, noise, FM and samples, with an ADSR envelope,
-    lpf/hpf with resonance, delay, reverb, gain and pan, each as an event parameter.
-  - The same graph renders into an `OfflineAudioContext` and, in Node, to WAV.
-  - A golden-file test in Vitest compares each voice against a reference render within -60 dB of
-    difference.
-- Notes: this is the largest new piece. Strudel's superdough is AGPL and must not be read (B-054).
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
 ### B-051 Build the headless renderer  `P2`
 - Added: 2026-12-12 · source: ADR-001
 - Done when:
@@ -117,16 +161,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - This work happens in that repo, following its own backlog.
   - Making the repo public is the step that removes the need for a login.
   - The fonts are believed to be OFL, which still needs checking.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-011 Add the platform layer with capability detection  `P2`
-- Added: 2026-12-12 · source: research brief
-- Done when:
-  - `packages/platform` exposes `midi`, `serial`, `osc`, `llm` and `storage` interfaces with a web
-    implementation, each covered by unit tests.
-  - Playwright on Firefox and WebKit loads the studio with zero console errors.
-  - On those browsers the studio shows "MIDI unavailable in this browser" instead of failing.
-  - SharedArrayBuffer is used only when `crossOriginIsolated` is true, with a tested fallback.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-012 Wrap the studio in an Electron desktop shell  `P2`
@@ -218,15 +252,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes:
   - No Essentia here; Essentia is B-055.
   - Key detection from audio for imported samples is not needed until B-055.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-053 Build the mini-notation behaviour suite  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  - `packages/mini/test/behaviour/` holds at least 60 cases, each a mini-notation string with its expected
-    events over 2 cycles, and each case cites the public doc page it was taken from.
-  - The suite runs in `npm test`.
-- Notes: this is the evidence for "reads mini-notation". It uses only public documentation (B-054).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-022 Build the bi-directional step sequencer  `P3`
@@ -463,6 +488,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-067 Restore the CS-Workx colour scheme in the design spec  `P1`
+- Done: 2026-12-12 · evidence: #00BFFF in all themes with white on fill and blue links, specimen PNGs viewed by the lead;
+  grep for the B-066 shades finds only the history line (design.md 123); brand-options files removed, no options
+  sections left; `node scripts/design-check.mjs` exit 0, 272 passed, brand pairs listed as accepted by Steff · commit
+  acc86bc · worker 261212-zesty-lynx
 
 ### B-066 Switch the Creamymusic accent to #0088FF (light) and #0091FF (dark)  `P2`
 - Done: 2026-12-12 · evidence: tokens.json `override` holds the pair with per-mode derived shades (hover #0572D1/#0579D1,

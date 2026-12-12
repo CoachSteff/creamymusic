@@ -26,6 +26,8 @@ export type SlowNode = Base<'slow'> & { factor: RationalString; child: PatternNo
 export type RevNode = Base<'rev'> & { child: PatternNode };
 /** Applies `transform` on cycles where cycle mod n == 0 (cycle 0 first), else plays `child` as is. */
 export type EveryNode = Base<'every'> & { n: number; transform: Transform; child: PatternNode };
+/** Removes each event of `child` with probability `amount` (0..1), decided by `seed` and the event start. */
+export type DegradeNode = Base<'degrade'> & { amount: RationalString; seed: number; child: PatternNode };
 
 export type Transform =
   | { op: 'fast'; factor: RationalString }
@@ -34,7 +36,7 @@ export type Transform =
 
 export type PatternNode =
   | AtomNode | SilenceNode | SeqNode | StackNode | AlternateNode
-  | EuclidNode | FastNode | SlowNode | RevNode | EveryNode;
+  | EuclidNode | FastNode | SlowNode | RevNode | EveryNode | DegradeNode;
 
 export type NodeType = PatternNode['type'];
 export type ListNode = SeqNode | StackNode | AlternateNode;
@@ -43,7 +45,7 @@ export type ListNode = SeqNode | StackNode | AlternateNode;
 export type PatternDocument = { $schema?: typeof SCHEMA_ID; version: typeof SCHEMA_VERSION; root: PatternNode };
 
 export const NODE_TYPES = [
-  'atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every',
+  'atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every', 'degrade',
 ] as const satisfies readonly NodeType[];
 
 export const isListNode = (node: PatternNode): node is ListNode => 'children' in node;
