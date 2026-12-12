@@ -429,7 +429,7 @@
       }
     },
     "euclid": {
-      "description": "Bjorklund/Toussaint E(pulses, steps), rotated left by `rotation` steps.",
+      "description": "E(pulses, steps) as the Strudel REPL plays it, rotated right by `rotation` steps (ADR-009).",
       "type": "object",
       "required": [
         "id",

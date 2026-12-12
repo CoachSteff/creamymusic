@@ -19,7 +19,7 @@ export type SeqNode = Base<'seq'> & { children: PatternNode[]; weights?: Rationa
 export type StackNode = Base<'stack'> & { children: PatternNode[] };
 /** One child per cycle, in turn; each child keeps its own cycle count. */
 export type AlternateNode = Base<'alternate'> & { children: PatternNode[] };
-/** Bjorklund/Toussaint E(pulses, steps), rotated left by `rotation` steps. */
+/** E(pulses, steps) as the Strudel REPL plays it, rotated right by `rotation` steps (ADR-009). */
 export type EuclidNode = Base<'euclid'> & { pulses: number; steps: number; rotation: number; child: PatternNode };
 export type FastNode = Base<'fast'> & { factor: RationalString; child: PatternNode };
 export type SlowNode = Base<'slow'> & { factor: RationalString; child: PatternNode };

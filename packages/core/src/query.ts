@@ -53,14 +53,17 @@ function querySlots(children: PatternNode[], weights: Rational[], span: Span): E
   return out;
 }
 
-/** Bjorklund's algorithm as described by Toussaint (2005): repeatedly fold the remainder groups in. */
+/**
+ * E(pulses, steps) as the Strudel REPL plays it (ADR-009): Bjorklund's algorithm as described by Toussaint
+ * (2005), folding the remainder groups in until at most one is left. With one rest group from the start
+ * there is no fold, so E(3,4) is xxx. and E(7,8) is xxxxxxx., not Toussaint's x.xx and x.xxxxxx.
+ */
 export function bjorklund(pulses: number, steps: number): boolean[] {
   if (pulses <= 0) return Array(steps).fill(false);
   if (pulses >= steps) return Array(steps).fill(true);
   let front: boolean[][] = Array.from({ length: pulses }, () => [true]);
   let rest: boolean[][] = Array.from({ length: steps - pulses }, () => [false]);
-  // Fold at least once: with a single rest group, E(3,4) must still become x.xx, not xxx.
-  for (let first = true; first || rest.length > 1; first = false) {
+  while (rest.length > 1) {
     const pairs = Math.min(front.length, rest.length);
     const merged = front.slice(0, pairs).map((g, i) => [...g, ...rest[i]]);
     const leftover = front.length > pairs ? front.slice(pairs) : rest.slice(pairs);
@@ -70,9 +73,14 @@ export function bjorklund(pulses: number, steps: number): boolean[] {
   return [...front, ...rest].flat();
 }
 
-function rotateLeft<T>(xs: T[], k: number): T[] {
+/**
+ * Rotates right by `k` steps, as the Strudel REPL does (ADR-009). A rotation of n steps or more either way
+ * leaves the pattern as it is, rather than wrapping: the REPL plays (3,8,9) and (3,8,-9) like (3,8).
+ */
+function rotateRight<T>(xs: T[], k: number): T[] {
   const n = xs.length;
-  const s = ((k % n) + n) % n;
+  if (Math.abs(k) >= n) return [...xs];
+  const s = (n - k) % n;
   return [...xs.slice(s), ...xs.slice(0, s)];
 }
 
@@ -125,7 +133,7 @@ export function queryNode(node: PatternNode, span: Span): Event[] {
     }
 
     case 'euclid': {
-      const bits = rotateLeft(bjorklund(node.pulses, node.steps), node.rotation);
+      const bits = rotateRight(bjorklund(node.pulses, node.steps), node.rotation);
       return querySlots(bits.map((on) => (on ? node.child : SILENCE)), bits.map(() => ONE), span);
     }
 

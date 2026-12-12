@@ -97,8 +97,8 @@ describe('(k,n,r) euclid', () => {
   it('spreads k pulses over n steps', () => {
     expect(ev('a(3,8)', 1)).toEqual(['0-1/8 a', '3/8-1/2 a', '3/4-7/8 a']);
   });
-  it('rotates left by r steps', () => {
-    expect(ev('a(3,8,2)', 1)).toEqual(['1/8-1/4 a', '1/2-5/8 a', '3/4-7/8 a']);
+  it('rotates right by r steps (ADR-009)', () => {
+    expect(ev('a(3,8,2)', 1)).toEqual(['0-1/8 a', '1/4-3/8 a', '5/8-3/4 a']);
   });
   it('allows spaces and repeats each cycle', () => {
     expect(count('a( 3 , 8 )')).toBe(6);
