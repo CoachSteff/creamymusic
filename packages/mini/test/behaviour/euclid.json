@@ -1,6 +1,6 @@
 {
   "operator": "euclid",
-  "semantics": "(k,n,r): k pulses spread over n steps (Bjorklund/Toussaint), rotated left by r.",
+  "semantics": "(k,n,r): k pulses spread over n steps (Bjorklund/Toussaint), rotated right by r as the Strudel REPL does; a rotation of n or more either way leaves the pattern unrotated (ADR-009).",
   "cases": [
     {
       "id": "euc-01",
@@ -35,14 +35,14 @@
       "id": "euc-03",
       "src": "bd(3,8,1)",
       "cite": "https://tidalcycles.org/docs/reference/mini_notation",
-      "note": "Doc table: ~ ~ x ~ ~ x ~ x.",
-      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): Strudel REPL differs: onsets 1/8, 1/2, 7/8 (rotated right, not left). The Tidal doc table is kept.",
+      "note": "Doc table: ~ ~ x ~ ~ x ~ x. Changed by B-068 (ADR-009): now follows the Strudel REPL, which rotates right: ~ x ~ ~ x ~ ~ x.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): onsets 1/8, 1/2, 7/8 (rotated right, not left), as expected since B-068.",
       "events": [
-        ["1/4", "3/8", "bd"],
-        ["5/8", "3/4", "bd"],
+        ["1/8", "1/4", "bd"],
+        ["1/2", "5/8", "bd"],
         ["7/8", "1", "bd"],
-        ["5/4", "11/8", "bd"],
-        ["13/8", "7/4", "bd"],
+        ["9/8", "5/4", "bd"],
+        ["3/2", "13/8", "bd"],
         ["15/8", "2", "bd"]
       ]
     },
@@ -50,30 +50,30 @@
       "id": "euc-04",
       "src": "bd(3,8,2)",
       "cite": "https://tidalcycles.org/docs/reference/mini_notation",
-      "note": "Doc table: ~ x ~ ~ x ~ x ~.",
-      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): Strudel REPL differs: onsets 0, 1/4, 5/8 (rotated right, not left). The Tidal doc table is kept.",
+      "note": "Doc table: ~ x ~ ~ x ~ x ~. Changed by B-068 (ADR-009): now follows the Strudel REPL, which rotates right: x ~ x ~ ~ x ~ ~.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): onsets 0, 1/4, 5/8 (rotated right, not left), as expected since B-068.",
       "events": [
-        ["1/8", "1/4", "bd"],
-        ["1/2", "5/8", "bd"],
-        ["3/4", "7/8", "bd"],
-        ["9/8", "5/4", "bd"],
-        ["3/2", "13/8", "bd"],
-        ["7/4", "15/8", "bd"]
+        ["0", "1/8", "bd"],
+        ["1/4", "3/8", "bd"],
+        ["5/8", "3/4", "bd"],
+        ["1", "9/8", "bd"],
+        ["5/4", "11/8", "bd"],
+        ["13/8", "7/4", "bd"]
       ]
     },
     {
       "id": "euc-05",
       "src": "bd(3,8,3)",
       "cite": "https://tidalcycles.org/docs/reference/mini_notation",
-      "note": "Doc table: x ~ ~ x ~ x ~ ~.",
-      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): Strudel REPL differs: onsets 1/8, 3/8, 3/4 (rotated right, not left). The Tidal doc table is kept.",
+      "note": "Doc table: x ~ ~ x ~ x ~ ~. Changed by B-068 (ADR-009): now follows the Strudel REPL, which rotates right: ~ x ~ x ~ ~ x ~.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): onsets 1/8, 3/8, 3/4 (rotated right, not left), as expected since B-068.",
       "events": [
-        ["0", "1/8", "bd"],
+        ["1/8", "1/4", "bd"],
         ["3/8", "1/2", "bd"],
-        ["5/8", "3/4", "bd"],
-        ["1", "9/8", "bd"],
+        ["3/4", "7/8", "bd"],
+        ["9/8", "5/4", "bd"],
         ["11/8", "3/2", "bd"],
-        ["13/8", "7/4", "bd"]
+        ["7/4", "15/8", "bd"]
       ]
     },
     {
@@ -99,15 +99,15 @@
       "id": "euc-07",
       "src": "bd(3,4)",
       "cite": "https://strudel.cc/learn/mini-notation/",
-      "note": "Cumbia, per Toussaint (2005) as cited by the doc.",
-      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): Strudel REPL differs: x x x . (a rotation of Toussaint x . x x). Toussaint is kept.",
+      "note": "Cumbia, per Toussaint (2005) as cited by the doc, is x ~ x x. Changed by B-068 (ADR-009): now follows the Strudel REPL, x x x ~.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): x x x . (a rotation of Toussaint x . x x), as expected since B-068.",
       "events": [
         ["0", "1/4", "bd"],
+        ["1/4", "1/2", "bd"],
         ["1/2", "3/4", "bd"],
-        ["3/4", "1", "bd"],
         ["1", "5/4", "bd"],
-        ["3/2", "7/4", "bd"],
-        ["7/4", "2", "bd"]
+        ["5/4", "3/2", "bd"],
+        ["3/2", "7/4", "bd"]
       ]
     },
     {
@@ -144,23 +144,23 @@
       "id": "euc-10",
       "src": "bd(7,8)",
       "cite": "https://strudel.cc/learn/mini-notation/",
-      "note": "Bendir rhythm, per Toussaint (2005).",
-      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): Strudel REPL differs: x x x x x x x . (a rotation of Toussaint x . x x x x x x). Toussaint is kept.",
+      "note": "Bendir rhythm, per Toussaint (2005), is x ~ x x x x x x. Changed by B-068 (ADR-009): now follows the Strudel REPL, x x x x x x x ~.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): x x x x x x x . (a rotation of Toussaint x . x x x x x x), as expected since B-068.",
       "events": [
         ["0", "1/8", "bd"],
+        ["1/8", "1/4", "bd"],
         ["1/4", "3/8", "bd"],
         ["3/8", "1/2", "bd"],
         ["1/2", "5/8", "bd"],
         ["5/8", "3/4", "bd"],
         ["3/4", "7/8", "bd"],
-        ["7/8", "1", "bd"],
         ["1", "9/8", "bd"],
+        ["9/8", "5/4", "bd"],
         ["5/4", "11/8", "bd"],
         ["11/8", "3/2", "bd"],
         ["3/2", "13/8", "bd"],
         ["13/8", "7/4", "bd"],
-        ["7/4", "15/8", "bd"],
-        ["15/8", "2", "bd"]
+        ["7/4", "15/8", "bd"]
       ]
     },
     {
@@ -196,6 +196,207 @@
         ["11/8", "3/2", "bd"],
         ["3/2", "2", "cp"],
         ["7/4", "15/8", "bd"]
+      ]
+    },
+    {
+      "id": "euc-13",
+      "src": "bd(3,4,1)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Rotation of the REPL's x x x ~: ~ x x x.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["1/4", "1/2", "bd"],
+        ["1/2", "3/4", "bd"],
+        ["3/4", "1", "bd"],
+        ["5/4", "3/2", "bd"],
+        ["3/2", "7/4", "bd"],
+        ["7/4", "2", "bd"]
+      ]
+    },
+    {
+      "id": "euc-14",
+      "src": "bd(5,8,2)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "x ~ x x ~ x x ~ rotated right by 2: x ~ x ~ x x ~ x.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["0", "1/8", "bd"],
+        ["1/4", "3/8", "bd"],
+        ["1/2", "5/8", "bd"],
+        ["5/8", "3/4", "bd"],
+        ["7/8", "1", "bd"],
+        ["1", "9/8", "bd"],
+        ["5/4", "11/8", "bd"],
+        ["3/2", "13/8", "bd"],
+        ["13/8", "7/4", "bd"],
+        ["15/8", "2", "bd"]
+      ]
+    },
+    {
+      "id": "euc-15",
+      "src": "bd(7,8,3)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "x x x x x x x ~ rotated right by 3: x x ~ x x x x x.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["0", "1/8", "bd"],
+        ["1/8", "1/4", "bd"],
+        ["3/8", "1/2", "bd"],
+        ["1/2", "5/8", "bd"],
+        ["5/8", "3/4", "bd"],
+        ["3/4", "7/8", "bd"],
+        ["7/8", "1", "bd"],
+        ["1", "9/8", "bd"],
+        ["9/8", "5/4", "bd"],
+        ["11/8", "3/2", "bd"],
+        ["3/2", "13/8", "bd"],
+        ["13/8", "7/4", "bd"],
+        ["7/4", "15/8", "bd"],
+        ["15/8", "2", "bd"]
+      ]
+    },
+    {
+      "id": "euc-16",
+      "src": "bd(3,8,-1)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "A negative rotation turns left: ~ ~ x ~ ~ x ~ x.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["1/4", "3/8", "bd"],
+        ["5/8", "3/4", "bd"],
+        ["7/8", "1", "bd"],
+        ["5/4", "11/8", "bd"],
+        ["13/8", "7/4", "bd"],
+        ["15/8", "2", "bd"]
+      ]
+    },
+    {
+      "id": "euc-17",
+      "src": "bd(3,8,7)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Rotating right by 7 of 8 steps equals rotating left by 1.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["1/4", "3/8", "bd"],
+        ["5/8", "3/4", "bd"],
+        ["7/8", "1", "bd"],
+        ["5/4", "11/8", "bd"],
+        ["13/8", "7/4", "bd"],
+        ["15/8", "2", "bd"]
+      ]
+    },
+    {
+      "id": "euc-18",
+      "src": "bd(3,8,9)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "A rotation of n steps or more does not wrap: the pattern stays as bd(3,8).",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["0", "1/8", "bd"],
+        ["3/8", "1/2", "bd"],
+        ["3/4", "7/8", "bd"],
+        ["1", "9/8", "bd"],
+        ["11/8", "3/2", "bd"],
+        ["7/4", "15/8", "bd"]
+      ]
+    },
+    {
+      "id": "euc-19",
+      "src": "bd(3,8,-9)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "A negative rotation of n steps or more does not wrap either.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["0", "1/8", "bd"],
+        ["3/8", "1/2", "bd"],
+        ["3/4", "7/8", "bd"],
+        ["1", "9/8", "bd"],
+        ["11/8", "3/2", "bd"],
+        ["7/4", "15/8", "bd"]
+      ]
+    },
+    {
+      "id": "euc-20",
+      "src": "bd(6,8)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Base pattern with two rest groups: x ~ x x x ~ x x.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["0", "1/8", "bd"],
+        ["1/4", "3/8", "bd"],
+        ["3/8", "1/2", "bd"],
+        ["1/2", "5/8", "bd"],
+        ["3/4", "7/8", "bd"],
+        ["7/8", "1", "bd"],
+        ["1", "9/8", "bd"],
+        ["5/4", "11/8", "bd"],
+        ["11/8", "3/2", "bd"],
+        ["3/2", "13/8", "bd"],
+        ["7/4", "15/8", "bd"],
+        ["15/8", "2", "bd"]
+      ]
+    },
+    {
+      "id": "euc-21",
+      "src": "bd(5,12)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Base pattern: x ~ ~ x ~ x ~ ~ x ~ x ~.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["0", "1/12", "bd"],
+        ["1/4", "1/3", "bd"],
+        ["5/12", "1/2", "bd"],
+        ["2/3", "3/4", "bd"],
+        ["5/6", "11/12", "bd"],
+        ["1", "13/12", "bd"],
+        ["5/4", "4/3", "bd"],
+        ["17/12", "3/2", "bd"],
+        ["5/3", "7/4", "bd"],
+        ["11/6", "23/12", "bd"]
+      ]
+    },
+    {
+      "id": "euc-22",
+      "src": "bd(4,7,3)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "x ~ x ~ x ~ x rotated right by 3: x ~ x x ~ x ~.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["0", "1/7", "bd"],
+        ["2/7", "3/7", "bd"],
+        ["3/7", "4/7", "bd"],
+        ["5/7", "6/7", "bd"],
+        ["1", "8/7", "bd"],
+        ["9/7", "10/7", "bd"],
+        ["10/7", "11/7", "bd"],
+        ["12/7", "13/7", "bd"]
+      ]
+    },
+    {
+      "id": "euc-23",
+      "src": "bd(9,16)",
+      "cite": "https://strudel.cc/learn/mini-notation/",
+      "note": "Base pattern over 16 steps: x ~ x x ~ x ~ x ~ x x ~ x ~ x ~.",
+      "observed": "REPL observation 2026-12-12 at https://strudel.cc/ (queryArc(0, 2), see https://strudel.cc/technical-manual/patterns/): these events (B-068).",
+      "events": [
+        ["0", "1/16", "bd"],
+        ["1/8", "3/16", "bd"],
+        ["3/16", "1/4", "bd"],
+        ["5/16", "3/8", "bd"],
+        ["7/16", "1/2", "bd"],
+        ["9/16", "5/8", "bd"],
+        ["5/8", "11/16", "bd"],
+        ["3/4", "13/16", "bd"],
+        ["7/8", "15/16", "bd"],
+        ["1", "17/16", "bd"],
+        ["9/8", "19/16", "bd"],
+        ["19/16", "5/4", "bd"],
+        ["21/16", "11/8", "bd"],
+        ["23/16", "3/2", "bd"],
+        ["25/16", "13/8", "bd"],
+        ["13/8", "27/16", "bd"],
+        ["7/4", "29/16", "bd"],
+        ["15/8", "31/16", "bd"]
       ]
     }
   ]
