@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gen:allowlist": "node scripts/gen-allowlist.ts"
   },
   "dependencies": {
     "ajv": "^8.20.0"
