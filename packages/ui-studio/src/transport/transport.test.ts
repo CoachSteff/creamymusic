@@ -69,11 +69,20 @@ describe('Scheduler', () => {
 })
 
 describe('voice', () => {
-  it('maps drum names to synth voices and leaves oscillators alone', () => {
-    const e = (s?: string, note?: number): SoundEvent => ({ time: 0, duration: 0.25, params: { s, note } })
-    expect(voice(e('bd')).params.s).toBe('sine')
-    expect(voice(e('hh')).params.s).toBe('noise')
-    expect(voice(e('sawtooth')).params.s).toBe('sawtooth')
-    expect(voice(e(undefined, 60)).params).toMatchObject({ s: 'triangle', note: 60 })
+  const e = (s?: string, note?: number): SoundEvent => ({ time: 0, duration: 0.25, params: { s, note } })
+  const bank = { counts: { bd: 2, hh: 1 }, gains: { bd: 2 } }
+
+  it('maps bank names to sample keys, wrapping the index', () => {
+    expect(voice(e('bd'), bank).params).toMatchObject({ s: 'bd:0', gain: 2 })
+    expect(voice(e('bd:1'), bank).params.s).toBe('bd:1')
+    expect(voice(e('bd:3'), bank).params.s).toBe('bd:1')
+    expect(voice(e('hh:x'), bank).params.s).toBe('hh:0')
+    expect(voice({ ...e('bd'), params: { s: 'bd', gain: 0.5 } }, bank).params.gain).toBe(0.5)
+  })
+
+  it('leaves oscillators and unknown names alone and plays notes on a triangle', () => {
+    expect(voice(e('sawtooth'), bank).params.s).toBe('sawtooth')
+    expect(voice(e('sd'), bank).params.s).toBe('sd')
+    expect(voice(e(undefined, 60), bank).params).toMatchObject({ s: 'triangle', note: 60 })
   })
 })

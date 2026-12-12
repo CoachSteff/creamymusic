@@ -1,0 +1,44 @@
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import type { Manifest } from './transport/samples.ts'
+
+// B-013: the starter bank under public/samples matches its manifest byte for byte, and every sound carries
+// a licence Creamymusic may ship (CONTRIBUTING.md; docs/samples.md lists the packs).
+
+const root = join(import.meta.dirname, '../public/samples')
+const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')) as Manifest
+const SHIPPABLE = new Set(['CC0-1.0', 'MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'LicenseRef-PublicDomain'])
+const files = manifest.sounds.flatMap((s) => s.files)
+
+const onDisk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+  const p = join(dir, n)
+  return statSync(p).isDirectory() ? onDisk(p) : [relative(root, p)]
+})
+
+describe('starter sample bank', () => {
+  it.each(files.map((f) => [f.file, f] as const))('%s matches its sha256 and size', (_, f) => {
+    const bytes = readFileSync(join(root, f.file))
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(f.sha256)
+    expect(bytes.length).toBe(f.bytes)
+  })
+
+  it('gives every sound and every pack a shippable licence', () => {
+    for (const s of manifest.sounds) {
+      expect(SHIPPABLE.has(s.licence), `${s.name}: ${s.licence}`).toBe(true)
+      expect(manifest.packs[s.pack]?.licence, s.name).toBe(s.licence)
+      expect(s.files.length, s.name).toBeGreaterThan(0)
+    }
+    for (const p of Object.values(manifest.packs)) expect(p.licenceUrl).toMatch(/^https:\/\//)
+  })
+
+  it('has bd, sd, hh, cp, oh and a tonal sound, 5 MB or less in total', () => {
+    expect(manifest.sounds.map((s) => s.name)).toEqual(expect.arrayContaining(['bd', 'sd', 'hh', 'cp', 'oh', 'flbass']))
+    expect(files.reduce((n, f) => n + f.bytes, 0)).toBeLessThanOrEqual(5_000_000)
+  })
+
+  it('ships no file the manifest does not list', () => {
+    expect(onDisk(root).filter((f) => f !== 'manifest.json').sort()).toEqual(files.map((f) => f.file).sort())
+  })
+})

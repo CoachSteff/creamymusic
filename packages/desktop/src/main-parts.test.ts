@@ -1,4 +1,5 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -50,6 +51,24 @@ describe('app protocol', () => {
     expect(res.headers.get('content-security-policy')).toContain("'sha256-")
     expect((await handle(new Request('app://creamymusic/missing.js'))).status).toBe(404)
     expect((await handle(new Request('app://creamymusic/index.html', { method: 'POST', body: 'x' }))).status).toBe(405)
+  })
+
+  // B-013: the studio's public/ folder is what Vite copies into the renderer, so serve the bank from there.
+  it('serves the sample bank: the manifest as JSON and every file byte for byte as audio/wav', async () => {
+    const studio = join(import.meta.dirname, '../../ui-studio/public')
+    const handle = appProtocolHandler(studio)
+    const res = await handle(new Request('app://creamymusic/samples/manifest.json'))
+    expect(res.headers.get('content-type')).toBe('application/json')
+    const manifest = await res.json() as { sounds: { files: { file: string; sha256: string }[] }[] }
+    const files = manifest.sounds.flatMap((s) => s.files)
+    expect(files.length).toBeGreaterThan(0)
+    for (const f of files) {
+      const wav = await handle(new Request(new URL(f.file, 'app://creamymusic/samples/').href))
+      expect(wav.status, f.file).toBe(200)
+      expect(wav.headers.get('content-type')).toBe('audio/wav')
+      expect(createHash('sha256').update(new Uint8Array(await wav.arrayBuffer())).digest('hex')).toBe(f.sha256)
+    }
+    expect(readFileSync(join(studio, 'samples/manifest.json'), 'utf8')).toContain('CC0-1.0')
   })
 })
 
