@@ -1,0 +1,176 @@
+// A pattern is a pure function of time: query(tree, begin, end) returns the events active in [begin, end).
+// Time is measured in cycles and is always an exact Rational.
+
+import { parseRational, r, Rational } from './rational.ts';
+import type { PatternNode, Transform, Value } from './tree.ts';
+
+export type Span = { begin: Rational; end: Rational };
+/** `whole` is the event's full extent; `part` is the fragment that falls inside the query. */
+export type Event = { whole: Span; part: Span; value: Value; nodeId: string };
+
+const ONE = r(1);
+
+/** Splits [begin, end) at cycle boundaries, giving each piece with its cycle number. */
+function perCycle(span: Span): { cycle: bigint; span: Span }[] {
+  const out: { cycle: bigint; span: Span }[] = [];
+  let b = span.begin;
+  while (b.lt(span.end)) {
+    const cycle = b.floor();
+    const next = new Rational(cycle + 1n).min(span.end);
+    out.push({ cycle, span: { begin: b, end: next } });
+    b = next;
+  }
+  return out;
+}
+
+const mapSpan = (s: Span, f: (t: Rational) => Rational): Span => ({ begin: f(s.begin), end: f(s.end) });
+const mapEvent = (e: Event, f: (t: Rational) => Rational): Event => ({
+  ...e, whole: mapSpan(e.whole, f), part: mapSpan(e.part, f),
+});
+
+/** Plays `children` side by side in each cycle, each squeezed into its weighted slot. */
+function querySlots(children: PatternNode[], weights: Rational[], span: Span): Event[] {
+  const total = weights.reduce((a, w) => a.add(w), r(0));
+  const out: Event[] = [];
+  for (const { cycle, span: s } of perCycle(span)) {
+    const c = new Rational(cycle);
+    let offset = r(0);
+    children.forEach((child, i) => {
+      const slotBegin = c.add(offset.div(total));
+      offset = offset.add(weights[i]);
+      const slotEnd = c.add(offset.div(total));
+      const begin = s.begin.max(slotBegin);
+      const end = s.end.min(slotEnd);
+      if (!begin.lt(end)) return;
+      const width = slotEnd.sub(slotBegin);
+      const toInner = (t: Rational) => c.add(t.sub(slotBegin).div(width));
+      const toOuter = (t: Rational) => slotBegin.add(t.sub(c).mul(width));
+      for (const e of queryNode(child, { begin: toInner(begin), end: toInner(end) })) {
+        out.push(mapEvent(e, toOuter));
+      }
+    });
+  }
+  return out;
+}
+
+/** Bjorklund's algorithm as described by Toussaint (2005): repeatedly fold the remainder groups in. */
+export function bjorklund(pulses: number, steps: number): boolean[] {
+  if (pulses <= 0) return Array(steps).fill(false);
+  if (pulses >= steps) return Array(steps).fill(true);
+  let front: boolean[][] = Array.from({ length: pulses }, () => [true]);
+  let rest: boolean[][] = Array.from({ length: steps - pulses }, () => [false]);
+  // Fold at least once: with a single rest group, E(3,4) must still become x.xx, not xxx.
+  for (let first = true; first || rest.length > 1; first = false) {
+    const pairs = Math.min(front.length, rest.length);
+    const merged = front.slice(0, pairs).map((g, i) => [...g, ...rest[i]]);
+    const leftover = front.length > pairs ? front.slice(pairs) : rest.slice(pairs);
+    front = merged;
+    rest = leftover;
+  }
+  return [...front, ...rest].flat();
+}
+
+function rotateLeft<T>(xs: T[], k: number): T[] {
+  const n = xs.length;
+  const s = ((k % n) + n) % n;
+  return [...xs.slice(s), ...xs.slice(0, s)];
+}
+
+const SILENCE: PatternNode = { id: '', type: 'silence' };
+
+function withTransform(t: Transform, child: PatternNode, id: string): PatternNode {
+  return t.op === 'rev' ? { id, type: 'rev', child } : { id, type: t.op, factor: t.factor, child };
+}
+
+export function queryNode(node: PatternNode, span: Span): Event[] {
+  if (!span.begin.lt(span.end)) return [];
+  switch (node.type) {
+    case 'silence':
+      return [];
+
+    case 'atom':
+      return perCycle(span).map(({ cycle, span: part }) => ({
+        whole: { begin: new Rational(cycle), end: new Rational(cycle + 1n) },
+        part,
+        value: node.value,
+        nodeId: node.id,
+      }));
+
+    case 'seq':
+      return querySlots(node.children, node.children.map((_, i) => parseRational(node.weights?.[i] ?? '1')), span);
+
+    case 'stack':
+      return node.children.flatMap((c) => queryNode(c, span));
+
+    case 'alternate': {
+      const n = BigInt(node.children.length);
+      return perCycle(span).flatMap(({ cycle, span: s }) => {
+        const index = ((cycle % n) + n) % n;
+        // The chosen child plays its own cycle number `own`, so nested alternations advance in turn.
+        const own = (cycle - index) / n;
+        const shift = new Rational(cycle - own);
+        return queryNode(node.children[Number(index)], mapSpan(s, (t) => t.sub(shift)))
+          .map((e) => mapEvent(e, (t) => t.add(shift)));
+      });
+    }
+
+    case 'euclid': {
+      const bits = rotateLeft(bjorklund(node.pulses, node.steps), node.rotation);
+      return querySlots(bits.map((on) => (on ? node.child : SILENCE)), bits.map(() => ONE), span);
+    }
+
+    case 'fast':
+    case 'slow': {
+      const k = parseRational(node.factor);
+      const f = node.type === 'fast' ? k : ONE.div(k);
+      return queryNode(node.child, mapSpan(span, (t) => t.mul(f))).map((e) => mapEvent(e, (t) => t.div(f)));
+    }
+
+    case 'rev':
+      return perCycle(span).flatMap(({ cycle, span: s }) => {
+        const mirror = new Rational(2n * cycle + 1n);
+        const reflect = (t: Rational) => mirror.sub(t);
+        return queryNode(node.child, { begin: reflect(s.end), end: reflect(s.begin) }).map((e) => ({
+          ...e,
+          whole: { begin: reflect(e.whole.end), end: reflect(e.whole.begin) },
+          part: { begin: reflect(e.part.end), end: reflect(e.part.begin) },
+        }));
+      });
+
+    case 'every': {
+      const n = BigInt(node.n);
+      const transformed = withTransform(node.transform, node.child, `${node.id}~t`);
+      return perCycle(span).flatMap(({ cycle, span: s }) =>
+        queryNode(((cycle % n) + n) % n === 0n ? transformed : node.child, s));
+    }
+  }
+}
+
+const cmpSpan = (a: Span, b: Span) => a.begin.cmp(b.begin) || a.end.cmp(b.end);
+
+/** Sorted by part start, then whole, then node id: a canonical order for comparing results. */
+export function sortEvents(events: Event[]): Event[] {
+  return [...events].sort((a, b) =>
+    cmpSpan(a.part, b.part) || cmpSpan(a.whole, b.whole) || (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0));
+}
+
+/** Rejoins fragments of one event that a query boundary cut apart (same whole, value and node, touching parts). */
+export function defragment(events: Event[]): Event[] {
+  const out: Event[] = [];
+  for (const e of sortEvents(events)) {
+    const prev = out.findLast((p) =>
+      p.nodeId === e.nodeId && p.value === e.value &&
+      p.whole.begin.eq(e.whole.begin) && p.whole.end.eq(e.whole.end) && p.part.end.eq(e.part.begin));
+    if (prev) prev.part = { begin: prev.part.begin, end: e.part.end };
+    else out.push({ ...e, part: { ...e.part } });
+  }
+  return sortEvents(out);
+}
+
+/** The public entry point. Fragments cut by internal cycle boundaries are rejoined. */
+export function query(node: PatternNode, begin: Rational, end: Rational): Event[] {
+  return defragment(queryNode(node, { begin, end }));
+}
+
+/** Onsets only: events whose start lies in the query (the ones a synth should trigger). */
+export const onsets = (events: Event[]) => events.filter((e) => e.part.begin.eq(e.whole.begin));

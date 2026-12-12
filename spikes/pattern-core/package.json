@@ -1,0 +1,23 @@
+{
+  "name": "cream-pattern-core-spike",
+  "version": "0.0.0",
+  "private": true,
+  "description": "B-047 spike: a clean-room, agent-first pattern core for Cream (typed JSON tree, rational time, WAV render).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "render": "node scripts/render.ts",
+    "licences": "node scripts/licences.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  }
+}
