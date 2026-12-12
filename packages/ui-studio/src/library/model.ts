@@ -13,6 +13,8 @@ export interface Song {
   /** Cycles per second. */
   cps: number
   tabs: TabsState
+  /** The canvas view the song shows (B-076); none is Code. */
+  view?: string
 }
 
 export interface Project {
@@ -64,7 +66,8 @@ export function loadLibrary(store: Store | undefined, fallbackCode: string): Lib
       const song = s as Partial<Song>
       if (!fresh(song.id)) continue
       const cps = typeof song.cps === 'number' && Number.isFinite(song.cps) && song.cps > 0 ? song.cps : DEFAULT_CPS
-      kept.push({ id: song.id, name: label(song.name, 'Untitled song'), cps, tabs: readTabs(song.tabs, fallbackCode) })
+      const view = typeof song.view === 'string' && song.view ? { view: song.view } : {}
+      kept.push({ id: song.id, name: label(song.name, 'Untitled song'), cps, tabs: readTabs(song.tabs, fallbackCode), ...view })
     }
     projects.push({ id, name: label(name, 'Untitled project'), songs: kept })
   }

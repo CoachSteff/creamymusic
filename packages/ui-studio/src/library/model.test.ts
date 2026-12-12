@@ -65,6 +65,17 @@ describe('loading the library', () => {
     expect(loadLibrary(store, '')).toEqual(lib)
   })
 
+  it('keeps the canvas view of each song (B-076) and drops one that is not a name', () => {
+    const lib = updateSong(defaultLibrary(tabs('"bd"')), 's1', (s) => ({ ...s, view: 'pianoRoll' }))
+    const store = memory()
+    saveLibrary(store, lib)
+    expect(activeSong(loadLibrary(store, '')).view).toBe('pianoRoll')
+    const raw = JSON.parse(store.m.get(LIBRARY_KEY)!)
+    raw.projects[0].songs[0].view = 7
+    store.setItem(LIBRARY_KEY, JSON.stringify(raw))
+    expect(activeSong(loadLibrary(store, ''))).not.toHaveProperty('view')
+  })
+
   it('never hands out an id that is in use, even with a stale counter', () => {
     const raw = { active: 's7', seq: 3, projects: [{ id: 'p1', name: 'A', songs: [{ id: 's7', name: 'B', cps: 1, tabs: tabs('') }] }] }
     const lib = loadLibrary(memory({ [LIBRARY_KEY]: JSON.stringify(raw) }), '')

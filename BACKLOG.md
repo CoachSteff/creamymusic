@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 117
+next_id: 121
 last_groomed: 2026-12-12
 ---
 
@@ -27,6 +27,75 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath · worker: 261212-windy-zinc · attempt: 1
 
+### B-076 Add a view switcher to the canvas  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. The middle canvas has one view control (a segmented control in its header) that swaps the main view between
+     Code and every built view: arrangement (B-035), step sequencer (B-022), piano roll (B-023), arpeggiator
+     (B-077), keyboard (B-078), and later tracker (B-036) and notation (B-037). Views not built yet are not shown.
+  2. Cmd/Ctrl+1 to 9 select the views in order, and the control is a labelled radio group for screen readers.
+  3. The active view is kept per song (B-075) and survives a reload.
+  4. Switching views during playback leaves the audio untouched: a Playwright test switches 10 times in 4 s and
+     `__creamDebug.eventTimes` stays evenly spaced with no missing onset.
+  5. Views come from one registry (id, label, component, `built` flag) in packages/ui-studio, so a later view (B-078
+     keyboard) adds one entry and appears in the control and the shortcut order without other edits (unit test).
+  6. axe reports zero violations with each view active in light, dark and stage; `npm test`, `npm run typecheck`,
+     `npm run licences` and the full web e2e suite pass.
+- Notes: decided (orchestrator 261212-aware-canyon, R24, Steff may overrule): the canvas shows one main view; the
+  docked B-017 tool panels stay as secondary views of the same song. B-075 is done: the per-song view goes into the
+  song record in `creamymusic.library.v1`. Built views today: Code, Step grid (B-022), Piano roll (B-023),
+  Arpeggiator (B-077). Sharpened in sprint 261212-jade-heath.
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+- Started: 2026-12-12
+- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-nimble-sand · attempt: 1
+
+### B-078 Add an on-screen keyboard  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. A piano keyboard of at least two octaves sits in the canvas (or a docked panel), with octave down and up.
+  2. Clicking or touching a key sounds a note on the selected instrument; Playwright sees the event in
+     `__creamDebug` and the key shows as pressed while held.
+  3. The computer keyboard plays one octave on the A row (A W S E D F T G Y H U J K), with Z and X shifting the
+     octave; key repeat does not retrigger notes.
+  4. A MIDI note-on from the platform layer (B-011) lights and sounds the key where Web MIDI exists; where it does
+     not (WebKit), the keyboard still works and says MIDI is unavailable.
+  5. Notes sounding from the playing pattern light up on the keyboard, following the audible time (B-019).
+  6. Every key is a labelled button with its note name, and axe reports zero violations.
+  7. `npm test`, `npm run typecheck`, `npm run licences` and the full web e2e suite pass in Chromium, Firefox, WebKit.
+- Notes: recording what is played into code or the piano roll is a separate item, not part of this one.
+  Sharpened in sprint 261212-jade-heath: the keyboard is a tool panel (layout key `keys`, like `arp`); if B-076's view
+  registry is on main when you merge, add one entry there too. "Selected instrument" means a sound chooser in the
+  panel listing the B-013 bank and the synth voices. Key repeat: ignore `KeyboardEvent.repeat`. The computer-keyboard
+  keys play only while the panel has focus, so typing code never sounds notes (e2e).
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+- Started: 2026-12-12
+- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-lucid-crystal · attempt: 1
+
+### B-109 Add a tempo control to the transport bar  `P2`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (tempo is only settable through `__creamDebug.setCps`)
+- Done when:
+  1. The transport bar shows the tempo in BPM (cps × 240 at four beats per cycle) with a labelled number input and the B-016 knob; a change applies while playing from the next slice (B-106) and is saved per song (B-075).
+  2. Playwright sets 120 BPM while playing and finds `__creamDebug.eventTimes` spacing change to match; axe reports zero violations in light, dark and stage.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-12
+- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-safe-granite · attempt: 1
+
+### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
+- Added: 2026-12-12 · source: Gemini review of B-013 and B-013 worker 261212-windy-cove
+- Done when:
+  1. A failed manifest fetch before the first Play raises no unhandledrejection (an e2e test listens for it with the
+     manifest blocked by page.route) and is reported in `__creamDebug.sampleFailures`.
+  2. The service worker cache name carries a hash of manifest.json, and an activate step deletes older
+     `creamymusic-*` caches (unit or e2e test with two manifest versions).
+  3. The first visit downloads each sample file once (an e2e test counts the requests per file).
+  4. samples.test.ts normalises path separators, so it passes on Windows paths (a unit test with a backslash path).
+  5. `npm test`, `npm run typecheck` and the full web e2e suite pass; the cache-name hash is regenerated by a script, and a
+     staleness test fails if manifest.json changes without it.
+- Notes: sharpened in sprint 261212-jade-heath.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-strong-cliff · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -50,12 +119,30 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - The fonts are believed to be OFL, which still needs checking.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-109 Add a tempo control to the transport bar  `P2`
-- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (tempo is only settable through `__creamDebug.setCps`)
+### B-117 Load the sample bank in Node so headless renders play drums  `P3`
+- Added: 2026-12-13 · source: B-052 worker 261212-polished-willow (`cream render` and the MCP server render drum names silent; list_samples returns [])
 - Done when:
-  1. The transport bar shows the tempo in BPM (cps × 240 at four beats per cycle) with a labelled number input and the B-016 knob; a change applies while playing from the next slice (B-106) and is saved per song (B-075).
-  2. Playwright sets 120 BPM while playing and finds `__creamDebug.eventTimes` spacing change to match; axe reports zero violations in light, dark and stage.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+  1. `cream render` and `cream mcp` load the CC0 bank from ui-studio/public/samples (or a path flag) in Node, list_samples lists it, and a vitest render of "bd sd" has RMS above -40 dBFS.
+  2. The render stays bit-identical to the browser for the same pattern and bank (vitest against a recorded browser buffer hash).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-118 Give the canvas view shortcuts a fallback that browsers do not reserve  `P3`
+- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (Cmd/Ctrl+1..9 switch browser tabs in Chrome and Firefox on the hosted web app)
+- Done when:
+  1. In a real Chrome and Safari (not Playwright's), the view shortcuts work on the hosted build: either Cmd/Ctrl+1..9 reaches the page or an Alt+1..9 fallback is added and shown in the control's tooltip; the result per browser is recorded in the item.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-119 Let canvas views use the full canvas width  `P3`
+- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (LivePanel's max-w-3xl caps the grid and piano roll in the canvas)
+- Done when:
+  1. With the step grid, piano roll or arpeggiator as the canvas view, the view fills the canvas width at 1440 px (Playwright bounding box within 24 px of the canvas), while Code keeps its reading width.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+
+### B-120 Rename the topbar "View" group to "Panels"  `P3`
+- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand ("View" and "Canvas view" read as the same thing)
+- Done when:
+  1. The topbar group that toggles docked panels is labelled "Panels" (visible and accessible name), and the e2e specs that find it by name pass.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-106 Guard and cover live tempo changes in the transport  `P3`
 - Added: 2026-12-12 · source: gemini probe of B-102 (confirmed by the lead: `Scheduler.setCps(0)` while playing makes origin NaN and the next poll throws RangeError) and B-102 worker 261212-long-spring
@@ -121,22 +208,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. `__creamDebug` (or a `ready` flag on it) is set in a mount effect, and every e2e helper waits for it; a test that calls setCps right after goto passes 20/20 in WebKit with `--repeat-each=20`.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-
-### B-052 Expose Cream to outside agents over MCP  `P3`
-- Added: 2026-12-12 · source: Steff ("more efficient for AI agents")
-- Done when:
-  1. `npx cream mcp` starts a Model Context Protocol server over stdio that exposes the headless B-026 tools (get tree,
-     apply operation, render to WAV through B-051, list samples, explain events); play, stop and set tempo answer
-     "not available without the studio". If an MCP SDK is used, its exact name and licence are verified on npmjs.com
-     and pinned; otherwise JSON-RPC over stdio is written by hand.
-  2. A vitest test spawns the server, lists its tools, applies operations that build a 4-cycle pattern, renders a WAV,
-     and checks the frame count and that RMS is above -40 dBFS.
-  3. The claude CLI on this Mac connects to it (a temporary MCP config, nothing written to the user's own config),
-     writes a 4-cycle pattern by tree operations, and renders a WAV. The command, transcript summary and WAV stats are
-     recorded in the item.
-  4. `npm test`, `npm run typecheck` and `npm run licences` pass.
-- Notes: sharpened in sprint 261212-misty-topaz; headless tools only, the studio host is B-102.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-028 Build the agent eval set  `P3`
 - Added: 2026-12-12 · source: session 261212-light-elm
@@ -219,35 +290,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   playhead on top. Shown through the view switcher (B-076).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-076 Add a view switcher to the canvas  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when:
-  1. The middle canvas has one view control (a segmented control in its header) that swaps the main view between
-     Code and every built view: arrangement (B-035), step sequencer (B-022), piano roll (B-023), arpeggiator
-     (B-077), keyboard (B-078), and later tracker (B-036) and notation (B-037). Views not built yet are not shown.
-  2. Cmd/Ctrl+1 to 9 select the views in order, and the control is a labelled radio group for screen readers.
-  3. The active view is kept per song (B-075) and survives a reload.
-  4. Switching views during playback leaves the audio untouched: a Playwright test switches 10 times in 4 s and
-     `__creamDebug.eventTimes` stays evenly spaced with no missing onset.
-- Notes: decided (orchestrator 261212-aware-canyon, R24, Steff may overrule): the canvas shows one main view; the
-  docked B-017 tool panels stay as secondary views of the same song. Needs B-075 for per-song state.
-- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
-
-### B-078 Add an on-screen keyboard  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when:
-  1. A piano keyboard of at least two octaves sits in the canvas (or a docked panel), with octave down and up.
-  2. Clicking or touching a key sounds a note on the selected instrument; Playwright sees the event in
-     `__creamDebug` and the key shows as pressed while held.
-  3. The computer keyboard plays one octave on the A row (A W S E D F T G Y H U J K), with Z and X shifting the
-     octave; key repeat does not retrigger notes.
-  4. A MIDI note-on from the platform layer (B-011) lights and sounds the key where Web MIDI exists; where it does
-     not (WebKit), the keyboard still works and says MIDI is unavailable.
-  5. Notes sounding from the playing pattern light up on the keyboard, following the audible time (B-019).
-  6. Every key is a labelled button with its note name, and axe reports zero violations.
-- Notes: recording what is played into code or the piano roll is a separate item, not part of this one.
-- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
-
 ### B-082 Update the PRD's JSON examples to pattern tree schema v1  `P3`
 - Added: 2026-12-12 · source: B-027 worker 261212-nimble-stream
 - Done when:
@@ -275,17 +317,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. `npx cream render packages/cli/test/fixtures/euclid.json --cycles 1 -o /tmp/x.wav` passes on that minimum
      Node version (for example via `npx -p node@<min> node packages/cli/src/cli.ts ...`), recorded in the item.
 - Notes: publishing the CLI (B-042) will need a built bin anyway, since Node does not strip types under node_modules.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
-### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
-- Added: 2026-12-12 · source: Gemini review of B-013 and B-013 worker 261212-windy-cove
-- Done when:
-  1. A failed manifest fetch before the first Play raises no unhandledrejection (an e2e test listens for it with the
-     manifest blocked by page.route) and is reported in `__creamDebug.sampleFailures`.
-  2. The service worker cache name carries a hash of manifest.json, and an activate step deletes older
-     `creamymusic-*` caches (unit or e2e test with two manifest versions).
-  3. The first visit downloads each sample file once (an e2e test counts the requests per file).
-  4. samples.test.ts normalises path separators, so it passes on Windows paths (a unit test with a backslash path).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-087 Give each sample a root note so `note` plays it in tune  `P3`
@@ -558,6 +589,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-052 Expose Cream to outside agents over MCP  `P3`
+- Done: 2026-12-13 · commit 51ea62c, merge 4863c6b · evidence (lead re-run): [1] packages/cli/src/mcp.ts, JSON-RPC 2.0
+  over stdio written by hand (no SDK, no new dependency), MCP 2026-07-28 plus the legacy initialize handshake; a hand
+  handshake lists 8 tools and play answers "not available without the studio" · [2] packages/cli/test/mcp.test.ts 5/5
+  (4-cycle pattern by 4 operations, WAV 352800 frames, RMS > -40 dBFS) · [3] worker run: Claude Code 2.1.332 with
+  `-p --strict-mcp-config --mcp-config /tmp/b052-claude.exCr/mcp.json`, one apply_operation (an alternate of 4 bars of
+  note atoms) then render 4 cycles, 4 turns, $0.15; the lead checked the WAV on disk: 44100 Hz, 2 ch, 352800 frames
+  (worker: RMS -7.95 dBFS, peak -0.81 dBFS); the lead did not repeat the paid run · [4] main 4863c6b: npm test 827/827,
+  typecheck 0, licences 311/0. Web e2e (not in this item's criteria, CLI-only change) at load 196-278 with 14 Playwright
+  runs live: 253 passed, 14 failed; the failed specs alone: 131 passed, 2 failed (live tempo, play-latency: B-100's).
+  Gemini 3.1 Pro: PASS, 0 findings (first review returned empty, retried once), probes 9/9 passed.
+  Process note: the worker wrote its evidence into BACKLOG.md; the merge kept main's file.
+  Follow-up: B-117 (Node sample bank for headless renders).
 
 ### B-075 Add a collapsible library column for projects and songs  `P2`
 - Done: 2026-12-12 · commits 0a228d3 + merges 5c46f2a, 02028e4, merge eb2b6bb · evidence (lead re-run): [1]-[6]

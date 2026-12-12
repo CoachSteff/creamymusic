@@ -7,6 +7,8 @@ import { INITIAL, LivePanel } from './editor/LivePanel.tsx'
 import { Studio } from './layout/Studio.tsx'
 import { LiveCode } from './grid/live.ts'
 import { StepGrid } from './grid/StepGrid.tsx'
+import { views } from './views/registry.tsx'
+import { resolveView, shownViews } from './views/views.ts'
 import { PianoRoll } from './roll/PianoRoll.tsx'
 import { ArpPanel } from './arp/ArpPanel.tsx'
 import { LibraryColumn } from './library/LibraryColumn.tsx'
@@ -25,7 +27,7 @@ function storage(): Storage | undefined {
 
 // `editor` fills the Code panel; it defaults to the live code editor (B-008). The step grid (B-022), the piano
 // roll (B-023) and the arpeggiator (B-077) edit the same code through `live`. The library (B-075) holds the songs;
-// the editor shows the open one.
+// the editor shows the open one. The canvas shows one view of the open song (B-076), chosen per song.
 export function App({ platform = defaultPlatform(), editor }: { platform?: Platform; editor?: ReactNode }) {
   const [live] = useState(() => new LiveCode())
   const [loaded] = useState<Library>(() => loadLibrary(storage(), INITIAL))
@@ -44,12 +46,23 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
 
   const onTabs = useCallback((id: string, tabs: TabsState) => setLib((l) => updateSong(l, id, (s) => ({ ...s, tabs }))), [])
   const onCps = useCallback((id: string, cps: number) => setLib((l) => updateSong(l, id, (s) => ({ ...s, cps }))), [])
+  const onView = useCallback(
+    (id: string) => setLib((l) => ((activeSong(l).view ?? 'code') === id ? l : updateSong(l, l.active, (s) => ({ ...s, view: id })))),
+    [],
+  )
+  const view = resolveView(views, song.view)
+  const View = view.component
 
   return (
     <Studio
       title={title}
       library={<LibraryColumn lib={lib} onChange={setLib} />}
-      editor={editor ?? <LivePanel live={live} song={song} states={songStates} onTabs={onTabs} onCps={onCps} />}
+      canvas={{ views: shownViews(views), active: view.id, onSelect: onView }}
+      editor={
+        editor ?? (
+          <LivePanel live={live} song={song} states={songStates} onTabs={onTabs} onCps={onCps} view={View && <View live={live} />} />
+        )
+      }
       tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} />, arp: <ArpPanel live={live} /> }}
       chat={
         <>
