@@ -17,15 +17,18 @@
   "scripts": {
     "dev": "npm run dev -w @creamymusic/ui-studio",
     "build": "npm run build -w @creamymusic/ui-studio",
-    "typecheck": "npm run typecheck --workspaces",
+    "typecheck": "npm run typecheck --workspaces && tsc -p bench/tsconfig.json",
     "test": "vitest run",
     "test:e2e": "npm run test:e2e -w @creamymusic/ui-studio",
     "desktop:build": "npm run build -w @creamymusic/desktop",
     "test:desktop": "npm run test:e2e -w @creamymusic/desktop",
     "licences": "node scripts/licences.mjs",
-    "bench": "npm run bench -w @creamymusic/mini"
+    "bench": "node bench/run.mjs"
   },
   "devDependencies": {
+    "ajv": "8.20.0",
+    "esbuild": "0.25.12",
+    "playwright-core": "1.66.0",
     "typescript": "^5.8.3",
     "vitest": "^4.1.12"
   }
