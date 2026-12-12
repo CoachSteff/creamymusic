@@ -1,0 +1,272 @@
+{
+  "$comment": "Replayed by src/adapters.contract.test.ts through a stubbed fetch. Response shapes are written from the docs below (Ollama's OpenAI-compatible /v1/chat/completions; its ToolCall carries id, index, type and function{name, arguments} with arguments as a JSON string); ids and text are invented. The first turn makes two tool calls at once.",
+  "docs": [
+    "https://docs.ollama.com/api/openai-compatibility",
+    "https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx"
+  ],
+  "provider": "ollama",
+  "model": "qwen3:8b",
+  "prompt": "Swap the hi-hat for a snare.",
+  "url": "http://localhost:11434/v1/chat/completions",
+  "headers": {},
+  "exchanges": [
+    {
+      "response": {
+        "id": "chatcmpl-381",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "qwen3:8b",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_qx1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_tree",
+                    "arguments": "{}"
+                  },
+                  "index": 0
+                },
+                {
+                  "id": "call_qx2",
+                  "type": "function",
+                  "function": {
+                    "name": "list_samples",
+                    "arguments": "{}"
+                  },
+                  "index": 1
+                }
+              ]
+            },
+            "logprobs": null,
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        }
+      },
+      "request": {
+        "model": "qwen3:8b",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "chatcmpl-382",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "qwen3:8b",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "call_qx3",
+                  "type": "function",
+                  "function": {
+                    "name": "apply_operation",
+                    "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"a2\",\"param\":\"value\",\"value\":\"sd\"}}"
+                  },
+                  "index": 0
+                }
+              ]
+            },
+            "logprobs": null,
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        }
+      },
+      "request": {
+        "model": "qwen3:8b",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_qx1",
+                "type": "function",
+                "function": {
+                  "name": "get_tree",
+                  "arguments": "{}"
+                }
+              },
+              {
+                "id": "call_qx2",
+                "type": "function",
+                "function": {
+                  "name": "list_samples",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_qx1",
+            "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_qx2",
+            "content": "{\"samples\":[{\"name\":\"bd\",\"variants\":4},{\"name\":\"hh\",\"variants\":2}]}"
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "chatcmpl-383",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "qwen3:8b",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Done: the second step (a2) now plays sd."
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        }
+      },
+      "request": {
+        "model": "qwen3:8b",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_qx1",
+                "type": "function",
+                "function": {
+                  "name": "get_tree",
+                  "arguments": "{}"
+                }
+              },
+              {
+                "id": "call_qx2",
+                "type": "function",
+                "function": {
+                  "name": "list_samples",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_qx1",
+            "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_qx2",
+            "content": "{\"samples\":[{\"name\":\"bd\",\"variants\":4},{\"name\":\"hh\",\"variants\":2}]}"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_qx3",
+                "type": "function",
+                "function": {
+                  "name": "apply_operation",
+                  "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"a2\",\"param\":\"value\",\"value\":\"sd\"}}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_qx3",
+            "content": "{\"applied\":\"set-param\",\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"sd\"}]}}"
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "status": "done",
+    "steps": 3,
+    "text": "Done: the second step (a2) now plays sd.",
+    "root": {
+      "id": "q1",
+      "type": "seq",
+      "children": [
+        {
+          "id": "a1",
+          "type": "atom",
+          "value": "bd"
+        },
+        {
+          "id": "a2",
+          "type": "atom",
+          "value": "sd"
+        }
+      ]
+    }
+  },
+  "toolExample": {
+    "type": "function",
+    "function": {
+      "name": "play",
+      "description": "Starts playing the current song in the studio, looping, at the current tempo.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  }
+}

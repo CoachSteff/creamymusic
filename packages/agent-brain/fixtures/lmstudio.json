@@ -1,0 +1,236 @@
+{
+  "$comment": "Replayed by src/adapters.contract.test.ts through a stubbed fetch. Response shapes are written from the doc below (LM Studio's OpenAI-compatible server, provider id 'local'); ids and text are invented. LM Studio omits content on tool-call turns and uses numeric-string call ids.",
+  "docs": [
+    "https://lmstudio.ai/docs/developer/openai-compat/tools",
+    "https://github.com/lmstudio-ai/docs/blob/main/1_developer/3_openai-compat/tools.mdx"
+  ],
+  "provider": "local",
+  "model": "lmstudio-community/qwen2.5-7b-instruct",
+  "prompt": "Swap the hi-hat for a snare.",
+  "url": "http://localhost:1234/v1/chat/completions",
+  "headers": {},
+  "exchanges": [
+    {
+      "response": {
+        "id": "chatcmpl-gb1t1uqzefudice8ntxd9i",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "lmstudio-community/qwen2.5-7b-instruct",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "tool_calls": [
+                {
+                  "id": "365174485",
+                  "type": "function",
+                  "function": {
+                    "name": "get_tree",
+                    "arguments": "{}"
+                  }
+                }
+              ]
+            },
+            "logprobs": null,
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        },
+        "system_fingerprint": "lmstudio-community/qwen2.5-7b-instruct"
+      },
+      "request": {
+        "model": "lmstudio-community/qwen2.5-7b-instruct",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "chatcmpl-gb1t1uqzefudice8ntxd9j",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "lmstudio-community/qwen2.5-7b-instruct",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "tool_calls": [
+                {
+                  "id": "365174486",
+                  "type": "function",
+                  "function": {
+                    "name": "apply_operation",
+                    "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"a2\",\"param\":\"value\",\"value\":\"sd\"}}"
+                  }
+                }
+              ]
+            },
+            "logprobs": null,
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        },
+        "system_fingerprint": "lmstudio-community/qwen2.5-7b-instruct"
+      },
+      "request": {
+        "model": "lmstudio-community/qwen2.5-7b-instruct",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "365174485",
+                "type": "function",
+                "function": {
+                  "name": "get_tree",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "365174485",
+            "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+          }
+        ]
+      }
+    },
+    {
+      "response": {
+        "id": "chatcmpl-gb1t1uqzefudice8ntxd9k",
+        "object": "chat.completion",
+        "created": 1765574400,
+        "model": "lmstudio-community/qwen2.5-7b-instruct",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Done: the second step (a2) now plays sd."
+            },
+            "logprobs": null,
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 120,
+          "completion_tokens": 20,
+          "total_tokens": 140
+        },
+        "system_fingerprint": "lmstudio-community/qwen2.5-7b-instruct"
+      },
+      "request": {
+        "model": "lmstudio-community/qwen2.5-7b-instruct",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are the agent inside Creamymusic, a live-coding music studio. The song is a pattern tree whose nodes have ids. Read it with get_tree and change it only with apply_operation, one typed edit at a time, by node id. If a tool returns an error, read it, fix the call and try again."
+          },
+          {
+            "role": "user",
+            "content": "Swap the hi-hat for a snare."
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "365174485",
+                "type": "function",
+                "function": {
+                  "name": "get_tree",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "365174485",
+            "content": "{\"$schema\":\"https://creamymusic.coachsteff.live/schema/pattern-tree/v1\",\"version\":1,\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"hh\"}]}}"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "365174486",
+                "type": "function",
+                "function": {
+                  "name": "apply_operation",
+                  "arguments": "{\"operation\":{\"op\":\"set-param\",\"id\":\"a2\",\"param\":\"value\",\"value\":\"sd\"}}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "365174486",
+            "content": "{\"applied\":\"set-param\",\"root\":{\"id\":\"q1\",\"type\":\"seq\",\"children\":[{\"id\":\"a1\",\"type\":\"atom\",\"value\":\"bd\"},{\"id\":\"a2\",\"type\":\"atom\",\"value\":\"sd\"}]}}"
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "status": "done",
+    "steps": 3,
+    "text": "Done: the second step (a2) now plays sd.",
+    "root": {
+      "id": "q1",
+      "type": "seq",
+      "children": [
+        {
+          "id": "a1",
+          "type": "atom",
+          "value": "bd"
+        },
+        {
+          "id": "a2",
+          "type": "atom",
+          "value": "sd"
+        }
+      ]
+    }
+  },
+  "toolExample": {
+    "type": "function",
+    "function": {
+      "name": "play",
+      "description": "Starts playing the current song in the studio, looping, at the current tempo.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  }
+}

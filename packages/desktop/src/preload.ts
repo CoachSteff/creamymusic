@@ -12,6 +12,7 @@ const bridge: DesktopBridge = {
   },
   llm: {
     complete: (request) => ipcRenderer.invoke(CHANNELS.llmRequest, request),
+    call: (request) => ipcRenderer.invoke(CHANNELS.llmCall, request),
     setKey: (provider, key) => ipcRenderer.invoke(CHANNELS.llmSetKey, provider, key),
     hasKey: (provider) => ipcRenderer.invoke(CHANNELS.llmHasKey, provider),
     forgetKey: (provider) => ipcRenderer.invoke(CHANNELS.llmForgetKey, provider),

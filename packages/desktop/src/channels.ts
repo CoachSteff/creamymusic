@@ -3,6 +3,7 @@
 export const CHANNELS = {
   oscSend: 'osc:send',
   llmRequest: 'llm:request',
+  llmCall: 'llm:call',
   llmSetKey: 'llm:set-key',
   llmHasKey: 'llm:has-key',
   llmForgetKey: 'llm:forget-key',

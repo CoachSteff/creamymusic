@@ -1,16 +1,13 @@
 // The llm:request proxy (ADR-003, ADR-005): the renderer hands the main process a request, and only the
 // main process talks to the provider. The page's CSP has no provider origin in connect-src.
 
-import { providers, type LlmProviderId, type LlmRequest } from '@creamymusic/platform'
+import { checkLlmCall, isLlmProvider, llmUrl, providers, type LlmProviderId, type LlmRequest } from '@creamymusic/platform'
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 
-const PROVIDERS = Object.keys(providers) as LlmProviderId[]
 const ROLES = new Set(['system', 'user', 'assistant'])
 
-export function isProvider(p: unknown): p is LlmProviderId {
-  return typeof p === 'string' && (PROVIDERS as string[]).includes(p)
-}
+export const isProvider = isLlmProvider
 
 /** Rejects anything that is not a well-formed LlmRequest, so the renderer cannot smuggle other fields through. */
 export function checkRequest(r: unknown): LlmRequest {
@@ -25,17 +22,18 @@ export function checkRequest(r: unknown): LlmRequest {
   if (q.maxTokens !== undefined && (!Number.isInteger(q.maxTokens) || q.maxTokens < 1)) {
     throw new Error('maxTokens must be a positive integer')
   }
-  return { provider: q.provider, model: q.model, messages, maxTokens: q.maxTokens }
+  if (q.endpoint !== undefined && typeof q.endpoint !== 'string') throw new Error('endpoint must be a string')
+  return { provider: q.provider, model: q.model, messages, maxTokens: q.maxTokens, endpoint: q.endpoint }
 }
 
 /**
  * The URL for a provider. CREAMYMUSIC_LLM_URL_<PROVIDER> overrides it, which the e2e test uses to point the
  * app at a local stub server; it is read from the main process's environment, never from the renderer.
  */
-export function providerUrl(provider: LlmProviderId, env: Record<string, string | undefined>): string {
+export function providerUrl(provider: LlmProviderId, env: Record<string, string | undefined>, endpoint?: string): string {
   const override = env[`CREAMYMUSIC_LLM_URL_${provider.toUpperCase()}`]
   if (override && /^https?:\/\//.test(override)) return override
-  return providers[provider].url
+  return llmUrl(provider, endpoint)
 }
 
 export class LlmProxy {
@@ -63,15 +61,27 @@ export class LlmProxy {
   async complete(raw: unknown): Promise<string> {
     const request = checkRequest(raw)
     const spec = providers[request.provider]
-    const key = this.keys.get(request.provider)
-    if (spec.needsKey && !key) throw new Error(`No API key stored for ${request.provider}`)
-    const res = await this.fetch(providerUrl(request.provider, this.env), {
+    return spec.text(await this.send(request.provider, request.endpoint, spec.body(request)))
+  }
+
+  /** A provider-shaped body from the agent's adapters (B-026); the URL and the key are still chosen here. */
+  async call(raw: unknown): Promise<unknown> {
+    const request = checkLlmCall(raw)
+    return this.send(request.provider, request.endpoint, request.body)
+  }
+
+  private async send(provider: LlmProviderId, endpoint: string | undefined, body: unknown): Promise<unknown> {
+    const spec = providers[provider]
+    const url = providerUrl(provider, this.env, endpoint)
+    const key = this.keys.get(provider)
+    if (spec.needsKey && !key) throw new Error(`No API key stored for ${provider}`)
+    const res = await this.fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...spec.headers(key) },
-      body: JSON.stringify(spec.body(request)),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(120_000),
     })
-    if (!res.ok) throw new Error(`${request.provider} answered ${res.status}`)
-    return spec.text(await res.json())
+    if (!res.ok) throw new Error(`${provider} answered ${res.status}`)
+    return res.json()
   }
 }

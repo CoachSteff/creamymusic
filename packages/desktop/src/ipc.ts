@@ -20,6 +20,7 @@ export function registerIpc(ipc: IpcMain, deps: { osc: OscBridge; llm: LlmProxy 
     })
   handle(CHANNELS.oscSend, (target: OscTarget, message: OscMessage) => deps.osc.send(target, message))
   handle(CHANNELS.llmRequest, (request: unknown) => deps.llm.complete(request))
+  handle(CHANNELS.llmCall, (request: unknown) => deps.llm.call(request))
   handle(CHANNELS.llmSetKey, (provider: unknown, key: unknown) => deps.llm.setKey(provider, key))
   handle(CHANNELS.llmHasKey, (provider: unknown) => deps.llm.hasKey(provider))
   handle(CHANNELS.llmForgetKey, (provider: unknown) => deps.llm.forgetKey(provider))
