@@ -156,7 +156,12 @@ async function seeded(page: Page, active: string, names: string[]) {
 }
 
 const close = (page: Page, name: string) => page.getByRole('button', { name: `Close ${name}`, exact: true })
-const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.tabs.v1') ?? 'null'))
+// B-075: the tabs are stored in the open song of the library.
+const stored = (page: Page) =>
+  page.evaluate(() => {
+    const lib = JSON.parse(localStorage.getItem('creamymusic.library.v1') ?? 'null')
+    return lib?.projects.flatMap((p: { songs: { id: string }[] }) => p.songs).find((s: { id: string }) => s.id === lib.active)?.tabs
+  })
 
 test('closing the active tab activates its right neighbour, or the left one when it was last', async ({ page }) => {
   await seeded(page, 't2', ['A', 'B', 'C', 'D'])

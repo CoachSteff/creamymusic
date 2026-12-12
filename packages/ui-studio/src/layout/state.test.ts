@@ -14,7 +14,7 @@ describe('layout state', () => {
 
   it('round-trips through storage', () => {
     const store = memory()
-    const layout = { open: { grid: true, pianoRoll: true, mixer: true, timeline: false }, sizes: { chat: 400, grid: 300, pianoRoll: 250, timeline: 160, mixer: 300 } }
+    const layout = { open: { grid: true, pianoRoll: true, mixer: true, timeline: false }, library: true, sizes: { chat: 400, library: 300, grid: 300, pianoRoll: 250, timeline: 160, mixer: 300 } }
     saveLayout(store, layout)
     expect(loadLayout(store)).toEqual(layout)
   })
@@ -26,6 +26,7 @@ describe('layout state', () => {
     expect(l.open.mixer).toBe(false)
     expect(l.sizes.chat).toBe(720)
     expect(l.sizes.mixer).toBe(96)
+    expect(loadLayout(memory(JSON.stringify({ library: 'yes', sizes: { library: 5 } })))).toMatchObject({ library: false, sizes: { library: 180 } })
   })
 
   it('rounds to whole pixels', () => {

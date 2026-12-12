@@ -1,0 +1,280 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// B-075: the library column of projects and songs.
+
+const tree = (page: Page) => page.getByRole('tree', { name: 'Projects and songs' })
+const item = (page: Page, name: string) => tree(page).getByRole('treeitem', { name, exact: true })
+const tablist = (page: Page) => page.getByRole('tablist', { name: 'Code tabs' })
+const tab = (page: Page, name: string) => tablist(page).getByRole('tab', { name, exact: true })
+const editor = (page: Page) => page.locator('.cm-content')
+const text = (page: Page) => editor(page).evaluate((el) => (el as HTMLElement).innerText.replace(/\n$/, ''))
+const playing = (page: Page) => page.evaluate(() => window.__creamDebug!.playing)
+const scheduled = (page: Page) => page.evaluate(() => window.__creamDebug!.scheduled)
+const cps = (page: Page) => page.evaluate(() => window.__creamDebug!.cps)
+const library = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.library.v1') ?? 'null'))
+
+async function fresh(page: Page) {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.getByRole('button', { name: 'Show library' }).click()
+  await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
+}
+
+async function renameFocused(page: Page, name: string) {
+  await page.keyboard.press('F2')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type(name)
+  await page.keyboard.press('Enter')
+}
+
+test('1. projects and songs are created, renamed and deleted, and a delete can be undone until the next action', async ({ page }) => {
+  await fresh(page)
+  await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
+
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  await expect(item(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
+  await expect(item(page, 'Song 2')).toBeFocused()
+  await renameFocused(page, 'Verse')
+  await expect(item(page, 'Verse')).toBeFocused()
+
+  await page.getByRole('button', { name: 'New project' }).click()
+  await expect(item(page, 'Song 1').last()).toHaveAttribute('aria-current', 'true')
+  await item(page, 'Project 1').click()
+  await page.getByRole('button', { name: 'Rename Project 1' }).click()
+  await page.getByRole('textbox', { name: 'Project name' }).fill('Album')
+  await page.getByRole('textbox', { name: 'Project name' }).press('Enter')
+  await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1', 'Verse', '▾Album', 'Song 1'])
+
+  // Delete, then undo: the song comes back where it was.
+  await item(page, 'Verse').click()
+  await page.getByRole('button', { name: 'Delete Verse' }).click()
+  await expect(item(page, 'Verse')).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'Deleted Verse' })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo delete' }).click()
+  await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1', 'Verse', '▾Album', 'Song 1'])
+  await expect(item(page, 'Verse')).toHaveAttribute('aria-current', 'true')
+
+  // Delete from the keyboard, then another action: the undo is gone and so is the song.
+  await item(page, 'Verse').focus()
+  await page.keyboard.press('Delete')
+  await expect(page.getByRole('button', { name: 'Undo delete' })).toBeVisible()
+  await item(page, 'My project').click()
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  await expect(page.getByRole('button', { name: 'Undo delete' })).toHaveCount(0)
+  await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1', 'Song 2', '▾Album', 'Song 1'])
+
+  // Deleting a project takes its songs.
+  await item(page, 'Album').click()
+  await page.getByRole('button', { name: 'Delete Album' }).click()
+  await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1', 'Song 2'])
+
+  // The column stays open after a reload (its state is in the layout).
+  await page.reload()
+  await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1', 'Song 2'])
+})
+
+test('2. switching songs A, B, C, A finds each one\'s code, tabs, tempo and undo history as left', async ({ page }) => {
+  // CodeMirror joins edits made within 500 ms into one undo step; the fake clock spaces them out.
+  await page.clock.install()
+  await fresh(page)
+  await item(page, 'Song 1').focus()
+  await renameFocused(page, 'A')
+  for (const name of ['B', 'C']) {
+    await page.getByRole('button', { name: 'New song in My project' }).click()
+    await renameFocused(page, name)
+  }
+
+  type Want = { tabs: string[]; active: string; code: string; cps: number }
+  const want: Record<string, Want> = {}
+  const steps = async (s: string) => {
+    for (const piece of [`"${s.toLowerCase()}d`, ' hh', '"']) {
+      await page.keyboard.type(piece)
+      await page.clock.fastForward(1000)
+    }
+  }
+  const fill = async (s: string, n: number, tempo: number) => {
+    await item(page, s).click()
+    // Song n gets n tabs; its last tab holds three typed undo steps.
+    for (let i = 1; i < n; i++) await page.getByRole('button', { name: 'New tab' }).click()
+    await editor(page).click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('Backspace')
+    await page.clock.fastForward(1000)
+    await steps(s)
+    await page.evaluate((c) => window.__creamDebug!.setCps(c), tempo)
+    want[s] = { tabs: Array.from({ length: n }, (_, i) => `Tab ${i + 1}`), active: `Tab ${n}`, code: `"${s.toLowerCase()}d hh"`, cps: tempo }
+  }
+  await fill('A', 1, 0.5)
+  await fill('B', 2, 0.75)
+  await fill('C', 3, 1.25)
+
+  for (const s of ['A', 'B', 'C', 'A']) {
+    await item(page, s).click()
+    await expect(item(page, s)).toHaveAttribute('aria-current', 'true')
+    await expect(tablist(page).getByRole('tab')).toHaveText(want[s].tabs)
+    await expect(tab(page, want[s].active)).toHaveAttribute('aria-selected', 'true')
+    await expect.poll(() => text(page)).toBe(want[s].code)
+    expect(await cps(page)).toBe(want[s].cps)
+  }
+  // Each song's undo history came back with it: one undo per typed step, in order. Undoing in one song
+  // leaves the next one as it was.
+  for (const s of ['A', 'C', 'B']) {
+    await item(page, s).click()
+    await expect.poll(() => text(page)).toBe(want[s].code)
+    await editor(page).click()
+    const low = s.toLowerCase()
+    for (const expected of [`"${low}d hh`, `"${low}d`, '']) {
+      await page.keyboard.press('ControlOrMeta+z')
+      await expect.poll(() => text(page)).toBe(expected)
+    }
+  }
+  // Redo is kept per song as well.
+  await item(page, 'A').click()
+  await editor(page).click()
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect.poll(() => text(page)).toBe('"ad')
+  await item(page, 'B').click()
+  await editor(page).click()
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect.poll(() => text(page)).toBe('"bd hh"')
+
+  // Code, tabs and tempo also survive a reload (undo histories live in memory only).
+  await page.reload()
+  await expect(item(page, 'B')).toHaveAttribute('aria-current', 'true')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2'])
+  await expect.poll(() => text(page)).toBe('"bd hh"')
+  expect(await cps(page)).toBe(0.75)
+})
+
+test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state and width survive a reload', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  // A new session shows the library as a rail (docs/design.md, "Notebook is the default").
+  const rail = page.getByTestId('library-rail')
+  await expect(rail).toBeVisible()
+  await expect(page.getByTestId('panel-library')).toHaveCount(0)
+  expect((await rail.boundingBox())!.width).toBeLessThan(64)
+
+  await page.getByRole('button', { name: 'Show library' }).click()
+  await expect(page.getByTestId('panel-library')).toBeVisible()
+  const sep = page.getByRole('separator', { name: 'Resize library' })
+  await expect(sep).toHaveAttribute('aria-valuenow', '240')
+  await sep.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(sep).toHaveAttribute('aria-valuenow', '320')
+  await page.keyboard.press('ArrowLeft')
+  await expect(sep).toHaveAttribute('aria-valuenow', '304')
+  expect(Math.round((await page.getByTestId('panel-library').boundingBox())!.width)).toBe(304)
+
+  await page.reload()
+  await expect(page.getByTestId('panel-library')).toBeVisible()
+  expect(Math.round((await page.getByTestId('panel-library').boundingBox())!.width)).toBe(304)
+
+  // The shortcut works from inside the code editor too.
+  await editor(page).click()
+  await page.keyboard.press('ControlOrMeta+b')
+  await expect(rail).toBeVisible()
+  await page.reload()
+  await expect(rail).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+b')
+  await expect(page.getByTestId('panel-library')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide library' }).click()
+  await expect(rail).toBeVisible()
+  await page.getByRole('button', { name: 'Show library' }).click()
+  expect(Math.round((await page.getByTestId('panel-library').boundingBox())!.width)).toBe(304)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.layout.v1')!))).toMatchObject({ library: true, sizes: { library: 304 } })
+})
+
+test('4. arrow keys move through the list and Enter opens a song', async ({ page }) => {
+  await fresh(page)
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  await page.getByRole('button', { name: 'New project' }).click()
+  // Now: My project, Song 1, Song 2, Project 1, Song 1 (open).
+  const items = tree(page).getByRole('treeitem')
+  await items.nth(0).click()
+  await expect(items.nth(0)).toBeFocused()
+  await expect(items.nth(0)).toHaveAttribute('tabindex', '0')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await expect(item(page, 'Song 2')).toBeFocused()
+  await expect(item(page, 'Song 2')).toHaveAttribute('tabindex', '0')
+  await page.keyboard.press('Enter')
+  await expect(item(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('End')
+  await expect(items.nth(4)).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(item(page, 'Project 1')).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(item(page, 'Project 1')).toHaveAttribute('aria-expanded', 'false')
+  await expect(items).toHaveCount(4)
+  await page.keyboard.press('ArrowRight')
+  await expect(items).toHaveCount(5)
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press(' ')
+  await expect(items.nth(4)).toHaveAttribute('aria-current', 'true')
+  await page.keyboard.press('Home')
+  await expect(item(page, 'My project')).toBeFocused()
+  // Tab leaves the tree from the one focusable item, and Shift+Tab comes back to it.
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(item(page, 'My project')).toBeFocused()
+})
+
+test('5. tabs stored by an older version land in a default project on first load', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem(
+      'creamymusic.tabs.v1',
+      JSON.stringify({ active: 't2', tabs: [{ id: 't1', name: 'Drums', code: '"bd sd"' }, { id: 't2', name: 'Bass', code: '"c2 e2"' }] }),
+    )
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Show library' }).click()
+  await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
+  await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Drums', 'Bass'])
+  await expect(tab(page, 'Bass')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"c2 e2"')
+  // The first change writes the library under its own key.
+  await tab(page, 'Drums').click()
+  const lib = await library(page)
+  expect(lib.projects[0].songs[0].tabs).toEqual({
+    active: 't1',
+    tabs: [{ id: 't1', name: 'Drums', code: '"bd sd"' }, { id: 't2', name: 'Bass', code: '"c2 e2"' }],
+  })
+})
+
+test('6. switching songs while playing stops the transport, and nothing is scheduled after the switch', async ({ page }) => {
+  await fresh(page)
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  await item(page, 'Song 1').click()
+  await editor(page).click()
+  await page.keyboard.press('Control+Enter')
+  await expect.poll(() => playing(page)).toBe(true)
+  await expect.poll(() => scheduled(page)).toBeGreaterThan(0)
+
+  await item(page, 'Song 2').click()
+  expect(await playing(page)).toBe(false)
+  await expect(page.getByTestId('transport-status')).toContainText('Stopped')
+  const at = await scheduled(page)
+  // The scheduler ticks every 25 ms with 100 ms lookahead; 600 ms covers many ticks.
+  await page.waitForTimeout(600)
+  expect(await scheduled(page)).toBe(at)
+  expect(await playing(page)).toBe(false)
+})
+
+test('6b. a corrupt library falls back to a default project', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem('creamymusic.library.v1', '{"projects": [nope')
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Show library' }).click()
+  await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
+  await expect.poll(() => text(page)).toBe('"bd hh sd hh"')
+})

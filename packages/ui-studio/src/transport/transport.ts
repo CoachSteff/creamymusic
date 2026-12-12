@@ -58,6 +58,8 @@ export class Transport {
   private scheduler: Scheduler | undefined
   private ready: Promise<void> | undefined
   private cps = 0.5
+  /** Called when the tempo changes, so the open song can keep it (B-075). */
+  onCps: ((cps: number) => void) | undefined
   private total = 0
   private readonly sounding = new SoundingTimeline()
   private eventTimes: number[] = []
@@ -101,7 +103,10 @@ export class Transport {
         get playing() { return t.scheduler?.playing ?? false },
         get audioState() { return t.ctx?.state ?? 'none' },
         get cps() { return t.cps },
-        setCps: (cps: number) => { t.cps = cps },
+        setCps: (cps: number) => {
+          t.tempo = cps
+          t.onCps?.(cps)
+        },
         level: () => t.level(),
         audibleTime: () => t.audibleTime(),
         marks: () => t.sounding.marks(),
@@ -192,6 +197,14 @@ export class Transport {
 
   get playing() {
     return this.scheduler?.playing ?? false
+  }
+
+  /** The tempo in cycles per second; a change takes effect at the next Play from stopped. */
+  get tempo() {
+    return this.cps
+  }
+  set tempo(cps: number) {
+    this.cps = cps
   }
 
   stop() {
