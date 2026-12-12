@@ -8,7 +8,7 @@ last_groomed: 2026-12-12
 Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md` and the research in
 `docs/research/2026-12-12-backlog-brief.md`. Cream is a music coder with its own agent-first engine
 (`docs/decisions/ADR-001-own-engine.md`). It ships as a hosted web app at cream.coachsteff.live, a desktop
-app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
+app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 
 ## Doing
 
@@ -45,7 +45,7 @@ app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
   - On a fresh clone, `npm install && npm run typecheck && npm test` exits 0.
   - `packages/` holds `core`, `mini`, `audio-engine`, `mir-analyzer`, `agent-brain`, `ui-studio`,
     `platform`, each with a passing placeholder test.
-  - `LICENSE` is the AGPL-3.0-or-later text.
+  - `LICENSE` is the MIT text, with Steff Vanhaverbeke as the copyright holder.
   - The README names the hosted address cream.coachsteff.live and the repo CoachSteff/cream.
   - `AGENTS.md` holds pointers only, and `CLAUDE.md` points to it.
   - Port block 4150–4159 is claimed in `/Users/steffvanhaverbeke/Developer/PORTS.md`.
@@ -128,8 +128,8 @@ app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
     - ADR-004: Hocuspocus for collaboration, with y-webrtc as the serverless option.
     - ADR-005: one platform interface for MIDI, serial, OSC, LLM and storage, with a web and a desktop
       implementation.
-    - ADR-006: AGPL-3.0-or-later core, a contributor licence agreement, a hosted edition that may hold
-      private additions, and no third-party AGPL dependencies.
+    - ADR-006: MIT for the whole public repo, contributions under a DCO sign-off, and no copyleft
+      dependencies (GPL or AGPL), which would turn the combined work copyleft.
 - Notes: ADR-001 is done (B-046). All the evidence is in the research brief.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
@@ -235,7 +235,7 @@ app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
   - The studio shows code, agent chat, piano roll, mixer and timeline panels, which can be resized and
     hidden.
   - The layout survives a reload, verified in Playwright.
-  - The footer carries "Designed by CoachSteff" and a link to the source code (AGPL section 13).
+  - The footer carries "Designed by CoachSteff" and a link to the source code.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-018 Add a multi-tab editor with persistence and undo  `P2`
@@ -275,8 +275,8 @@ app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
     - licence
   - An ADR records the choice.
 - Notes:
-  - Under ADR-001, no third-party AGPL dependency may be linked, so essentia.js is out unless it runs as a
-    separate program.
+  - Cream is MIT (ADR-006), so no copyleft dependency may be linked. essentia.js (AGPL) is out unless it
+    runs as a separate program.
   - essentia.js has had no release since 2021, and its models are CC BY-NC-ND.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
@@ -369,13 +369,12 @@ app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
 ### B-032 Prepare the open-source release files  `P3`
 - Added: 2026-12-12 · source: Steff (free open-source repo)
 - Done when:
-  - README, CONTRIBUTING (with the contributor licence agreement and the clean-room rule), CODE_OF_CONDUCT
-    and SECURITY.md exist.
-  - A licence audit of production dependencies passes with no third-party AGPL or GPL, and its output is in
-    `docs/third-party.md`.
+  - README, CONTRIBUTING (with the DCO sign-off and the clean-room rule), CODE_OF_CONDUCT and SECURITY.md
+    exist.
+  - A licence audit of production dependencies passes, allowing MIT, ISC, BSD, Apache-2.0 and OFL with no
+    GPL or AGPL, and its output is in `docs/third-party.md`.
   - The in-app About page shows the licence and the source URL.
-- Notes: a contributor licence agreement, not a DCO, is what keeps private hosted additions possible
-  (ADR-006).
+- Notes: under MIT, a DCO is enough. A contributor licence agreement is not needed (ADR-006).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-005 Sign and notarise the macOS desktop app  `P3`
@@ -449,7 +448,8 @@ app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
 - Notes:
   - The OSC bridge can be a separate package (`npx cream-osc`).
   - WebSerial works only in Chromium and Electron.
-  - Check Csound's WASM licence (LGPL) before linking it.
+  - Csound is LGPL. Check whether its WASM build can be loaded as a separate module without making Cream
+    LGPL.
 - Checked: 2026-12-12.
 
 ### B-045 Add a live spectrum and loudness panel  `P3`
@@ -487,8 +487,8 @@ app, and a public AGPL repository at CoachSteff/cream, all from one codebase.
 ## Dropped
 
 ### B-001 Confirm that the hosted edition is fully open source  `P2`
-- Dropped: 2026-12-12 · why: moot after ADR-001. Without Strudel, Steff is the sole copyright holder, so the
-  hosted edition may keep private additions (ADR-006, B-007).
+- Dropped: 2026-12-12 · why: moot after ADR-001. Steff chose MIT (12 Dec 2026), so the hosted edition may
+  keep private additions (ADR-006, B-007).
 
 ### B-004 Choose the address of the hosted app  `P2`
 - Dropped: 2026-12-12 · why: answered (cream.coachsteff.live), and merged into B-006 (README) and B-041.

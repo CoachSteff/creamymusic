@@ -43,11 +43,10 @@ details are in item B-054.
 
 ## Consequences
 
-- **Licence.** Steff is the sole copyright holder, so the Future Thinking Studio model applies again. The
-  public core is AGPL-3.0-or-later, as in Future Thinking Studio and Dayshade. The hosted edition may hold
-  private additions, as long as a contributor licence agreement is in place before the first outside pull
-  request is merged. It must not link third-party AGPL code such as essentia.js, or the source obligation
-  returns.
+- **Licence.** Without Strudel, Cream can be MIT (Steff, 12 Dec 2026; ADR-006). The hosted edition may
+  hold private additions, and a DCO sign-off is enough for contributions. Others may also make closed
+  forks. No copyleft (GPL or AGPL) dependency may be linked, so essentia.js is out unless it runs as a
+  separate program.
 - **More to build.** Cream must build its own mini-notation parser, audio engine (synths, sampler, effects)
   and renderer. Strudel's compatibility, community and patterns are no longer inherited.
 - **Simpler parts.** Two-way sync with the editors, validation of agent edits, the function allow-list and
