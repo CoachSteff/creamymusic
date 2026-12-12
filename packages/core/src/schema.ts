@@ -4,7 +4,7 @@
 import type { ErrorObject } from 'ajv/dist/2020.js';
 import schema from '../schema/pattern-tree.v1.json' with { type: 'json' };
 import { parseRational } from './rational.ts';
-import { walk, type PatternDocument, type PatternNode } from './tree.ts';
+import { MAX_TREE_DEPTH, tooDeep, walk, type PatternDocument, type PatternNode } from './tree.ts';
 import * as generated from './validators.generated.ts';
 
 export { schema };
@@ -91,8 +91,25 @@ export function nodeIssues(node: PatternNode): Issue[] {
   return out;
 }
 
+/**
+ * An issue if the tree under `root` is deeper than MAX_TREE_DEPTH, else undefined. Checked without recursion,
+ * before any recursive pass, so a malformed or hostile tree gets this issue instead of a stack overflow.
+ */
+export function depthIssue(root: unknown): Issue | undefined {
+  const deep = tooDeep(root);
+  if (!deep) return undefined;
+  const id = (deep.node as { id?: unknown }).id;
+  return {
+    nodeId: typeof id === 'string' ? id : undefined,
+    field: '(node)',
+    message: `the tree is more than ${MAX_TREE_DEPTH} levels deep (the maximum depth is ${MAX_TREE_DEPTH})`,
+  };
+}
+
 /** All problems with a document; an empty list means it is valid. */
 export function validateDocument(data: unknown): Issue[] {
+  const deep = depthIssue((data as { root?: unknown } | null | undefined)?.root);
+  if (deep) return [deep];
   if (!validateDoc(data)) return schemaIssues(data, validateDoc.errors);
   const out: Issue[] = [];
   const seen = new Set<string>();
@@ -111,9 +128,11 @@ export function assertDocument(data: unknown): asserts data is PatternDocument {
 
 /** Schema check of an operation's shape; per-node checks happen when it is applied. */
 export function operationIssues(data: unknown): Issue[] {
-  if (validateOp(data)) return [];
-  const op = (data ?? {}) as { id?: unknown; parentId?: unknown };
+  const op = (data ?? {}) as { id?: unknown; parentId?: unknown; node?: unknown };
   const target = typeof op.id === 'string' ? op.id : typeof op.parentId === 'string' ? op.parentId : undefined;
+  const deep = depthIssue(op.node);
+  if (deep) return [{ ...deep, nodeId: deep.nodeId ?? target }];
+  if (validateOp(data)) return [];
   return schemaIssues(data, validateOp.errors).map((i) => ({ ...i, nodeId: i.nodeId ?? target }));
 }
 
