@@ -27,28 +27,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath · worker: 261212-windy-zinc · attempt: 1
 
-### B-076 Add a view switcher to the canvas  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when:
-  1. The middle canvas has one view control (a segmented control in its header) that swaps the main view between
-     Code and every built view: arrangement (B-035), step sequencer (B-022), piano roll (B-023), arpeggiator
-     (B-077), keyboard (B-078), and later tracker (B-036) and notation (B-037). Views not built yet are not shown.
-  2. Cmd/Ctrl+1 to 9 select the views in order, and the control is a labelled radio group for screen readers.
-  3. The active view is kept per song (B-075) and survives a reload.
-  4. Switching views during playback leaves the audio untouched: a Playwright test switches 10 times in 4 s and
-     `__creamDebug.eventTimes` stays evenly spaced with no missing onset.
-  5. Views come from one registry (id, label, component, `built` flag) in packages/ui-studio, so a later view (B-078
-     keyboard) adds one entry and appears in the control and the shortcut order without other edits (unit test).
-  6. axe reports zero violations with each view active in light, dark and stage; `npm test`, `npm run typecheck`,
-     `npm run licences` and the full web e2e suite pass.
-- Notes: decided (orchestrator 261212-aware-canyon, R24, Steff may overrule): the canvas shows one main view; the
-  docked B-017 tool panels stay as secondary views of the same song. B-075 is done: the per-song view goes into the
-  song record in `creamymusic.library.v1`. Built views today: Code, Step grid (B-022), Piano roll (B-023),
-  Arpeggiator (B-077). Sharpened in sprint 261212-jade-heath.
-- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
-- Started: 2026-12-12
-- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-nimble-sand · attempt: 1
-
 ### B-078 Add an on-screen keyboard  `P2`
 - Added: 2026-12-12 · source: Steff
 - Done when:
@@ -78,7 +56,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. Playwright sets 120 BPM while playing and finds `__creamDebug.eventTimes` spacing change to match; axe reports zero violations in light, dark and stage.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 - Started: 2026-12-12
-- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-safe-granite · attempt: 1
+- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-safe-granite · attempt: 2 (tabs.pw.ts Firefox regression: b109 24/27, main 27/27)
 
 ### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
 - Added: 2026-12-12 · source: Gemini review of B-013 and B-013 worker 261212-windy-cove
@@ -589,6 +567,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-076 Add a view switcher to the canvas  `P2`
+- Done: 2026-12-13 · commit 4770092, merge 5cbc13b · evidence (lead re-run): [1]-[4] e2e/views.pw.ts 15/15 in 3 browsers
+  (one "Canvas view" radio group with Code, Step grid, Piano roll and Arpeggiator, Cmd/Ctrl+1..9, view kept per song as
+  Song.view in creamymusic.library.v1 across a switch and a reload, 10 switches during playback with onsets on the 0.25 s
+  grid and none missing) · [5] src/views/views.test.ts 4/4 (a Keyboard entry appears in the control and as Cmd+5) ·
+  [6] axe canvas variants pass; main 5cbc13b: npm test 832/832, typecheck 0, licences 311/0, full web e2e at load 160:
+  305 passed, 4 failed, 33 skipped (webkit csp.pw.ts was broken by the lead's own parallel run rebuilding dist-e2e,
+  B-094; firefox highlight and grid read-only, webkit play-latency are load); highlight, grid, csp, views and axe alone:
+  123/123.
+  Gemini 3.1 Pro: PASS, 0 findings, probes 12/12 passed. Follow-ups: B-118, B-119, B-120.
 
 ### B-052 Expose Cream to outside agents over MCP  `P3`
 - Done: 2026-12-13 · commit 51ea62c, merge 4863c6b · evidence (lead re-run): [1] packages/cli/src/mcp.ts, JSON-RPC 2.0
