@@ -40,8 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-## Ready
-
 ### B-089 Decode the sample bank before the first Play  `P1`
 - Added: 2026-12-12 · source: sprint 261212-misty-topaz, review of B-013
 - Done when:
@@ -55,6 +53,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: after B-013, the first Play awaits the bank decode; under a load average of about 22 the Firefox
   default-tempo test then saw 3 events in 2.5 s instead of 4 (1 in 30 runs on b013, 1 of 2 full runs on main).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-clear-channel · attempt: 1
 
 ### B-081 Give the engine master headroom so overlapping voices never clip  `P2`
 - Added: 2026-12-12 · source: B-051 worker 261212-nimble-cascade
@@ -67,6 +67,61 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   3. The goldens are regenerated (`npm run golden -w @creamymusic/audio-engine`), and the change in level is stated
      in the commit.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-silver-lion · attempt: 1
+
+### B-025 Build the analysis layer: the tree plus Meyda  `P2`
+- Added: 2026-12-12 · source: research brief; route chosen by Steff on 12 Dec 2026
+- Done when:
+  1. `analyseTree(doc, { cycles })` in packages/mir-analyzer returns key and scale (Krumhansl-Schmuckler on
+     duration-weighted pitch classes, profiles cited from Krumhansl 1990), note density (events per cycle), onset
+     positions (exact rationals) and register (lowest, highest, mean MIDI note), straight from the tree, without audio.
+     A vitest test over 24 patterns in known keys (12 major, 12 minor, written from scale definitions) gets every key
+     right.
+  2. `analyseBuffer(channels, sampleRate)` returns RMS, peak, spectral centroid, spectral rolloff and 24-band loudness
+     through Meyda (MIT, exact version pinned, name and licence verified on npmjs.com). Vitest on synthetic signals:
+     a 1 kHz sine has its centroid within 5 % of 1000 Hz, a full-scale sine has RMS -3.01 dBFS within 0.1 dB, and white
+     noise has a higher centroid and rolloff than the same noise low-passed.
+  3. `npm run bench:analysis -w @creamymusic/mir-analyzer` prints p50 and p95 of `render()` (B-051) plus both analyses
+     per 4 cycles over 20 runs, and exits non-zero when p95 is 200 ms or more. B-020 folds it into `npm run bench`.
+  4. `npm test`, `npm run typecheck` and `npm run licences` pass.
+- Notes:
+  - No Essentia here; Essentia is B-055.
+  - Key detection from audio for imported samples is not needed until B-055.
+  - Sharpened in sprint 261212-misty-topaz: named methods, synthetic-signal checks, a bench script of its own.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-bright-hawk · attempt: 1
+
+### B-085 Reject over-deep pattern trees with a readable error  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-027
+- Done when:
+  1. A maximum tree depth (a named constant, for example 256) is checked iteratively before any recursive pass:
+     `validateDocument`, `validateNames`, `apply` and `query` return or throw a readable issue naming the depth at
+     a tree 10,000 levels deep, and never a RangeError (vitest).
+  2. Trees at the maximum depth still validate and query (vitest).
+- Notes: today `validateDocument` overflows at depth 1000 and `validateNames` at 3000.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-wild-palm · attempt: 1
+
+### B-022 Build the bi-directional step sequencer  `P3`
+- Added: 2026-12-12 · source: PRD section 5
+- Done when:
+  1. `treeToGrid` and `gridToTree` convert between a pattern tree and a step grid (rows per sound, 4, 8 or 16 steps).
+     For 30 grid fixtures, tree to grid and back gives identical `query` events over 4 cycles (vitest).
+  2. A tree the grid cannot show (nested alternation, polymeter, patterned arguments, at least 5 cases in a test)
+     opens read-only with a one-line reason instead of being rewritten.
+  3. A grid panel in the studio: a cell click applies exactly one B-048 operation through `apply()`, the code view
+     shows the change within one animation frame (e2e measures it), and a playing pattern hot-swaps without stopping.
+  4. The grid is keyboard operable (arrow keys move, Space toggles) and the axe test passes.
+  5. `npm test`, `npm run typecheck` and the full web e2e suite pass.
+- Notes: sharpened in sprint 261212-misty-topaz: what the grid refuses, the one-operation rule, keyboard access.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-golden-cloud · attempt: 1
+
+## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -95,26 +150,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - `npm run bench` in headless Chromium and in Node prints p50 and p95 for parse time (target 15 ms),
     scheduler tick time (target 5 ms) and render plus MIR per 4 cycles (target 200 ms).
   - It prints a pass or fail per target, and writes the results to `bench/results.json`.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-025 Build the analysis layer: the tree plus Meyda  `P2`
-- Added: 2026-12-12 · source: research brief; route chosen by Steff on 12 Dec 2026
-- Done when:
-  - `packages/mir-analyzer` returns key and scale, note density, onset positions and register straight from
-    the tree, without audio. Vitest checks it against 24 patterns in known keys, and every key matches.
-  - From a rendered buffer (B-051) it returns RMS, peak, spectral centroid, spectral rolloff and 24-band
-    loudness through Meyda (MIT, pinned).
-  - `npm run bench` shows analysis plus render under 200 ms per 4 cycles.
-- Notes:
-  - No Essentia here; Essentia is B-055.
-  - Key detection from audio for imported samples is not needed until B-055.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-022 Build the bi-directional step sequencer  `P3`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  - For 30 grid patterns, going from tree to grid and back gives identical events over 4 cycles.
-  - A grid click applies one B-048 operation, and the code view updates within one frame.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-023 Build the bi-directional piano roll  `P3`
@@ -311,16 +346,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. `npx cream render packages/cli/test/fixtures/euclid.json --cycles 1 -o /tmp/x.wav` passes on that minimum
      Node version (for example via `npx -p node@<min> node packages/cli/src/cli.ts ...`), recorded in the item.
 - Notes: publishing the CLI (B-042) will need a built bin anyway, since Node does not strip types under node_modules.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
-### B-085 Reject over-deep pattern trees with a readable error  `P3`
-- Added: 2026-12-12 · source: Gemini probe of B-027
-- Done when:
-  1. A maximum tree depth (a named constant, for example 256) is checked iteratively before any recursive pass:
-     `validateDocument`, `validateNames`, `apply` and `query` return or throw a readable issue naming the depth at
-     a tree 10,000 levels deep, and never a RangeError (vitest).
-  2. Trees at the maximum depth still validate and query (vitest).
-- Notes: today `validateDocument` overflows at depth 1000 and `validateNames` at 3000.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
