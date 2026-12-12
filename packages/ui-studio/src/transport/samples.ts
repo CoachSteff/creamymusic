@@ -37,7 +37,8 @@ async function fetchFile(url: URL, cache: Cache | undefined): Promise<ArrayBuffe
   try {
     const res = await fetch(url)
     if (!res.ok) return undefined
-    const [bytes] = await Promise.all([res.arrayBuffer(), cache?.put(url, res.clone()).catch(() => {})])
+    const copy = cache ? res.clone() : undefined // before the body is read: a read body cannot be cloned
+    const [bytes] = await Promise.all([res.arrayBuffer(), copy && cache?.put(url, copy).catch(() => {})])
     return bytes
   } catch {
     return undefined
