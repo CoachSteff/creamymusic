@@ -2,8 +2,8 @@
 //
 // connect-src is 'self' only: the page cannot reach an LLM provider or any other origin directly, so every
 // model call goes through llm:request in the main process.
-// 'unsafe-eval' is there because ajv compiles the pattern-tree validators with new Function at load time;
-// precompiled validators (B-063) will let it go.
+// There is no 'unsafe-eval': the pattern-tree validators are precompiled (B-063), so nothing calls eval or
+// new Function.
 
 import { createHash } from 'node:crypto'
 
@@ -19,7 +19,7 @@ export function inlineScriptHashes(html: string): string[] {
 export function contentSecurityPolicy(scriptHashes: string[] = []): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-eval' ${scriptHashes.join(' ')}`.trim(),
+    `script-src 'self' ${scriptHashes.join(' ')}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self' data:",

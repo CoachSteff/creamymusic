@@ -7,6 +7,8 @@ const port = Number(process.env.STUDIO_PORT ?? 4150)
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.pw.ts',
+  // Builds dist-e2e/ for csp.pw.ts (B-063).
+  globalSetup: './e2e/build-for-csp.ts',
   fullyParallel: true,
   use: { baseURL: `http://localhost:${port}` },
   webServer: {
