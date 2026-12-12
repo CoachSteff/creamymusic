@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CASES, DURATION, SAMPLE_RATE, SEED, testSample } from '../test/cases.ts';
+import { CASES, DURATION, SAMPLE_RATE, SEED, STRESS_16, testSample } from '../test/cases.ts';
 import { differenceDb } from '../test/compare.ts';
-import { renderOffline } from './engine.ts';
+import { CEILING, KNEE, renderOffline, softClip } from './engine.ts';
 import { harmonics } from './oscillators.ts';
 import { decodeWav, encodeWav } from './wav.ts';
 import { soundEvents, noteNumber } from './from-core.ts';
@@ -137,5 +137,39 @@ describe('wav and core adapter', () => {
       [0, 60, 'sawtooth'], [2 / 3, undefined, 'hh'], [4 / 3, 67, 'sawtooth'],
     ]);
     expect(noteNumber('eb3')).toBe(51);
+  });
+});
+
+describe('master soft clipper (B-081)', () => {
+  it('passes the linear range through unchanged and bends smoothly above the knee', () => {
+    for (const x of [0, 0.1, -0.5, KNEE, -KNEE]) expect(softClip(x)).toBe(x);
+    const h = 1e-6;
+    expect((softClip(KNEE + h) - KNEE) / h).toBeCloseTo(1, 4); // the slope is continuous at the knee
+    let prev = softClip(KNEE);
+    for (let x = KNEE + 0.01; x < 100; x *= 1.05) {
+      const y = softClip(x);
+      expect(y).toBeGreaterThan(prev);
+      expect(y).toBeLessThan(CEILING);
+      expect(softClip(-x)).toBe(-y);
+      prev = y;
+    }
+    expect(softClip(Infinity)).toBe(CEILING);
+    expect(softClip(-Infinity)).toBe(-CEILING);
+  });
+
+  it('16 simultaneous voices at default gain peak below 1 without hard clipping', () => {
+    const out = renderOffline(STRESS_16, { sampleRate: SAMPLE_RATE, duration: DURATION, seed: SEED, samples: testSample() });
+    let peak = 0;
+    let runs = 0;
+    for (const ch of out) {
+      for (let i = 0; i < ch.length; i++) {
+        peak = Math.max(peak, Math.abs(ch[i]));
+        // A hard clipper holds the rail for many samples; float rounding may repeat a value once at most.
+        if (i > 1 && Math.abs(ch[i]) > KNEE && ch[i] === ch[i - 1] && ch[i] === ch[i - 2]) runs++;
+      }
+    }
+    expect(peak).toBeGreaterThan(KNEE); // the sum really does exceed full scale and reaches the clipper
+    expect(peak).toBeLessThan(CEILING);
+    expect(runs).toBe(0);
   });
 });
