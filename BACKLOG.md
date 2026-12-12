@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 81
+next_id: 86
 last_groomed: 2026-12-12
 ---
 
@@ -40,31 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-### B-051 Build the headless renderer  `P2`
-- Added: 2026-12-12 · source: ADR-001
-- Done when:
-  1. A new workspace package `packages/cli` (`@creamymusic/cli`, MIT, bin `cream`) exists, and from the repo root
-     `npx cream render <file> --cycles 4 -o out.wav` writes a WAV in Node. `<file>` is a B-048 pattern document
-     (`.json`, checked with `assertDocument`) or mini-notation text (`.mini` or `.txt`, parsed with `parseDocument`).
-     Invalid input exits non-zero with the validator's or parser's message and writes no file (tested).
-  2. A vitest test renders a 4-cycle fixture at the default 0.5 cps and reads it back with `decodeWav`: the length is
-     exactly cycles / cps × sample rate frames, RMS is above -40 dBFS, and no sample reaches 1.0. `--cps` and
-     `--sample-rate` change the length accordingly (tested).
-  3. One library function, `render(doc, { cycles, cps, sampleRate })`, is the only render path. The browser runs the
-     same function through `OfflineAudioContext` (the existing `renderInBrowser`), and a headless Chromium check
-     (extending `npm run test:browser -w @creamymusic/audio-engine` or a new script) shows the browser output equals
-     the Node output sample for sample on the same fixture.
-  4. `cream render --json` prints `{ "renderMs": n, "cycles": n, "frames": n, "sampleRate": n }`, and the browser
-     path returns the same fields. B-020 consumes them; no bench harness in this item.
-  5. Argument parsing uses `node:util` `parseArgs`: no new runtime dependency. `npm test`, `npm run typecheck` and
-     `npm run licences` pass.
-- Notes: this replaces B-024. The MIR loop (B-029), the agent eval (B-028) and agents working without a
-  browser all depend on it.
-  - Sharpened in sprint 261212-misty-topaz: input formats, exact frame count, one render path, `--json` fields.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-nimble-cascade · attempt: 1
-
 ### B-063 Precompile the tree validator for a strict CSP  `P3`
 - Added: 2026-12-12 · source: B-048 worker 261212-first-titanium
 - Done when:
@@ -84,27 +59,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Started: 2026-12-12
 - Sprint: 261212-misty-topaz · worker: 261212-open-bison · attempt: 1
-
-### B-027 Generate the function allow-list and validator  `P3`
-- Added: 2026-12-12 · source: PRD risk "hallucination"
-- Done when:
-  1. A script (`npm run gen:allowlist -w @creamymusic/core`) builds `packages/core/src/allowlist.json` from the B-048
-     schema and `PARAMS`: every node type, every operation name, and the param names per node type. A test fails
-     when the committed file is stale.
-  2. `validateNames(input)`, exported from `@creamymusic/core`, checks a pattern document or an operation list. Each
-     issue names the unknown name, its JSON path and the closest allowed name, for example
-     `unknown node type "sequnce" at /root/children/0; did you mean "sequence"?`.
-  3. A vitest test feeds 10 invented names (at least 4 node types, 3 operations, 3 params) and gets exactly one such
-     issue for each.
-  4. Every B-053 behaviour case, parsed with `parseDocument`, and every pattern-document fixture in the repo validate
-     with zero issues; the test counts them and asserts the count is above 0. Mini-notation examples fenced in
-     `docs/` that parse are included the same way.
-  5. It runs in `npm test`.
-- Notes: sharpened in sprint 261212-misty-topaz: the allow-list covers node types, operations and params, because
-  the tree has no free function names.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-nimble-stream · attempt: 1
 
 ### B-073 Close and reorder editor tabs  `P3`
 - Added: 2026-12-12 · source: B-018 worker 261212-true-olive
@@ -150,6 +104,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261212-misty-topaz · worker: 261212-windy-cove · attempt: 1
 
 ## Ready
+
+### B-081 Give the engine master headroom so overlapping voices never clip  `P2`
+- Added: 2026-12-12 · source: B-051 worker 261212-nimble-cascade
+- Done when:
+  1. Rendering `c3 [e3 g3] <a3 b3> ~` for 8 cycles with `npx cream render` peaks below 1.0 (today 1.06), checked by a
+     vitest test with `decodeWav`.
+  2. A stress test of 16 simultaneous voices at default gain peaks below 1.0 with no hard clipping, through a master
+     headroom stage or a soft limiter in packages/audio-engine; the Node and browser paths stay bit-identical
+     (`npm run test:browser -w @creamymusic/audio-engine`).
+  3. The goldens are regenerated (`npm run golden -w @creamymusic/audio-engine`), and the change in level is stated
+     in the commit.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -368,6 +334,44 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: recording what is played into code or the piano roll is a separate item, not part of this one.
 - Promoted: 2026-12-12 · by: session 261212-zesty-hazel
 
+### B-082 Update the PRD's JSON examples to pattern tree schema v1  `P3`
+- Added: 2026-12-12 · source: B-027 worker 261212-nimble-stream
+- Done when:
+  1. Every JSON pattern example in `docs/prd.md` uses the B-048 v1 shape, and a vitest test extracts each fenced JSON
+     block that has a `root` field and runs `validateDocument` on it with zero issues (count above 0).
+  2. `validateNames` reports zero issues on the same blocks.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-083 Suggest synonyms for invented names in the allow-list validator  `P3`
+- Added: 2026-12-12 · source: B-027 worker 261212-nimble-stream
+- Done when:
+  1. An alias table in packages/core maps common agent guesses to allowed names (at least sound to atom, sequence to
+     seq, remove to delete, and ten more taken from the B-028 eval runs or the PRD vocabulary).
+  2. `validateNames` prefers an alias over edit distance, and a vitest test asserts the suggestion for each alias.
+  3. The allow-list staleness test still passes.
+- Notes: most useful once B-026 feeds agent output through `validateNames`.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-084 Make the cream CLI run on every Node version the repo claims  `P3`
+- Added: 2026-12-12 · source: Gemini review of B-051
+- Done when:
+  1. The root `engines.node` names the first Node release that strips TypeScript types without a flag, verified
+     against the Node.js changelog (URL cited in the commit), or the CLI ships a built `.js` bin so `>=22` holds.
+  2. `npx cream render packages/cli/test/fixtures/euclid.json --cycles 1 -o /tmp/x.wav` passes on that minimum
+     Node version (for example via `npx -p node@<min> node packages/cli/src/cli.ts ...`), recorded in the item.
+- Notes: publishing the CLI (B-042) will need a built bin anyway, since Node does not strip types under node_modules.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-085 Reject over-deep pattern trees with a readable error  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-027
+- Done when:
+  1. A maximum tree depth (a named constant, for example 256) is checked iteratively before any recursive pass:
+     `validateDocument`, `validateNames`, `apply` and `query` return or throw a readable issue naming the depth at
+     a tree 10,000 levels deep, and never a RangeError (vitest).
+  2. Trees at the maximum depth still validate and query (vitest).
+- Notes: today `validateDocument` overflows at depth 1000 and `validateNames` at 3000.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
 ## Open
 
 ### B-080 Add a listener that turns an existing track into code  `P3`
@@ -528,6 +532,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-051 Build the headless renderer  `P2`
+- Done: 2026-12-12 · evidence: lead re-run: `npx cream render packages/cli/test/fixtures/euclid.json --cycles 4 -o out.wav --json` wrote 1,411,244 bytes and printed {renderMs, cycles 4, frames 352800, sampleRate 44100}; an invalid .json exits 1 with the validator's messages and writes no file; `npx vitest run packages/cli` 8/8 (exact frames, RMS -11.7/-13.2 dBFS, peak below 1, --cps/--sample-rate lengths); `npm run test:browser -w @creamymusic/audio-engine` render() bit-identical Node vs Chromium, fields match; parseArgs, no new dependency. Gemini 3.1 Pro: FAIL, 1 finding (0 confirmed as a blocker; the .ts bin runs in the repo on Node 26, and the engines floor is filed as B-084), probes 11/11 passed. On merged main: `npm test` 410/410, typecheck ok, licences 278/0, e2e 132 passed, 21 skipped · commit 92470b5, merge be11ec4 · worker 261212-nimble-cascade
+
+### B-027 Generate the function allow-list and validator  `P3`
+- Done: 2026-12-12 · evidence: lead re-run: `npm run gen:allowlist -w @creamymusic/core` writes 11 node types, 5 operations, 22 params with no diff to the committed file; allow-list tests 12/12 (staleness, 10 invented names give 10 issues with suggestions, 78 B-053 cases, 1 fixture, 3 docs examples give 0 issues); `validateNames` on "sequnce" suggests "seq". Gemini 3.1 Pro: PASS, 0 findings; probes 14/15 passed, and the failure (stack overflow at depth 3000) is system-wide, since `validateDocument` already overflows at 1000, filed as B-085. On merged main: `npm test` 410/410, typecheck ok, licences 278/0, e2e 132 passed · commit 72d3582, merge 2bee44e · worker 261212-nimble-stream
 
 ### B-019 Highlight active tokens during playback  `P2`
 - Done: 2026-12-12 · evidence: e2e/highlight.pw.ts samples every 25 ms over one cycle of "c3 [e3 g3]" at 1 cps and sees c3/e3/g3 in their windows within 30 ms (Chromium, Firefox, WebKit; lead re-run --repeat-each 3, 36/36); clock is currentTime minus outputLatency and baseLatency, a +0.1 s mutation fails it; "[c3, e3]" marks both, 0 marks one frame after stop; reduced motion drops the fade, keeps the mark; follows the active tab; lead re-run after merging main (B-012): `npm test` 386/386, typecheck ok, licences 277/0, full e2e 132 passed; on merged main after `npm run desktop:build`, `npm run test:desktop` 9/9 · commits ad78d9e, b5bf224, 47e04d5, merge 015e2a6 · worker 261212-zesty-tide
