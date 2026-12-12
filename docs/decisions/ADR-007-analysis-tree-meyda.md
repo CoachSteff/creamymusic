@@ -59,8 +59,10 @@ The name of the licence is taken as binding.
 ## Sources
 
 Retrieved 12 December 2026.
-The www.gnu.org pages were read live on 12 December 2026, but later that day www.gnu.org refused
-connections from the checking machine. Archived copies of the same pages are given as mirrors.
+The www.gnu.org pages were read live on 12 December 2026. Later that day www.gnu.org stopped answering
+from the checking machine (curl and a desktop browser both timed out), so the sources below are dated
+Wayback Machine copies of those pages, plus the SPDX licence list for the AGPL text. Each answers HTTP 200,
+and the FAQ copy holds both cited anchors (sprint 261212-misty-topaz, B-007).
 
 1. https://registry.npmjs.org/meyda
 2. https://github.com/meyda/meyda/blob/main/LICENSE.md
@@ -68,5 +70,5 @@ connections from the checking machine. Archived copies of the same pages are giv
 4. https://essentia.upf.edu/licensing_information.html
 5. https://registry.npmjs.org/essentia.js
 6. https://essentia.upf.edu/models/LICENSE
-7. https://www.gnu.org/licenses/gpl-faq.html#MereAggregation (mirror: https://web.archive.org/web/20261209192039/http://www.gnu.org/licenses/gpl-faq.html)
-8. https://www.gnu.org/licenses/agpl-3.0.html (mirror: https://web.archive.org/web/20261211094800/https://www.gnu.org/licenses/agpl-3.0.html)
+7. https://web.archive.org/web/20261209192039/http://www.gnu.org/licenses/gpl-faq.html#MereAggregation (GPL FAQ, www.gnu.org, archived 9 Dec 2026)
+8. https://web.archive.org/web/20261211094800/https://www.gnu.org/licenses/agpl-3.0.html (AGPL-3.0, www.gnu.org, archived 11 Dec 2026); canonical text also at https://spdx.org/licenses/AGPL-3.0-only.html
