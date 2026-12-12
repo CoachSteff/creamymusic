@@ -450,7 +450,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-12 · source: B-064
 - Done when: `docs/design.md`, the specimen and `tokens.json` carry Steff's three choices (fill, light-ground blue,
   dark-card links), the other options are removed from the specimen, and `node scripts/design-check.mjs` passes.
-- Waiting on: Steff, which option per rule in `docs/design/brand-options.html`, re-asked once B-066 has redone them with #24A0ED.
+- Waiting on: Steff, which option per rule in `docs/design/brand-options.html`, re-asked once B-066 has redone them with #0088FF and #0091FF.
 - Checked: 2026-12-12.
 
 ### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
