@@ -1,0 +1,15 @@
+{
+  "name": "@cream/mir-analyzer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Music information retrieval: onsets, tempo, key. Placeholder.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

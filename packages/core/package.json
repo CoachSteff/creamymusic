@@ -1,0 +1,15 @@
+{
+  "name": "@cream/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pattern core: time, events and pattern combinators. Placeholder.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}
