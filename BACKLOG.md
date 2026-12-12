@@ -36,6 +36,7 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - Sharpened in sprint 261212-amber-fountain: exact time, split invariance, cited cases, licence check.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-amber-fountain · worker: 261212-light-dolphin · attempt: 1
 
 ### B-006 Set up the monorepo skeleton  `P1`
 - Added: 2026-12-12 · source: session 261212-light-elm
@@ -59,6 +60,7 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - Sharpened in sprint 261212-amber-fountain: `npm ci` from a real clone, lockfile, scope, licence fields.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-amber-fountain · worker: 261212-sleek-brook · attempt: 1
 
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
@@ -81,6 +83,7 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - Sharpened in sprint 261212-amber-fountain: considered options, a fixed heading set, live URLs.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-amber-fountain · worker: 261212-agile-willow · attempt: 1
 
 ### B-009 Rewrite the PRD for our own engine  `P2`
 - Added: 2026-12-12 · source: research brief, ADR-001
@@ -96,6 +99,7 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
 - Notes: sharpened in sprint 261212-amber-fountain: traceability to backlog IDs and a mechanical check.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-amber-fountain · worker: 261212-quiet-pulsar · attempt: 1
 
 ### B-010 Check the name Cream for conflicts  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
@@ -113,6 +117,7 @@ app, and a public MIT repository at CoachSteff/cream, all from one codebase.
   - Sharpened in sprint 261212-amber-fountain: Nice classes, reproducible npm evidence, overall verdict.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-amber-fountain · worker: 261212-snug-ivy · attempt: 1
 
 ## Ready
 
