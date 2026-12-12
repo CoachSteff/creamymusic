@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 117
+next_id: 118
 last_groomed: 2026-12-12
 ---
 
@@ -80,26 +80,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-jade-heath (sprint 5) · worker: 261212-safe-granite · attempt: 1
 
-### B-052 Expose Cream to outside agents over MCP  `P3`
-- Added: 2026-12-12 · source: Steff ("more efficient for AI agents")
-- Done when:
-  1. `npx cream mcp` starts a Model Context Protocol server over stdio that exposes the headless B-026 tools (get tree,
-     apply operation, render to WAV through B-051, list samples, explain events); play, stop and set tempo answer
-     "not available without the studio". If an MCP SDK is used, its exact name and licence are verified on npmjs.com
-     and pinned; otherwise JSON-RPC over stdio is written by hand.
-  2. A vitest test spawns the server, lists its tools, applies operations that build a 4-cycle pattern, renders a WAV,
-     and checks the frame count and that RMS is above -40 dBFS.
-  3. The claude CLI on this Mac connects to it (a temporary MCP config, nothing written to the user's own config),
-     writes a 4-cycle pattern by tree operations, and renders a WAV. The command, transcript summary and WAV stats are
-     recorded in the item.
-  4. `npm test`, `npm run typecheck` and `npm run licences` pass.
-- Notes: sharpened in sprint 261212-misty-topaz; headless tools only, the studio host is B-102.
-  Sprint 261212-jade-heath: B-102 is done, so reuse agent-brain's tool list and `runTool`; for line 3 run
-  `claude -p --strict-mcp-config --mcp-config <temp file>` (/opt/homebrew/bin/claude) so no user config is read or written.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-jade-heath (sprint 5) · worker: 261212-polished-willow · attempt: 1
-
 ### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
 - Added: 2026-12-12 · source: Gemini review of B-013 and B-013 worker 261212-windy-cove
 - Done when:
@@ -138,6 +118,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Making the repo public is the step that removes the need for a login.
   - The fonts are believed to be OFL, which still needs checking.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+
+### B-117 Load the sample bank in Node so headless renders play drums  `P3`
+- Added: 2026-12-13 · source: B-052 worker 261212-polished-willow (`cream render` and the MCP server render drum names silent; list_samples returns [])
+- Done when:
+  1. `cream render` and `cream mcp` load the CC0 bank from ui-studio/public/samples (or a path flag) in Node, list_samples lists it, and a vitest render of "bd sd" has RMS above -40 dBFS.
+  2. The render stays bit-identical to the browser for the same pattern and bank (vitest against a recorded browser buffer hash).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-106 Guard and cover live tempo changes in the transport  `P3`
 - Added: 2026-12-12 · source: gemini probe of B-102 (confirmed by the lead: `Scheduler.setCps(0)` while playing makes origin NaN and the next poll throws RangeError) and B-102 worker 261212-long-spring
@@ -584,6 +571,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-052 Expose Cream to outside agents over MCP  `P3`
+- Done: 2026-12-13 · commit 51ea62c, merge 4863c6b · evidence (lead re-run): [1] packages/cli/src/mcp.ts, JSON-RPC 2.0
+  over stdio written by hand (no SDK, no new dependency), MCP 2026-07-28 plus the legacy initialize handshake; a hand
+  handshake lists 8 tools and play answers "not available without the studio" · [2] packages/cli/test/mcp.test.ts 5/5
+  (4-cycle pattern by 4 operations, WAV 352800 frames, RMS > -40 dBFS) · [3] worker run: Claude Code 2.1.332 with
+  `-p --strict-mcp-config --mcp-config /tmp/b052-claude.exCr/mcp.json`, one apply_operation (an alternate of 4 bars of
+  note atoms) then render 4 cycles, 4 turns, $0.15; the lead checked the WAV on disk: 44100 Hz, 2 ch, 352800 frames
+  (worker: RMS -7.95 dBFS, peak -0.81 dBFS); the lead did not repeat the paid run · [4] main 4863c6b: npm test 827/827,
+  typecheck 0, licences 311/0. Web e2e (not in this item's criteria, CLI-only change) at load 196-278 with 14 Playwright
+  runs live: 253 passed, 14 failed; the failed specs alone: 131 passed, 2 failed (live tempo, play-latency: B-100's).
+  Gemini 3.1 Pro: PASS, 0 findings (first review returned empty, retried once), probes 9/9 passed.
+  Process note: the worker wrote its evidence into BACKLOG.md; the merge kept main's file.
+  Follow-up: B-117 (Node sample bank for headless renders).
 
 ### B-075 Add a collapsible library column for projects and songs  `P2`
 - Done: 2026-12-12 · commits 0a228d3 + merges 5c46f2a, 02028e4, merge eb2b6bb · evidence (lead re-run): [1]-[6]
