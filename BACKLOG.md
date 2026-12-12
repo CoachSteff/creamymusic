@@ -59,8 +59,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-117 Load the sample bank in Node so headless renders play drums  `P3`
 - Added: 2026-12-13 · source: B-052 worker 261212-polished-willow (`cream render` and the MCP server render drum names silent; list_samples returns [])
 - Done when:
-  1. `cream render` and `cream mcp` load the CC0 bank from ui-studio/public/samples (or a path flag) in Node, list_samples lists it, and a vitest render of "bd sd" has RMS above -40 dBFS.
-  2. The render stays bit-identical to the browser for the same pattern and bank (vitest against a recorded browser buffer hash).
+  1. `cream render` and `cream mcp` load the CC0 bank from packages/ui-studio/public/samples (default) or a `--samples <dir>` flag in Node; MCP `list_samples` lists every sound in manifest.json; a vitest render of "bd sd" has RMS above -40 dBFS.
+  2. Decoding and resampling are one pure-TS path shared by the browser and Node (16-bit PCM WAV, the bank's format, to the engine rate), replacing the browser's `decodeAudioData` in packages/ui-studio/src/transport/samples.ts, so the two cannot differ: a vitest checks the decoder against a hand-built WAV (exact int16/32768 values), and an e2e test finds the browser's decoded `bd` buffer hash equal to Node's.
+  3. A missing or corrupt sample file (vitest: truncated header, wrong format) skips that file with a warning; the render still runs. `npm test`, `npm run typecheck`, `npm run licences` and the samples e2e specs pass.
+- Notes: sharpened in sprint 261213-ready-lagoon. The bank is 16-bit stereo 44.1 kHz PCM; the browser now decodes at DECODE_RATE through OfflineAudioContext (B-089), whose resampler is browser-specific, so bit-identity needs our own path. No new dependency. Headless render runs no live agent (no spend).
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-118 Give the canvas view shortcuts a fallback that browsers do not reserve  `P3`
@@ -121,7 +123,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-127 Cap Playwright workers so the e2e suite does not starve itself under load  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (load 150-205 on 18 CPUs; Firefox runs 2-3x slower)
 - Done when:
-  1. playwright.config.ts sets `workers` from the CPU count and an `E2E_WORKERS` override, documented in docs or CONTRIBUTING.md; a full run at load 100+ finishes no slower than today's default (wall time of 3 runs each, recorded).
+  1. packages/ui-studio/playwright.config.ts sets `workers` from `os.availableParallelism()` (formula commented) with an `E2E_WORKERS` override; an invalid override (0, negative, non-number) fails with a clear message; `E2E_WORKERS=2 npx playwright test e2e/studio.pw.ts` prints "using 2 workers". Documented in CONTRIBUTING.md.
+  2. Six full runs, interleaved new default and old default (Playwright's 50% of cores, via `E2E_WORKERS`), each recorded with `uptime` load at start, wall time and passed/failed/skipped: the median wall time of the new default is no worse than the old, and its failures no more.
+- Notes: sharpened in sprint 261213-ready-lagoon. Measure, do not guess the formula; B-100 attempt 2 also edits playwright.config.ts (reporters), keep the diff small.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-128 Document how to repeat a single e2e spec  `P3`
@@ -133,8 +137,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-106 Guard and cover live tempo changes in the transport  `P3`
 - Added: 2026-12-12 · source: gemini probe of B-102 (confirmed by the lead: `Scheduler.setCps(0)` while playing makes origin NaN and the next poll throws RangeError) and B-102 worker 261212-long-spring
 - Done when:
-  1. `Scheduler.setCps` and `Transport.setTempo` refuse zero, negative and non-finite cps without changing state (vitest at 0, -1, NaN, Infinity).
-  2. A Playwright test changes the tempo while playing and finds `__creamDebug.eventTimes` spacing change at the next slice with no gap or overlap.
+  1. `Scheduler.setCps` and `Transport.setTempo` refuse 0, -1, NaN, Infinity and -Infinity without changing cps or origin, stopped and playing; the next `poll()` does not throw (vitest, one case per value and state).
+  2. Vitest: `setCps` while playing keeps the cycle position continuous at the change instant (difference below 1e-9 cycles), and the events of the next slice are spaced at the new cps.
+  3. A Playwright test (chromium, firefox, webkit) changes the tempo while playing: `__creamDebug.eventTimes` intervals before the change match the old cps and after the next slice the new cps within 5 ms, with no interval shorter than the shorter of the two (no overlap) or longer than the longer (no gap); `npx playwright test e2e/<spec> --repeat-each=10` passes 10/10 per browser.
+  4. `npm test` and `npm run typecheck` pass.
+- Notes: sharpened in sprint 261213-ready-lagoon. Code: packages/ui-studio/src/transport/scheduler.ts:55 (setCps), transport.ts:268 (setTempo); time on the audio clock, never wall time (B-100 rules).
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-107 Keep user edits during an agent run out of the agent's undo step  `P3`
@@ -154,8 +161,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-110 Give each desktop e2e launch its own user-data folder  `P3`
 - Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (launches share ~/Library/Application Support/Creamymusic)
 - Done when:
-  1. Every `_electron.launch` in packages/desktop/e2e passes a fresh temp `--user-data-dir`, removed after the test; a test asserts the real profile folder's mtime is unchanged by a run.
-  2. Two `npm run test:desktop` runs started at once both pass 9/9.
+  1. Every `_electron.launch` in packages/desktop/e2e (app.ts:26) passes a fresh `mkdtemp` `--user-data-dir`; each test asserts through `app.evaluate(({ app }) => app.getPath('userData'))` that it is that temp folder, and the folder is gone after close.
+  2. The real profile folder ~/Library/Application Support/Creamymusic has the same names and mtimes before and after a `npm run test:desktop` run (the lead diffs `ls -lTR`; a Creamymusic.app left running is quit or named first).
+  3. Two `npm run test:desktop` runs started at once both pass 9/9 (or more, with the new assertions), from two checkouts if they share build output; `npm run desktop:build` passes.
+- Notes: sharpened in sprint 261213-ready-lagoon. Keep B-105's CoreMIDI global-setup as it is; failure reports stay in packages/desktop/e2e-reports.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
@@ -192,7 +201,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-116 Make `__creamDebug` appear only after the studio has mounted  `P3`
 - Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (in WebKit a test can call setCps before React's first commit)
 - Done when:
-  1. `__creamDebug` (or a `ready` flag on it) is set in a mount effect, and every e2e helper waits for it; a test that calls setCps right after goto passes 20/20 in WebKit with `--repeat-each=20`.
+  1. `__creamDebug.mounted` is false (or the hook absent) until the studio's first commit and true after it, set in a mount (layout) effect; an e2e test reads it from an init script before load and after the helper returns.
+  2. One shared e2e helper (in packages/ui-studio/e2e/, e.g. `openStudio(page)`) waits for `mounted`; every spec that reads `__creamDebug` after a goto or reload uses it (`grep` of the specs shows no other wait; any exception is listed with its reason in the hand-back).
+  3. A test that calls `setCps` straight after the helper returns keeps that cps after the first render; `--repeat-each=20` passes 20/20 in webkit, chromium and firefox.
+  4. Full `npm run test:e2e` passes with no timeout raised and no retries.
+- Notes: sharpened in sprint 261213-ready-lagoon. Hook is set in packages/ui-studio/src/transport/transport.ts:126; 15 specs read it. B-100 attempt 2 edits e2e specs too; keep the diff to the helper and call sites.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-028 Build the agent eval set  `P3`
