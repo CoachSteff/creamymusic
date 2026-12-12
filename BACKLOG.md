@@ -217,6 +217,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when: `spctl --assess` accepts the built `.app` on a Mac that has never seen it.
 - Notes: Steff has an Apple Developer ID (12 Dec 2026). Use Electron's notarisation tooling. Depends on B-012.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
+- Notes: also flip the Electron fuses (RunAsNode, inspect args off); B-012 left them at defaults because Playwright needs --inspect.
 
 ### B-033 Add the mixer with channel strips and meters  `P3`
 - Added: 2026-12-12 · source: PRD section 5
