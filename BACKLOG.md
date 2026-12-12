@@ -12,19 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-067 Restore the CS-Workx colour scheme in the design spec  `P1`
-- Added: 2026-12-12 · source: Steff ("bring back my color scheme... it's visible enough", 18:18)
-- Decided: Steff, 12 Dec 2026: CS-Workx colours as written, accent #00BFFF in every theme, white on the blue fill, blue
-  text and links on light and dark. She accepts the contrast ratios as a designer's call; do not re-raise them.
-- Done when:
-  - `docs/design/tokens.json`, `docs/design.md` and the specimen use #00BFFF and the three CS-Workx rules as written;
-    `grep -rniE "0088FF|0091FF|24A0ED|0572D1|0579D1" docs/design docs/design.md` finds nothing outside one history line.
-  - `docs/design/brand-options.html` and its PNG are removed, and `docs/design.md` has no options sections left.
-  - `node scripts/design-check.mjs` exits 0: the brand pairs are listed as accepted by Steff with their ratios, every
-    other pair still gated at AA; specimen PNGs regenerated.
-- Started: 2026-12-12
-- Sprint: 261212-new-jade · worker: 261212-zesty-lynx · attempt: 1
-
 ### B-007 Record the remaining architecture decisions  `P2`
 - Added: 2026-12-12 · source: session 261212-light-elm
 - Done when:
@@ -498,6 +485,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-067 Restore the CS-Workx colour scheme in the design spec  `P1`
+- Done: 2026-12-12 · evidence: #00BFFF in all themes with white on fill and blue links, specimen PNGs viewed by the lead;
+  grep for the B-066 shades finds only the history line (design.md 123); brand-options files removed, no options
+  sections left; `node scripts/design-check.mjs` exit 0, 272 passed, brand pairs listed as accepted by Steff · commit
+  acc86bc · worker 261212-zesty-lynx
 
 ### B-066 Switch the Creamymusic accent to #0088FF (light) and #0091FF (dark)  `P2`
 - Done: 2026-12-12 · evidence: tokens.json `override` holds the pair with per-mode derived shades (hover #0572D1/#0579D1,
