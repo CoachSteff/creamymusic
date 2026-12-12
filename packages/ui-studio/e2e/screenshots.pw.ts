@@ -15,9 +15,13 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
     await page.evaluate((t) => {
       localStorage.clear()
       localStorage.setItem('creamymusic.theme.v1', t)
+      localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+        active: 't1',
+        tabs: [{ id: 't1', name: 'Tab 1', code: '"bd ~ ~ bd ~ ~ bd ~,\n ~ ~ sd ~ ~ ~ sd ~,\n hh*8"' }],
+      }))
     }, theme)
     await page.reload()
-    for (const name of ['Piano roll', 'Mixer'])
+    for (const name of ['Step grid', 'Mixer'])
       await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()
     await page.getByTestId('capabilities').waitFor()
     await page.screenshot({ path: out(theme) })

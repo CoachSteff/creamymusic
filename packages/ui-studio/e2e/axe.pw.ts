@@ -18,7 +18,7 @@ test('the accepted brand pairs are read from design-check', () => {
 })
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
-  for (const panels of ['default', 'all panels'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -32,10 +32,23 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
           tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: `"bd*${n}"` })),
         }))
       }, theme)
+      // B-022: with the step grid, the active tab holds code the grid can show, and one cell has the focus.
+      if (panels === 'step grid')
+        await page.evaluate(() => {
+          localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+            active: 't2',
+            tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"bd ~ sd ~, hh*4"' : `"bd*${n}"` })),
+          }))
+        })
       await page.reload()
       if (panels === 'all panels')
-        for (const name of ['Piano roll', 'Mixer', 'Timeline'])
+        for (const name of ['Step grid', 'Piano roll', 'Mixer', 'Timeline'])
           await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()
+      if (panels === 'step grid') {
+        await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Step grid' }).click()
+        await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
+        await expect(page.getByRole('grid')).toBeVisible()
+      }
       await expect(page.getByTestId('capabilities')).toBeVisible()
       await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(3)
 
