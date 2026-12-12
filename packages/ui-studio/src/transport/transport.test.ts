@@ -91,4 +91,16 @@ describe('voice', () => {
     expect(voice(e('bd:2'), { counts: {}, gains: {} }).params).toMatchObject({ s: 'sine', note: 36 })
     expect(voice(e('bd'), bank).params.s).toBe('bd:0')
   })
+
+  it('keeps the parameters the pattern sets on a drum stand-in', () => {
+    const empty = { counts: {}, gains: {} }
+    for (const s of ['bd', 'sd']) {
+      const params = voice({ time: 0, duration: 0.25, params: { s, gain: 0.123, attack: 0.5 } }, empty).params
+      expect(params).toMatchObject({ gain: 0.123, attack: 0.5 })
+      expect(params.s).toBe(s === 'bd' ? 'sine' : 'noise')
+    }
+    expect(voice(e('bd'), empty).params).toMatchObject({ s: 'sine', note: 36, gain: 1, attack: 0.001, decay: 0.3 })
+    expect(voice(e('sd'), empty).params).toMatchObject({ s: 'noise', lpf: 5000, gain: 0.5, attack: 0.001 })
+    expect(voice({ time: 0, duration: 0.25, params: { s: 'sd', gain: 0.123 } }, empty).params).toMatchObject({ gain: 0.123, attack: 0.001, decay: 0.15 })
+  })
 })
