@@ -45,12 +45,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-062 Rename the public brand to Creamymusic  `P1`
 - Added: 2026-12-12 · source: B-010 verdict; Steff chose "Creamymusic" everywhere (12 Dec 2026)
 - Done when:
-  - `docs/research/name-check.md` gains a Creamymusic section with the same checks as B-010 (EUIPO and USPTO in
-    classes 9 and 42, npm package and scope, GitHub, App Store, domains), each with a URL, date and verdict.
+  - `docs/research/name-check.md` gains a Creamymusic section with the same checks as B-010 (EUIPO or TMview and
+    USPTO in classes 9, 41 and 42, for CREAMYMUSIC and CREAMY MUSIC, npm package and scope, GitHub, App Store,
+    domains), each with a URL, date and verdict. A conflict in any class stops the item as `blocked`.
   - An ADR records the name Creamymusic, the npm scope `@creamymusic`, the repo CoachSteff/creamymusic, the address
     creamymusic.coachsteff.live, and the reason (B-010).
   - The app title, README, PRD, `AGENTS.md`, `CONTRIBUTING.md` and `packages/*/package.json` use them:
-    `grep -rn "@cream/" packages docs/prd.md README.md` finds nothing, and `npm ci && npm test` still exits 0.
+    `grep -rn --exclude-dir=node_modules "@cream/" packages docs/prd.md README.md AGENTS.md CONTRIBUTING.md package.json package-lock.json`
+    finds nothing; root `package.json` has `repository` CoachSteff/creamymusic and `homepage`
+    https://creamymusic.coachsteff.live; `npm ci && npm test && npm run typecheck` exits 0.
   - `docs/source/` and the B-010 section of `name-check.md` stay unchanged as history.
 - Notes:
   - Quick check by the sprint lead, 12 Dec 2026: npm package `creamymusic` and scope `@creamymusic` free;
@@ -58,6 +61,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
     (GoDaddy). Trademark registers not yet searched.
   - If the trademark search turns up a conflict, stop and ask Steff before renaming.
   - The local folder may stay `~/Developer/cream`. B-003, B-041 and B-042 follow this item.
+  - Sharpened in sprint 261212-new-jade: class 41 (music services) added, both spellings, wider grep, typecheck.
 - Checked: 2026-12-12.
 
 ### B-061 Apply the build-time licence rule  `P2`
@@ -67,10 +71,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   - `CONTRIBUTING.md` states the rule (done 12 Dec 2026, by the sprint lead).
   - ADR-006 states the rule (in B-007).
-  - A licence script run against `package-lock.json` passes, flagging any MPL-2.0, CC-BY-4.0 or BlueOak package
-    that is not a dev or build-only dependency; it is part of the B-032 audit.
+  - `npm run licences` at the root reads `package-lock.json` and prints one line per package (name, version,
+    licence, runtime or dev); it exits 0 on main and is reusable by the B-032 audit.
+  - It exits 1 on test fixtures: an MPL-2.0 runtime dependency, a GPL dev dependency, an LGPL package, and a
+    package with no licence field; a Vitest test covers all four plus a passing fixture.
+  - Runtime or dev is taken from the lockfile's `dev` flag, not guessed from the name.
 - Notes: main holds 12 lightningcss packages (MPL-2.0), caniuse-lite (CC-BY-4.0) and graceful-fs (BlueOak-1.0.0),
   all through `@cream/ui-studio` (Tailwind v4, Vite 6).
+  - `spikes/pattern-core` has an `npm run licences` script to start from. Sharpened in sprint 261212-new-jade.
 - Checked: 2026-12-12.
 
 ### B-014 Write the Cream design spec  `P2`
@@ -82,9 +90,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
     - a mono font for code
     - a track colour palette of 8 colours
     - meter colours, as an exception to the single-accent rule, with the reason recorded
-  - A specimen page renders all three themes.
-  - Every text and foreground pair passes WCAG AA, checked with the design system's `scripts/check.mjs`.
+  - `docs/design/specimen.html` renders all three themes side by side with text, code, controls, the 8 track
+    colours and meters, and a PNG screenshot per theme sits beside it.
+  - Every text and foreground pair passes WCAG AA (4.5:1 body, 3:1 large text and UI), checked with
+    `/Users/steffvanhaverbeke/Developer/ui-design-system/scripts/check.mjs` or an equivalent script in this repo,
+    with the output (0 failures) saved in `docs/design/contrast.txt`.
+  - Each token in `docs/design.md` names the CS-Workx token it derives from.
 - Notes: resolve the tension between "a notebook, not a cockpit" and a dense DAW in the spec, and say how.
+  The design system is private and unlicensed (B-002): derive tokens, do not copy its files. Sharpened in
+  sprint 261212-new-jade.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -113,12 +127,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - `packages/core/schema/` holds a versioned JSON Schema for the tree: node types, IDs, parameters and
     source spans.
   - It comes with typed operations: insert, replace, set-param, move, delete.
-  - Vitest covers all of the following:
-    - every operation keeps the tree valid
-    - an invalid operation is rejected with a readable error
+  - The schema carries a `$id` with a version (`.../v1`) and is itself valid JSON Schema 2020-12, checked by
+    a validator in the test run.
+  - Vitest covers all of the following, run with `npx vitest run packages/core`:
+    - every operation keeps the tree valid against the schema
+    - an invalid operation (unknown node ID, wrong parameter type, deleting the root) is rejected with an error
+      that names the node ID and the field
     - serialising and loading the tree gives the same events over 8 cycles
+    - node IDs are stable: an operation never changes the ID of a node it did not target
+  - `npm test` and `npm run typecheck` at the root exit 0.
 - Notes: this replaces B-021. The tree is the source of truth, and code, grid, roll and timeline are views of
-  it.
+  it. Start from the B-047 spike in `spikes/pattern-core`. Clean-room (B-054). Any new dependency is MIT, ISC,
+  BSD or Apache-2.0. Sharpened in sprint 261212-new-jade.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-049 Build the mini-notation parser with source spans  `P2`
