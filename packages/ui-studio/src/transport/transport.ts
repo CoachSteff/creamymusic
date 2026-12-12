@@ -35,6 +35,20 @@ export type CreamDebug = {
   gridOps?: () => unknown[]
   /** The events of the pattern last handed to Play (or swapped in by a panel edit) over cycles 0..n, as "begin-end value". */
   playedEvents?: (cycles: number) => string[]
+  /** Runs the agent on the live code against recorded model replies, with no network (B-102, tests only). */
+  runAgent?: (input: {
+    provider: 'openai' | 'anthropic'
+    model: string
+    prompt: string
+    replies: unknown[]
+  }) => Promise<{
+    status: string
+    text: string
+    steps: number
+    error?: string
+    requests: number
+    results: { name: string; isError: boolean; content: string }[]
+  }>
   /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
   worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */
@@ -194,6 +208,24 @@ export class Transport {
 
   get playing() {
     return this.scheduler?.playing ?? false
+  }
+
+  /** Tempo in cycles per second. */
+  get tempo() {
+    return this.cps
+  }
+
+  /** Sets the tempo; a playing pattern changes speed from the next slice on, without stopping. */
+  setTempo(cps: number) {
+    this.cps = cps
+    if (this.scheduler?.playing) this.scheduler.setCps(cps)
+  }
+
+  /** The sample names the bank holds and how many variants each has, once it has loaded; empty if it failed. */
+  async sampleList(): Promise<{ name: string; variants: number }[]> {
+    const loaded = await this.loading
+    if (!loaded) return []
+    return Object.entries(loaded.index.counts).map(([name, variants]) => ({ name, variants }))
   }
 
   stop() {

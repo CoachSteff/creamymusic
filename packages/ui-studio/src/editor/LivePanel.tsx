@@ -10,6 +10,7 @@ import { EditorTabs } from '../tabs/EditorTabs.tsx'
 import type { LiveCode } from '../grid/live.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
+import { runStudioAgent } from '../agent/host.ts'
 
 const INITIAL = '"bd hh sd hh"'
 
@@ -50,12 +51,31 @@ export function LivePanel({ live }: { live: LiveCode }) {
         const node = playedNode.current
         return node ? query(node, r(0), r(cycles)).map((e) => `${e.whole.begin}-${e.whole.end} ${e.value}`) : []
       }
+      // An agent run against recorded model replies, no network: each llm.call answers with the next reply.
+      debug.runAgent = async ({ provider, model, prompt, replies }) => {
+        const queue = [...replies]
+        let requests = 0
+        const run = await runStudioAgent(live, {
+          provider: { id: provider, model },
+          prompt,
+          llm: {
+            call: async () => {
+              requests++
+              if (!queue.length) throw new Error('no recorded reply left')
+              return queue.shift()
+            },
+          },
+        })
+        const results = run.messages.flatMap((m) => (m.role === 'tool' ? m.results.map(({ name, isError, content }) => ({ name, isError, content })) : []))
+        return { status: run.status, text: run.text, steps: run.steps, error: run.error, requests, results }
+      }
     }
     return () => {
       live.onEdit = undefined
       if (debug) {
         delete debug.gridOps
         delete debug.playedEvents
+        delete debug.runAgent
       }
     }
   }, [live])
@@ -83,6 +103,23 @@ export function LivePanel({ live }: { live: LiveCode }) {
     transport.current!.stop()
     setPlaying(false)
   }, [])
+
+  // What the agent's StudioHost drives (B-102): the same Play and Stop as the buttons.
+  useEffect(() => {
+    const t = transport.current!
+    live.controls = {
+      play: () => {
+        const { evaluation } = live.snapshot()
+        if (!evaluation.ok) throw new Error(`the code does not evaluate (line ${evaluation.line}, column ${evaluation.column}: ${evaluation.reason})`)
+        run(code.current)
+      },
+      stop,
+      getTempo: () => t.tempo,
+      setTempo: (cps) => t.setTempo(cps),
+      listSamples: () => t.sampleList(),
+    }
+    return () => void (live.controls = undefined)
+  }, [live, run, stop])
 
   return (
     <section aria-label="Live code" className="my-6 flex max-w-3xl flex-col gap-3">

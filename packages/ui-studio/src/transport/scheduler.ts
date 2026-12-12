@@ -51,6 +51,13 @@ export class Scheduler {
     this.timer = setInterval(() => this.poll(), this.opts.tick * 1000)
   }
 
+  /** Changes the tempo. While playing, the clock is re-anchored at the cursor, so the next slice follows on in time. */
+  setCps(cps: number) {
+    const old = this.opts.cps
+    if (this.playing) this.origin += this.cursor.toNumber() / old - this.cursor.toNumber() / cps
+    this.opts.cps = cps
+  }
+
   stop() {
     clearInterval(this.timer)
     this.timer = undefined
