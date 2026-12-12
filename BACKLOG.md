@@ -40,6 +40,74 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
+### B-008 Build the walking skeleton: code that plays  `P2`
+- Added: 2026-12-12 · source: PRD phase 1
+- Done when:
+  1. `npm run dev` serves the studio on port 4150.
+  2. A Playwright test in Chromium types `"bd hh sd hh"` into the code editor and presses Ctrl+Enter, then asserts
+     that the AudioContext is `running` and that at least 8 events are scheduled within 2 s, read from a debug
+     hook (`window.__creamDebug`) the scheduler updates.
+  3. Ctrl+. stops playback, and the test asserts that no events are scheduled in the 1 s after that.
+  4. Invalid code (`"bd [hh"`) shows the parser's line and column in the UI while the last good pattern keeps
+     playing, asserted in Playwright.
+  5. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0.
+- Notes: runs on packages/core, packages/mini and a minimal packages/audio-engine voice; bd, hh and sd are synth
+  voices until B-013. Scheduler on AudioContext time with a look-ahead window. Editor is CodeMirror 6 if its
+  licence checks out (needed later by B-018 and B-019).
+- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
+- Started: 2026-12-12
+
+### B-017 Build the docked studio layout  `P2`
+- Added: 2026-12-12 · source: PRD section 5
+- Done when:
+  1. A first load shows only the code and agent chat panels (docs/design.md, "Notebook is the default"); piano
+     roll, mixer and timeline open from a View control and can be hidden again, asserted in Playwright.
+  2. Splitters are `role="separator"` with arrow-key resizing; a Playwright drag changes a panel by at least 50 px.
+  3. After resizing, opening the mixer and reloading, the same panels are open and every size is within 1 px,
+     verified in Playwright.
+  4. The theme switches between light, dark and stage through the `.theme-*` class on `<html>` and survives a
+     reload; screenshots `docs/design/studio-light.png`, `-dark.png` and `-stage.png` are committed.
+  5. The footer carries "Designed by CoachSteff" and a link to https://github.com/CoachSteff/creamymusic.
+  6. axe reports zero violations, apart from the brand-colour pairs `scripts/design-check.mjs` lists as accepted.
+  7. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0; no new runtime dependency.
+- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
+- Started: 2026-12-12
+
+### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
+- Added: 2026-12-12 · source: Steff (Astryx for controls)
+- Done when:
+  1. `npm view @astryxdesign/core version license` is recorded in the hand-back, and `package.json` pins it to an
+     exact version (no `^` or `~`), because it is in beta.
+  2. `http://localhost:4150/specimen.html`, a second Vite entry of the studio, shows Astryx Slider (horizontal
+     and vertical), TabList, DropdownMenu, Dialog, Tooltip, CommandPalette and Resizable in all three themes;
+     `docs/design/astryx-light.png`, `-dark.png` and `-stage.png` are committed.
+  3. A Playwright test reads computed styles and finds the accent at #00BFFF and the surface at each theme's
+     `--cm-surface` value.
+  4. axe reports zero violations on that page in each theme, apart from the brand-colour pairs
+     `scripts/design-check.mjs` lists as accepted.
+  5. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0.
+- Notes: B-014's specimen is static HTML, so the Astryx specimen lives in the studio. Theming Astryx from CSS
+  variables is not verified; if it fails, write a custom Astryx theme.
+- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
+- Started: 2026-12-12
+
+### B-016 Build the audio control kit: knob, fader, meter  `P2`
+- Added: 2026-12-12 · source: research brief (gaps in both kits)
+- Done when:
+  1. Vitest: `dbToGain(0)` is 1, `dbToGain(-6.0206)` is 0.5 within 1e-6, `gainToDb(0)` is -Infinity, 61 values
+     from -60 to +6 dB round-trip, and values clamp to the control's range.
+  2. In Playwright each of Knob and Fader is `role="slider"` with a unit in `aria-valuetext` ("-6.0 dB"):
+     arrow keys move one step, Shift+arrow a tenth of a step, Home and End go to the limits, and double-click
+     resets to the default.
+  3. Meter draws on a canvas with peak hold; Vitest with a fake clock shows the peak holding for 1500 ms and
+     then falling.
+  4. All three render on the studio's `specimen.html`; `docs/design/controls-light.png`, `-dark.png` and
+     `-stage.png` are committed.
+  5. axe reports zero violations, apart from the brand-colour pairs `scripts/design-check.mjs` lists as accepted.
+  6. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0; no new runtime dependency.
+- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
+- Started: 2026-12-12
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -50,16 +118,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Tabletop can read `BACKLOG.md` from it.
 - Notes: Steff chose the owner and the name (Creamymusic, 12 Dec 2026). Push only after B-006, B-054 and B-062, so the first public commit carries the
   licence and the clean-room rule.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-008 Build the walking skeleton: code that plays  `P2`
-- Added: 2026-12-12 · source: PRD phase 1
-- Done when:
-  - `npm run dev` serves the studio on port 4150.
-  - A Playwright test in Chromium types `"bd hh sd hh"` and presses Ctrl+Enter, then asserts that the
-    AudioContext is `running` and that at least 8 events are scheduled within 2 s.
-  - Ctrl+. stops playback, and the test asserts that no events are scheduled after that.
-- Notes: runs on the B-047 core and a minimal B-050 voice. A synth-only pattern is enough until B-013.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-051 Build the headless renderer  `P2`
@@ -106,35 +164,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes:
   - Do not redistribute Dirt-Samples, which has no licence. Start from Clean-Samples.
   - GitHub has rate-limited raw downloads since May 2025.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
-- Added: 2026-12-12 · source: Steff (Astryx for controls)
-- Done when:
-  - The specimen page from B-014 shows Astryx Slider (horizontal and vertical), TabList, DropdownMenu,
-    Dialog, Tooltip, CommandPalette and Resizable in the CS-Workx colours and fonts, in all three themes.
-  - axe reports zero violations on that page.
-  - `@astryxdesign/core` is pinned to an exact version, because it is in beta.
-- Notes: theming Astryx from CSS variables is not yet verified. If it fails, write a custom Astryx theme.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-016 Build the audio control kit: knob, fader, meter  `P2`
-- Added: 2026-12-12 · source: research brief (gaps in both kits)
-- Done when:
-  - Knob, Fader (dB scale) and Meter (canvas, with peak hold) render on the specimen page.
-  - Vitest covers the dB to gain mapping and the clamping.
-  - In Playwright, each control is operable by keyboard: arrow keys change the value, Shift gives fine
-    steps, and double-click resets.
-  - axe reports zero violations.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-017 Build the docked studio layout  `P2`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  - The studio shows code, agent chat, piano roll, mixer and timeline panels, which can be resized and
-    hidden.
-  - The layout survives a reload, verified in Playwright.
-  - The footer carries "Designed by CoachSteff" and a link to the source code.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-018 Add a multi-tab editor with persistence and undo  `P2`
