@@ -4,6 +4,7 @@
 // B-075: it shows the open song of the library. Opening another song stops playback and sets that song's tempo.
 
 import type { EditorState } from '@codemirror/state'
+import { query, r, type PatternNode } from '@creamymusic/core'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { evaluate } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
@@ -48,6 +49,7 @@ export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps)
     return () => { t.onSamples = undefined }
   }, [])
   const playingCode = useRef<PlayingCode>(undefined)
+  const playedNode = useRef<PatternNode>(undefined)
   const highlight = useRef<ReturnType<typeof soundingHighlight>>(null)
   highlight.current ??= soundingHighlight({
     code: () => playingCode.current,
@@ -77,11 +79,16 @@ export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps)
       setError(null)
       if (!transport.current!.playing) return
       playingCode.current = { text, spans: spanIndex(node, offset) }
+      playedNode.current = node
       void transport.current!.play(node)
     }
     const debug = window.__creamDebug
     if (debug) {
       debug.gridOps = () => [...live.applied]
+      debug.playedEvents = (cycles) => {
+        const node = playedNode.current
+        return node ? query(node, r(0), r(cycles)).map((e) => `${e.whole.begin}-${e.whole.end} ${e.value}`) : []
+      }
       // An agent run against recorded model replies, no network: each llm.call answers with the next reply.
       debug.runAgent = async ({ provider, model, prompt, replies }) => {
         const queue = [...replies]
@@ -105,6 +112,7 @@ export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps)
       live.onEdit = undefined
       if (debug) {
         delete debug.gridOps
+        delete debug.playedEvents
         delete debug.runAgent
       }
     }
@@ -122,6 +130,7 @@ export function LivePanel({ live, song, states, onTabs, onCps }: LivePanelProps)
     setError(null)
     playingCode.current = { text, spans: spanIndex(result.node, result.offset) }
     setPlaying(true)
+    playedNode.current = result.node
     transport.current!.play(result.node).catch((e: unknown) => {
       setPlaying(false)
       setError(`Audio could not start: ${e instanceof Error ? e.message : String(e)}`)

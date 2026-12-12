@@ -38,6 +38,7 @@ function reasonFor(node: PatternNode): string {
     case 'rev': return 'rev plays the steps backwards; the grid shows them in order.';
     case 'every': return 'every changes some cycles only; the grid shows one repeating cycle.';
     case 'degrade': return 'Random drops (?) do not fit the grid, which shows steps that always play.';
+    case 'arp': return 'An arpeggiator (^arp) plays its notes one after another; edit it in the arpeggiator panel.';
     case 'stack': return 'Layers inside a step (a, b) do not fit the grid.';
     case 'seq': return 'A subdivided step ([a b]) does not fit the grid; use 8 or 16 steps instead.';
     case 'fast': return 'A sped-up group or a fractional step count (*n) does not fit the grid.';

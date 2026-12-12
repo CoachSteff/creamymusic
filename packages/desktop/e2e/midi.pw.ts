@@ -6,16 +6,34 @@ import { launch } from './app.ts'
 test('lists every CoreMIDI output the app can see, without a permission prompt', async () => {
   const { app, page } = await launch()
   try {
-    const fromWebMidi = await page.evaluate(async () => {
-      const access = await navigator.requestMIDIAccess()
-      return [...access.outputs.values()].map((o) => o.name ?? '')
-    })
-    await page.getByRole('button', { name: 'Show MIDI outputs' }).click()
+    // B-105: CoreMIDI is a live, external list. Under load, Chromium's first MIDI session can start before
+    // CoreMIDI has published every endpoint (the page saw [] and the app a moment later saw a port), or its
+    // initialisation can fail outright (InvalidStateError). So compare a Web MIDI snapshot and the app's list
+    // taken back to back, and read both again until they agree; the test timeout still bounds the wait.
+    const button = page.getByRole('button', { name: /(Show|Refresh) MIDI outputs/ })
     const list = page.getByTestId('midi-outputs')
-    await expect(list).toBeVisible()
-    const shown = await list.locator('li').allTextContents()
+    let fromWebMidi: string[] = []
+    let shown: string[] = []
+    const misses: string[] = []
+    await expect(async () => {
+      fromWebMidi = []
+      shown = []
+      try {
+        fromWebMidi = await page.evaluate(async () => {
+          const access = await navigator.requestMIDIAccess()
+          return [...access.outputs.values()].map((o) => o.name ?? '')
+        })
+        await button.click()
+        await expect(list).toBeVisible({ timeout: 1000 })
+        shown = await list.locator('li').allTextContents()
+        expect(shown).toEqual(fromWebMidi.length ? fromWebMidi : ['No MIDI outputs found'])
+      } catch (e) {
+        misses.push(`${(e as Error).message.split('\n')[0]} (web midi ${JSON.stringify(fromWebMidi)}, shown ${JSON.stringify(shown)})`)
+        throw e
+      }
+    }).toPass({ intervals: [250, 500, 1000] })
     test.info().annotations.push({ type: 'midi outputs', description: JSON.stringify(fromWebMidi) })
-    expect(shown).toEqual(fromWebMidi.length ? fromWebMidi : ['No MIDI outputs found'])
+    if (misses.length) test.info().annotations.push({ type: 'midi reads that disagreed', description: misses.join(' | ') })
     if (process.env.EXPECT_IAC === '1') expect(shown.some((n) => n.includes('IAC Driver'))).toBe(true)
   } finally {
     await app.close()

@@ -1,6 +1,7 @@
 // A pattern is a pure function of time: query(tree, begin, end) returns the events active in [begin, end).
 // Time is measured in cycles and is always an exact Rational.
 
+import { queryArp } from './arp.ts';
 import { parseRational, r, Rational } from './rational.ts';
 import { depthIssue, ValidationError } from './schema.ts';
 import type { PatternNode, Transform, Value } from './tree.ts';
@@ -160,6 +161,9 @@ function queryTree(node: PatternNode, span: Span): Event[] {
       const amount = parseRational(node.amount).toNumber();
       return queryTree(node.child, span).filter((e) => chance(node.seed, e.whole.begin) >= amount);
     }
+
+    case 'arp':
+      return queryArp(node, span, (s) => queryTree(node.child, s));
 
     case 'every': {
       const n = BigInt(node.n);

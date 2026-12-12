@@ -14,7 +14,7 @@ describe('pattern tree schema v1', () => {
   });
 
   it('defines every node type, source spans and the five operations', () => {
-    for (const t of ['atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every', 'degrade']) {
+    for (const t of ['atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every', 'degrade', 'arp']) {
       expect(schema.$defs).toHaveProperty(t);
       expect(schema.$defs[t as 'atom'].properties).toHaveProperty('span');
     }
