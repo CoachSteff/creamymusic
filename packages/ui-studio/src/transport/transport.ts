@@ -31,6 +31,8 @@ export type CreamDebug = {
   marks: () => Mark[]
   /** The simulated agent edit: replaces the active tab's code in one undoable transaction (B-018). */
   agentEdit?: (text: string) => void
+  /** Operations the step grid applied, oldest first (B-022). */
+  gridOps?: () => unknown[]
   /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
   worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */
@@ -186,6 +188,10 @@ export class Transport {
       this.playLatency = performance.now() - this.playStarted
       this.playStarted = undefined
     }
+  }
+
+  get playing() {
+    return this.scheduler?.playing ?? false
   }
 
   stop() {

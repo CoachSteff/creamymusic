@@ -19,6 +19,8 @@ export type EditorTabsProps = {
   onChange?: (code: string) => void
   /** More editor extensions, in every tab's state. */
   extensions?: Extension[]
+  /** Hands out a writer that puts new code into the active tab as one undo step of its own (the step grid, B-022). */
+  onEditor?: (write: (code: string) => void) => void
 }
 
 const storage = () => (typeof localStorage === 'undefined' ? undefined : localStorage)
@@ -34,7 +36,7 @@ const UNDO_CLOSE_MS = 15_000
 type Closed = { tab: Tab; index: number; editorState?: EditorState }
 type Notice = { text: string; undo: boolean }
 
-export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: EditorTabsProps) {
+export function EditorTabs({ initial, onRun, onStop, onChange, extensions, onEditor }: EditorTabsProps) {
   const [loaded] = useState<TabsState>(() => loadTabs(storage(), initial))
   const [state, setState] = useState(loaded)
   const [editing, setEditing] = useState<string | null>(null)
@@ -56,6 +58,21 @@ export function EditorTabs({ initial, onRun, onStop, onChange, extensions }: Edi
 
   useEffect(() => {
     changed.current?.(latest.current.tabs.find((t) => t.id === latest.current.active)!.code)
+    // Only the changed stretch is replaced, so the cursor and the sounding highlight stay where they were.
+    onEditor?.((code: string) => {
+      const view = api.current?.view
+      if (!view) return
+      const old = view.state.doc.toString()
+      let from = 0
+      while (from < old.length && from < code.length && old[from] === code[from]) from++
+      let tail = 0
+      while (tail < old.length - from && tail < code.length - from && old[old.length - 1 - tail] === code[code.length - 1 - tail]) tail++
+      if (from === old.length && from === code.length) return
+      view.dispatch({
+        changes: { from, to: old.length - tail, insert: code.slice(from, code.length - tail) },
+        annotations: [isolateHistory.of('full'), Transaction.userEvent.of('input.grid')],
+      })
+    })
     const debug = window.__creamDebug
     if (!debug) return
     // The simulated agent edit: the whole text replaced in one transaction, which is one undo step of its own.

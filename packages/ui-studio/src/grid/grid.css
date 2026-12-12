@@ -1,0 +1,94 @@
+/* The step grid (B-022), inside a dense tool panel. Neutral ramp only: a step that plays is filled with the ink,
+   like a pressed toggle; one that rests has a faint edge (3:1, docs/design.md). Every fourth step starts a beat. */
+
+.cm-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-gap);
+}
+.cm-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cm-grid-row {
+  display: grid;
+  gap: 2px;
+  align-items: center;
+}
+.cm-grid-head {
+  color: var(--cm-fg-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.cm-grid-head:first-child {
+  text-align: start;
+}
+.cm-grid-sound {
+  padding-inline-end: 8px;
+  font-family: var(--cm-font-mono, ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace);
+  color: var(--cm-fg);
+  white-space: nowrap;
+}
+.cm-grid-row > .cm-beat:not(:nth-child(2)) {
+  margin-inline-start: 4px;
+}
+.cm-cell {
+  display: block;
+  width: 100%;
+  height: var(--cm-row);
+  padding: 0;
+  border: 1px solid var(--cm-fg-faint);
+  border-radius: var(--cm-radius);
+  background: var(--cm-surface);
+  cursor: pointer;
+  transition: background-color 180ms var(--cm-ease), border-color 180ms var(--cm-ease);
+}
+.cm-cell:hover {
+  border-color: var(--cm-fg-soft);
+}
+.cm-cell[aria-pressed="true"] {
+  background: var(--cm-fg);
+  border-color: var(--cm-fg);
+}
+.cm-cell:focus-visible {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-cell {
+    transition: none;
+  }
+}
+@media (pointer: coarse) {
+  .cm-cell {
+    min-height: var(--cm-touch);
+  }
+}
+.cm-grid-add {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-gap);
+  flex-wrap: wrap;
+}
+.cm-grid-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cm-input {
+  min-height: var(--cm-control);
+  padding: 0 8px;
+  border: 1px solid var(--cm-fg-faint);
+  border-radius: var(--cm-radius);
+  background: var(--cm-surface);
+  color: var(--cm-fg);
+  font: inherit;
+}
+.cm-input:focus-visible {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 1px;
+}
+.cm-grid-readonly {
+  color: var(--cm-fg);
+}

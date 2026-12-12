@@ -1,16 +1,18 @@
 // Code in, sound out: the editor, Play and Stop, and the parser's error when the code does not parse.
-// A failed evaluation keeps the last good pattern playing.
+// A failed evaluation keeps the last good pattern playing. `live` shares the code with the step grid (B-022):
+// a grid edit lands in the editor through it and swaps the playing pattern without stopping.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { evaluate } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
 import { EditorTabs } from '../tabs/EditorTabs.tsx'
+import type { LiveCode } from '../grid/live.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 
 const INITIAL = '"bd hh sd hh"'
 
-export function LivePanel() {
+export function LivePanel({ live }: { live: LiveCode }) {
   const transport = useRef<Transport>(null)
   transport.current ??= new Transport()
   const code = useRef(INITIAL)
@@ -30,9 +32,27 @@ export function LivePanel() {
     active: () => transport.current!.soundingNodes(),
   })
 
+  useEffect(() => {
+    live.onEdit = ({ code: text, node, offset }) => {
+      code.current = text
+      setError(null)
+      if (!transport.current!.playing) return
+      playingCode.current = { text, spans: spanIndex(node, offset) }
+      void transport.current!.play(node)
+    }
+    const debug = window.__creamDebug
+    if (debug) debug.gridOps = () => [...live.applied]
+    return () => {
+      live.onEdit = undefined
+      if (debug) delete debug.gridOps
+    }
+  }, [live])
+
   const run = useCallback((text: string) => {
     code.current = text
-    const result = evaluate(text)
+    // The grid's tree keeps its node ids from edit to edit; it is used when the code is still what it printed.
+    const shared = live.snapshot()
+    const result = shared.code === text ? shared.evaluation : evaluate(text)
     if (!result.ok) {
       setError(`Line ${result.line}, column ${result.column}: ${result.reason}`)
       return
@@ -44,7 +64,7 @@ export function LivePanel() {
       setPlaying(false)
       setError(`Audio could not start: ${e instanceof Error ? e.message : String(e)}`)
     })
-  }, [])
+  }, [live])
 
   const stop = useCallback(() => {
     transport.current!.stop()
@@ -79,7 +99,11 @@ export function LivePanel() {
         initial={INITIAL}
         onRun={run}
         onStop={stop}
-        onChange={(text) => (code.current = text)}
+        onChange={(text) => {
+          code.current = text
+          live.setCode(text)
+        }}
+        onEditor={(write) => (live.write = write)}
         extensions={[highlight.current]}
       />
       {error && (
