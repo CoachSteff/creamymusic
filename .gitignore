@@ -8,3 +8,4 @@ test-results/
 playwright-report/
 packages/desktop/build/
 dist-e2e/
+bench/results.json

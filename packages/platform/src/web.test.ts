@@ -173,6 +173,26 @@ describe('llm', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
+  it('sends a raw body for tool calling and returns the provider JSON (B-026)', async () => {
+    const reply = { choices: [{ message: { role: 'assistant', content: null, tool_calls: [] } }] }
+    const fetch = vi.fn(async (..._args: Parameters<typeof globalThis.fetch>) => ok(reply))
+    const p = createWebPlatform({ localStorage: new FakeLocalStorage(), fetch })
+    const body = { model: 'qwen3', messages: [{ role: 'user', content: 'hi' }], tools: [{ type: 'function', function: { name: 'play', parameters: { type: 'object' } } }] }
+    expect(await p.llm.call({ provider: 'ollama', body })).toEqual(reply)
+    expect(String(fetch.mock.calls[0]![0])).toBe('http://localhost:11434/v1/chat/completions')
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]!.body))).toEqual(body)
+    await expect(p.llm.call({ provider: 'openai', body: {} })).rejects.toThrow(/needs a model/)
+    await expect(p.llm.call({ provider: 'local', body: { model: 'm', stream: true } })).rejects.toThrow(/Streaming/)
+    await p.llm.setKey('azure', 'az')
+    await expect(p.llm.call({ provider: 'azure', body })).rejects.toThrow(/resource endpoint/)
+    await expect(p.llm.call({ provider: 'azure', body, endpoint: 'http://res.openai.azure.com' })).rejects.toThrow(/Not an Azure/)
+    await expect(p.llm.call({ provider: 'azure', body, endpoint: 'https://res.openai.azure.com.evil.example' })).rejects.toThrow(/Not an Azure/)
+    await p.llm.call({ provider: 'azure', body, endpoint: 'https://res.openai.azure.com/' })
+    expect(String(fetch.mock.calls[1]![0])).toBe('https://res.openai.azure.com/openai/v1/chat/completions')
+    expect((fetch.mock.calls[1]![1]!.headers as Record<string, string>)['api-key']).toBe('az')
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
   it('reports provider errors and is unavailable without fetch or storage', async () => {
     const fetch = vi.fn(async () => new Response('no', { status: 401 }))
     const p = createWebPlatform({ localStorage: new FakeLocalStorage(), fetch })

@@ -80,7 +80,8 @@ export interface Osc {
 
 // LLM (ADR-003: the user's own key, stored on the device, sent only to the provider's host)
 
-export type LlmProviderId = 'openai' | 'anthropic' | 'local'
+/** `local` is LM Studio's default server, `ollama` Ollama's; both speak the OpenAI Chat Completions shape. */
+export type LlmProviderId = 'openai' | 'azure' | 'anthropic' | 'local' | 'ollama'
 
 export interface LlmMessage {
   role: 'system' | 'user' | 'assistant'
@@ -92,6 +93,20 @@ export interface LlmRequest {
   model: string
   messages: LlmMessage[]
   maxTokens?: number
+  /** Azure OpenAI only: the resource endpoint, such as https://my-resource.openai.azure.com. */
+  endpoint?: string
+}
+
+/**
+ * A provider request whose body the caller builds (the agent's tool-calling adapters). The platform picks the
+ * URL and adds the key, so the key never reaches the caller and goes only to the provider's own host.
+ */
+export interface LlmCall {
+  provider: LlmProviderId
+  /** The JSON request body, in the provider's own shape. It must name a `model` and must not ask to stream. */
+  body: Record<string, unknown>
+  /** Azure OpenAI only, as in LlmRequest. */
+  endpoint?: string
 }
 
 export interface Llm {
@@ -100,6 +115,8 @@ export interface Llm {
   hasKey(provider: LlmProviderId): Promise<boolean>
   forgetKey(provider: LlmProviderId): Promise<void>
   complete(request: LlmRequest): Promise<string>
+  /** Sends a provider-shaped body and resolves to the provider's parsed JSON response. */
+  call(request: LlmCall): Promise<unknown>
 }
 
 // Storage

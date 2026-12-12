@@ -2,32 +2,16 @@
 // mixed pattern, p50 and p95 over 20 runs. Fails (exit 1) when p95 is 200 ms or more, the closed-loop budget.
 // Needs Node 22.18 or later (built-in type stripping).
 
-import { render } from '@creamymusic/audio-engine';
-import { parseDocument } from '@creamymusic/mini';
-import { analyseBuffer, analyseTree } from '../src/index.ts';
+import { analysisOnce as once, CYCLES, SOURCE } from './analysis.ts';
 
 // The repo has no @types/node in this package; this is the one piece of `process` the script needs.
 const proc = (globalThis as unknown as { process: { version: string; exitCode?: number } }).process;
 
-const CYCLES = 4;
 const RUNS = 20;
 const WARMUP = 3;
 const P95_LIMIT_MS = 200;
-const SOURCE = '[bd(3,8), hh*8, ~ sd, <c3 e3 g3 [a3 c4]>*2, <[c5 e5] g5 b4 d5>]';
 
-const doc = parseDocument(SOURCE);
 const percentile = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)];
-
-async function once() {
-  const t0 = performance.now();
-  const out = await render(doc, { cycles: CYCLES });
-  const t1 = performance.now();
-  const tree = analyseTree(doc, { cycles: CYCLES });
-  const t2 = performance.now();
-  const audio = analyseBuffer(out.channels, out.sampleRate);
-  const t3 = performance.now();
-  return { render: t1 - t0, tree: t2 - t1, buffer: t3 - t2, total: t3 - t0, treeResult: tree, audioResult: audio };
-}
 
 for (let i = 0; i < WARMUP; i++) await once();
 const runs: Awaited<ReturnType<typeof once>>[] = [];

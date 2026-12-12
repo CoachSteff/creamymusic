@@ -79,7 +79,7 @@ describe('llm proxy', () => {
     expect(() => checkRequest({ ...request, provider: 'evil' })).toThrow(/Unknown LLM provider/)
     expect(() => checkRequest({ ...request, messages: [{ role: 'tool', content: 'x' }] })).toThrow(/Malformed/)
     expect(() => checkRequest({ ...request, maxTokens: -1 })).toThrow(/maxTokens/)
-    expect(checkRequest({ ...request, extra: 'dropped' })).toEqual({ ...request, maxTokens: undefined })
+    expect(checkRequest({ ...request, extra: 'dropped' })).toEqual({ ...request, maxTokens: undefined, endpoint: undefined })
   })
 
   it('needs a key for a hosted provider and sends it only from the main process', async () => {
@@ -93,6 +93,24 @@ describe('llm proxy', () => {
     expect(init.headers['x-api-key']).toBe('k')
     proxy.forgetKey('anthropic')
     expect(proxy.hasKey('anthropic')).toBe(false)
+  })
+
+  it('sends a raw tool-calling body with the key added in the main process (B-026)', async () => {
+    const reply = { choices: [{ message: { role: 'assistant', content: 'ok' } }] }
+    const fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => reply }))
+    const proxy = new LlmProxy(fetch, {})
+    const body = { model: 'deploy-1', messages: [{ role: 'user', content: 'hi' }], tools: [] }
+    await expect(proxy.call({ provider: 'azure', body, endpoint: 'https://res.openai.azure.com' })).rejects.toThrow(/No API key/)
+    proxy.setKey('azure', 'k')
+    expect(await proxy.call({ provider: 'azure', body, endpoint: 'https://res.openai.azure.com' })).toEqual(reply)
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, { headers: Record<string, string>; body: string }]
+    expect(url).toBe('https://res.openai.azure.com/openai/v1/chat/completions')
+    expect(init.headers['api-key']).toBe('k')
+    expect(JSON.parse(init.body)).toEqual(body)
+    await expect(proxy.call({ provider: 'azure', body, endpoint: 'https://evil.example' })).rejects.toThrow(/Not an Azure/)
+    await expect(proxy.call({ provider: 'openai', body: { ...body, stream: true } })).rejects.toThrow(/Streaming/)
+    await expect(proxy.call({ provider: 'evil', body })).rejects.toThrow(/Unknown LLM provider/)
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('takes a provider URL override only from the main process environment', () => {

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The agent layer that reads and edits patterns. Placeholder.",
+  "description": "The agent layer: typed tools on tree node ids, provider adapters and the agent loop (B-026).",
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts"
@@ -11,5 +11,14 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@creamymusic/audio-engine": "0.0.0",
+    "@creamymusic/core": "0.0.0",
+    "@creamymusic/mir-analyzer": "0.0.0",
+    "@creamymusic/platform": "0.0.0"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0"
   }
 }

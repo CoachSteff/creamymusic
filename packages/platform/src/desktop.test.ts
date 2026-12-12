@@ -9,6 +9,7 @@ function fakeBridge() {
     osc: { send: vi.fn(async () => {}) },
     llm: {
       complete: vi.fn(async () => 'from main'),
+      call: vi.fn(async () => ({ from: 'main' })),
       setKey: vi.fn(async (p: string, k: string) => void keys.set(p, k)),
       hasKey: vi.fn(async (p: string) => keys.has(p)),
       forgetKey: vi.fn(async (p: string) => void keys.delete(p)),

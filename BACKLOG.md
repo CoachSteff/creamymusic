@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 100
+next_id: 103
 last_groomed: 2026-12-12
 ---
 
@@ -11,48 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-020 Add the benchmark harness for the PRD targets  `P2`
-- Added: 2026-12-12 · source: PRD section 6
-- Done when:
-  1. `npm run bench` at the repo root runs in Node and in headless Chromium (Playwright, no network) and prints p50 and
-     p95 over at least 30 runs for: parse time of the B-053 corpus and of a 200-line document (target 15 ms), scheduler
-     tick time over 100 ticks of a dense pattern (target 5 ms), and render plus analysis per 4 cycles (target 200 ms,
-     reusing `bench:analysis` from B-025).
-  2. It prints pass or fail per target and writes `bench/results.json` ({ env, loadAverage, cpus, node and browser
-     versions, metrics: [{ name, p50, p95, target, pass }] }); a vitest test validates a fresh results file against
-     that shape.
-  3. It prints the one-minute load average and, above the CPU count, marks the run `"reliable": false` and exits 2 with
-     a one-line reason instead of a pass or fail; `--force` runs the gate anyway.
-  4. `npm test`, `npm run typecheck` and `npm run licences` pass; the old `npm run bench -w @creamymusic/mini` is folded in
-     or still works.
-- Notes:
-  - `npm run bench:analysis -w @creamymusic/mir-analyzer` meets p95 < 200 ms at load average below 20 (p95 about
-    58 ms) but fails at load 60+ (B-025 worker), hence line 3.
-  - Sharpened in sprint 261212-misty-topaz: named corpora, a results schema, a load guard.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-quiet-elk · attempt: 1
-
-### B-026 Build the agent tool harness and provider adapters  `P3`
-- Added: 2026-12-12 · source: PRD section 3, ADR-001
-- Done when:
-  1. packages/agent-brain exports the tools get tree, apply operation, render, play, stop, set tempo, list samples and
-     explain events, each with a JSON schema; the apply-operation schema is derived from the core operation schema, not
-     copied (a vitest test asserts they are equal, and every tool schema passes the JSON Schema meta-schema).
-  2. Tool calls run through `validateNames` and `operationIssues`: an invalid operation returns a readable error to the
-     model and never throws (vitest with 10 invalid calls).
-  3. Adapters for OpenAI, Azure OpenAI, Anthropic and OpenAI-compatible endpoints (LM Studio, Ollama) translate tool
-     schemas and tool-call messages. Contract tests replay recorded fixtures through a stubbed fetch, with no network
-     and no keys; each fixture cites the public API doc page its shape comes from.
-  4. `runAgent({ provider, maxSteps })` stops at `MAX_STEPS` (configurable, default 8), tested with a fixture that keeps
-     calling tools.
-  5. No API key or secret in the repo; requests go through the platform layer's LLM call (B-011, B-012). `npm test`,
-     `npm run typecheck` and `npm run licences` pass.
-- Notes: sharpened in sprint 261212-misty-topaz: derived schemas, readable errors, doc-cited fixtures, no live calls.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-12
-- Sprint: 261212-misty-topaz · worker: 261212-vivid-dove · attempt: 1
 
 ### B-023 Build the bi-directional piano roll  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -68,8 +26,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   261212-misty-topaz).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-12
+- Sprint: 261212-misty-topaz · worker: 261212-wild-pulsar · attempt: 1
 
 ## Ready
+
+### B-100 Find and fix the remaining e2e flake under load  `P2`
+- Added: 2026-12-12 · source: sprint 261212-misty-topaz (1 failure in 4 full e2e runs on main a5251a1, load 18 to 48; the run's output was not kept)
+- Done when:
+  1. Playwright keeps a report of failed runs (an html or json reporter writing to a git-ignored folder), so a flake names its test.
+  2. Ten full `npm run test:e2e` runs on main at a load average of 20 or more pass 10/10, with no timeout raised and no
+     retries, or every remaining failure is named in the item with its cause and fixed.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -260,6 +227,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   3. The allow-list staleness test still passes.
 - Notes: most useful once B-026 feeds agent output through `validateNames`.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Notes (2026-12-12, B-026 worker 261212-vivid-dove): `closest()` suggests "span" for an atom param named "sound"; the alias should give "value".
 
 ### B-084 Make the cream CLI run on every Node version the repo claims  `P3`
 - Added: 2026-12-12 · source: Gemini review of B-051
@@ -358,6 +326,25 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      and a larger count throws MiniSyntaxError with line and column (vitest at 200,000 and 10,000,000).
   2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the
      B-053 behaviour suite passes unchanged.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-102 Wire the agent tools into the studio  `P2`
+- Added: 2026-12-12 · source: B-026 worker 261212-vivid-dove
+- Done when:
+  1. The studio implements agent-brain's `StudioHost` (get tree, apply operation, play, stop, set tempo, list samples)
+     over the shared LiveCode store and the transport, so a tool's apply-operation edits the editor text as one
+     isolated undo step and hot-swaps the playing pattern, like a grid click (B-022).
+  2. An e2e test drives `runAgent` with a recorded fixture through a stubbed `llm.call` and sees the code change, the
+     pattern keep playing, and the tool results returned, with no network.
+  3. `npm test`, `npm run typecheck` and the full web e2e suite pass.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-101 Support Azure Entra ID sign-in for Azure OpenAI  `P3`
+- Added: 2026-12-12 · source: B-026 worker 261212-vivid-dove
+- Done when:
+  1. The Azure provider accepts a bearer token as well as the api-key header, chosen per connection, and the token
+     only reaches the Azure resource hosts `llmUrl` allows (contract test with a recorded fixture citing the Azure doc).
+  2. No token is stored outside the platform's key storage (B-030, B-074).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ## Open
@@ -526,6 +513,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-026 Build the agent tool harness and provider adapters  `P3`
+- Done: 2026-12-12 · evidence: lead re-run on b026 merged with main: `npx vitest run packages/agent-brain` 28/28 (8 tools with schemas, the apply-operation $defs is core's own object, meta-schema and strict compile pass; 10 invalid calls return readable errors without throwing; contract fixtures for openai, azure, anthropic, lmstudio and ollama replay through llm.call with fetch stubbed and doc URLs cited; runAgent stops at MAX_STEPS 8, and also at 1 and 3); no key patterns in git grep; the Azure key only reaches https *.openai.azure.com, *.cognitiveservices.azure.com or *.services.ai.azure.com without port or credentials (lead read llmUrl). The desktop env override CREAMYMUSIC_LLM_URL_<PROVIDER> skips that check by design (the B-012 test hook, set by whoever launches the app). OpenAI strict mode stays off, because the operation schema uses if/then. Gemini 3.1 Pro: PASS, 0 findings, probes 17/17 passed. On merged main (4a74940): `npm test` 670/670, typecheck ok, licences 311/0, e2e 188 passed, 22 skipped, desktop 9/9 · commit 38a2688, merge 4a74940 · worker 261212-vivid-dove
+
+### B-020 Add the benchmark harness for the PRD targets  `P2`
+- Done: 2026-12-12 · evidence: lead re-run: `npm run bench` prints 8 metrics (node and chromium: parse corpus of 78 B-053 cases, 200-line document, 100 scheduler ticks, render+analysis), 30 runs each, p50 and p95; at load 21 on 18 CPUs it refuses to judge ("unreliable", exit 2); `--force` judges anyway, all 8 met; on merged main at load 17.9 (reliable) all 8 targets met (render+analysis p95 56.7 ms vs 200 ms; parse document p95 under 3 ms vs 15 ms; tick p95 0.03 ms vs 5 ms); results schema test 2/2; bench/results.json is git-ignored (it describes one machine at one moment); the old mini bench still runs. Gemini 3.1 Pro: PASS, 0 findings; probes 11/11 passed (second run; the first returned nothing). On merged main (a5251a1): `npm test` 641/641, typecheck ok, licences 311/0, e2e: 3 of 4 full runs green (188 passed), one run had 1 unidentified failure at load 18 to 48, filed as B-100 · commit 94fefdb, merge a5251a1 · worker 261212-quiet-elk
 
 ### B-022 Build the bi-directional step sequencer  `P3`
 - Done: 2026-12-12 · evidence: attempt 1 failed line 2 (`bd(0,8)` reason read "A undefined node"); attempt 2 (70bd000): `bd(0,8)` and `bd(8,8)` round-trip as grids, raw-node guards return one-line reasons (8 cases, none containing "undefined"), treeToGrid accepts a node or a document. Lead re-run: 32 grid fixtures round-trip over 4 cycles plus 200 seeded random grids; 19 read-only cases; e2e/grid.pw.ts and axe.pw.ts 144/144 over 3 repeats (code view updates within one frame, one op per click, playback never stops), then 48/48 after attempt 2. Gemini 3.1 Pro: attempt 1 PASS, 0 findings, probes 13/14 (the *0 crash refuted: the schema rejects factor 0); attempt 2 PASS, 0 findings, probes 15/15. On merged main (2e056c5): `npm test` 639/639, typecheck ok, licences 311/0, e2e 188 passed, 22 skipped, desktop 9/9 · commits ac8c8a0, 70bd000, merge 2e056c5 · worker 261212-golden-cloud
