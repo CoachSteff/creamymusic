@@ -82,7 +82,13 @@ describe('voice', () => {
 
   it('leaves oscillators and unknown names alone and plays notes on a triangle', () => {
     expect(voice(e('sawtooth'), bank).params.s).toBe('sawtooth')
-    expect(voice(e('sd'), bank).params.s).toBe('sd')
+    expect(voice(e('cp'), bank).params.s).toBe('cp')
     expect(voice(e(undefined, 60), bank).params).toMatchObject({ s: 'triangle', note: 60 })
+  })
+
+  it('plays synth stand-ins for drums the bank does not hold yet', () => {
+    expect(voice(e('sd'), bank).params).toMatchObject({ s: 'noise' })
+    expect(voice(e('bd:2'), { counts: {}, gains: {} }).params).toMatchObject({ s: 'sine', note: 36 })
+    expect(voice(e('bd'), bank).params.s).toBe('bd:0')
   })
 })

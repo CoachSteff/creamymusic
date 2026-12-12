@@ -1,4 +1,5 @@
-// The engine: schedules events, runs voices block by block and mixes the delay and reverb buses.
+// The engine: schedules events, runs voices block by block, mixes the delay and reverb buses and soft-clips
+// the sum (softClip) so overlapping voices never hard-clip.
 // It is pure TypeScript over Float32Array blocks, so the same code renders offline in Node and inside an
 // AudioWorkletProcessor in the browser.
 
@@ -83,11 +84,30 @@ export class Engine {
       l += t[0]; r += t[1];
       this.reverb.next(b.reverbL[i], b.reverbR[i], t);
       l += t[0]; r += t[1];
-      left[i] = l;
-      right[i] = r;
+      left[i] = softClip(l);
+      right[i] = softClip(r);
     }
     this.frame = end;
   }
+}
+
+/** Below this level the master stage passes samples through unchanged. */
+export const KNEE = 0.85;
+/** The ceiling the master stage approaches but never reaches (−0.09 dBFS). */
+export const CEILING = 0.99;
+const K = CEILING - KNEE;
+
+/**
+ * The master stage: a static soft clipper at unity gain, so voices that sum past full scale bend instead of
+ * hard clipping. Linear up to KNEE; above it y = CEILING − K² / (|x| − KNEE + K), which meets the line with the
+ * same value and slope at the knee and rises towards CEILING without reaching it. Only + − × ÷, so every
+ * IEEE-754 engine (Node and any browser) computes the same bits, unlike Math.tanh, whose precision the
+ * ECMAScript spec leaves to the implementation.
+ */
+export function softClip(x: number): number {
+  if (x > KNEE) return CEILING - (K * K) / (x - KNEE + K);
+  if (x < -KNEE) return -CEILING + (K * K) / (-x - KNEE + K);
+  return x;
 }
 
 function makeBuses(n: number): Buses {

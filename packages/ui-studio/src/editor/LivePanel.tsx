@@ -18,6 +18,13 @@ export function LivePanel({ live }: { live: LiveCode }) {
   const code = useRef(INITIAL)
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [samples, setSamples] = useState(transport.current.samples)
+  useEffect(() => {
+    const t = transport.current!
+    t.onSamples = setSamples
+    setSamples(t.samples)
+    return () => { t.onSamples = undefined }
+  }, [])
   const playingCode = useRef<PlayingCode>(undefined)
   const highlight = useRef<ReturnType<typeof soundingHighlight>>(null)
   highlight.current ??= soundingHighlight({
@@ -82,7 +89,10 @@ export function LivePanel({ live }: { live: LiveCode }) {
           Stop
         </button>
         <span data-testid="transport-status" className="text-sm text-[var(--cm-fg-soft)]">
-          {playing ? 'Playing' : 'Stopped'} · Ctrl+Enter to play, Ctrl+. to stop
+          {playing ? 'Playing' : 'Stopped'}
+          {samples === 'loading' && ' · Loading samples, drums play as synths'}
+          {samples === 'failed' && ' · Samples did not load, drums play as synths'}
+          {' · Ctrl+Enter to play, Ctrl+. to stop'}
         </span>
       </div>
       <EditorTabs

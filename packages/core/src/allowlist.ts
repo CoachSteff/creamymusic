@@ -3,7 +3,7 @@
 // correct itself instead of the edit failing silently or with a generic schema error.
 
 import allowlist from './allowlist.json' with { type: 'json' };
-import type { Issue } from './schema.ts';
+import { depthIssue, ValidationError, type Issue } from './schema.ts';
 
 export { allowlist };
 
@@ -62,8 +62,14 @@ export type ValidateNamesOptions = {
 /**
  * Checks the names in a pattern document, one operation or an operation list. Only names are checked;
  * shapes and values are validateDocument's and operationIssues' job. An empty list means every name is known.
+ * Throws ValidationError if a tree in `input` or `options.doc` is deeper than MAX_TREE_DEPTH.
  */
 export function validateNames(input: unknown, options: ValidateNamesOptions = {}): NameIssue[] {
+  const rootOf = (x: unknown) => (isObj(x) ? ('op' in x ? x.node : x.root) : undefined);
+  for (const tree of [...(Array.isArray(input) ? input : [input]).map(rootOf), rootOf(options.doc)]) {
+    const deep = depthIssue(tree);
+    if (deep) throw new ValidationError([deep]);
+  }
   const out: NameIssue[] = [];
   const report = (kind: NameKind, name: string, path: string, allowed: readonly string[], nodeId: string | undefined, field: string, owner?: string) => {
     const suggestion = closest(name, allowed);

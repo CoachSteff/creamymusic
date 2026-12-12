@@ -1,11 +1,18 @@
 // Maps an event's sound name onto what the worklet can play. Names in the loaded sample bank (B-013) play
 // a sample: "bd" is bd:0, "bd:3" the fourth file, wrapping around. Note names and numbers play a soft
-// triangle; oscillator names (sine, sawtooth, ...) play as themselves; other names are silent.
+// triangle; oscillator names (sine, sawtooth, ...) play as themselves; other names are silent. Until the
+// bank is in (or if it fails to load), bd, sd and hh play synth stand-ins, so Play sounds at once (B-089).
 
 import type { SoundEvent, SoundParams } from '@creamymusic/audio-engine'
 
 /** What the transport knows about the loaded bank: how many files each name has, and its default gain. */
 export type BankIndex = { counts: Record<string, number>; gains: Record<string, number> }
+
+const DRUMS: Record<string, SoundParams> = {
+  bd: { s: 'sine', note: 36, gain: 1, attack: 0.001, decay: 0.3, sustain: 0, release: 0.02 },
+  sd: { s: 'noise', lpf: 5000, hpf: 400, gain: 0.5, attack: 0.001, decay: 0.15, sustain: 0, release: 0.02 },
+  hh: { s: 'noise', hpf: 8000, gain: 0.3, attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 },
+}
 
 const NOTE: SoundParams = { s: 'triangle', gain: 0.4, attack: 0.005, decay: 0.2, sustain: 0.5, release: 0.1 }
 
@@ -18,7 +25,10 @@ export function voice(event: SoundEvent, bank: BankIndex): SoundEvent {
   const colon = s.indexOf(':')
   const name = colon < 0 ? s : s.slice(0, colon)
   const count = bank.counts[name]
-  if (!count) return event
+  if (!count) {
+    const drum = DRUMS[name]
+    return drum ? { ...event, params: { ...drum } } : event
+  }
   const n = colon < 0 ? 0 : Math.floor(Number(s.slice(colon + 1))) || 0
   const params: SoundParams = { ...event.params, s: sampleKey(name, ((n % count) + count) % count) }
   if (params.gain === undefined && bank.gains[name] !== undefined) params.gain = bank.gains[name]

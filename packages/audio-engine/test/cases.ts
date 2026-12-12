@@ -1,4 +1,4 @@
-// The golden cases: one per source (7) and one per processor (6). Each renders 0.5 s of stereo at 44.1 kHz.
+// The golden cases: one per source (7), one per processor (6) and one for the master soft clipper (B-081). Each renders 0.5 s of stereo at 44.1 kHz.
 // Regenerate the committed references with `npm run golden -w @creamymusic/audio-engine`.
 
 import type { SoundEvent } from '../src/params.ts';
@@ -18,6 +18,13 @@ export function testSample(sampleRate = 22050): SampleBank {
   }
   return { pluck: { channels: [data], sampleRate } };
 }
+
+/** 16 simultaneous voices at default gain and pan: eight sines in phase on A3, then one of each source. */
+export const STRESS_16: SoundEvent[] = [
+  ...Array.from({ length: 8 }, () => ({ time: 0.01, duration: 0.3, params: { s: 'sine', note: 57 } })),
+  ...['sawtooth', 'square', 'triangle', 'fm', 'noise', 'pluck', 'sine', 'square'].map((s, i) =>
+    ({ time: 0.01, duration: 0.3, params: { s, note: 45 + 7 * i } })),
+];
 
 const one = (params: SoundEvent['params'], duration = 0.3): SoundEvent[] => [{ time: 0.01, duration, params }];
 
@@ -43,6 +50,8 @@ export const CASES: Record<string, SoundEvent[]> = {
     { time: 0.01, duration: 0.2, params: { s: 'sine', note: 60, pan: 0 } },
     { time: 0.25, duration: 0.2, params: { s: 'sine', note: 67, pan: 0.85, gain: 0.5 } },
   ],
+  // Master: 16 voices at default gain sound at once (sum ≈ 9× full scale) and must bend, not hard-clip.
+  'master-16-voices': STRESS_16,
 };
 
 /** The render() check (B-051): a pattern document rendered by Node and by the browser through the same function. */
