@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 96
+next_id: 97
 last_groomed: 2026-12-12
 ---
 
@@ -28,6 +28,80 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-12
 - Sprint: 261212-misty-topaz · worker: 261212-golden-cloud · attempt: 1
 
+### B-093 Keep the user's parameters when a drum falls back to its synth stand-in  `P2`
+- Added: 2026-12-12 · source: Gemini probe of B-089 (confirmed by the lead; the B-008 fallback already did this)
+- Done when:
+  1. In packages/ui-studio/src/transport/voices.ts the fallback merges as `{ ...drum, ...event.params, s: drum.s }`,
+     so `gain`, `attack` and other parameters the pattern sets survive while the bank loads or after it fails.
+  2. A vitest test sets gain 0.123 and attack 0.5 on bd and sd with an empty bank and gets both back; the drum
+     defaults still apply where the pattern sets nothing.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+
+### B-020 Add the benchmark harness for the PRD targets  `P2`
+- Added: 2026-12-12 · source: PRD section 6
+- Done when:
+  1. `npm run bench` at the repo root runs in Node and in headless Chromium (Playwright, no network) and prints p50 and
+     p95 over at least 30 runs for: parse time of the B-053 corpus and of a 200-line document (target 15 ms), scheduler
+     tick time over 100 ticks of a dense pattern (target 5 ms), and render plus analysis per 4 cycles (target 200 ms,
+     reusing `bench:analysis` from B-025).
+  2. It prints pass or fail per target and writes `bench/results.json` ({ env, loadAverage, cpus, node and browser
+     versions, metrics: [{ name, p50, p95, target, pass }] }); a vitest test validates a fresh results file against
+     that shape.
+  3. It prints the one-minute load average and, above the CPU count, marks the run `"reliable": false` and exits 2 with
+     a one-line reason instead of a pass or fail; `--force` runs the gate anyway.
+  4. `npm test`, `npm run typecheck` and `npm run licences` pass; the old `npm run bench -w @creamymusic/mini` is folded in
+     or still works.
+- Notes:
+  - `npm run bench:analysis -w @creamymusic/mir-analyzer` meets p95 < 200 ms at load average below 20 (p95 about
+    58 ms) but fails at load 60+ (B-025 worker), hence line 3.
+  - Sharpened in sprint 261212-misty-topaz: named corpora, a results schema, a load guard.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+
+### B-026 Build the agent tool harness and provider adapters  `P3`
+- Added: 2026-12-12 · source: PRD section 3, ADR-001
+- Done when:
+  1. packages/agent-brain exports the tools get tree, apply operation, render, play, stop, set tempo, list samples and
+     explain events, each with a JSON schema; the apply-operation schema is derived from the core operation schema, not
+     copied (a vitest test asserts they are equal, and every tool schema passes the JSON Schema meta-schema).
+  2. Tool calls run through `validateNames` and `operationIssues`: an invalid operation returns a readable error to the
+     model and never throws (vitest with 10 invalid calls).
+  3. Adapters for OpenAI, Azure OpenAI, Anthropic and OpenAI-compatible endpoints (LM Studio, Ollama) translate tool
+     schemas and tool-call messages. Contract tests replay recorded fixtures through a stubbed fetch, with no network
+     and no keys; each fixture cites the public API doc page its shape comes from.
+  4. `runAgent({ provider, maxSteps })` stops at `MAX_STEPS` (configurable, default 8), tested with a fixture that keeps
+     calling tools.
+  5. No API key or secret in the repo; requests go through the platform layer's LLM call (B-011, B-012). `npm test`,
+     `npm run typecheck` and `npm run licences` pass.
+- Notes: sharpened in sprint 261212-misty-topaz: derived schemas, readable errors, doc-cited fixtures, no live calls.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+
+### B-023 Build the bi-directional piano roll  `P3`
+- Added: 2026-12-12 · source: PRD section 5
+- Done when:
+  1. The same round trip as B-022 holds for 30 note patterns: tree to roll and back gives identical `query` events over
+     4 cycles (vitest), reusing B-022's grid model and `printMini` where they fit.
+  2. Dragging a note in pitch or in time applies exactly one B-048 operation, and the code view shows it within one
+     animation frame (e2e), with a playing pattern hot-swapping without stopping.
+  3. A tree the roll cannot show opens read-only with a one-line reason (at least 5 cases in a test).
+  4. Arrow keys move the selected note (Shift for an octave), and the axe test passes with the roll open.
+  5. `npm test`, `npm run typecheck` and the full web e2e suite pass.
+- Notes: the velocity lane moved to B-096, because the tree has no per-event gain or velocity yet (sprint
+  261212-misty-topaz).
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-12
+
+### B-091 Stop the mini-notation parser overflowing on deep brackets  `P3`
+- Added: 2026-12-12 · source: B-085 worker 261212-wild-palm
+- Done when:
+  1. `parseDocument` on 10,000 nested `[` throws MiniSyntaxError naming the line and column where nesting passes
+     MAX_TREE_DEPTH (from @creamymusic/core), never a RangeError (vitest; today 3,000 levels overflow).
+  2. Nesting at exactly MAX_TREE_DEPTH still parses, and the B-053 behaviour suite passes unchanged.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -49,33 +123,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - This work happens in that repo, following its own backlog.
   - Making the repo public is the step that removes the need for a login.
   - The fonts are believed to be OFL, which still needs checking.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-020 Add the benchmark harness for the PRD targets  `P2`
-- Added: 2026-12-12 · source: PRD section 6
-- Done when:
-  - `npm run bench` in headless Chromium and in Node prints p50 and p95 for parse time (target 15 ms),
-    scheduler tick time (target 5 ms) and render plus MIR per 4 cycles (target 200 ms).
-  - It prints a pass or fail per target, and writes the results to `bench/results.json`.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Notes (2026-12-12, B-025 worker 261212-bright-hawk): `npm run bench:analysis -w @creamymusic/mir-analyzer` exists; it meets p95 < 200 ms at load average below 20 (p95 about 58 ms) but fails at load 60+, so the harness must print the load average and refuse or flag a run above a stated load.
-
-### B-023 Build the bi-directional piano roll  `P3`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  - The same round trip as B-022 holds for 30 note patterns.
-  - Dragging a note updates the code.
-  - The velocity lane writes `velocity` or `gain`.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-026 Build the agent tool harness and provider adapters  `P3`
-- Added: 2026-12-12 · source: PRD section 3, ADR-001
-- Done when:
-  - The tools work on node IDs: get tree, apply operation, render, play, stop, set tempo, list samples,
-    explain events. They are generated from the B-048 schema as JSON schemas.
-  - Contract tests with recorded fixtures pass for OpenAI, Azure OpenAI, Anthropic and OpenAI-compatible
-    endpoints (LM Studio, Ollama).
-  - `MAX_STEPS` can be configured.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-052 Expose Cream to outside agents over MCP  `P3`
@@ -294,14 +341,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   not from Michael Fischer.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
-### B-091 Stop the mini-notation parser overflowing on deep brackets  `P3`
-- Added: 2026-12-12 · source: B-085 worker 261212-wild-palm
-- Done when:
-  1. `parseDocument` on 10,000 nested `[` throws MiniSyntaxError naming the line and column where nesting passes
-     MAX_TREE_DEPTH (from @creamymusic/core), never a RangeError (vitest; today 3,000 levels overflow).
-  2. Nesting at exactly MAX_TREE_DEPTH still parses, and the B-053 behaviour suite passes unchanged.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
 ### B-092 Replace Meyda's runtime footprint with a small own FFT, if it stays lean  `P3`
 - Added: 2026-12-12 · source: B-025 worker 261212-bright-hawk
 - Done when:
@@ -310,15 +349,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. `npm run licences` shows the runtime package count dropping by the Meyda tree (about 30 entries today:
      @rollup/plugin-node-resolve, node-getopt and wav arrive as runtime dependencies).
 - Notes: optional; only worth doing if the own code stays under about 300 lines.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
-### B-093 Keep the user's parameters when a drum falls back to its synth stand-in  `P2`
-- Added: 2026-12-12 · source: Gemini probe of B-089 (confirmed by the lead; the B-008 fallback already did this)
-- Done when:
-  1. In packages/ui-studio/src/transport/voices.ts the fallback merges as `{ ...drum, ...event.params, s: drum.s }`,
-     so `gain`, `attack` and other parameters the pattern sets survive while the bank loads or after it fails.
-  2. A vitest test sets gain 0.123 and attack 0.5 on bd and sd with an empty bank and gets both back; the drum
-     defaults still apply where the pattern sets nothing.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-094 Give each e2e run its own build folder  `P3`
@@ -338,6 +368,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ## Open
+
+### B-096 Add per-event controls (gain, velocity) to the pattern tree  `P3`
+- Added: 2026-12-12 · source: sprint 261212-misty-topaz, split from B-023 (velocity lane)
+- Done when: (not yet defined) the tree can carry gain or velocity per event, with a schema version decision in an ADR,
+  so the piano roll's velocity lane (and the mixer, B-033) can write it as a B-048 operation.
+- Checked: 2026-12-12, PARAMS in packages/core/src/ops.ts has no gain or velocity.
 
 ### B-080 Add a listener that turns an existing track into code  `P3`
 - Added: 2026-12-12 · source: Steff
