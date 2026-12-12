@@ -3,13 +3,24 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "WebAudio synthesis and sample playback. Placeholder.",
+  "description": "Synth voices, a sampler and effects as pure TypeScript DSP: one code path for Node (offline, to WAV) and the browser (AudioWorklet).",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./worklet": "./src/worklet.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "golden": "node scripts/golden.ts",
+    "test:browser": "node scripts/browser-check.mjs"
+  },
+  "dependencies": {
+    "@creamymusic/core": "0.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "0.25.12",
+    "playwright-core": "1.66.0"
   }
 }
