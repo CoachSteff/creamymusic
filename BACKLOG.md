@@ -40,25 +40,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
 
-### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
-- Added: 2026-12-12 · source: Steff (Astryx for controls)
-- Done when:
-  1. `npm view @astryxdesign/core version license` is recorded in the hand-back, and `package.json` pins it to an
-     exact version (no `^` or `~`), because it is in beta.
-  2. `http://localhost:4150/specimen.html`, a second Vite entry of the studio, shows Astryx Slider (horizontal
-     and vertical), TabList, DropdownMenu, Dialog, Tooltip, CommandPalette and Resizable in all three themes;
-     `docs/design/astryx-light.png`, `-dark.png` and `-stage.png` are committed.
-  3. A Playwright test reads computed styles and finds the accent at #00BFFF and the surface at each theme's
-     `--cm-surface` value.
-  4. axe reports zero violations on that page in each theme, apart from the brand-colour pairs
-     `scripts/design-check.mjs` lists as accepted.
-  5. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0.
-- Notes: B-014's specimen is static HTML, so the Astryx specimen lives in the studio. Theming Astryx from CSS
-  variables is not verified; if it fails, write a custom Astryx theme.
-- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
-- Started: 2026-12-12
-- Sprint: 261212-crisp-tide · worker: 261212-windy-tiger · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -275,12 +256,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Open
 
-### B-071 Make the studio e2e suite reliable alongside other runs  `P3`
+### B-071 Make the playback e2e test reliable under load  `P3`
 - Added: 2026-12-12 · source: sprint 261212-crisp-tide review
-- Done when: (not yet defined) the Playwright suite can take its port from the environment within the 4150-4159 block,
-  and live.pw.ts passes 10 full runs in a row under load.
-- Notes: e2e is fixed to port 4150 with `reuseExistingServer: false`, so parallel worktrees collide; one Firefox
-  live.pw.ts failure was seen under load and did not reproduce.
+- Done when: (not yet defined) live.pw.ts "Ctrl+Enter plays" passes 10 full `npm run test:e2e` runs in a row while
+  another suite runs on a second port.
+- Notes: at 1 cps "bd hh sd hh" makes exactly 8 events in 2 s, so the B-008 criterion sits on the edge; under load
+  it saw 7 (Chromium, WebKit, Firefox, once each across several runs). Options: measure over 2.5 s, or count from
+  the first scheduled event. The port half is done: Playwright reads `STUDIO_PORT` (B-016).
 - Checked: 2026-12-12
 
 ### B-063 Precompile the tree validator for a strict CSP  `P3`
@@ -410,6 +392,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on main after merge): [1] `npm view @astryxdesign/core` 0.7.23 MIT, pinned
+  exactly; peer @stylexjs/stylex 0.19.2 MIT; fonts @fontsource-variable/inter and fraunces 5.3.2 (OFL) · [2]
+  packages/ui-studio/specimen.html (second Vite entry, in the build) shows Slider h+v, TabList, DropdownMenu, Dialog,
+  Tooltip, CommandPalette, Resizable in three themes; astryx-{light,dark,stage}.png committed, light viewed by the
+  lead · [3] e2e/specimen.pw.ts: accent #00BFFF, Dialog on `--cm-surface`, menu on `--cm-raised`, Fraunces and Inter
+  · [4] axe zero violations per theme excluding only the accepted brand pairs · [5] `npm test` 353/353, typecheck 0,
+  licences 225/0 failing, design-check PASS, build ok, e2e 108/108 on the second run (first run: 1 live.pw.ts flake,
+  B-071) · commits 908fdf2, a3e8542, b88b49e, merge on main · worker 261212-windy-tiger
+- Notes: Astryx is themed with plain CSS variables in src/theme/astryx.css. Specimen bundle 700.8 kB JS (230.9 kB
+  gzip) + 336.7 kB CSS (56.5 kB gzip), lazy chunks 140 kB; the studio's main entry does not load Astryx yet.
 
 ### B-016 Build the audio control kit: knob, fader, meter  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on main after merge): [1] Vitest dbToGain(0)=1, dbToGain(-6.0206)=0.5 within
