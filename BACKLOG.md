@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 75
+next_id: 81
 last_groomed: 2026-12-12
 ---
 
@@ -224,9 +224,100 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Placing 3 clips on 2 tracks writes an arrangement node that plays them in order, verified by
     `query` over 8 cycles.
   - The playhead follows the transport.
+- Notes (Steff, 12 Dec 2026): it lives in the middle canvas and looks like the arrange window of Cubase, GarageBand
+  or Logic Pro: track headers on the left (name, colour, mute, solo), clips on horizontal lanes, a bar ruler and the
+  playhead on top. Shown through the view switcher (B-076).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
+### B-075 Add a collapsible library column for projects and songs  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. A left column lists projects, each with its songs. Songs and projects can be created, renamed and deleted;
+     a delete can be undone until the next action.
+  2. Selecting a song loads its editor tabs (B-018), code and tempo. A Playwright test with 3 songs switches
+     A, B, C, A and finds each song's code, tabs and undo history exactly as left.
+  3. A button and a shortcut collapse the column to a narrow rail and back; the collapsed state and its width
+     survive a reload (`creamymusic.layout.v1`).
+  4. Arrow keys move through the list and Enter opens a song; axe reports zero violations in light, dark and stage.
+  5. Existing work migrates: code in `creamymusic.tabs.v1` lands in a default project on first load, and a test
+     seeds the old key and finds its tabs in the new library.
+- Notes:
+  - In the UI the word is "song", never "session", which clashes with the transport and with collaboration rooms.
+  - Open choice: switching songs while playing stops playback or queues the new song for the next cycle.
+    The default here is stop; say otherwise when sharpening.
+  - The column is chrome, so it stays in comfort density (docs/design.md, "the frame is a notebook").
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+
+### B-076 Add a view switcher to the canvas  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. The middle canvas has one view control (a segmented control in its header) that swaps the main view between
+     Code and every built view: arrangement (B-035), step sequencer (B-022), piano roll (B-023), arpeggiator
+     (B-077), keyboard (B-078), and later tracker (B-036) and notation (B-037). Views not built yet are not shown.
+  2. Cmd/Ctrl+1 to 9 select the views in order, and the control is a labelled radio group for screen readers.
+  3. The active view is kept per song (B-075) and survives a reload.
+  4. Switching views during playback leaves the audio untouched: a Playwright test switches 10 times in 4 s and
+     `__creamDebug.eventTimes` stays evenly spaced with no missing onset.
+- Notes: decide how this relates to B-017's tool panels (piano roll, mixer, timeline docked under the code).
+  Suggested: the canvas shows one main view; the docked panels stay as secondary views of the same song.
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+
+### B-077 Add an arpeggiator  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. `packages/core` has an `arp` tree node with modes up, down, up-down, down-up, as-played and seeded random, an
+     octave range of 1 to 4, a rate and a gate. The schema (B-048) and the allow-list (B-027) know it.
+  2. A vitest suite of at least 20 hand-written cases (for example the chord c e g, mode up, 2 octaves, rate 1/8,
+     over 1 cycle) matches its expected events exactly, including rational onsets; seeded random repeats per seed.
+  3. A canvas view shows the arpeggiator's controls with the B-016 knobs and a mode selector; every change writes one
+     tree operation and the code view updates within one frame (Playwright).
+  4. The same pattern written in code and built in the view plays identical events over 4 cycles.
+- Notes: clean-room (docs/clean-room.md). The behaviour comes from our own spec and hardware references, never
+  from Strudel or Tidal source.
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+
+### B-078 Add an on-screen keyboard  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when:
+  1. A piano keyboard of at least two octaves sits in the canvas (or a docked panel), with octave down and up.
+  2. Clicking or touching a key sounds a note on the selected instrument; Playwright sees the event in
+     `__creamDebug` and the key shows as pressed while held.
+  3. The computer keyboard plays one octave on the A row (A W S E D F T G Y H U J K), with Z and X shifting the
+     octave; key repeat does not retrigger notes.
+  4. A MIDI note-on from the platform layer (B-011) lights and sounds the key where Web MIDI exists; where it does
+     not (WebKit), the keyboard still works and says MIDI is unavailable.
+  5. Notes sounding from the playing pattern light up on the keyboard, following the audible time (B-019).
+  6. Every key is a labelled button with its note name, and axe reports zero violations.
+- Notes: recording what is played into code or the piano roll is a separate item, not part of this one.
+- Promoted: 2026-12-12 · by: session 261212-zesty-hazel
+
 ## Open
+
+### B-080 Add a listener that turns an existing track into code  `P3`
+- Added: 2026-12-12 · source: Steff
+- Done when: (not yet defined) draft: given a WAV or MP3, the listener writes a Creamymusic song with tempo, drum
+  pattern, bassline and chords, and the render of that song (B-051) matches the source on measurable scores
+  (onset F-measure, chroma similarity, tempo within 1 BPM) above thresholds set by a spike first.
+- Notes:
+  - Start with a spike: which transcription and source-separation models exist under licences Cream may ship
+    (runtime MIT, ISC, BSD, Apache-2.0; no GPL, AGPL or LGPL; no non-commercial model weights). Verify every
+    candidate's name and licence on its registry; none is named here from memory.
+  - essentia.js is out unless it runs as a separate program (B-055), and its models are CC BY-NC-ND.
+  - Builds on B-025 (analysis) and B-051 (renderer). The user is responsible for the rights to a track they analyse;
+    nothing uploaded leaves the device unless a hosted model is chosen on purpose.
+- Checked: 2026-12-12.
+
+### B-079 Check every studio screen against CoachSteff's design rules and her other apps  `P2`
+- Added: 2026-12-12 · source: Steff
+- Done when: (not yet defined) draft: docs/design.md gains a short checklist of the CS-Workx rules that apply
+  (CS-Workx/ui-design-system plus B-064 and B-067), and every studio screen and new canvas view (B-075 to B-078,
+  B-035) passes `node scripts/design-check.mjs`, axe with zero violations, and a side-by-side screenshot review
+  against the reference apps, with each difference either fixed or recorded with its reason.
+- Notes:
+  - Which apps count as the reference is not settled. Candidates on this Mac: future-thinking-studio,
+    coachsteff-live-studio, brand-studio, cs-workx-dashboard. Confirm with Steff when sharpening.
+  - Brand colours stay as written; contrast options are not re-raised (B-067).
+- Checked: 2026-12-12.
 
 ### B-074 Persist desktop LLM keys with safeStorage  `P3`
 - Added: 2026-12-12 · source: B-012 worker 261212-calm-bluff
