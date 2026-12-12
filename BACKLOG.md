@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 71
+next_id: 72
 last_groomed: 2026-12-12
 ---
 
@@ -39,24 +39,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   www.gnu.org `agpl-3.0.html` and `gpl-faq.html` (#GPLStaticVsDynamic, #MereAggregation): the whole host times out
   from this Mac, so the pages cannot be checked from here. Archive copies from 9 and 11 Dec answer 200. To close:
   re-run `curl -sIL` on those 3 URLs when www.gnu.org answers, from this Mac or another network.
-
-### B-008 Build the walking skeleton: code that plays  `P2`
-- Added: 2026-12-12 · source: PRD phase 1
-- Done when:
-  1. `npm run dev` serves the studio on port 4150.
-  2. A Playwright test in Chromium types `"bd hh sd hh"` into the code editor and presses Ctrl+Enter, then asserts
-     that the AudioContext is `running` and that at least 8 events are scheduled within 2 s, read from a debug
-     hook (`window.__creamDebug`) the scheduler updates.
-  3. Ctrl+. stops playback, and the test asserts that no events are scheduled in the 1 s after that.
-  4. Invalid code (`"bd [hh"`) shows the parser's line and column in the UI while the last good pattern keeps
-     playing, asserted in Playwright.
-  5. `npm test`, `npm run typecheck`, `npm run licences` and `npm run test:e2e` exit 0.
-- Notes: runs on packages/core, packages/mini and a minimal packages/audio-engine voice; bd, hh and sd are synth
-  voices until B-013. Scheduler on AudioContext time with a look-ahead window. Editor is CodeMirror 6 if its
-  licence checks out (needed later by B-018 and B-019).
-- Sharpened in sprint 261212-crisp-tide (12 Dec 2026): four lenses.
-- Started: 2026-12-12
-- Sprint: 261212-crisp-tide · worker: 261212-ready-quasar · attempt: 1
 
 ### B-015 Build an Astryx theme from the CS-Workx tokens  `P2`
 - Added: 2026-12-12 · source: Steff (Astryx for controls)
@@ -311,6 +293,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Open
 
+### B-071 Make the studio e2e suite reliable alongside other runs  `P3`
+- Added: 2026-12-12 · source: sprint 261212-crisp-tide review
+- Done when: (not yet defined) the Playwright suite can take its port from the environment within the 4150-4159 block,
+  and live.pw.ts passes 10 full runs in a row under load.
+- Notes: e2e is fixed to port 4150 with `reuseExistingServer: false`, so parallel worktrees collide; one Firefox
+  live.pw.ts failure was seen under load and did not reproduce.
+- Checked: 2026-12-12
+
 ### B-063 Precompile the tree validator for a strict CSP  `P3`
 - Added: 2026-12-12 · source: B-048 worker 261212-first-titanium
 - Done when: (not yet defined) the studio runs under a CSP without `unsafe-eval` with schema validation intact.
@@ -438,6 +428,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-008 Build the walking skeleton: code that plays  `P2`
+- Done: 2026-12-12 · evidence (lead re-run on main after merging over B-017): [1] dev server on 4150 · [2] Chromium,
+  Firefox, WebKit: Ctrl+Enter gives AudioContext `running` and >= 8 events in 2 s via `window.__creamDebug` (at 1 cps
+  set through the hook; a second test checks 4 events at the PRD default of 0.5 cps) and output level > 0.01 · [3]
+  Ctrl+. leaves 0 events and level 0 for 1 s · [4] `"bd [hh"` shows "Line 1, column 8" while the count keeps rising ·
+  [5] `npm test` 341/341, typecheck 0, licences 216/0 failing, build ok, e2e 60/60 · new deps @codemirror/state 6.7.6,
+  view 6.44.3, commands 6.11.2 (MIT, pinned) · commit 1072bc1, merge on main · worker 261212-ready-quasar
+- Notes: the first full e2e run on the merge had 1 Firefox failure in live.pw.ts while three other workers were
+  running; 12/12 on repeat and 60/60 on a second full run (B-071). The editor falls back to the design.md mono
+  stack because tokens.css has no `--cm-font-mono` yet.
 
 ### B-017 Build the docked studio layout  `P2`
 - Done: 2026-12-12 · evidence (lead re-run on branch b017): [1]-[6] `npx playwright test` 48/48 in Chromium, Firefox and
