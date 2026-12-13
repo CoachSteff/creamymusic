@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 167
+next_id: 172
 last_groomed: 2026-12-12
 ---
 
@@ -11,49 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-104 Show polymeter in the step grid and piano roll  `P3`
-- Added: 2026-12-12 · source: B-022 and B-023 workers
-- Done when:
-  1. Lanes with different step counts (for example `bd*4, hh*8` and `bd(3,8), hh*6`) show in the step grid and piano roll on the least common multiple of their steps, with longer cells for the coarser lane, instead of opening read-only; editing a cell writes one B-048 op that keeps each lane's own step count (vitest round trip on 10 polymeter patterns: tree -> view -> tree gives the same events over 4 cycles).
-  2. ROLL_MAX_STEPS (packages/core/src/pianoroll.ts:13, now 32) is raised to 64 or the limit is justified in docs/design.md; a 64-step pattern stays usable with horizontal scrolling and the playhead in view (Playwright in 3 browsers).
-  3. Axe reports zero violations on a polymeter grid and roll; the existing grid and roll e2e specs pass.
-- Notes: sharpened in sprint 261213-plain-comet. An LCM above the view's limit stays read-only with a one-line reason naming the limit (B-166 tracks wrong reasons). Brand colours as in docs/design.md.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-ready-coral · attempt: 1
-
-### B-113 Reorder songs and move them between projects in the library  `P3`
-- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
-- Done when:
-  1. Songs reorder by pointer drag and by Alt+Shift+Up/Down on a focused song, within a project (packages/ui-studio/src/library/LibraryColumn.tsx and model.ts); a vitest on the model covers reorder at both ends and a no-op.
-  2. A "Move to project" action (menu or button with an accessible name) moves a song to another project and keeps it open if it was open.
-  3. Order and project survive a reload (Playwright in 3 browsers), the moves are announced in a live region, and axe reports zero violations.
-- Notes: sharpened in sprint 261213-plain-comet. A moved song keeps its id, so its tabs and closed-tab stack (B-112, keyed by song id) follow it.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-dynamic-fox · attempt: 2
-
-### B-088 Add a browser-safe reopen shortcut and touch dragging for tabs  `P3`
-- Added: 2026-12-12 · source: B-073 worker 261212-eager-salmon
-- Done when:
-  1. Besides Ctrl/Cmd+Shift+T, a second binding that Chrome, Firefox and Safari pass to the page (for example Alt+Shift+T; check each browser's documented reserved shortcuts and cite them in the commit) reopens the last closed tab; the Undo close tooltip names both bindings; an e2e test uses the second binding in 3 browsers.
-  2. Tabs reorder by touch drag without scrolling the page (touch-action set on the tab strip; a Playwright test with hasTouch in chromium and webkit drags a tab and checks the order and window.scrollY unchanged).
-- Notes: sharpened in sprint 261213-plain-comet. Tabs live in packages/ui-studio/src/tabs/EditorTabs.tsx; reopen uses the per-song ClosedTabs store in App (B-112).
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-tall-ruby · attempt: 1
-
-### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
-- Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (InvalidStateError from Web MIDI persists for the process lifetime)
-- Done when:
-  1. When requestMIDIAccess fails (for example InvalidStateError), the MIDI panel says in one plain line that MIDI could not start and offers a "Restart MIDI" button that recovers without restarting the app (renderer reload or a fresh access attempt), and a successful retry lists the ports again.
-  2. A desktop e2e (packages/desktop/e2e/midi.pw.ts) stubs the first access to fail, sees the message and the button, clicks it, and sees the outputs listed; the web build shows the same message under a stubbed failure (Playwright, chromium).
-  3. `npm run desktop:build` and `npm run test:desktop` pass in the worker's worktree (never in the main checkout; never quit Steff's running app).
-- Notes: sharpened in sprint 261213-plain-comet. The desktop app shares the web MIDI layer (packages/platform/src/web.ts).
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-sharp-quasar · attempt: 1
 
 ## Ready
 
@@ -337,6 +294,32 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. treeToRoll keeps a step's `?` (degrade) on the RollNote, so the roll view hatches it as the grid does (vitest round trip on 5 patterns with `?`).
   3. Rewriting a lane keeps a weighted rest (`~@2`) as written instead of splitting it into single rests (vitest).
 
+### B-167 Give the keyboard's MIDI input the same failure message and Restart MIDI  `P4`
+- Added: 2026-12-13 · source: B-111 worker 261213-sharp-quasar (keys/KeysPanel.tsx connectMidi still shows the raw browser error and offers no restart)
+- Done when:
+  1. A failed MIDI-input start in the keyboard panel shows "MIDI could not start." and the B-111 Restart MIDI action (Playwright with a stubbed failure, 3 browsers), and a Restart MIDI that has to reload the page warns first that undo history will be lost.
+
+### B-168 Reorder projects, and undo a song move  `P4`
+- Added: 2026-12-13 · source: B-113 worker 261213-dynamic-fox
+- Done when:
+  1. Projects reorder by drag and Alt+Shift+Up/Down, and the last song or project move can be undone the way a delete can (Playwright, 3 browsers; order survives a reload; axe zero violations).
+
+### B-169 Drag songs in the library by touch  `P4`
+- Added: 2026-12-13 · source: B-113 worker 261213-dynamic-fox (a touch drag scrolls and fires pointercancel)
+- Done when:
+  1. A touch drag reorders songs without scrolling the library, as B-088 does for tabs (Playwright with hasTouch, chromium real touch, webkit pointer events).
+
+### B-170 Stop the transport status line from shifting the layout in a narrow window  `P4`
+- Added: 2026-12-13 · source: B-088 worker 261213-tall-ruby (at 900 px the "Loading samples..." note wraps to about 5 lines and shrinks when samples load, moving the tab strip about 75 px)
+- Done when:
+  1. At 900x360 the tab strip's top does not move by more than 2 px between page load and samples loaded (Playwright, 3 browsers).
+
+### B-171 Keep pitch labels in view, and give the grid a playhead  `P4`
+- Added: 2026-12-13 · source: B-104 worker 261213-ready-coral
+- Done when:
+  1. In a horizontally scrolled roll, the pitch labels stay visible (a separate key column), and the step grid shows a playhead while the shown code plays, kept in view as the roll's is (Playwright, 3 browsers, rAF sampling); axe zero violations.
+  2. A polymeter grid's column header numbers each row's own steps, or shows beats, instead of 1..LCM for every row (vitest on the header model).
+
 ## Open
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
@@ -507,6 +490,49 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-104 Show polymeter in the step grid and piano roll  `P3`
+- Added: 2026-12-12 · source: B-022 and B-023 workers
+- Done when:
+  1. Lanes with different step counts (for example `bd*4, hh*8` and `bd(3,8), hh*6`) show in the step grid and piano roll on the least common multiple of their steps, with longer cells for the coarser lane, instead of opening read-only; editing a cell writes one B-048 op that keeps each lane's own step count (vitest round trip on 10 polymeter patterns: tree -> view -> tree gives the same events over 4 cycles).
+  2. ROLL_MAX_STEPS (packages/core/src/pianoroll.ts:13, now 32) is raised to 64 or the limit is justified in docs/design.md; a 64-step pattern stays usable with horizontal scrolling and the playhead in view (Playwright in 3 browsers).
+  3. Axe reports zero violations on a polymeter grid and roll; the existing grid and roll e2e specs pass.
+- Notes: sharpened in sprint 261213-plain-comet. An LCM above the view's limit stays read-only with a one-line reason naming the limit (B-166 tracks wrong reasons). Brand colours as in docs/design.md.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: core readLanes on the LCM of lane step counts with per-lane span; grid cells span columns (aria-colspan), toggleCell keeps each lane's step count; ROLL_MAX_STEPS 32 -> 64 with the limit set in docs/design.md; roll scrolls sideways and shows a playhead (Transport.cycle, LiveCode.playhead) kept in view. Lead re-run: polymeter.test.ts 51/51 (20 polymeter patterns, tree -> view -> tree same events over 4 cycles; bd*4, hh*8 on 8 columns; bd(3,8), hh*6 on 24); e2e polymeter, roll and grid 87/87 in 3 browsers; axe 111/111 after merging with B-113's axe case. Gemini 3.1 Pro: FAIL, refuted (the playhead 'hidden under sticky keys' premise is false, the roll has no sticky keys; toggleCell with an out-of-grid column only from a direct call, the UI never passes one); probes 11/13, the 2 failures are that same direct-call case; deleted · commit e37e2b6, merge 1fdf711
+
+### B-113 Reorder songs and move them between projects in the library  `P3`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
+- Done when:
+  1. Songs reorder by pointer drag and by Alt+Shift+Up/Down on a focused song, within a project (packages/ui-studio/src/library/LibraryColumn.tsx and model.ts); a vitest on the model covers reorder at both ends and a no-op.
+  2. A "Move to project" action (menu or button with an accessible name) moves a song to another project and keeps it open if it was open.
+  3. Order and project survive a reload (Playwright in 3 browsers), the moves are announced in a live region, and axe reports zero violations.
+- Notes: sharpened in sprint 261213-plain-comet. A moved song keeps its id, so its tabs and closed-tab stack (B-112, keyed by song id) follow it.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: library/model.ts moveSong (clamped, id kept, no-op returns the same object); LibraryColumn drag with drop indicator and Esc cancel, Alt+Shift+Up/Down, a 'Move <song> to project' menu button; moves announced in the status line. Attempt 2 fixed a Gemini-found, lead-confirmed defect: after an Escape-cancelled drag every library click was ignored (new e2e test 10 fails 3/3 on 0cf058e). Lead re-run: model.test.ts 17/17; e2e/library.pw.ts 36/36 in 3 browsers (reorder and move survive a reload); worker: axe library move menu 0 violations in 3 themes. Gemini 3.1 Pro: attempt 1 FAIL, 2 majors (one confirmed and fixed, ArrowDown bubbling refuted: MoveMenu renders outside the tree); attempt 2 PASS, 0 findings (first re-run returned empty output and was repeated); probes 7/7 pass, deleted · commits 0cf058e, 4440b67, merge b75a135
+
+### B-088 Add a browser-safe reopen shortcut and touch dragging for tabs  `P3`
+- Added: 2026-12-12 · source: B-073 worker 261212-eager-salmon
+- Done when:
+  1. Besides Ctrl/Cmd+Shift+T, a second binding that Chrome, Firefox and Safari pass to the page (for example Alt+Shift+T; check each browser's documented reserved shortcuts and cite them in the commit) reopens the last closed tab; the Undo close tooltip names both bindings; an e2e test uses the second binding in 3 browsers.
+  2. Tabs reorder by touch drag without scrolling the page (touch-action set on the tab strip; a Playwright test with hasTouch in chromium and webkit drags a tab and checks the order and window.scrollY unchanged).
+- Notes: sharpened in sprint 261213-plain-comet. Tabs live in packages/ui-studio/src/tabs/EditorTabs.tsx; reopen uses the per-song ClosedTabs store in App (B-112).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: EditorTabs.tsx: Alt+Shift+R (Option+Shift+R, matched on e.code) reopens the last closed tab, Alt+Shift+T avoided because Chrome binds it on Windows/Linux (vendor lists cited in the commit); Undo close tooltip names both bindings; tab strip touch-action none. Lead re-run: e2e/tabs.pw.ts 32 passed, 1 skipped (firefox touch by design); chromium real CDP touch drag keeps scrollY and the canvas scrollTop, webkit uses pointer events plus computed touch-action because Playwright WebKit cannot touch-move. Gemini 3.1 Pro: PASS, 2 minor test notes (A's text unchecked after the key; webkit synthetic events not pointer-captured), accepted as is; probes 3/3 pass, deleted · commit f42490a, merge 14eea41
+
+### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
+- Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (InvalidStateError from Web MIDI persists for the process lifetime)
+- Done when:
+  1. When requestMIDIAccess fails (for example InvalidStateError), the MIDI panel says in one plain line that MIDI could not start and offers a "Restart MIDI" button that recovers without restarting the app (renderer reload or a fresh access attempt), and a successful retry lists the ports again.
+  2. A desktop e2e (packages/desktop/e2e/midi.pw.ts) stubs the first access to fail, sees the message and the button, clicks it, and sees the outputs listed; the web build shows the same message under a stubbed failure (Playwright, chromium).
+  3. `npm run desktop:build` and `npm run test:desktop` pass in the worker's worktree (never in the main checkout; never quit Steff's running app).
+- Notes: sharpened in sprint 261213-plain-comet. The desktop app shares the web MIDI layer (packages/platform/src/web.ts).
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: MidiOutputs.tsx: a failed requestMIDIAccess shows 'MIDI could not start.' and Restart MIDI (fresh attempt first, page reload if that fails too; UnavailableError keeps its own message). Lead re-run: e2e/midi-restart.pw.ts and midi-outputs.pw.ts 9/9 in 3 browsers; test:desktop 10/10 in the worker's worktree (new desktop test: stubbed failure, message, button, outputs listed); worker: both new tests fail on HEAD. Not verified: recovery from a real CoreMIDI InvalidStateError (cannot be triggered here). Gemini 3.1 Pro: PASS, 0 findings; criterion 3 'unverifiable' checked by the lead (desktop run above and sprint main gate); probes 6/6 pass, deleted · commit b509d36, merge 8effefe
+
 ### B-103 Add, delete and lengthen notes in the piano roll  `P3`
 - Added: 2026-12-12 · source: B-023 worker 261212-wild-pulsar
 - Done when:
