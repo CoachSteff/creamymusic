@@ -151,7 +151,7 @@ robust fallbacks that holds up offline and costs no download.
 | Token | Value | Derived from (CS-Workx) |
 |---|---|---|
 | `--cm-font-mono` | `ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace` | `--font-body` (system-stack pattern) |
-| `--cm-text-code` | 14 px comfort, 12 px dense | `--text-sm`; dense `--text-xs` |
+| `--cm-text-code` | 16 px in the canvas (the code editor, B-231); 14 px comfort, 12 px dense elsewhere | `--text-base`; `--text-sm`; dense `--text-xs` |
 | `--cm-leading-code` | 1.6 comfort, 1.35 dense | `--leading-body`; dense `--leading-snug` |
 
 Code uses one hue beyond the neutrals. Keywords are `--cm-fg` at `--weight-semibold`; comments are `--cm-fg-soft`

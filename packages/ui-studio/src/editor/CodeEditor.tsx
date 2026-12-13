@@ -25,7 +25,8 @@ export const MONO = 'var(--cm-font-mono, ui-monospace, "SF Mono", "Cascadia Mono
 
 const theme = EditorView.theme({
   // The editor fills its host, which takes the canvas's height (B-214); a longer text scrolls inside it.
-  '&': { height: '100%', backgroundColor: 'var(--cm-surface)', color: 'var(--cm-fg)', fontSize: '14px' },
+  // It only ever shows in the canvas, so code reads at the canvas size, 16 px (docs/design.md, B-231).
+  '&': { height: '100%', backgroundColor: 'var(--cm-surface)', color: 'var(--cm-fg)', fontSize: '16px' },
   '.cm-content': { fontFamily: MONO, caretColor: 'var(--cm-fg)', padding: '12px 0' },
   '.cm-gutters': { backgroundColor: 'var(--cm-surface)', color: 'var(--cm-fg-soft)', border: 'none' },
   '.cm-placeholder': { color: 'var(--cm-fg-soft)', fontStyle: 'italic' },

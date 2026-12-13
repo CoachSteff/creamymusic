@@ -7,6 +7,7 @@
 // B-075: the tabs belong to a song of the library, which stores them. The owner remounts this component (a React
 // key) when another song opens and hands in that song's EditorStates, so each song keeps its undo histories.
 // B-112: the owner also keeps the closed tabs, one stack per song, so reopening brings back the open song's tab.
+// B-227: under another canvas view the strip stays in sight, so a tab switches there; only the editor is hidden.
 
 import { isolateHistory } from '@codemirror/commands'
 import { Transaction, type EditorState, type Extension } from '@codemirror/state'
@@ -46,11 +47,14 @@ export type EditorTabsProps = {
    * strip's notice and returns the name (the Arrange view's New arrangement, B-194).
    */
   onOpener?: (open: (base: string, say: (name: string) => string) => string) => void
+  /** Hands out a function that shows the tab with an id and focuses it in the strip (the Arrange view, B-227). */
+  onShower?: (show: (id: string) => void) => void
   /**
-   * True while another canvas view is shown (B-076): the strip and the editor are hidden, but the strip's notice
-   * stays in the accessibility tree, out of sight, so what a view does to the tabs is still announced (B-194).
+   * True while another canvas view is shown (B-076): the editor is hidden, and the strip stays, above that view
+   * (B-227). The tabs then control `panel`, the element that shows that view.
    */
   hidden?: boolean
+  panel?: string
 }
 
 const PANEL_ID = 'code-tabpanel'
@@ -65,7 +69,7 @@ const UNDO_CLOSE_MS = 15_000
 export type ClosedTab = { tab: Tab; index: number; editorState?: EditorState }
 type Notice = { text: string; undo: boolean }
 
-export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, onStop, onChange, onClose, extensions, onEditor, onOpener, hidden }: EditorTabsProps) {
+export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, onStop, onChange, onClose, extensions, onEditor, onOpener, onShower, hidden, panel }: EditorTabsProps) {
   const [loaded] = useState<TabsState>(tabs)
   const [state, setState] = useState(loaded)
   const [editing, setEditing] = useState<string | null>(null)
@@ -166,6 +170,9 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
     if (id !== latest.current.active) apply({ ...latest.current, active: id })
   }
 
+  const activateRef = useRef(activate)
+  activateRef.current = activate
+
   const add = (base?: string) => {
     const tab = newTab(latest.current, '', base)
     latest.current = addTab(latest.current, tab)
@@ -181,6 +188,9 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
       const tab = addRef.current(base)
       setNotice({ text: say(tab.name), undo: false })
       return tab.name
+    })
+    onShower?.((id) => {
+      if (latest.current.tabs.some((t) => t.id === id)) activateRef.current(id, true)
     })
     // Handed out once, like onEditor; the opener reads the latest state through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -318,13 +328,13 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
   const activeTab = state.tabs.find((t) => t.id === state.active)!
 
   return (
-    // Hidden, the root and the strip leave the layout (contents, sr-only), so the notice is the only thing left of it.
+    // Hidden, the root leaves the layout (contents): the strip sits in the live panel's column, above the view.
     <div className={hidden ? 'contents' : 'flex min-h-0 flex-1 flex-col gap-2'}>
-      <div className={hidden ? 'sr-only' : 'flex items-end gap-1 border-b border-[var(--cm-border)]'}>
+      <div className="flex items-end gap-1 border-b border-[var(--cm-border)]">
         {/* The tablist holds only tabs (ARIA), so the close buttons live in a sibling and CSS order puts each
             one right after its tab. Both containers are display: contents, so they share one flex row. */}
         {/* touch-action: a finger on a tab drags it instead of panning the page, which would cancel the pointer. */}
-        <div hidden={hidden} className="flex min-w-0 touch-none flex-wrap">
+        <div className="flex min-w-0 touch-none flex-wrap">
           <div role="tablist" aria-label="Code tabs" className="contents" onKeyDown={onKeyDown}>
             {state.tabs.map((t, i) =>
               editing === t.id ? (
@@ -337,7 +347,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
                   role="tab"
                   id={tabId(t.id)}
                   aria-selected={t.id === state.active}
-                  aria-controls={PANEL_ID}
+                  aria-controls={hidden && panel ? panel : PANEL_ID}
                   tabIndex={t.id === state.active ? 0 : -1}
                   onClick={() => activate(t.id)}
                   onDoubleClick={() => setEditing(t.id)}
@@ -376,11 +386,11 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
         <button
           type="button"
           // B-218: the new tab is empty, so the focus goes to its editor, where the placeholder says what to type.
+          // Under another view the focus stays here, and that view shows the empty tab.
           onClick={() => {
             add()
-            api.current?.view.focus()
+            if (!hidden) api.current?.view.focus()
           }}
-          hidden={hidden}
           aria-label="New tab"
           title="New tab"
           className="mb-1 rounded-md px-2 py-0.5 text-sm text-[var(--cm-fg-soft)]"
@@ -389,7 +399,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
         </button>
         <div className="mb-1 ml-auto flex items-center gap-2 text-sm text-[var(--cm-fg-soft)]">
           <span role="status" data-testid="tabs-notice">{notice?.text}</span>
-          {notice?.undo && !hidden && (
+          {notice?.undo && (
             <button
               type="button"
               onClick={reopen}

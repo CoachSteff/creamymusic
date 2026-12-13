@@ -20,7 +20,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange', 'canvas arrange new', 'canvas arpeggiator empty', 'canvas piano roll empty', 'piano roll empty', 'new tab', 'canvas step grid read-only rows'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange', 'canvas arrange new', 'canvas arrange open', 'canvas arpeggiator empty', 'canvas piano roll empty', 'piano roll empty', 'new tab', 'canvas step grid read-only rows'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page, browserName }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -102,6 +102,14 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
           localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { mixer: true }, sizes: { mixer: 420 } }))
         })
       // B-035: the Arrange view of an arrangement with two tracks, one muted and one soloed, and a clip of a missing tab.
+      // B-227: a pattern tab shown in Arrange, with an arrangement in Tab 3 to open.
+      if (panels === 'canvas arrange open')
+        await page.evaluate(() => {
+          localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+            active: 't2',
+            tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 3 ? '"^arrange(^track(^clip(t1,0,4)))"' : `"bd*${n}"` })),
+          }))
+        })
       if (panels === 'canvas arrange')
         await page.evaluate(() => {
           localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
@@ -211,7 +219,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await expect(page.locator('.cm-placeholder')).toBeVisible()
         await expect(page.locator('.cm-content')).toBeFocused()
       }
-      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange', 'canvas arpeggiator empty': 'Arpeggiator', 'canvas piano roll empty': 'Piano roll', 'canvas step grid read-only rows': 'Step grid' }[panels as string]
+      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange', 'canvas arrange open': 'Arrange', 'canvas arpeggiator empty': 'Arpeggiator', 'canvas piano roll empty': 'Piano roll', 'canvas step grid read-only rows': 'Step grid' }[panels as string]
       if (canvasView) {
         await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
         await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()
@@ -229,6 +237,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
           await page.getByRole('button', { name: /^Tab 3, bars 5 to 6/ }).focus()
         }
         // B-194: New arrangement from a pattern tab's hint: a new tab with an empty arrangement and its empty state.
+        if (panels === 'canvas arrange open') await page.getByRole('button', { name: 'Open Tab 3', exact: true }).focus()
         if (panels === 'canvas arrange new') {
           await page.getByRole('button', { name: 'New arrangement' }).click()
           await expect(page.getByTestId('arrange-empty')).toBeVisible()
@@ -236,8 +245,8 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         }
       }
       await waitForStudio(page)
-      // In another canvas view the code tabs are hidden with the editor.
-      if (!canvasView) await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(panels === 'new tab' ? 4 : 3)
+      // B-227: the code tabs show in every canvas view.
+      await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(panels === 'new tab' || panels === 'canvas arrange new' ? 4 : 3)
 
       const { violations } = await new AxeBuilder({ page }).analyze()
       const remaining = violations
