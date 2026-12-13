@@ -528,6 +528,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-plain-comet. B-100 made the worker fill gaps only; on a first visit the cache is empty, so the page's own responses need to reach the cache (for example the fetch handler putting responses once the worker controls, or the page handing over what it has). public/sw.js and src/offline.ts.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
+- Restated: "each app file downloads once (1 request per URL)" -> "no app file body downloads twice, and the manifest is fetched once per load", because the worker measured that all 102 second requests on a first visit are conditional with no body.
 - Done: 2026-12-13 · evidence: criteria restated by the lead (R24) after the worker measured that first-visit second requests are all conditional with no body. sw.js reads the manifest from its cache and the fetch handler awaits the manifest's cache write; samples.ts puts the fetched manifest into the worker's cache (also closing a race where neither side stored it). Lead re-run: e2e/first-visit.pw.ts and samples.pw.ts 10 passed, 5 skipped (first-visit is Chromium only; Firefox offline skip existed); worker: fails with put() cache:'reload' (103 bodies) and with HEAD's code (manifest requested 3 times, expected 1). Gemini 3.1 Pro: PASS, 0 findings; probes 10/10 pass, deleted · commit 247886e, merge 6c3658d
 
 ### B-151 Give the agent a MIDI send tool  `P4`
