@@ -64,17 +64,17 @@ test('2. a panel splitter is a separator that resizes with arrow keys and by dra
   // The splitter sits before the panel, on its left: ArrowLeft grows it.
   const mixerSep = page.getByRole('separator', { name: 'Resize mixer' })
   await expect(mixerSep).toHaveAttribute('aria-orientation', 'vertical')
-  await expect(mixerSep).toHaveAttribute('aria-valuenow', '480')
+  await expect(mixerSep).toHaveAttribute('aria-valuenow', '720')
   const before = (await box(page.getByTestId('panel-mixer'))).width
   await mixerSep.focus()
   await page.keyboard.press('ArrowLeft')
-  await expect(mixerSep).toHaveAttribute('aria-valuenow', '496')
+  await expect(mixerSep).toHaveAttribute('aria-valuenow', '736')
   expect((await box(page.getByTestId('panel-mixer'))).width).toBeCloseTo(before + 16, 0)
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
-  await expect(mixerSep).toHaveAttribute('aria-valuenow', '464')
+  await expect(mixerSep).toHaveAttribute('aria-valuenow', '704')
   await page.keyboard.press('Home')
-  await expect(mixerSep).toHaveAttribute('aria-valuenow', '280')
+  await expect(mixerSep).toHaveAttribute('aria-valuenow', '240')
 
   const mid = (await box(page.getByTestId('panel-mixer'))).width
   await drag(page, mixerSep, -120, 0)
@@ -88,6 +88,8 @@ test('3. open panels, their sizes and the folded sidebar survive a reload', asyn
   await drag(page, page.getByRole('separator', { name: 'Resize mixer' }), -40, 0)
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()
   await expect(page.locator('.shell')).toHaveAttribute('data-sidebar', 'rail')
+  // The fold is animated; measure once the sidebar is the rail.
+  await expect.poll(async () => (await box(page.getByRole('navigation', { name: 'Main' }))).width).toBeLessThan(60)
 
   const ids = ['panel-code', 'panel-piano-roll', 'panel-mixer']
   const measure = async () => Promise.all(ids.map((id) => box(page.getByTestId(id))))

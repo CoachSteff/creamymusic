@@ -52,15 +52,14 @@ test('1b. a grid edit in the canvas lands in the code; the step grid does not do
   await fresh(page)
   await radio(page, 'Step grid').click()
   await canvas(page).getByRole('button', { name: 'bd, step 2', exact: true }).click()
-  // B-215: its Panels toggle is off and says why, so the grid is never shown twice.
-  const toggle = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' })
-  await expect(toggle).toHaveAttribute('aria-disabled', 'true')
-  await toggle.click({ force: true })
+  // B-215, B-249: its rail is gone while the canvas shows it, so the grid is never shown twice.
+  const toggle = page.locator('.rails').getByRole('button', { name: 'Step grid' })
+  await expect(toggle).toHaveCount(0)
   await expect(page.getByTestId('panel-step-grid')).toHaveCount(0)
   await expect(page.getByRole('grid')).toHaveCount(1)
   await radio(page, 'Code').click()
   await expect(page.locator('.cm-content')).toContainText('bd bd sd ~')
-  // Under Code it docks, and the docked panel shows the grid itself.
+  // Under Code its rail opens it, and the panel shows the grid itself.
   await toggle.click()
   await expect(page.getByTestId('panel-step-grid').getByRole('grid')).toBeVisible()
 })

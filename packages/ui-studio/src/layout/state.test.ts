@@ -25,7 +25,7 @@ describe('layout state', () => {
     const l = loadLayout(memory(JSON.stringify({ open: { mixer: 'yes' }, sizes: { chat: 99999, mixer: 1 } })))
     expect(l.open.mixer).toBe(false)
     expect(l.sizes.chat).toBe(720)
-    expect(l.sizes.mixer).toBe(280)
+    expect(l.sizes.mixer).toBe(240)
     expect(loadLayout(memory(JSON.stringify({ library: 'yes', assistant: 1, sizes: { library: 5 } })))).toMatchObject({ library: true, assistant: false, sizes: { library: 180 } })
   })
 
@@ -36,7 +36,9 @@ describe('layout state', () => {
 
   it('keeps its v2 widths under a new key, so the tool panels\' v1 heights are never read as widths (B-249)', () => {
     expect(LAYOUT_KEY).toBe('creamymusic.layout.v2')
-    for (const p of ['grid', 'pianoRoll', 'arp', 'keys', 'mixer'] as const) expect(defaultLayout.sizes[p]).toBe(480)
+    for (const p of ['grid', 'pianoRoll', 'arp'] as const) expect(defaultLayout.sizes[p]).toBe(320)
+    expect(defaultLayout.sizes.keys).toBe(360)
+    expect(defaultLayout.sizes.mixer).toBe(720)
   })
 
   it("sizes the Agent column as the app framework's panel, 20rem, and moves a stored old default to it (B-079)", () => {

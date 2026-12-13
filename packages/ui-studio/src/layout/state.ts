@@ -23,24 +23,25 @@ export interface LayoutState {
 export const limits: Record<SizeKey, readonly [min: number, max: number]> = {
   chat: [240, 720],
   library: [180, 480],
-  grid: [280, 960],
-  pianoRoll: [280, 960],
-  arp: [280, 960],
-  keys: [280, 960],
-  mixer: [280, 960],
+  grid: [240, 960],
+  pianoRoll: [240, 960],
+  arp: [240, 960],
+  keys: [240, 960],
+  mixer: [240, 960],
 }
 
 // Design spec, "Notebook, not a cockpit": a new session shows code and agent chat only, the library as a rail.
 // Until the agent chat is built the studio hides its column (B-210); its width is kept for when it comes, at the app
 // framework's panel width, 20rem (B-079).
-// B-249: the sidebar is open and the Assistant a rail, as the template opens; a tool panel is 30rem, room for a
-// mixer's strips and a keyboard's keys beside the canvas.
+// B-249: the sidebar is open and the Assistant a rail, as the template opens; a tool panel is the template's 20rem
+// and can be widened by its splitter. The mixer opens at 45rem, room for four whole strips (B-211) on the demo screen, the keyboard at 22.5rem, room
+// for its keys whole (B-214).
 export const defaultLayout: LayoutState = {
   open: { grid: false, pianoRoll: false, arp: false, keys: false, mixer: false },
   library: true,
   assistant: false,
   projects: false,
-  sizes: { chat: 320, library: 240, grid: 480, pianoRoll: 480, arp: 480, keys: 480, mixer: 480 },
+  sizes: { chat: 320, library: 240, grid: 320, pianoRoll: 320, arp: 320, keys: 360, mixer: 720 },
 }
 
 // Defaults a panel had before, which a stored layout still holds when the user never resized it. Such a value

@@ -100,7 +100,17 @@ export function Studio({
     <div className="shell cm-studio" data-sidebar={layout.library ? undefined : 'rail'}>
       <nav className="sidebar" aria-label="Main">
         <div className="sidebar__head">
-          <a className="brand" href="./" title={title} onClick={(e) => e.preventDefault()}>
+          {/* Folded, the brand is what expands the sidebar again, as in the template. */}
+          <a
+            className="brand"
+            href="./"
+            title={layout.library ? title : 'Expand sidebar'}
+            aria-label={layout.library ? undefined : 'Expand sidebar'}
+            onClick={(e) => {
+              e.preventDefault()
+              if (!layout.library) toggleSidebar()
+            }}
+          >
             <span className="brand__mark">
               <Icon name="play" />
             </span>
@@ -171,7 +181,7 @@ export function Studio({
 
         <div className="shell__body">
           {library && projects && (
-            <section id={panelIds.library} data-testid={panelIds.library} aria-labelledby="panel-library-title" className="cm-projects">
+            <section id={panelIds.library} data-testid={panelIds.library} aria-labelledby="panel-library-title" className="cm-projects" style={{ width: layout.sizes.library }}>
               <div className="panel__head">
                 <h2 id="panel-library-title">
                   <Icon name="folder" />
@@ -182,6 +192,17 @@ export function Studio({
                 </button>
               </div>
               <div className="cm-projects-body">{library}</div>
+              {/* B-075's resizable library width, now the pane's; inside it, on its right edge (axe "region"). */}
+              <Splitter
+                label="Resize library"
+                controls={panelIds.library}
+                orientation="vertical"
+                before
+                value={layout.sizes.library}
+                min={limits.library[0]}
+                max={limits.library[1]}
+                onChange={(px) => setSize('library', px)}
+              />
             </section>
           )}
           <main id={panelIds.code} data-testid={panelIds.code} className="shell__view" aria-label="Canvas">

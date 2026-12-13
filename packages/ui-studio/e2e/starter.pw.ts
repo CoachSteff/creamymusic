@@ -51,7 +51,7 @@ test('1. an empty store opens the named starter song, and the grid, roll, mixer,
   // The mixer: one strip per layer of the beat.
   await page.locator('.rails').getByRole('button', { name: 'Mixer' }).click()
   await expect(page.getByTestId('mixer-panel').getByRole('region')).toHaveCount(3)
-  await page.locator('.rails').getByRole('button', { name: 'Mixer' }).click()
+  await page.getByRole('button', { name: 'Close mixer' }).click()
 
   // The melody and the bass in the piano roll.
   await show(page, 'Melody', 'Piano roll')
