@@ -5,7 +5,7 @@
 
 import type { PatternNode } from '@creamymusic/core'
 import workletUrl from './worklet.ts?worker&url'
-import { Scheduler } from './scheduler.ts'
+import { Scheduler, validCps } from './scheduler.ts'
 import { liveVoice, voice, type BankIndex } from './voices.ts'
 import type { Message, Reply } from './worklet.ts'
 import { loadBank, type LoadedBank } from './samples.ts'
@@ -264,11 +264,14 @@ export class Transport {
   /**
    * Sets the tempo; a playing pattern changes speed from the next slice on, without stopping. The change is
    * reported through onCps so the open song keeps it (B-075), unless `quiet`: loading a song's stored tempo.
+   * Anything but a positive finite number is refused: it returns false and nothing changes (B-106).
    */
   setTempo(cps: number, quiet = false) {
+    if (!validCps(cps)) return false
     this.cps = cps
     if (this.scheduler?.playing) this.scheduler.setCps(cps)
     if (!quiet) this.onCps?.(cps)
+    return true
   }
 
   /** The sample names the bank holds and how many variants each has, once it has loaded; empty if it failed. */
