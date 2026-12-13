@@ -48,6 +48,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-coral-lark · attempt: 1
 
+- Notes (lead 8): merged as 2dc1a4e. Main gate: chromium and webkit 0 failed; firefox had 1 load flake per run (library.pw.ts:78, then polymeter.pw.ts:108), neither on the starter path. Criterion 4 waits for a clean run after B-225.
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
 - Done when:
@@ -100,11 +101,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
 
-### B-225 Make the 64-step roll playhead test count time, not animation frames  `P3`
-- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova (polymeter.pw.ts:108 gets 12-18 frames in firefox under full-suite load, needs >20)
+### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
+- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
 - Done when:
-  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count, and passes 3 full 3-browser e2e runs in a row on a loaded machine (6 workers).
-
+  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count.
+  2. library.pw.ts:78 "switching songs A, B, C, A" (a 30 s timeout in firefox under load, twice on 13 Dec) is split or made cheaper so it no longer comes near 30 s; no timeout raised, no retries added.
+  3. Three full 3-browser e2e runs in a row (E2E_WORKERS=4) have 0 failed, with the machine loaded by at least one other worker's suite.
+- Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
 ### B-226 Tell the visitor how to allow MIDI when the browser refuses it  `P3`
 - Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
 - Done when:
