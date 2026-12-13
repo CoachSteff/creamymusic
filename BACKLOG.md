@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 227
+next_id: 228
 last_groomed: 2026-12-12
 ---
 
@@ -121,6 +121,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
 - Done when:
   1. When MIDI access is denied, About's MIDI outputs and the keyboard's MIDI input say in one plain sentence how to allow MIDI for this site in the browser, next to Restart MIDI (Playwright with a stubbed denial, 3 browsers, axe 0).
+
+### B-227 Show the song's tabs in every canvas view, not only in Code  `P3`
+- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
+- Done when:
+  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
