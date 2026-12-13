@@ -156,3 +156,58 @@ test('seeded random plays the same notes in every browser as in Node', async ({ 
   const node = 'e4 c g4 e e c e4 g e4 c e4 e4 c g4 c g4 g c g4 g4 e4 e4 e c c4 c4 g g4 g4 g4 e4 e'
   await expect.poll(async () => (await played(page)).map((e) => e.split(' ')[1]).join(' ')).toBe(node)
 })
+
+test('the rate knob reaches the fractions by keyboard and pointer, and keeps an unlisted rate as written (B-115)', async ({ page }) => {
+  await open(page, '"[c,e,g]^arp(up,2,1,1/2)"')
+  const rate = knob(page, 'Rate')
+  const expectRate = async (r: string) => {
+    await expect(rate).toHaveAttribute('aria-valuetext', `${r} per cycle`)
+    await expect.poll(() => editorText(page)).toBe(`"[c, e, g]^arp(up,2,${r},1/2)"`)
+  }
+
+  // Keyboard: down from 1 through every fraction under it, then Home, then up to 3/2.
+  await rate.focus()
+  for (const r of ['3/4', '2/3', '1/2', '1/3', '1/4']) {
+    await page.keyboard.press('ArrowDown')
+    await expectRate(r)
+  }
+  await page.keyboard.press('ArrowDown') // past the end of the travel: nothing
+  for (const r of ['1/3', '1/2', '2/3', '3/4', '1', '3/2', '2']) {
+    await page.keyboard.press('ArrowUp')
+    await expectRate(r)
+  }
+  await page.keyboard.press('Home')
+  await expectRate('1/4')
+  const keyOps = (await gridOps(page)).map((o) => [o.op, o.param, o.value])
+  expect(keyOps).toEqual(
+    ['3/4', '2/3', '1/2', '1/3', '1/4', '1/3', '1/2', '2/3', '3/4', '1', '3/2', '2', '1/4'].map((v) => ['set-param', 'rate', v]),
+  )
+
+  // Pointer: a drag upwards from 1/4 goes through the fractions one at a time, one op each, never back.
+  const box = (await rate.boundingBox())!
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  // 200 px is the full travel of 15 steps; move one step and a bit at a time.
+  for (let k = 1; k <= 6; k++) await page.mouse.move(x, y - (k * 200) / 15 - 2, { steps: 2 })
+  await page.mouse.up()
+  await expectRate('3/2')
+  const dragged = (await gridOps(page)).slice(keyOps.length).map((o) => o.value)
+  expect(dragged).toEqual(['1/3', '1/2', '2/3', '3/4', '1', '3/2'])
+
+  // A rate in the code that is not on the list shows as written and is not rewritten by focusing or clicking.
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('"[c,e,g]^arp(up,2,5/3,1/2)"')
+  await expect(rate).toHaveAttribute('aria-valuetext', '5/3 per cycle')
+  const before = (await gridOps(page)).length
+  await rate.click()
+  await page.keyboard.press('Shift') // not a slider key
+  await expect(rate).toHaveAttribute('aria-valuetext', '5/3 per cycle')
+  expect(await editorText(page)).toBe('"[c,e,g]^arp(up,2,5/3,1/2)"')
+  expect(await gridOps(page)).toHaveLength(before)
+  // One step down from it is its lower neighbour.
+  await page.keyboard.press('ArrowDown')
+  await expectRate('3/2')
+})
