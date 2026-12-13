@@ -7,6 +7,7 @@ import type { ClosedTab } from '../tabs/EditorTabs.tsx'
 import { ClosedTabs } from '../tabs/model.ts'
 import { Transport, type SamplesState } from '../transport/transport.ts'
 import { LivePanel } from './LivePanel.tsx'
+import { modKey } from './shortcuts.ts'
 import { samplesJustLoaded, statusText } from './status.ts'
 
 // B-182: the status line is a polite live region; a listener must hear that the samples arrived.
@@ -18,13 +19,13 @@ describe('statusText', () => {
   it('says the samples loaded once they arrive after loading, until the next Play or Stop', () => {
     let shown: SamplesState = 'loading'
     let loaded = false
-    const texts = [statusText(false, shown, loaded)]
+    const texts = [statusText(false, shown, loaded, 'Ctrl')]
     const next: SamplesState = 'ready'
     loaded = samplesJustLoaded(shown, next)
     shown = next
-    texts.push(statusText(false, shown, loaded))
+    texts.push(statusText(false, shown, loaded, 'Ctrl'))
     loaded = false // Play
-    texts.push(statusText(true, shown, loaded))
+    texts.push(statusText(true, shown, loaded, 'Ctrl'))
     expect(texts).toEqual([
       'Stopped · Loading samples, drums play as synths · Ctrl+Enter to play, Ctrl+. to stop',
       'Stopped · Samples loaded · Ctrl+Enter to play, Ctrl+. to stop',
@@ -39,7 +40,7 @@ describe('statusText', () => {
   })
 
   it('a failure is said, and never as loaded', () => {
-    expect(statusText(false, 'failed', false)).toBe('Stopped · Samples did not load, drums play as synths · Ctrl+Enter to play, Ctrl+. to stop')
+    expect(statusText(false, 'failed', false, 'Ctrl')).toBe('Stopped · Samples did not load, drums play as synths · Ctrl+Enter to play, Ctrl+. to stop')
   })
 })
 
@@ -64,6 +65,6 @@ describe('LivePanel status region', () => {
   })
 
   it('does not say "Samples loaded" on the first render when the samples were ready already', () => {
-    expect(region('ready').text).toBe('Stopped · Ctrl+Enter to play, Ctrl+. to stop')
+    expect(region('ready').text).toBe(`Stopped · ${modKey()}+Enter to play, ${modKey()}+. to stop`)
   })
 })
