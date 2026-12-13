@@ -218,12 +218,63 @@ the roll marks the step heard now with the sounding highlight (`--cm-accent-soft
 edge, and scrolls to keep it in view. A polymeter whose common count passes 64 opens read-only with a reason that
 names the limit.
 
+## The app framework: the studio's shell regions (B-079)
+
+The studio's shell follows the design system's app framework: `CoachSteff/designed-by-coachsteff` release
+**v2.0.0, commit `0ae066a`**, `ai-context/APP_FRAMEWORK.md` (sections 1 to 5) and `ai-context/DESIGN_RULES.md`
+(section 6, app density, and section 7, the signature). The sizes below are the ones APP_FRAMEWORK.md v2.0.0 writes,
+and its `tokens/variables.css` declares the same (`--sidebar-width`, `--sidebar-width-compact`, `--topbar-height`,
+`--statusbar-height`). Where the studio differs, the reason is given, and every difference keeps the demo screen
+(1800x1040 at devicePixelRatio 2) as it was. [`e2e/shell-regions.pw.ts`](../packages/ui-studio/e2e/shell-regions.pw.ts)
+measures each region in light, dark and stage at 1800x1040 and 1440x900, in the three browsers.
+
+| Region | Framework | The studio part that fills it | Size in the studio | Before B-079 |
+|---|---|---|---|---|
+| Sidebar | `.sidebar`, 15rem, rail 3.5rem | the library column (`panel-library`), which opens as its rail (`library-rail`) | 15rem (240 px, resizable 180 to 480 px); rail 3.5rem | 240 px; rail 49 px |
+| Top bar | `.topbar`, 3.25rem | the banner: the brand, the Panels toggles and the theme | 3.25rem, its hairline included | 49 px |
+| View | `.shell__view`, the rest | the docked area (`main.cm-body`): the canvas (`panel-code`) with its view switcher | the rest | the rest |
+| Panel | `.panel`, 20rem (`--wide` 24rem) | the Agent column (`panel-chat`), hidden until the agent chat is built (B-210) | 20rem by default (resizable 240 to 720 px) | 360 px |
+| Drawer | `.drawer`, content height | the tool panels docked under the canvas (step grid, piano roll, arpeggiator, keyboard) and the mixer across the view | each panel's stored height | unchanged |
+| Status bar | `.statusbar`, 2rem | the footer: About, Source on GitHub, then "Designed by CoachSteff" | 2rem in 12 px type, the signature last, bottom right, in ink | 39 px in 14 px type, the signature bottom left |
+
+The open item in the library tree is a raised card (surface and a small shadow), as v2.0.0 draws the active nav item;
+the bar on its left edge is gone.
+
+Differences, each kept on purpose:
+
+1. **The top bar spans the window, above the library**, and the brand sits in it; in the framework the sidebar is
+   full height and carries the brand in its head. The library opens as its rail (the notebook default), so a brand
+   in the sidebar head would fold into an icon and the audience would not read the product's name.
+2. **The Panels toggles live in the top bar**, where the framework keeps no layout toggles. The demo script docks
+   panels from there; each docked panel also closes from its own header (Hide), as the framework asks. A closed
+   tool panel has no rail of its own yet.
+3. **The theme switch is a select (Light, Dark, Stage)**, not three icons for system, light and dark: Stage is the
+   studio's third theme and has no icon in the framework. There is no language switch, avatar or Share menu: the
+   studio is English only and has no accounts.
+4. **The sidebar holds one tree** (projects, songs, tabs) rather than brand, create action, sections, pinned and
+   recent: the studio has one screen, so its library is its navigation. It folds with Ctrl+B (Cmd+B on macOS,
+   B-075), not Cmd+\, and its rail is one button with an icon and a vertical "Library" label, as the framework's
+   panel rails are drawn.
+5. **The drawer is the docked tool panels**, each at a stored height you drag, several at once, not one drawer at
+   content height: a step grid or a keyboard has no content height that fits the window, so B-214 and B-215 sized
+   them for the demo screen.
+6. **The view has 8 px around its panel cards**, not the framework's 16 to 24 px, so the canvas keeps its width for
+   the step grid and the piano roll (B-214, B-231).
+7. **The status bar's left holds About and Source on GitHub**, not state. The transport's state (playing, samples
+   loaded) stays in the canvas's Play row (B-212), where the performer looks.
+8. **The signature is plain text**, without the mark and the link to coachsteff.live: no CoachSteff logo enters
+   this repository (the design system's `TRADEMARKS.md`), and the studio keeps the signature it showed. The About
+   dialog does not end with the signature card yet.
+9. **No sheets on small screens**: below 1024 px the panels stay docked, below 768 px the library stays a column,
+   and the desktop app has no View > Status Bar item yet. The studio is built for the desktop from 1024 px
+   (`e2e/canvas-width.pw.ts`).
+
 ## Type, space, shape and motion
 
 Everything else is CS-Workx unchanged: Fraunces for screen and panel titles (`--font-display`), Inter for the rest
 (`--font-body`), the 4 px spacing grid, `--radius-lg` cards, 1 px hairlines, soft warm shadows, 180 ms with
 `--ease`, nothing bounces, and no motion under `prefers-reduced-motion`. Numbers in meters, faders and the transport
-use tabular figures. The footer and Settings > About carry "Designed by CoachSteff" (PRD, section 6).
+use tabular figures. The status bar carries "Designed by CoachSteff", bottom right (PRD, section 6).
 
 ## Contrast check
 

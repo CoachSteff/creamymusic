@@ -42,6 +42,13 @@ describe('layout state', () => {
     expect(loadLayout(memory(JSON.stringify({ sizes: { keys: 300 } }))).sizes.keys).toBe(300)
   })
 
+  it("sizes the Agent column as the app framework's panel, 20rem, and moves a stored old default to it (B-079)", () => {
+    expect(defaultLayout.sizes.chat).toBe(20 * 16)
+    expect(defaultLayout.sizes.library).toBe(15 * 16)
+    expect(loadLayout(memory(JSON.stringify({ sizes: { chat: 360 } }))).sizes.chat).toBe(320)
+    expect(loadLayout(memory(JSON.stringify({ sizes: { chat: 400 } }))).sizes.chat).toBe(400)
+  })
+
   it('drops the Timeline panel of a layout stored before B-210', () => {
     const l = loadLayout(memory(JSON.stringify({ open: { mixer: true, timeline: true }, sizes: { timeline: 300 } })))
     expect(l.open).toEqual({ ...defaultLayout.open, mixer: true })

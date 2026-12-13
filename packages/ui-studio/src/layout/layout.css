@@ -69,13 +69,24 @@
   background: var(--cm-bg-alt);
   flex: none;
 }
+/* B-079: the app framework's shell sizes (designed-by-coachsteff v2.0.0): top bar 3.25rem, status bar 2rem in
+   12 px type, each including its hairline. docs/design.md, "The app framework", maps every region. */
 .cm-topbar {
+  height: 3.25rem;
+  padding-block: 0;
   border-bottom: 1px solid var(--cm-border);
 }
 .cm-footer {
+  height: 2rem;
+  padding-block: 0;
+  font-size: 12px;
   border-top: 1px solid var(--cm-border);
   justify-content: space-between;
   color: var(--cm-fg-soft);
+}
+/* The signature reads in ink, never blue (DESIGN_RULES section 7). */
+.cm-signature {
+  color: var(--cm-fg);
 }
 .cm-footer a {
   color: var(--cm-link);
@@ -357,9 +368,11 @@
   display: flex;
   flex-direction: column;
 }
+/* B-079: the framework's rail is 3.5rem, its hairline included. */
 .cm-library-rail {
+  width: 3.5rem;
   align-items: center;
-  padding: 8px;
+  padding: 8px 0;
 }
 /* The collapsed library (B-215): an icon and a vertical "Library" label, as the design system's rails have. */
 .cm-rail-button {
@@ -424,10 +437,11 @@
 .cm-tree-item:hover {
   background: var(--cm-surface);
 }
+/* The open item is a raised card, never a bar on its edge (designed-by-coachsteff v2.0.0, B-079). */
 .cm-tree-item[aria-current="true"] {
   background: var(--cm-surface);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--cm-fg);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--cm-fg) 12%, transparent);
 }
 .cm-tree-item.cm-drop-before {
   box-shadow: inset 0 2px 0 var(--cm-accent);
