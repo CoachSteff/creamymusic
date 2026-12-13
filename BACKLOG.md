@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 200
+next_id: 202
 last_groomed: 2026-12-12
 ---
 
@@ -49,6 +49,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+- Review gpt-6.2-astra (261213-calm-cove, 51922e1): FAIL on Done-when 2 only (two parallel full runs 766/4 and 769/1, all WebKit mixer.pw.ts:64 and solo-move.pw.ts flakes, not the build folder; confirmed by the lead), 0 defects in the diff, probes 3/3. Done-when 1 met. Waiting on B-192, then the parallel pair is re-run on b094 rebased on it.
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
@@ -348,6 +349,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-035 review 2 (261213-copper-gem, gpt-6.2-astra)
 - Done when:
   1. Entering a start bar past the arrangement limit (MAX_BARS, ArrangeView.tsx:100,255) on an empty track says the bar is out of range, not that it overlaps, and the input caps at the limit (vitest and Playwright in 3 browsers).
+
+### B-200 Keep each parallel e2e run's summary report  `P4`
+- Added: 2026-12-13 · source: B-094 worker 261213-clear-sparrow
+- Done when:
+  1. Two parallel `npm run test:e2e` runs on two ports in one worktree each leave their own e2e-report results.json and html (for example e2e-report-<port>/), and the merge-gate docs point at the right one.
+
+### B-201 Give each e2e dev server its own Vite deps cache  `P4`
+- Added: 2026-12-13 · source: B-094 worker 261213-clear-sparrow (both servers run `vite --force` against one node_modules/.vite)
+- Done when:
+  1. The e2e dev server's cacheDir is per STUDIO_PORT, and two parallel full runs show no optimise-deps reload in either log.
 
 ### B-079 Check every studio screen against Designed by CoachSteff  `P2`
 - Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
