@@ -86,3 +86,22 @@ export function moveTab(state: TabsState, id: string, to: number): TabsState {
   tabs.splice(target, 0, ...tabs.splice(from, 1))
   return { ...state, tabs }
 }
+
+/**
+ * The closed tabs that Ctrl/Cmd+Shift+T can bring back, newest last, one stack per song (B-112). Tab ids repeat
+ * across songs, so a song id keys each stack. Kept for as long as the page is open, not across a reload.
+ */
+export class ClosedTabs<T> {
+  private readonly stacks = new Map<string, T[]>()
+
+  push(song: string, entry: T): void {
+    const stack = this.stacks.get(song)
+    if (stack) stack.push(entry)
+    else this.stacks.set(song, [entry])
+  }
+
+  /** The song's last closed tab, taken off its stack; undefined when the song has none. */
+  pop(song: string): T | undefined {
+    return this.stacks.get(song)?.pop()
+  }
+}

@@ -5,12 +5,13 @@
 // EditorState, and dragging or Alt+Shift+Arrow moves one.
 // B-075: the tabs belong to a song of the library, which stores them. The owner remounts this component (a React
 // key) when another song opens and hands in that song's EditorStates, so each song keeps its undo histories.
+// B-112: the owner also keeps the closed tabs, one stack per song, so reopening brings back the open song's tab.
 
 import { isolateHistory } from '@codemirror/commands'
 import { Transaction, type EditorState, type Extension } from '@codemirror/state'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { CodeEditor, type EditorApi } from '../editor/CodeEditor.tsx'
-import { closeTab, moveTab, newTab, reopenTab, type Tab, type TabsState } from './model.ts'
+import { closeTab, moveTab, newTab, reopenTab, type ClosedTabs, type Tab, type TabsState } from './model.ts'
 import type { WriteHistory } from '../grid/live.ts'
 import { writeSpec } from './write.ts'
 
@@ -21,6 +22,9 @@ export type EditorTabsProps = {
   onTabs: (tabs: TabsState) => void
   /** Each tab's EditorState by tab id, kept by the owner across remounts. */
   states: Map<string, EditorState>
+  /** The closed tabs of every song, kept by the owner across remounts, and the id of the song shown here. */
+  closed: ClosedTabs<ClosedTab>
+  song: string
   onRun: (code: string) => void
   onStop: () => void
   /** Called with the active tab's text and id on mount, on every edit and on every tab switch. */
@@ -47,10 +51,10 @@ const look = (active: boolean) =>
 /** How long "Undo close" stays after the last close. Ctrl/Cmd+Shift+T keeps working after that. */
 const UNDO_CLOSE_MS = 15_000
 
-type Closed = { tab: Tab; index: number; editorState?: EditorState }
+export type ClosedTab = { tab: Tab; index: number; editorState?: EditorState }
 type Notice = { text: string; undo: boolean }
 
-export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChange, onClose, extensions, onEditor }: EditorTabsProps) {
+export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, onStop, onChange, onClose, extensions, onEditor }: EditorTabsProps) {
   const [loaded] = useState<TabsState>(tabs)
   const [state, setState] = useState(loaded)
   const [editing, setEditing] = useState<string | null>(null)
@@ -59,7 +63,6 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
   const states = useRef(stored)
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const closers = useRef(new Map<string, HTMLButtonElement>())
-  const closed = useRef<Closed[]>([])
   const latest = useRef(state)
   latest.current = state
   const changed = useRef(onChange)
@@ -167,7 +170,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
     const tab = current.tabs.find((t) => t.id === id)!
     const editorState = id === current.active ? api.current?.view.state : states.current.get(id)
     states.current.delete(id)
-    closed.current.push({ tab, index: result.index, editorState })
+    closed.push(song, { tab, index: result.index, editorState })
     closing.current?.(id)
     apply(result.state, false)
     setNotice({ text: `Closed ${tab.name}`, undo: true })
@@ -175,7 +178,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
   }
 
   const reopen = () => {
-    const entry = closed.current.pop()
+    const entry = closed.pop(song)
     if (!entry) return
     const next = reopenTab(latest.current, entry.tab, entry.index)
     if (entry.editorState) states.current.set(next.active, entry.editorState)

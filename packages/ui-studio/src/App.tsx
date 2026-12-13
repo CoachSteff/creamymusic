@@ -14,7 +14,8 @@ import { ArpPanel } from './arp/ArpPanel.tsx'
 import { KeysPanel } from './keys/KeysPanel.tsx'
 import { LibraryColumn } from './library/LibraryColumn.tsx'
 import { activeSong, loadLibrary, saveLibrary, updateSong, type Library } from './library/model.ts'
-import type { TabsState } from './tabs/model.ts'
+import { ClosedTabs, type TabsState } from './tabs/model.ts'
+import type { ClosedTab } from './tabs/EditorTabs.tsx'
 
 export const title = 'Creamymusic'
 
@@ -51,6 +52,8 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
   const song = activeSong(lib)
   let songStates = states.current.get(song.id)
   if (!songStates) states.current.set(song.id, (songStates = new Map()))
+  // Every song's closed tabs, so Ctrl/Cmd+Shift+T reopens the open song's last closed tab (B-112).
+  const closed = useRef(new ClosedTabs<ClosedTab>())
 
   // Another song opens: an agent run in the open song stops, and its edits are written while its editor is still
   // there (B-139).
@@ -74,7 +77,7 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
       canvas={{ views: shownViews(views), active: view.id, onSelect: onView }}
       editor={
         editor ?? (
-          <LivePanel live={live} song={song} states={songStates} onTabs={onTabs} onCps={onCps} view={View && <View live={live} />} />
+          <LivePanel live={live} song={song} states={songStates} closed={closed.current} onTabs={onTabs} onCps={onCps} view={View && <View live={live} />} />
         )
       }
       tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} />, arp: <ArpPanel live={live} />, keys: <KeysPanel live={live} platform={platform} /> }}
