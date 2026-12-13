@@ -126,6 +126,41 @@ describe('cream render', () => {
     }
   });
 
+  it('reads a negative number after a numeric option the same as --option=value (B-137)', async () => {
+    const forms = async (argv: string[], option: string, value: string) => {
+      const spaced = await run(...argv, option, value);
+      const joined = await run(...argv, `${option}=${value}`);
+      expect(spaced.stderr).toBe(joined.stderr);
+      expect(spaced.code).toBe(joined.code);
+      return spaced;
+    };
+    const render = ['render', fixture('groove.mini'), '--json'];
+    for (const argv of [render, ['mcp']]) {
+      const { code, stderr } = await forms(argv, '--cps', '-1');
+      expect(code).toBe(2);
+      expect(stderr).toContain(`cream: --cps must be from ${MIN_CPS} to ${MAX_CPS}, got -1`);
+    }
+    for (const option of ['--cycles', '--sample-rate']) {
+      const { code, stderr } = await forms(render, option, '-1');
+      expect(code).toBe(2);
+      expect(stderr).toContain('got -1');
+      expect(stderr).toContain('Usage: cream');
+    }
+    expect((await forms(render, '--cps', '-.5')).code).toBe(2);
+    // A negative seed is a valid seed: both forms render.
+    const seeded = await run(...render, '--cycles', '1', '--seed', '-1');
+    expect(seeded.stderr).toBe('');
+    expect(seeded.code).toBe(0);
+
+    // -o and an option after a numeric value still read as options.
+    const out = join(dir, 'neg-then-out.wav');
+    expect((await run('render', fixture('groove.mini'), '--cps', '1', '-o', out)).code).toBe(0);
+    expect(existsSync(out)).toBe(true);
+    const missing = await run('render', fixture('groove.mini'), '--cps', '-o', join(dir, 'never.wav'));
+    expect(missing.code).toBe(2);
+    expect(missing.stderr).toContain("'--cps'");
+  });
+
   it('runs as a real process: exits non-zero on invalid input, writes a WAV on valid input', () => {
     const bad = join(dir, 'proc-bad.wav');
     const failed = spawnSync(process.execPath, [cli, 'render', fixture('invalid.json'), '-o', bad], { encoding: 'utf8' });
