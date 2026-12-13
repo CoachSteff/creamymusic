@@ -149,6 +149,28 @@
 /* B-248: buttons are the package's .btn .btn--quiet .btn--sm, selects its .select and the Panels toggles its .chip
    (pressed: the sky tint with a blue border). A Panels toggle docks its panel below the canvas: the icon says so,
    the tooltip in words (B-215); one whose view is in the canvas is off. */
+/* The canvas's pressed toggles (mixer Mute and Solo, Sustain, the arrange track toggles) keep the studio's look, ink
+   when pressed: the package has no pressed button, and their size is what the mixer's strips are measured with. */
+.cm-toggle:not(.chip) {
+  min-height: var(--cm-control);
+  padding: 0 12px;
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius);
+  background: var(--cm-surface);
+  color: var(--cm-fg);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 180ms var(--cm-ease), color 180ms var(--cm-ease);
+}
+.cm-toggle:not(.chip)[aria-pressed="true"] {
+  background: var(--cm-fg);
+  color: var(--cm-bg);
+  border-color: var(--cm-fg);
+}
+.cm-toggle:not(.chip):focus-visible {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 2px;
+}
 .cm-toggle[aria-disabled="true"] {
   color: var(--cm-fg-faint);
   border-color: var(--cm-border);

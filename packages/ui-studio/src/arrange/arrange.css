@@ -22,9 +22,11 @@
   flex-direction: column;
   gap: 2px;
 }
+/* A number field is the package's .input (B-248), at the height and type size of the selects beside it. */
 .cm-arrange-number {
   width: 5.5em;
-  padding: 0 8px;
+  padding: 4px 8px;
+  font-size: var(--text-sm);
   cursor: text;
 }
 .cm-arrange-notice {

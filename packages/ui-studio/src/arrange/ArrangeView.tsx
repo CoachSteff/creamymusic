@@ -275,7 +275,7 @@ export function ArrangeView({ live }: ViewProps) {
         <label className="cm-arrange-field">
           <span className="cm-control-label">Bars</span>
           <input
-            className="cm-select select cm-arrange-number"
+            className="input cm-arrange-number"
             type="number"
             min={1}
             max={MAX_LENGTH}
@@ -297,7 +297,7 @@ export function ArrangeView({ live }: ViewProps) {
         <label className="cm-arrange-field">
           <span className="cm-control-label">At bar</span>
           <input
-            className="cm-select select cm-arrange-number"
+            className="input cm-arrange-number"
             type="number"
             min={1}
             value={placeBar}
