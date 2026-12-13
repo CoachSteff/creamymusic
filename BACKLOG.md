@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 202
+next_id: 208
 last_groomed: 2026-12-12
 ---
 
@@ -11,22 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-193 Hear edits to a clip's tab while an arrangement plays  `P3`
-- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a playing arrangement resolves the other tabs once per Play or edit, so typing in a clip's tab is heard only after the next Play)
-- Done when:
-  1. With an arrangement playing, an edit in a tab one of its clips references reaches the playing pattern on the next cycle (Playwright in 3 browsers, playedEvents).
-- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: re-resolve only when a tab that a clip references changes, not on every keystroke in any tab, and never restart the transport (the swap happens at the next cycle like any edit). Primary: packages/ui-studio/src/arrange/resolve.ts (tabResolver), LivePanel.tsx (built once per Play or edit), core query `resolve`. Extra criteria: an edit in an unrelated tab does not rebuild the playing arrangement (vitest on the resolver invalidation), and a parse error in the clip's tab keeps the last good pattern playing. Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
-- Started: 2026-12-13
-- Sprint: 261213-light-coast · worker: 261213-deft-wolf · attempt: 1
-
-### B-194 Add a "new arrangement" action to the Arrange view  `P3`
-- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a tab holding a pattern opens read-only in Arrange with a hint; there is no way to start an arrangement from the view)
-- Done when:
-  1. The Arrange view offers a button that opens a new tab holding an empty arrangement (one B-048 operation), keyboard-reachable and announced (Playwright in 3 browsers, axe zero violations).
-- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: the new arrangement must be playable at once and say what to do next (an empty state with "add a clip"), and the new tab gets a never-reused id (B-035 seq). Primary: packages/ui-studio/src/arrange/ArrangeView.tsx (the read-only hint), tabs/model.ts addTab. Extra criteria: the button is in the Arrange view and in the tab's hint; the new tab's code parses back to the same tree; the announcement uses the tab strip's existing notice region (no third role=status). Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
-- Started: 2026-12-13
-- Sprint: 261213-light-coast · worker: 261213-mild-ocean · attempt: 1
 
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
@@ -351,6 +335,36 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. The e2e dev server's cacheDir is per STUDIO_PORT, and two parallel full runs show no optimise-deps reload in either log.
 
+### B-202 Stop the old song when the song changes while Play is starting  `P3`
+- Added: 2026-12-13 · source: B-192 review (261213-wise-reed, claude-sonnet-5-5)
+- Done when:
+  1. Switching song between pressing Play and the audio start means the old song never starts (today the LivePanel song-switch effect stops only `if (t.playing)`, so the old pattern starts anyway); a vitest or Playwright case presses Play under a held addModule (the play-edit-race.pw.ts method), switches song, releases, and asserts nothing plays.
+
+### B-203 Let Play try again after the audio failed to start once  `P4`
+- Added: 2026-12-13 · source: B-192 review (261213-wise-reed)
+- Done when:
+  1. After one rejected audio start (addModule rejects), a later Play starts the audio when addModule succeeds (transport start() caches the rejected `ready` promise today); vitest.
+
+### B-204 Keep playback when New arrangement opens a tab  `P3`
+- Added: 2026-12-13 · source: B-194 worker 261213-mild-ocean (the live.edit swaps the playing pattern to the new, silent arrangement)
+- Done when:
+  1. With a pattern playing, pressing New arrangement opens the new tab and the old pattern keeps sounding until Play or Stop (playedEvents unchanged), Playwright in 3 browsers. Lead call (R24): opening a tab never changes what plays, as with any tab switch.
+
+### B-205 Keep a playing arrangement when a grid, roll or mixer edit lands in one of its clip tabs  `P3`
+- Added: 2026-12-13 · source: B-193 worker 261213-deft-wolf (live.onEdit plays the shown tab node, replacing the arrangement)
+- Done when:
+  1. With an arrangement playing from another tab, a step-grid, piano-roll or mixer edit in a clip tab keeps the arrangement playing and the edit is heard through its clip on the next cycle (playedEvents), Playwright in 3 browsers.
+
+### B-206 Keep the Undo close button with its notice under a canvas view  `P4`
+- Added: 2026-12-13 · source: B-194 review (261213-clear-eclipse)
+- Done when:
+  1. After closing a tab and switching to a canvas view, the "Closed X" notice and its Undo button are either both reachable or both cleared (EditorTabs `notice?.undo && !hidden`); Playwright in 3 browsers, axe zero violations.
+
+### B-207 Refuse an arrangement nested inside another pattern  `P4`
+- Added: 2026-12-13 · source: B-194 review (261213-clear-eclipse)
+- Done when:
+  1. `[^arrange()]` and `"a, ^arrange()"` fail validateDocument with "an arrangement must be the root" (or the documented rule), and apply refuses the same insert; vitest in core and mini.
+
 ### B-079 Check every studio screen against Designed by CoachSteff  `P2`
 - Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
 - Done when:
@@ -538,6 +552,24 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-194 Add a "new arrangement" action to the Arrange view  `P3`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a tab holding a pattern opens read-only in Arrange with a hint; there is no way to start an arrangement from the view)
+- Done when:
+  1. The Arrange view offers a button that opens a new tab holding an empty arrangement (one B-048 operation), keyboard-reachable and announced (Playwright in 3 browsers, axe zero violations).
+- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: the new arrangement must be playable at once and say what to do next (an empty state with "add a clip"), and the new tab gets a never-reused id (B-035 seq). Primary: packages/ui-studio/src/arrange/ArrangeView.tsx (the read-only hint), tabs/model.ts addTab. Extra criteria: the button is in the Arrange view and in the tab's hint; the new tab's code parses back to the same tree; the announcement uses the tab strip's existing notice region (no third role=status). Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-mild-ocean · attempt: 1
+- Done: 2026-12-13 · evidence: attempt 1 (88e9b17), merge 3d9d8c8 (arrange.pw.ts conflict with B-193 resolved by keeping both, 24/24). Review claude-sonnet-5-5 (261213-clear-eclipse; ChatGPT Plus at its usage limit): PASS, 3 minor findings (filed B-206 and B-207; one read as correct), probes 11/12 (1 pre-existing). Worker: full e2e 785/0/40; without the fix 15 e2e and 3 vitest fail. Lead re-run: B-194 and 'arrange new' axe 15/15 in 3 browsers, core+mini arrange vitest 22/22. Main gate on 3d9d8c8: 1295 unit, typecheck 0, licences 311/0, third-party 0, design PASS, e2e 791/0/40, 0 flaky.
+
+### B-193 Hear edits to a clip's tab while an arrangement plays  `P3`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a playing arrangement resolves the other tabs once per Play or edit, so typing in a clip's tab is heard only after the next Play)
+- Done when:
+  1. With an arrangement playing, an edit in a tab one of its clips references reaches the playing pattern on the next cycle (Playwright in 3 browsers, playedEvents).
+- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: re-resolve only when a tab that a clip references changes, not on every keystroke in any tab, and never restart the transport (the swap happens at the next cycle like any edit). Primary: packages/ui-studio/src/arrange/resolve.ts (tabResolver), LivePanel.tsx (built once per Play or edit), core query `resolve`. Extra criteria: an edit in an unrelated tab does not rebuild the playing arrangement (vitest on the resolver invalidation), and a parse error in the clip's tab keeps the last good pattern playing. Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-deft-wolf · attempt: 1
+- Done: 2026-12-13 · evidence: attempt 1 (6c363be), merge b32e0a3. Review gpt-6.2-astra not completed (ChatGPT Plus usage limit); fallback claude-sonnet-5-5 (261213-apt-spring): PASS, 0 defects against the criteria, 3 minor notes (no-op edits re-resolve, empty tab goes silent, uncaught play promise), probes 11/12 (1 probe bug). Worker: new arrange.pw.ts B-193 test 3/3 browsers, fails without the fix; full e2e 771/2 (the B-192 solo flake). Lead re-run: arrange vitest 10/10, arrange.pw.ts 18/18. Main gate on 3d9d8c8: 1295 unit, typecheck 0, licences 311/0, third-party 0, design PASS, e2e 791/0/40, 0 flaky.
+
 ### B-192 Keep a mixer or grid edit made while Play is starting  `P2`
 - Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (LivePanel onEdit returns while transport.playing is still false, so playedNode is not updated; the likely cause of a one-off mixer.pw.ts flake)
 - Done when:
