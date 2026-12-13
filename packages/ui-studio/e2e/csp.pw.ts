@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { CSP_DIST } from './build-for-csp.ts'
-import { openStudio, reloadStudio } from './studio-page.ts'
+import { openStudio, reloadStudio, peak, waitForFirstEvent } from './studio-page.ts'
 
 // B-063: the built studio runs under script-src 'self' with no 'unsafe-eval'. Only the inline theme script in
 // index.html is allowed by its hash, as the desktop shell does. Each worker serves dist-e2e/ on a free port.
@@ -65,7 +65,8 @@ test('the built studio plays under a CSP without unsafe-eval', async ({ page }) 
   await page.keyboard.press('Control+Enter')
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.scheduled)).toBeGreaterThan(0)
   // The worklet loaded under the policy too: it makes sound.
-  await expect.poll(() => page.evaluate(() => window.__creamDebug!.level())).toBeGreaterThan(0.01)
+  await waitForFirstEvent(page)
+  await expect.poll(() => peak(page)).toBeGreaterThan(0.01)
   await page.keyboard.press('Control+.')
   // The bank was decoded in its Worker, which the policy allows as 'self' too (B-132).
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples)).toBe('ready')

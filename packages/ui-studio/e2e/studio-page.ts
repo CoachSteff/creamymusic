@@ -19,3 +19,18 @@ export async function reloadStudio(page: Page) {
   await waitForStudio(page)
   return response
 }
+
+// B-133: `level()` is the peak of the analyser's last 2048 frames (about 43 ms), so a poll that lands between
+// drum hits reads a decay tail and fails at random. The worklet keeps the largest output sample since the last
+// stop on the audio thread, so these read that instead.
+
+export async function peak(page: Page) {
+  return (await page.evaluate(() => window.__creamDebug!.worklet())).peak
+}
+
+/** Waits for the audio graph and for the audio clock to pass the first scheduled event: then it has sounded. */
+export async function waitForFirstEvent(page: Page) {
+  await page.waitForFunction(() => window.__creamDebug!.audioReady && window.__creamDebug!.eventTimes.length > 0)
+  const first = await page.evaluate(() => window.__creamDebug!.eventTimes[0])
+  await page.waitForFunction((t) => window.__creamDebug!.audioTime > t, first)
+}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openStudio } from './studio-page.ts'
+import { openStudio, peak, waitForFirstEvent } from './studio-page.ts'
 
 // B-089: Play sounds at once. The bank is fetched and decoded at page load, so Play never waits for it;
 // while it is still loading, drums play synth stand-ins and the status says so.
@@ -51,7 +51,8 @@ test('with the manifest held back, Play starts at once on synth drums and says s
   expect(await page.evaluate(() => window.__creamDebug!.samples)).toBe('loading')
   await expect(page.getByTestId('transport-status')).toContainText('Playing')
   // The synth stand-ins really sound while the bank is held back.
-  await expect.poll(() => page.evaluate(() => window.__creamDebug!.level())).toBeGreaterThan(0.01)
+  await waitForFirstEvent(page)
+  await expect.poll(() => peak(page)).toBeGreaterThan(0.01)
   expect(await page.evaluate(() => window.__creamDebug!.samples)).toBe('loading')
 
   // Once the bank arrives, the same playback switches to samples without a restart.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { openStudio, reloadStudio } from './studio-page.ts'
+import { openStudio, reloadStudio, peak, waitForFirstEvent } from './studio-page.ts'
 import { decodeBank, sampleHash } from '../../audio-engine/src/bank.ts'
 import { DECODE_RATE, type Manifest } from '../src/transport/samples.ts'
 
@@ -30,7 +30,8 @@ async function playsSamples(page: Page) {
     const { played } = await worklet(page)
     return ['bd:0', 'sd:0', 'hh:0'].every((k) => (played[k] ?? 0) > 0)
   }).toBe(true)
-  await expect.poll(() => page.evaluate(() => window.__creamDebug!.level())).toBeGreaterThan(0.01)
+  await waitForFirstEvent(page)
+  await expect.poll(() => peak(page)).toBeGreaterThan(0.01)
   expect(await page.evaluate(() => window.__creamDebug!.sampleFailures)).toEqual([])
   await page.keyboard.press('Control+.')
 }
