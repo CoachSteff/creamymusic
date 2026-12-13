@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 129
+next_id: 130
 last_groomed: 2026-12-12
 ---
 
@@ -432,6 +432,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. The 32-step cap of the roll is lifted or justified in docs/design.md, and a 64-step pattern stays usable (e2e
      with horizontal scrolling).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+
+### B-129 Bound the tempo to a playable range in the scheduler  `P3`
+- Added: 2026-12-13 · source: gemini probe of B-106 (confirmed by the lead: `setCps(Number.MIN_VALUE)` while playing returns true, then origin is -Infinity and `seam` is NaN)
+- Done when:
+  1. `validCps` refuses cps outside one shared range (the tempo control's BPM bounds divided by 240) in Scheduler.setCps, Transport.setTempo and a stored song cps; vitest at the bounds, just outside them, and Number.MIN_VALUE and 1e308.
+  2. The tempo control and the scheduler read the bounds from one constant (grep shows one definition).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ## Open
 
