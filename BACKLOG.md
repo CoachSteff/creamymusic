@@ -12,6 +12,48 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-125 Add velocity and sustain pedal to the keyboard  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
+- Done when:
+  1. Velocity: a fake-MIDI note-on at velocity 32 sounds quieter than at 127 (worklet peak ratio below 0.5 in Playwright, 3 browsers); the scaling already exists (KeysPanel.tsx:214, voices.ts:44), so this pins it.
+  2. Sustain: with CC64 >= 64 a released MIDI note keeps sounding (`liveNotes()` has no off, aria-pressed false) until CC64 < 64 releases it; a note still physically held when the pedal lifts keeps sounding (vitest on the hold logic and a fake-MIDI Playwright test, 3 browsers).
+  3. Stop clears sustained notes as well (B-121 behaviour holds: liveNotes() empty, peak 0).
+- Notes: sharpened in sprint 261213-steady-swan. MIDI input reaches KeysPanel.tsx:214; check the platform MIDI message parser passes control changes through. Fake MIDI as in the existing keys.pw.ts MIDI test.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Sprint: 261213-steady-swan · worker: 261213-tall-glacier · attempt: 1
+
+### B-115 Let the arp rate knob reach fractional rates  `P3`
+- Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
+- Done when:
+  1. The arp rate control (packages/ui-studio/src/arp/ArpPanel.tsx) offers 1/4, 1/3, 1/2, 2/3, 3/4, 3/2 alongside the whole rates 1 to 32, reachable by pointer and keyboard.
+  2. Picking a fraction writes one set-param op whose printed code parses back to the same rate (vitest round-trip for each fraction) and the Playwright test sees the code change in 3 browsers.
+  3. A rate in code that is not on the list (for example 5/3) still shows as written and is not rewritten.
+- Notes: sharpened in sprint 261213-steady-swan. Brand colours as in docs/design.md.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Sprint: 261213-steady-swan · worker: 261213-calm-lake · attempt: 1
+
+### B-112 Keep the closed-tabs stack per song  `P3`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
+- Done when:
+  1. Ctrl+Shift+T after switching songs A, B, A reopens the tab last closed in A, not one closed in B; in B it reopens B's last closed tab (Playwright, chromium, firefox, webkit).
+  2. A vitest on the tab model (packages/ui-studio/src/tabs/model.ts, reopen at :72) covers two songs with interleaved closes.
+- Notes: sharpened in sprint 261213-steady-swan. Tab ids repeat across songs, so key the stack by song id (as LiveCode does with `${song.id}/${tabId}`, B-135). Whether the stack survives a reload is out of scope.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Sprint: 261213-steady-swan · worker: 261213-bold-dolphin · attempt: 1
+
+### B-099 Cap step replication so `a!200000` fails readably  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-091 (confirmed by the lead: `a!200000` throws RangeError, `a!100000` parses)
+- Done when:
+  1. The `!` replicate count in packages/mini/src/parse.ts (bare `!` at :190 and `!n` as a modifier) has a named maximum (for example MAX_STEPS = 4096 per sequence), and a larger count throws MiniSyntaxError with line and column (vitest at 4097, 200,000 and 10,000,000; 4096 parses).
+  2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the B-053 behaviour suite and packages/mini/src/roundtrip.test.ts pass unchanged.
+- Notes: sharpened in sprint 261213-steady-swan. mini is an engine package: clean-room applies (docs/clean-room.md); write from the documented behaviour only.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Sprint: 261213-steady-swan · worker: 261213-coral-falcon · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -41,15 +83,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. In a real Chrome and Safari (not Playwright's), the view shortcuts work on the hosted build: either Cmd/Ctrl+1..9 reaches the page or an Alt+1..9 fallback is added and shown in the control's tooltip; the result per browser is recorded in the item.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
-### B-125 Add velocity and sustain pedal to the keyboard  `P3`
-- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
-- Done when:
-  1. Velocity: a fake-MIDI note-on at velocity 32 sounds quieter than at 127 (worklet peak ratio below 0.5 in Playwright, 3 browsers); the scaling already exists (KeysPanel.tsx:214, voices.ts:44), so this pins it.
-  2. Sustain: with CC64 >= 64 a released MIDI note keeps sounding (`liveNotes()` has no off, aria-pressed false) until CC64 < 64 releases it; a note still physically held when the pedal lifts keeps sounding (vitest on the hold logic and a fake-MIDI Playwright test, 3 browsers).
-  3. Stop clears sustained notes as well (B-121 behaviour holds: liveNotes() empty, peak 0).
-- Notes: sharpened in sprint 261213-steady-swan. MIDI input reaches KeysPanel.tsx:214; check the platform MIDI message parser passes control changes through. Fake MIDI as in the existing keys.pw.ts MIDI test.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-
 ### B-126 Stop the service worker re-downloading app files on a first visit  `P3`
 - Added: 2026-12-13 · source: B-086 worker 261212-strong-cliff (the worker refetches every URL in its cache message, including JS, CSS and the manifest the page already loaded)
 - Done when:
@@ -62,27 +95,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. When MIDI access fails, the MIDI panel says in one plain line that MIDI could not start and offers a "Restart MIDI" action that reloads the renderer, or an equivalent that recovers; a desktop e2e with a stubbed failure sees the message.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
-### B-112 Keep the closed-tabs stack per song  `P3`
-- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
-- Done when:
-  1. Ctrl+Shift+T after switching songs A, B, A reopens the tab last closed in A, not one closed in B; in B it reopens B's last closed tab (Playwright, chromium, firefox, webkit).
-  2. A vitest on the tab model (packages/ui-studio/src/tabs/model.ts, reopen at :72) covers two songs with interleaved closes.
-- Notes: sharpened in sprint 261213-steady-swan. Tab ids repeat across songs, so key the stack by song id (as LiveCode does with `${song.id}/${tabId}`, B-135). Whether the stack survives a reload is out of scope.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-
 ### B-113 Reorder songs and move them between projects in the library  `P3`
 - Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
 - Done when:
   1. Songs reorder by drag and by Alt+Shift+Arrow, and a "Move to project" action moves a song; order survives a reload (Playwright, 3 browsers); axe zero violations.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-
-### B-115 Let the arp rate knob reach fractional rates  `P3`
-- Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
-- Done when:
-  1. The arp rate control (packages/ui-studio/src/arp/ArpPanel.tsx) offers 1/4, 1/3, 1/2, 2/3, 3/4, 3/2 alongside the whole rates 1 to 32, reachable by pointer and keyboard.
-  2. Picking a fraction writes one set-param op whose printed code parses back to the same rate (vitest round-trip for each fraction) and the Playwright test sees the code change in 3 browsers.
-  3. A rate in code that is not on the list (for example 5/3) still shows as written and is not rewritten.
-- Notes: sharpened in sprint 261213-steady-swan. Brand colours as in docs/design.md.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-028 Build the agent eval set  `P3`
@@ -237,14 +253,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. build-for-csp.ts (Playwright globalSetup) builds into a folder named after STUDIO_PORT (for example
      dist-e2e-4152/, git-ignored), and csp.pw.ts serves that folder.
   2. Two full `npm run test:e2e` runs in one worktree on two ports, started 10 s apart, both pass.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
-### B-099 Cap step replication so `a!200000` fails readably  `P3`
-- Added: 2026-12-12 · source: Gemini probe of B-091 (confirmed by the lead: `a!200000` throws RangeError, `a!100000` parses)
-- Done when:
-  1. The `!` replicate count in packages/mini/src/parse.ts (bare `!` at :190 and `!n` as a modifier) has a named maximum (for example MAX_STEPS = 4096 per sequence), and a larger count throws MiniSyntaxError with line and column (vitest at 4097, 200,000 and 10,000,000; 4096 parses).
-  2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the B-053 behaviour suite and packages/mini/src/roundtrip.test.ts pass unchanged.
-- Notes: sharpened in sprint 261213-steady-swan. mini is an engine package: clean-room applies (docs/clean-room.md); write from the documented behaviour only.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-101 Support Azure Entra ID sign-in for Azure OpenAI  `P3`
