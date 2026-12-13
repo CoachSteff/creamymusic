@@ -5,9 +5,10 @@
 
 import type { PatternNode } from '@creamymusic/core'
 import workletUrl from './worklet.ts?worker&url'
-import { Scheduler } from './scheduler.ts'
+import { Scheduler, validCps } from './scheduler.ts'
 import { liveVoice, voice, type BankIndex } from './voices.ts'
 import type { Message, Reply } from './worklet.ts'
+import { sampleHash } from '@creamymusic/audio-engine/bank'
 import { loadBank, type LoadedBank } from './samples.ts'
 import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
@@ -51,10 +52,17 @@ export type CreamDebug = {
     requests: number
     results: { name: string; isError: boolean; content: string }[]
   }>
+  /**
+   * False until the studio's first commit, then true (set in App's mount effect, after every child's). The e2e helper openStudio
+   * waits for it, so a test's first call (setCps, say) comes after every mount effect and is not overwritten (B-116).
+   */
+  mounted: boolean
   /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
-  worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
+  worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number>; peak: number }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */
   sampleFailures: string[]
+  /** sampleHash of each decoded sample by key, taken before the buffers go to the worklet (B-117). */
+  sampleHashes: Record<string, string>
   /** 'loading' until the bank is fetched and decoded, then 'ready' (or 'failed' if the manifest did not load). */
   samples: SamplesState
   /** Live notes played on the keyboard panel (B-078), oldest first, up to 200. */
@@ -90,6 +98,7 @@ export class Transport {
   private readonly loading: Promise<LoadedBank | undefined> | undefined
   private bank: BankIndex = { counts: {}, gains: {} }
   private failures: string[] = []
+  private hashes: Record<string, string> = {}
   private samplesState: SamplesState = 'loading'
   /** Called when the bank finishes loading or fails. */
   onSamples: ((state: SamplesState) => void) | undefined
@@ -105,6 +114,7 @@ export class Transport {
       this.loading = loadBank().then(
         (loaded) => {
           this.failures = loaded.failed
+          this.hashes = Object.fromEntries(Object.entries(loaded.samples).map(([k, s]) => [k, sampleHash(s)]))
           this.setSamples('ready')
           return loaded
         },
@@ -124,6 +134,7 @@ export class Transport {
       window.addEventListener('keydown', warm, true)
       const t = this
       window.__creamDebug = {
+        mounted: false,
         get scheduled() { return t.total + (t.scheduler?.scheduled ?? 0) },
         get eventTimes() { return [...t.eventTimes] },
         get audioTime() { return t.ctx?.currentTime ?? 0 },
@@ -137,11 +148,12 @@ export class Transport {
         marks: () => t.sounding.marks(),
         worklet: async () => {
           await t.ready
-          if (!t.node) return { frames: {}, played: {} }
+          if (!t.node) return { frames: {}, played: {}, peak: 0 }
           const r = await t.ask({ type: 'report' })
-          return r.type === 'report' ? { frames: r.frames, played: r.played } : { frames: {}, played: {} }
+          return r.type === 'report' ? { frames: r.frames, played: r.played, peak: r.peak } : { frames: {}, played: {}, peak: 0 }
         },
         get sampleFailures() { return [...t.failures] },
+        get sampleHashes() { return { ...t.hashes } },
         get samples() { return t.samplesState },
         get playLatency() { return t.playLatency },
         liveNotes: () => [...t.live],
@@ -264,11 +276,14 @@ export class Transport {
   /**
    * Sets the tempo; a playing pattern changes speed from the next slice on, without stopping. The change is
    * reported through onCps so the open song keeps it (B-075), unless `quiet`: loading a song's stored tempo.
+   * Anything but a positive finite number is refused: it returns false and nothing changes (B-106).
    */
   setTempo(cps: number, quiet = false) {
+    if (!validCps(cps)) return false
     this.cps = cps
     if (this.scheduler?.playing) this.scheduler.setCps(cps)
     if (!quiet) this.onCps?.(cps)
+    return true
   }
 
   /** The sample names the bank holds and how many variants each has, once it has loaded; empty if it failed. */

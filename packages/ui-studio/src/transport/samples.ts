@@ -1,21 +1,13 @@
 // Loads the starter sample bank (B-013) from the studio's own origin: public/samples/manifest.json and the
 // files it lists, by URLs relative to the page, so the same code works on http(s):// and on app://.
-// Fetching and decoding both start with the page (B-089): an OfflineAudioContext decodes without a user
-// gesture, so the first Play never waits for the bank. The worklet resamples from DECODE_RATE as needed.
+// Fetching and decoding both start with the page (B-089) and need no AudioContext, so the first Play never waits
+// for the bank. Decoding is pure TypeScript shared with the CLI (B-117), not the browser's decodeAudioData, whose
+// resampler differs per browser.
 
-import type { Sample } from '@creamymusic/audio-engine'
+import { decodeBank, type LoadedBank, type Manifest } from '@creamymusic/audio-engine/bank'
 import { sampleCacheName } from './sample-cache.ts'
-import { sampleKey, type BankIndex } from './voices.ts'
 
-export type ManifestFile = { file: string; sha256: string; bytes: number; origin: string }
-export type ManifestSound = { name: string; licence: string; pack: string; gain?: number; files: ManifestFile[] }
-export type Manifest = {
-  version: 1
-  packs: Record<string, { name: string; licence: string; source: string; licenceUrl: string }>
-  sounds: ManifestSound[]
-}
-
-export type LoadedBank = { index: BankIndex; samples: Record<string, Sample>; failed: string[] }
+export type { LoadedBank, Manifest, ManifestFile, ManifestSound } from '@creamymusic/audio-engine/bank'
 
 const base = () => new URL('samples/', document.baseURI)
 
@@ -71,38 +63,11 @@ async function fetchBank() {
   return { manifest, bytes }
 }
 
-/** The rate the bank is decoded at, before any AudioContext exists. */
+/** The rate the bank is decoded at, before any AudioContext exists; the worklet resamples from it as needed. */
 export const DECODE_RATE = 48000
 
-/** Fetches and decodes the whole bank without an AudioContext. */
+/** Fetches the whole bank and decodes it with audio-engine's shared WAV path, the one Node uses too (B-117). */
 export async function loadBank(): Promise<LoadedBank> {
-  const fetched = await fetchSamples()
-  return decodeSamples(new OfflineAudioContext({ numberOfChannels: 1, length: 1, sampleRate: DECODE_RATE }), fetched)
-}
-
-export async function decodeSamples(ctx: BaseAudioContext, fetched: Awaited<ReturnType<typeof fetchSamples>>): Promise<LoadedBank> {
-  const index: BankIndex = { counts: {}, gains: {} }
-  const samples: Record<string, Sample> = {}
-  const failed: string[] = []
-  await Promise.all(fetched.manifest.sounds.map(async (sound, i) => {
-    const decoded = await Promise.all(sound.files.map(async (f, j) => {
-      const data = fetched.bytes[i][j]
-      if (!data) { failed.push(f.file); return undefined }
-      try {
-        return await ctx.decodeAudioData(data)
-      } catch {
-        failed.push(f.file)
-        return undefined
-      }
-    }))
-    const ok = decoded.filter((b): b is AudioBuffer => b !== undefined)
-    if (ok.length === 0) return
-    index.counts[sound.name] = ok.length
-    if (sound.gain !== undefined) index.gains[sound.name] = sound.gain
-    ok.forEach((b, j) => {
-      const channels = Array.from({ length: Math.min(b.numberOfChannels, 2) }, (_, c) => b.getChannelData(c).slice())
-      samples[sampleKey(sound.name, j)] = { channels, sampleRate: b.sampleRate }
-    })
-  }))
-  return { index, samples, failed }
+  const { manifest, bytes } = await fetchSamples()
+  return decodeBank(manifest, bytes, DECODE_RATE, (m) => console.warn(`Creamymusic: ${m}`))
 }

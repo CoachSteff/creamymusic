@@ -2,7 +2,9 @@
 // AudioContext clock and are shifted to the engine's own clock, which starts at its first block.
 // A 'stop' message drops everything pending and every sounding voice; the sample bank stays.
 // 'samples' adds decoded samples to the bank and answers with their lengths; 'report' answers with how many
-// events of each sample key the worklet has received (the e2e tests read both through __creamDebug).
+// events of each sample key the worklet has received, and the peak absolute output sample since the last 'stop'
+// (the e2e tests read them through __creamDebug; the peak is kept on the audio thread, so no hit falls between
+// two reads the way it can with the analyser's 2048-frame window, B-110).
 // 'note-on' starts a voice held open until its 'note-off' (the on-screen keyboard, B-078), beside the scheduled
 // events and on the same engine, so both go through one master stage.
 
@@ -24,7 +26,7 @@ export type Message =
 
 export type Reply =
   | { type: 'samples'; frames: Record<string, number> }
-  | { type: 'report'; frames: Record<string, number>; played: Record<string, number> }
+  | { type: 'report'; frames: Record<string, number>; played: Record<string, number>; peak: number }
 
 class LiveProcessor extends AudioWorkletProcessor {
   private readonly bank: SampleBank = {}
@@ -32,6 +34,7 @@ class LiveProcessor extends AudioWorkletProcessor {
   private origin: number | undefined
   private queued: SoundEvent[] = []
   private readonly played: Record<string, number> = {}
+  private peak = 0
 
   constructor() {
     super()
@@ -41,11 +44,12 @@ class LiveProcessor extends AudioWorkletProcessor {
         this.engine = new Engine({ sampleRate, samples: this.bank })
         this.origin = undefined
         this.queued = []
+        this.peak = 0
       } else if (data.type === 'samples') {
         Object.assign(this.bank, data.samples)
         this.reply({ type: 'samples', frames: this.frames() })
       } else if (data.type === 'report') {
-        this.reply({ type: 'report', frames: this.frames(), played: { ...this.played } })
+        this.reply({ type: 'report', frames: this.frames(), played: { ...this.played }, peak: this.peak })
       } else if (data.type === 'note-on') {
         this.count(data.params.s)
         this.engine.hold(data.id, data.params)
@@ -84,6 +88,12 @@ class LiveProcessor extends AudioWorkletProcessor {
     }
     const [left, right] = outputs[0]
     this.engine.process(left, right ?? new Float32Array(left.length))
+    for (const channel of outputs[0]) {
+      for (let i = 0; i < channel.length; i++) {
+        const v = Math.abs(channel[i])
+        if (v > this.peak) this.peak = v
+      }
+    }
     return true
   }
 }

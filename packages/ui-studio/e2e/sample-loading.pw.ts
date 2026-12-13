@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio } from './studio-page.ts'
 import type { Manifest } from '../src/transport/samples.ts'
 
 // B-086: sample loading never raises an unhandled rejection, and a first visit downloads each sample file once
@@ -30,7 +31,7 @@ for (const how of ['aborted', 'answered 404'] as const) {
     const errors = await listenForRejections(page)
     await page.route('**/samples/manifest.json', (route) =>
       how === 'aborted' ? route.abort() : route.fulfill({ status: 404, body: 'not found' }))
-    await page.goto('/')
+    await openStudio(page)
     await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples)).toBe('failed')
     expect(await page.evaluate(() => window.__creamDebug!.sampleFailures)).toEqual(['manifest.json'])
     await expect(page.getByTestId('transport-status')).not.toContainText('Loading samples')
@@ -63,7 +64,7 @@ test('a first visit downloads each sample file once, page and service worker tog
     const f = path.slice(i + '/samples/'.length)
     counts[f] = (counts[f] ?? 0) + 1
   })
-  await page.goto('/')
+  await openStudio(page)
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples)).toBe('ready')
   await expect.poll(() => page.evaluate(() => window.__creamOffline?.state), { timeout: 15_000 }).toBe('ready')
   expect(Object.keys(counts).sort()).toEqual(files)

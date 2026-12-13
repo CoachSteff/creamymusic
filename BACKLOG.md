@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 129
+next_id: 134
 last_groomed: 2026-12-12
 ---
 
@@ -31,7 +31,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   library.pw.ts:77 `page.reload` never reached "load"; also seen once in tabs.pw.ts:281); cause unknown, no trace.
   Gemini 3.1 Pro (attempt 1): FAIL, 1 finding (refuted: CodeMirror updates the DOM synchronously per dispatch, so the
   MutationObserver sees every undo; 60/60), probes 3/3 passed. Main da41e70 full web e2e 414 passed, 0 failed.
-- Sprint: 261212-jade-heath · worker: 261212-windy-zinc · attempt: 2 (find the Firefox page.reload stall)
+- Sprint: 261213-ready-lagoon (adopted from 261212-jade-heath) · worker: 261212-windy-zinc · attempt: 2 (find the Firefox page.reload stall)
+
+### B-110 Give each desktop e2e launch its own user-data folder  `P3`
+- Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (launches share ~/Library/Application Support/Creamymusic)
+- Done when:
+  1. Every `_electron.launch` in packages/desktop/e2e (app.ts:26) passes a fresh `mkdtemp` `--user-data-dir`; each test asserts through `app.evaluate(({ app }) => app.getPath('userData'))` that it is that temp folder, and the folder is gone after close.
+  2. The real profile folder ~/Library/Application Support/Creamymusic has the same names and mtimes before and after a `npm run test:desktop` run (the lead diffs `ls -lTR`; a Creamymusic.app left running is quit or named first).
+  3. Two `npm run test:desktop` runs started at once both pass 9/9 (or more, with the new assertions), from two checkouts if they share build output; `npm run desktop:build` passes.
+- Notes: sharpened in sprint 261213-ready-lagoon. Keep B-105's CoreMIDI global-setup as it is; failure reports stay in packages/desktop/e2e-reports.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Notes: attempt 1 (76050d1): lines 1-2 met on the lead re-run (9 passed, profile ls -lTR diff empty); line 3 failed, two concurrent runs at load 105-213 each 7/9 (midi capability test timed out in both; osc EADDRINUSE 57120 or timeout).
+- Notes: attempt 2 (612fc8b, cause of the hang: graceful quit fsyncs the temp profile on a busy disk; now SIGKILL plus a run-folder backstop; OSC on port 0): lines 1-2 met; line 3 failed on the lead re-run at load 86-106, 3 of 4 concurrent runs 8/9 (play.pw.ts level 0.0005-0.003, needs > 0.01). Gemini 3.1 Pro on 76050d1: PASS, 0 findings, probes 7/7.
+- Sprint: 261213-ready-lagoon · worker: 261213-active-rose · attempt: 3 (last)
 
 ## Ready
 
@@ -55,13 +68,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Making the repo public is the step that removes the need for a login.
   - The fonts are believed to be OFL, which still needs checking.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-117 Load the sample bank in Node so headless renders play drums  `P3`
-- Added: 2026-12-13 · source: B-052 worker 261212-polished-willow (`cream render` and the MCP server render drum names silent; list_samples returns [])
-- Done when:
-  1. `cream render` and `cream mcp` load the CC0 bank from ui-studio/public/samples (or a path flag) in Node, list_samples lists it, and a vitest render of "bd sd" has RMS above -40 dBFS.
-  2. The render stays bit-identical to the browser for the same pattern and bank (vitest against a recorded browser buffer hash).
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-118 Give the canvas view shortcuts a fallback that browsers do not reserve  `P3`
 - Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (Cmd/Ctrl+1..9 switch browser tabs in Chrome and Firefox on the hosted web app)
@@ -118,24 +124,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. A first visit downloads each app file (JS, CSS, manifest.json) once: a Chromium e2e counts requests per URL, page and worker together, and finds 1 for each.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
-### B-127 Cap Playwright workers so the e2e suite does not starve itself under load  `P3`
-- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (load 150-205 on 18 CPUs; Firefox runs 2-3x slower)
-- Done when:
-  1. playwright.config.ts sets `workers` from the CPU count and an `E2E_WORKERS` override, documented in docs or CONTRIBUTING.md; a full run at load 100+ finishes no slower than today's default (wall time of 3 runs each, recorded).
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-
 ### B-128 Document how to repeat a single e2e spec  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (`npm run test:e2e -- --repeat-each=N` loses the flag)
 - Done when:
   1. CONTRIBUTING.md (or packages/ui-studio/README) shows `npx playwright test e2e/<spec> --repeat-each=N` from packages/ui-studio, and the command as written runs (lead runs it once).
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-
-### B-106 Guard and cover live tempo changes in the transport  `P3`
-- Added: 2026-12-12 · source: gemini probe of B-102 (confirmed by the lead: `Scheduler.setCps(0)` while playing makes origin NaN and the next poll throws RangeError) and B-102 worker 261212-long-spring
-- Done when:
-  1. `Scheduler.setCps` and `Transport.setTempo` refuse zero, negative and non-finite cps without changing state (vitest at 0, -1, NaN, Infinity).
-  2. A Playwright test changes the tempo while playing and finds `__creamDebug.eventTimes` spacing change at the next slice with no gap or overlap.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-107 Keep user edits during an agent run out of the agent's undo step  `P3`
 - Added: 2026-12-12 · source: B-102 worker 261212-long-spring and gemini probe of B-102 (both confirmed in `LiveCode.group`)
@@ -149,13 +142,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-12 · source: B-102 worker 261212-long-spring
 - Done when:
   1. e2e/csp.pw.ts runs a recorded agent run in the vite build served with the production CSP and sees the code change with zero CSP violations.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-
-### B-110 Give each desktop e2e launch its own user-data folder  `P3`
-- Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (launches share ~/Library/Application Support/Creamymusic)
-- Done when:
-  1. Every `_electron.launch` in packages/desktop/e2e passes a fresh temp `--user-data-dir`, removed after the test; a test asserts the real profile folder's mtime is unchanged by a run.
-  2. Two `npm run test:desktop` runs started at once both pass 9/9.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
@@ -187,12 +173,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
 - Done when:
   1. The rate control offers musical fractions (1/2, 3/2, triplets) as well as 1 to 32, and picking one writes one set-param op whose printed code round-trips (Playwright).
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-
-### B-116 Make `__creamDebug` appear only after the studio has mounted  `P3`
-- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (in WebKit a test can call setCps before React's first commit)
-- Done when:
-  1. `__creamDebug` (or a `ready` flag on it) is set in a mount effect, and every e2e helper waits for it; a test that calls setCps right after goto passes 20/20 in WebKit with `--repeat-each=20`.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-028 Build the agent eval set  `P3`
@@ -409,6 +389,39 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      with horizontal scrolling).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
+### B-129 Bound the tempo to a playable range in the scheduler  `P3`
+- Added: 2026-12-13 · source: gemini probe of B-106 (confirmed by the lead: `setCps(Number.MIN_VALUE)` while playing returns true, then origin is -Infinity and `seam` is NaN)
+- Done when:
+  1. `validCps` refuses cps outside one shared range (the tempo control's BPM bounds divided by 240) in Scheduler.setCps, Transport.setTempo and a stored song cps; vitest at the bounds, just outside them, and Number.MIN_VALUE and 1e308.
+  2. The tempo control and the scheduler read the bounds from one constant (grep shows one definition).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-130 Let Stop win when it comes while Play is still starting  `P3`
+- Added: 2026-12-13 · source: gemini probe of B-116 (reproduced by the lead with a mocked AudioContext: `t.play(p); t.stop(); await` leaves `t.playing` true)
+- Done when:
+  1. A Stop issued while `Transport.play` awaits audio start-up leaves the transport stopped: vitest with a mocked AudioContext, and an e2e test that clicks Play then Stop within one frame on a cold page and finds `__creamDebug.playing` false and no events scheduled after the Stop, 20/20 per browser.
+  2. A Play after that Stop starts normally (same e2e).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-131 Make the token highlight e2e test hold under load in Firefox  `P3`
+- Added: 2026-12-13 · source: B-127 worker 261213-grand-lark (run 1, load 222: highlight.pw.ts:42 "each token is marked while it sounds, on audio time" expected at least 10 marks, got 7)
+- Done when:
+  1. The cause is named in the item (sampling on wall time versus audio time, or marks dropped by the page), fixed without raising a timeout or adding retries, and `npx playwright test e2e/highlight.pw.ts --project=firefox --repeat-each=20` passes 20/20 at a load of 100 or more.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-132 Measure and bound the main-thread cost of decoding the sample bank  `P3`
+- Added: 2026-12-13 · source: B-117 worker 261213-silver-cascade (the bank now decodes in pure TypeScript on the main thread, synchronously; cost not measured)
+- Done when:
+  1. An e2e test records the longest main-thread task during bank decoding (PerformanceObserver `longtask`) in all three browsers, and it stays under 50 ms, or decoding moves off the main thread (a worker, or chunks yielding between files) until it does.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-133 Read the worklet peak instead of the analyser level in the web e2e specs  `P3`
+- Added: 2026-12-13 · source: B-110 worker 261213-active-rose (the analyser's `level()` is the peak of the last 2048 frames, about 43 ms; a poll between drum hits reads a decay tail. B-110 added `__creamDebug.worklet().peak`, kept on the audio thread)
+- Done when:
+  1. No web spec waits for sound through `level() > x`; each that asserts "it sounds" waits for audioReady and for the audio clock to pass the first event, then reads `worklet().peak` (grep shows no `level()` threshold left, or each remaining use is named with why).
+  2. The changed specs pass `--repeat-each=10` per browser at a load of 100 or more, with no timeout raised and no retries.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
 ## Open
 
 ### B-096 Add per-event controls (gain, velocity) to the pattern tree  `P3`
@@ -575,6 +588,51 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-127 Cap Playwright workers so the e2e suite does not starve itself under load  `P3`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (load 150-205 on 18 CPUs; Firefox runs 2-3x slower)
+- Done when:
+  1. packages/ui-studio/playwright.config.ts sets `workers` from `os.availableParallelism()` (formula commented) with an `E2E_WORKERS` override; an invalid override (0, negative, non-number) fails with a clear message; `E2E_WORKERS=2 npx playwright test e2e/studio.pw.ts` prints "using 2 workers". Documented in CONTRIBUTING.md.
+  2. Six full runs, interleaved new default and old default (Playwright's 50% of cores, via `E2E_WORKERS`), each recorded with `uptime` load at start, wall time and passed/failed/skipped: the median wall time of the new default is no worse than the old, and its failures no more.
+- Notes: sharpened in sprint 261213-ready-lagoon. Measure, do not guess the formula; B-100 attempt 2 also edits playwright.config.ts (reporters), keep the diff small.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: lead re-run on b127 b288212: (1) E2E_WORKERS 0/-3/abc/2.5 each throw the message, E2E_WORKERS=2 'Running 12 tests using 2 workers' 12 passed, CONTRIBUTING.md documents it; (2) the worker's six results.json files (sessions/261213-grand-lark/data/runs) match its table: new default 6 workers 317/161/229 s, old 9 workers 418/284/213 s, failures 1 each; main gate e2e with the new default 282 s, 432/0/33 at load 86-148. Gemini 3.1 Pro: FAIL only as 'line 2 unverifiable' (evidence outside the worktree; refuted by the lead's check), 0 findings, probes 12/12. Merged 013dc31.
+
+### B-117 Load the sample bank in Node so headless renders play drums  `P3`
+- Added: 2026-12-13 · source: B-052 worker 261212-polished-willow (`cream render` and the MCP server render drum names silent; list_samples returns [])
+- Done when:
+  1. `cream render` and `cream mcp` load the CC0 bank from packages/ui-studio/public/samples (default) or a `--samples <dir>` flag in Node; MCP `list_samples` lists every sound in manifest.json; a vitest render of "bd sd" has RMS above -40 dBFS.
+  2. Decoding and resampling are one pure-TS path shared by the browser and Node (16-bit PCM WAV, the bank's format, to the engine rate), replacing the browser's `decodeAudioData` in packages/ui-studio/src/transport/samples.ts, so the two cannot differ: a vitest checks the decoder against a hand-built WAV (exact int16/32768 values), and an e2e test finds the browser's decoded `bd` buffer hash equal to Node's.
+  3. A missing or corrupt sample file (vitest: truncated header, wrong format) skips that file with a warning; the render still runs. `npm test`, `npm run typecheck`, `npm run licences` and the samples e2e specs pass.
+- Notes: sharpened in sprint 261213-ready-lagoon. The bank is 16-bit stereo 44.1 kHz PCM; the browser now decodes at DECODE_RATE through OfflineAudioContext (B-089), whose resampler is browser-specific, so bit-identity needs our own path. No new dependency. Headless render runs no live agent (no spend).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: lead re-run on b117 a91441e: (1) `cream render` of 'bd sd' -27.2 dBFS (python RMS of the WAV), cli + bank vitest 27/27 incl. scripted MCP list_samples and render; (2) bank.test.ts hand-built WAV exact, samples.pw.ts browser hashes equal Node's in 3 browsers (samples specs 17 passed, 1 skipped); (3) corrupt/missing file cases in vitest, npm test 861/861, typecheck 0, licences 311/0. Gemini 3.1 Pro: PASS, 0 findings, probes all passed (retry; first probe run empty). Merged 730e8d6; main gate green.
+
+### B-116 Make `__creamDebug` appear only after the studio has mounted  `P3`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger (in WebKit a test can call setCps before React's first commit)
+- Done when:
+  1. `__creamDebug.mounted` is false (or the hook absent) until the studio's first commit and true after it, set in a mount (layout) effect; an e2e test reads it from an init script before load and after the helper returns.
+  2. One shared e2e helper (in packages/ui-studio/e2e/, e.g. `openStudio(page)`) waits for `mounted`; every spec that reads `__creamDebug` after a goto or reload uses it (`grep` of the specs shows no other wait; any exception is listed with its reason in the hand-back).
+  3. A test that calls `setCps` straight after the helper returns keeps that cps after the first render; `--repeat-each=20` passes 20/20 in webkit, chromium and firefox.
+  4. Full `npm run test:e2e` passes with no timeout raised and no retries.
+- Notes: sharpened in sprint 261213-ready-lagoon. Hook is set in packages/ui-studio/src/transport/transport.ts:126; 15 specs read it. B-100 attempt 2 edits e2e specs too; keep the diff to the helper and call sites.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: lead re-run on b116 9bca07a: (1) mounted false at creation, true after App's mount effect; a passive effect, not the layout effect the criterion named, because the editor and the hook's extras are created in children's passive effects (layout version failed 60/60); (2) 16 specs read the hook, none calls page.goto/reload (merge also moved B-106's and B-117's new specs onto openStudio, 8edbf74 and 730e8d6); (3) mounted.pw.ts --repeat-each=20 120/120 at load 83-123; (4) main gate e2e 432 passed, 0 failed. Gemini 3.1 Pro: PASS, 0 findings; probes 0/2: Stop during Play start-up confirmed (pre-existing) -> B-130, second Transport overwriting the hook refuted (LivePanel makes one, unkeyed). Merged 76bf820.
+
+### B-106 Guard and cover live tempo changes in the transport  `P3`
+- Added: 2026-12-12 · source: gemini probe of B-102 (confirmed by the lead: `Scheduler.setCps(0)` while playing makes origin NaN and the next poll throws RangeError) and B-102 worker 261212-long-spring
+- Done when:
+  1. `Scheduler.setCps` and `Transport.setTempo` refuse 0, -1, NaN, Infinity and -Infinity without changing cps or origin, stopped and playing; the next `poll()` does not throw (vitest, one case per value and state).
+  2. Vitest: `setCps` while playing keeps the cycle position continuous at the change instant (difference below 1e-9 cycles), and the events of the next slice are spaced at the new cps.
+  3. A Playwright test (chromium, firefox, webkit) changes the tempo while playing: `__creamDebug.eventTimes` intervals before the change match the old cps and after the next slice the new cps within 5 ms, with no interval shorter than the shorter of the two (no overlap) or longer than the longer (no gap); `npx playwright test e2e/<spec> --repeat-each=10` passes 10/10 per browser.
+  4. `npm test` and `npm run typecheck` pass.
+- Notes: sharpened in sprint 261213-ready-lagoon. Code: packages/ui-studio/src/transport/scheduler.ts:55 (setCps), transport.ts:268 (setTempo); time on the audio clock, never wall time (B-100 rules).
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: lead re-run on b106 85b914e: (1)(2) tempo.test.ts 27 cases in npm test 875/875; (3) tempo-change.pw.ts --repeat-each=10 90/90 twice at load 144-180 (a first run at load 225 had 19 unnamed failures, line reporter, no report kept); (4) typecheck 0. Gemini 3.1 Pro: PASS, 0 findings; probes 1/3 passed, 2 failed: MIN_VALUE cps confirmed -> B-129, setCps inside now() refuted (no caller; now is the audio clock). Merged 2d3e5ce; main gate on 8edbf74 green (888 unit, e2e 432/0/33, licences 311/0).
+
 
 ### B-086 Harden sample loading: unhandled rejection, cache versions, one download  `P3`
 - Done: 2026-12-13 · commits 140d860, 7f33cc2, merge 832596c · evidence (lead re-run): [1]-[3] e2e/sample-loading.pw.ts

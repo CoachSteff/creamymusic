@@ -120,9 +120,21 @@ describe('cream mcp', () => {
     const r = await client.call('apply_operation', { operation: { op: 'delete', id: 'nope' } });
     expect(r.isError).toBe(true);
     expect(r.text).toMatch(/^Error: /);
-    const s = await client.call('list_samples');
-    expect(JSON.parse(s.text)).toMatchObject({ samples: [] });
+    expect(JSON.parse((await client.call('get_tree')).text).root.id).toBe('alt');
   });
+
+  it('lists every sound in the bank manifest and renders "bd sd" from the samples (B-117)', async () => {
+    const manifest = JSON.parse(readFileSync(new URL('../../ui-studio/public/samples/manifest.json', import.meta.url), 'utf8'));
+    const s = JSON.parse((await client.call('list_samples')).text);
+    expect(s.samples).toEqual(manifest.sounds.map((m: { name: string; files: unknown[] }) => ({ name: m.name, variants: m.files.length })));
+
+    const node = { id: 'drums', type: 'seq', children: [{ id: 'k', type: 'atom', value: 'bd' }, { id: 's', type: 'atom', value: 'sd' }] };
+    expect((await client.call('apply_operation', { operation: { op: 'replace', id: 'alt', node } })).isError).toBe(false);
+    const rendered = await client.call('render', { cycles: 2, out: 'drums.wav' });
+    expect(rendered.isError, rendered.text).toBe(false);
+    expect(stats(decodeWav(readFileSync(join(dir, 'drums.wav'))).channels).rmsDb).toBeGreaterThan(-40);
+    expect(stderr).toBe('');
+  }, 30_000);
 
   it('speaks the 2026-07-28 era too: server/discover, and -32022 for an unknown version', async () => {
     const meta = (v: string) => ({ _meta: { 'io.modelcontextprotocol/protocolVersion': v } });

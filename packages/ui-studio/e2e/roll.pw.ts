@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-023: the piano roll edits the code through one tree operation per drag or key, the code view shows it within
 // one animation frame, a playing pattern swaps without stopping, and code the roll cannot show is read-only.
@@ -6,13 +7,13 @@ import { expect, test, type Page } from '@playwright/test'
 type Op = { op: string; id?: string; param?: string; value?: unknown; node?: { type: string } }
 
 async function open(page: Page, code: string) {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate((c) => {
     localStorage.clear()
     localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: c }] }))
     localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { pianoRoll: true }, sizes: { pianoRoll: 420 } }))
   }, code)
-  await page.reload()
+  await reloadStudio(page)
   await expect(page.getByTestId('panel-piano-roll')).toBeVisible()
 }
 

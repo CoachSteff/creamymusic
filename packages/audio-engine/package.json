@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./engine": "./src/engine.ts",
+    "./bank": "./src/bank.ts",
     "./worklet": "./src/worklet.ts"
   },
   "scripts": {
