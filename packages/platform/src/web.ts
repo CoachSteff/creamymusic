@@ -77,7 +77,7 @@ function wrapMidiAccess(access: MIDIAccess): MidiConnection {
     outputs,
     send(outputId, data, timestamp) {
       const output = access.outputs.get(outputId)
-      if (!output) throw new Error(`No MIDI output with id ${outputId}`)
+      if (!output || !present(output)) throw new Error(`No MIDI output with id ${outputId}`)
       output.send(data, timestamp)
     },
     onMessage(inputId, listener) {
