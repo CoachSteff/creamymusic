@@ -32,11 +32,12 @@ export type Reply =
   | { type: 'levels'; peaks: Record<number, number> }
 
 class LiveProcessor extends AudioWorkletProcessor {
-  private readonly bank: SampleBank = {}
+  // Null-prototype, so a sample named "__proto__" merges in as an ordinary key (B-156).
+  private readonly bank: SampleBank = Object.create(null)
   private engine = new Engine({ sampleRate, samples: this.bank })
   private origin: number | undefined
   private queued: SoundEvent[] = []
-  private readonly played: Record<string, number> = {}
+  private readonly played: Record<string, number> = Object.create(null)
   private peak = 0
 
   constructor() {
