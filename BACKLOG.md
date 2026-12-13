@@ -44,16 +44,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-steady-swan · worker: 261213-bold-dolphin · attempt: 1
 
-### B-099 Cap step replication so `a!200000` fails readably  `P3`
-- Added: 2026-12-12 · source: Gemini probe of B-091 (confirmed by the lead: `a!200000` throws RangeError, `a!100000` parses)
-- Done when:
-  1. The `!` replicate count in packages/mini/src/parse.ts (bare `!` at :190 and `!n` as a modifier) has a named maximum (for example MAX_STEPS = 4096 per sequence), and a larger count throws MiniSyntaxError with line and column (vitest at 4097, 200,000 and 10,000,000; 4096 parses).
-  2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the B-053 behaviour suite and packages/mini/src/roundtrip.test.ts pass unchanged.
-- Notes: sharpened in sprint 261213-steady-swan. mini is an engine package: clean-room applies (docs/clean-room.md); write from the documented behaviour only.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-coral-falcon · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -348,9 +338,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. An edit (grid, roll or agent apply_operation) that would give one sequence more than `MAX_STEPS` steps is refused with a readable reason and the code stays as it was (vitest in core or ui-studio), so every printed tree parses back.
 
 ### B-158 Bound euclid step counts and speed factors in the mini parser  `P4`
-- Added: 2026-12-13 · source: B-099 worker 261213-coral-falcon (`a(1,100000000)` and `a*1e9` have no maximum; not yet checked whether a query then hangs or runs out of memory)
+- Added: 2026-12-13 · source: B-099 worker 261213-coral-falcon (`a(1,100000000)` and `a*1e9` have no maximum; not yet checked whether a query then hangs or runs out of memory; gemini probe of B-099: nesting `[[a!64]!64]!64` builds 262,144 atoms while each sequence stays under MAX_STEPS)
 - Done when:
-  1. Measured first: the time and memory of one cycle's query for `a(1,100000000)` and `a*1e9` are recorded in the item. If either exceeds 50 ms or 50 MB, a named maximum throws MiniSyntaxError with line and column (vitest), and the B-053 suite passes unchanged.
+  1. Measured first: the time and memory of parsing and of one cycle's query for `a(1,100000000)`, `a*1e9` and `[[a!64]!64]!64` are recorded in the item. If either exceeds 50 ms or 50 MB, a named maximum throws MiniSyntaxError with line and column (vitest), and the B-053 suite passes unchanged.
 
 ## Open
 
@@ -522,6 +512,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-099 Cap step replication so `a!200000` fails readably  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-091 (confirmed by the lead: `a!200000` throws RangeError, `a!100000` parses)
+- Done when:
+  1. The `!` replicate count in packages/mini/src/parse.ts (bare `!` at :190 and `!n` as a modifier) has a named maximum (for example MAX_STEPS = 4096 per sequence), and a larger count throws MiniSyntaxError with line and column (vitest at 4097, 200,000 and 10,000,000; 4096 parses).
+  2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the B-053 behaviour suite and packages/mini/src/roundtrip.test.ts pass unchanged.
+- Notes: sharpened in sprint 261213-steady-swan. mini is an engine package: clean-room applies (docs/clean-room.md); write from the documented behaviour only.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: MAX_STEPS = 4096 (parse.ts, exported from mini index); `!n` over the max, and bare `!` or copies pushing a sequence past it, throw MiniSyntaxError at line and column; replicated steps appended with a for-of loop, no spread. Lead re-run: `npx vitest run packages/mini` 476/476 (steps.test.ts 10/10 incl. 4097, 200,000, 10,000,000 failing at 1:3 and a!4096 parsing; roundtrip and B-053 suites unchanged); worker: 7/10 fail with RangeError on the unfixed parser. Gemini 3.1 Pro: PASS, 0 findings, probes 11/11 (nested exponential growth noted, added to B-158), deleted · commit 7747911, merge 9f73244
+
 ### B-128 Document how to repeat a single e2e spec  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (`npm run test:e2e -- --repeat-each=N` loses the flag)
 - Done when:
