@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 153
+next_id: 155
 last_groomed: 2026-12-12
 ---
 
@@ -394,6 +394,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (platform/src/web.ts onMessage(inputId) looks the input up without the `present` filter, so listening on an unplugged input succeeds silently)
 - Done when:
   1. `onMessage()` on an input whose state is 'disconnected' throws the same error as an unknown id, and listening works again once it is plugged back in (vitest with the fake).
+
+### B-153 Swap the playing pattern when the agent edits a hidden run tab  `P4`
+- Added: 2026-12-13 · source: B-141 worker 261213-azure-boulder (once the play tool plays a run's hidden tab, the agent's later edits to that tab do not reach the playing pattern)
+- Done when:
+  1. While the play tool plays tab A with tab B on screen, an agent edit to A swaps the playing pattern on the next cycle (`__creamDebug.playedEvents` follows A's new code), and B's Play button and code stay untouched (vitest and one Playwright test in 3 browsers, scripted LLM stub).
+
+### B-154 Keep the sounding highlight free of LivePanel's refs  `P4`
+- Added: 2026-12-13 · source: B-141 worker 261213-azure-boulder (soundingHighlight closes over LivePanel's playingCode and transport refs; stored EditorStates would read a dead panel's refs if LivePanel ever remounted, the B-139 failure class)
+- Done when:
+  1. The highlight extension finds its sources per view (a WeakMap or module source, as CodeEditor's handlers since B-139), and a vitest that remounts LivePanel with a kept EditorState shows the highlight still follows the new panel's transport.
 
 ## Open
 
