@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 232
+next_id: 233
 last_groomed: 2026-12-12
 ---
 
@@ -11,6 +11,15 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
+
+### B-232 Make the Sustain-button pointer test reliable in webkit and chromium  `P1`
+- Added: 2026-12-13 · source: B-216 hand-back and lead check, lead 8 261213-fleet-trail
+- Done when:
+  1. The cause of keys-sustain.pw.ts:82 "the Sustain button held by a pointer sustains as Shift does" failing intermittently on main (webkit 2 of 4 and 3 of 4 at 9bf7e34, 4 of 4 at 818e638; chromium 6 of 6 for the B-216 worker under load; 4 of 4 passing at 400268e and e5f6ca9) is named: an app bug in KeysPanel's pointer sustain, or a test race.
+  2. If it is an app bug, a held pointer on Sustain keeps a played note sounding until the pointer lifts, in all 3 browsers; if it is a test race, the test waits on state rather than time and keeps what it proves. No timeout raised, no retries.
+  3. keys-sustain.pw.ts --repeat-each=10 in all 3 browsers has 0 failed under load, and the full chromium e2e has 0 failed.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: pending · attempt: 1
 
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
 - Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
@@ -49,13 +58,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-noble-bluff · attempt: 1
-
-### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
-- Done when:
-  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-clear-moor · attempt: 1
 
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
@@ -633,6 +635,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
+- Done when:
+  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge 9bf7e34 (f656204; grid.css conflict with B-214 kept both); view.test.ts 6/6, grid unit 32/32; lead run on merged main of polymeter 'two step counts', axe 'read-only rows' x3 themes and canvas-scale in 3 browsers all passed (125 passed; the 1 failure was keys-sustain, now B-232); worker full chromium 392/1/10 (the 1 is B-232); screenshot 1800x1040 checked by the lead; lead review only (deadline)
+
 ### B-214 Scale the canvas views for the demo screen  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
 - Done when:
