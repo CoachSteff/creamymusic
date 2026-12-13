@@ -8,7 +8,7 @@
 // in those view steps, and an edit keeps every lane's own step count.
 
 import type { Operation } from './ops.ts';
-import { cellNode, freshIds, polymeterReason, readLanes, spanOf, type Lane, type LaneCell } from './grid.ts';
+import { cellNode, freshIds, outerId, polymeterReason, readLanes, spanOf, type Lane, type LaneCell } from './grid.ts';
 import { noteName, noteNumber } from './notes.ts';
 import { findNode, type PatternDocument, type PatternNode, type Value } from './tree.ts';
 
@@ -180,12 +180,19 @@ function operation(root: PatternNode, view: Shown, after: LaneCell[][], drop = f
   const id = freshIds(root);
   const before = view.lanes.map((l) => l.cells);
   const laneNode = (cells: LaneCell[], laneId?: string) => seqNode(cells, laneId ?? id(), id);
+  /** A lane as a sequence, inside the ? on the whole lane when it has one (B-136). */
+  const wrapped = (cells: LaneCell[], lane?: Lane): PatternNode => {
+    const seq = laneNode(cells, lane?.id);
+    if (!lane?.degrade) return seq;
+    const { id: degradeId, amount, seed } = lane.degrade;
+    return { id: degradeId, type: 'degrade', amount, seed, child: seq };
+  };
   const changed = before.flatMap((cells, l) => (cells.every((c, i) => sameCell(c, after[l][i])) ? [] : [l]));
 
   if (after.length === before.length && changed.length === 1) {
     const l = changed[0];
     const lane = view.lanes[l];
-    if (drop && view.stacked && view.lanes.length > 1 && after[l].every((c) => c.value === null)) return { op: 'delete', id: lane.id };
+    if (drop && view.stacked && view.lanes.length > 1 && after[l].every((c) => c.value === null)) return { op: 'delete', id: outerId(lane) };
     const node = findNode(root, lane.id)!;
     const cells = before[l].flatMap((c, i) => (sameCell(c, after[l][i]) ? [] : [i]));
     const [was, now] = [before[l][cells[0]], after[l][cells[0]]];
@@ -202,8 +209,8 @@ function operation(root: PatternNode, view: Shown, after: LaneCell[][], drop = f
     return { op: 'insert', parentId: view.rootId, index: before.length, node: laneNode(after[before.length]) };
 
   const children = after.map((cells, l) => {
-    if (l < before.length && !changed.includes(l)) return structuredClone(findNode(root, view.lanes[l].id)!);
-    return laneNode(cells, view.lanes[l]?.id);
+    if (l < before.length && !changed.includes(l)) return structuredClone(findNode(root, outerId(view.lanes[l]))!);
+    return wrapped(cells, view.lanes[l]);
   });
   const stack: PatternNode = { id: view.stacked ? view.rootId : id(), type: 'stack', children };
   return { op: 'replace', id: root.id, node: stack };
