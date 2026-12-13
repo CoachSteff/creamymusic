@@ -41,7 +41,8 @@ export const SYNTHS = ['triangle', 'sine', 'sawtooth', 'square', 'fm'] as const
 
 /**
  * The params for one live note: MIDI `note` on `instrument`, a synth voice or a sound name from the bank, at
- * `velocity` 0..1. A sample plays transposed from C4; until the bank is in, bd, sd and hh play their stand-ins.
+ * `velocity` 0..1. A sample plays transposed from its root (the manifest's, else C4; B-087); until the bank is
+ * in, bd, sd and hh play their stand-ins.
  */
 export function liveVoice(note: number, instrument: string, velocity: number, bank: BankIndex): SoundParams {
   if ((SYNTHS as readonly string[]).includes(instrument)) return { ...NOTE, s: instrument, note, gain: (NOTE.gain ?? 1) * velocity }

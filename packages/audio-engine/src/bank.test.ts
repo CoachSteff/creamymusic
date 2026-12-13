@@ -88,7 +88,7 @@ describe('decodeBank', () => {
     expect(warnings).toHaveLength(3);
     expect(warnings[0]).toMatch(/bd\/b\.wav could not be decoded/);
     expect(warnings[2]).toMatch(/sd\/a\.wav is missing/);
-    expect(loaded.index).toEqual({ counts: { bd: 1 }, gains: { bd: 2 } });
+    expect(loaded.index).toEqual({ counts: { bd: 1 }, gains: { bd: 2 }, roots: {} });
     expect(Object.keys(loaded.samples)).toEqual(['bd:0']);
   });
 
@@ -122,6 +122,42 @@ describe('decodeBank', () => {
   });
 });
 
+describe('decodeBank roots (B-087)', () => {
+  const sound = (root: unknown, files: unknown[]) => ({ name: 'b', licence: 'CC0-1.0', pack: 'x', root, files });
+  const load = (sounds: unknown[]) => {
+    const warnings: string[] = [];
+    const m = { version: 1, packs: {}, sounds } as unknown as Manifest;
+    const loaded = decodeBank(m, m.sounds.map((s) => s.files.map(() => wav([1, 2, 3]))), 48000, (w) => warnings.push(w));
+    return { roots: loaded.index.roots, warnings };
+  };
+
+  it('takes C4 (60) when neither the file nor its sound gives a root, and lists no root for it', () => {
+    expect(load([sound(undefined, [{ file: 'b/a.wav' }])])).toEqual({ roots: {}, warnings: [] });
+  });
+
+  it("takes a file's root over its sound's, and the sound's for files without one", () => {
+    const { roots, warnings } = load([sound(40, [{ file: 'b/a.wav', root: 36 }, { file: 'b/b.wav' }, { file: 'b/c.wav', root: 60 }])]);
+    expect(roots).toEqual({ 'b:0': 36, 'b:1': 40 });
+    expect(warnings).toEqual([]);
+  });
+
+  it('warns about a root that is not a whole MIDI note 0..127 and falls back', () => {
+    for (const bad of [128, -1, 36.5, '36', null, Number.NaN]) {
+      const file = load([sound(undefined, [{ file: 'b/a.wav', root: bad }])]);
+      expect(file.roots, String(bad)).toEqual({});
+      expect(file.warnings, String(bad)).toEqual([expect.stringMatching(/b\/a\.wav has root .*not a MIDI note 0\.\.127; it plays from 60/)]);
+      const snd = load([sound(bad, [{ file: 'b/a.wav' }, { file: 'b/b.wav', root: 48 }])]);
+      expect(snd.roots, String(bad)).toEqual({ 'b:1': 48 });
+      expect(snd.warnings, String(bad)).toEqual([expect.stringMatching(/sound b has root .*it plays from C4 \(60\)/)]);
+    }
+  });
+
+  it('keeps each root with its file when an earlier file is skipped', () => {
+    const m = { version: 1, packs: {}, sounds: [sound(undefined, [{ file: 'b/a.wav', root: 36 }, { file: 'b/b.wav', root: 48 }])] } as unknown as Manifest;
+    expect(decodeBank(m, [[undefined, wav([1, 2])]], 48000).index.roots).toEqual({ 'b:0': 48 });
+  });
+});
+
 describe('bankVoice', () => {
   const bank = { counts: { bd: 2 }, gains: { bd: 2 } };
   it('points bank names at their samples, wrapping, and leaves other sounds alone', () => {
@@ -131,6 +167,17 @@ describe('bankVoice', () => {
     expect(bankVoice(ev('bd:-1'), bank).params.s).toBe('bd:1');
     expect(bankVoice(ev('sine'), bank).params.s).toBe('sine');
     expect(bankVoice(ev(undefined), bank).params.s).toBeUndefined();
+  });
+
+  it("shifts a sample's note by its root, so the engine's C4-relative transpose lands on the note (B-087)", () => {
+    const roots = { counts: { b: 2, c: 1 }, gains: {}, roots: { 'b:0': 36 } };
+    const ev = (s: string, note?: number) => ({ time: 0, duration: 1, params: { s, note } });
+    expect(bankVoice(ev('b', 48), roots).params).toMatchObject({ s: 'b:0', note: 72 }); // c3 on C2: an octave up
+    expect(bankVoice(ev('b', 36.5), roots).params.note).toBe(60.5);
+    expect(bankVoice(ev('b:1', 48), roots).params.note).toBe(48); // no root: C4, unchanged
+    expect(bankVoice(ev('c', 48), roots).params.note).toBe(48);
+    expect(bankVoice(ev('b'), roots).params.note).toBeUndefined(); // no note: plays as recorded
+    expect(bankVoice(ev('b', 48), bank).params.note).toBe(48); // a bank without roots
   });
 
   it('finds only names the bank itself holds, so Object.prototype members stay as they are (B-098)', () => {

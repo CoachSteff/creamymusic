@@ -41,6 +41,14 @@ describe('starter sample bank', () => {
     expect(files.reduce((n, f) => n + f.bytes, 0)).toBeLessThanOrEqual(5_000_000)
   })
 
+  it('gives flbass its recorded roots, C2 (36) and C3 (48), and no other sound a root, so they stay at C4 (B-087)', () => {
+    const roots = manifest.sounds.flatMap((s) => [
+      ...(s.root === undefined ? [] : [[s.name, s.root]]),
+      ...s.files.filter((f) => f.root !== undefined).map((f) => [f.file, f.root]),
+    ])
+    expect(roots).toEqual([['flbass/01_c2_finger_short_neck.wav', 36], ['flbass/08_c3_finger_short_neck.wav', 48]])
+  })
+
   it('compares paths with forward slashes, so Windows paths match the manifest', () => {
     expect(bankPath(win32.relative('C:\\cream\\public\\samples', 'C:\\cream\\public\\samples\\bd\\x.wav'))).toBe('bd/x.wav')
     expect(bankPath('flbass/01.wav')).toBe('flbass/01.wav')

@@ -27,6 +27,8 @@ export const PACKS = {
 }
 
 // gain: a default level so the quiet acoustic recordings sit near the others; an event's own gain wins.
+// A file's optional third entry is its root, the MIDI note it was recorded at (from its source name: c2 is 36);
+// a sound may set `root` for all its files. With neither, `note` transposes from C4 (B-087).
 const SOUNDS = [
   { name: 'bd', pack: 'vcsl', gain: 2, files: [
     ['bd/BDrumNew_hit_v5_rr1_Sum.wav', `${VCSL}/Membranophones/Struck%20Membranophones/Bass%20Drum%201/BDrumNew_hit_v5_rr1_Sum.wav`],
@@ -47,8 +49,8 @@ const SOUNDS = [
     ['cp/Clap_rr1.wav', `${VCSL}/Idiophones/Struck%20Idiophones/Claps/Clap_rr1.wav`],
   ] },
   { name: 'flbass', pack: 'flbass', gain: 0.7, files: [
-    ['flbass/01_c2_finger_short_neck.wav', `${FLBASS}/01_c2_finger_short_neck.wav`],
-    ['flbass/08_c3_finger_short_neck.wav', `${FLBASS}/08_c3_finger_short_neck.wav`],
+    ['flbass/01_c2_finger_short_neck.wav', `${FLBASS}/01_c2_finger_short_neck.wav`, 36],
+    ['flbass/08_c3_finger_short_neck.wav', `${FLBASS}/08_c3_finger_short_neck.wav`, 48],
   ] },
 ]
 
@@ -60,9 +62,11 @@ const manifest = {
     licence: PACKS[s.pack].licence,
     pack: s.pack,
     gain: s.gain,
-    files: s.files.map(([file, origin]) => {
+    ...(s.root === undefined ? {} : { root: s.root }),
+    files: s.files.map(([file, origin, note]) => {
       const bytes = readFileSync(join(root, file))
-      return { file, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length, origin }
+      return { file, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length, origin,
+        ...(note === undefined ? {} : { root: note }) }
     }),
   })),
 }

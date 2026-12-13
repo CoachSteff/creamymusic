@@ -113,13 +113,15 @@
           "file": "flbass/01_c2_finger_short_neck.wav",
           "sha256": "f6b0541a72e441b7a96bbf1ce54457aae905270fecfeb5cdd64cad1787c37289",
           "bytes": 88622,
-          "origin": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/01_c2_finger_short_neck.wav"
+          "origin": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/01_c2_finger_short_neck.wav",
+          "root": 36
         },
         {
           "file": "flbass/08_c3_finger_short_neck.wav",
           "sha256": "579896539564b96317c4512edd6dbd1fbce09d309176f51bc7cb559ed11172c3",
           "bytes": 88622,
-          "origin": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/08_c3_finger_short_neck.wav"
+          "origin": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/08_c3_finger_short_neck.wav",
+          "root": 48
         }
       ]
     }
