@@ -72,11 +72,29 @@ function tempo(value: string | undefined): number {
   return cps;
 }
 
+const NUMERIC = new Set(['--cycles', '--cps', '--sample-rate', '--seed']);
+
+/**
+ * Joins a numeric option and a negative number after it (`--cps -1` to `--cps=-1`), which parseArgs would
+ * otherwise read as an option, so both forms get the same range message. Stops at `--`.
+ */
+function joinNegatives(argv: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--') { out.push(...argv.slice(i)); break; }
+    const next = argv[i + 1];
+    if (NUMERIC.has(a) && next !== undefined && /^-[\d.]/.test(next)) { out.push(`${a}=${next}`); i++; }
+    else out.push(a);
+  }
+  return out;
+}
+
 /** Runs the command line `argv` (without node and the script) and returns the exit code. */
 export async function main(argv: string[], io: Io = { stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) }): Promise<number> {
   try {
     const { values, positionals } = parseArgs({
-      args: argv,
+      args: joinNegatives(argv),
       allowPositionals: true,
       options: {
         out: { type: 'string', short: 'o' },
