@@ -6,7 +6,7 @@ import { ViewSwitcher } from '../views/ViewSwitcher.tsx'
 import type { ViewEntry } from '../views/views.ts'
 import { About, SOURCE_URL } from './About.tsx'
 
-const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', arp: 'Arpeggiator', keys: 'Keyboard', mixer: 'Mixer', timeline: 'Timeline' }
+const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', arp: 'Arpeggiator', keys: 'Keyboard', mixer: 'Mixer' }
 const panelIds: Record<SizeKey | 'code', string> = {
   code: 'panel-code',
   library: 'panel-library',
@@ -16,7 +16,6 @@ const panelIds: Record<SizeKey | 'code', string> = {
   arp: 'panel-arp',
   keys: 'panel-keys',
   mixer: 'panel-mixer',
-  timeline: 'panel-timeline',
 }
 
 function browserStorage(): Storage | undefined {
@@ -28,14 +27,16 @@ function browserStorage(): Storage | undefined {
 }
 
 // The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat;
-// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077; the keyboard, B-078; the mixer, B-033), and a tool
-// panel without content shows its placeholder. `library` fills the library column (B-075), which collapses to a rail.
+// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077; the keyboard, B-078; the mixer, B-033).
+// The Agent column shows only when `chat` has content, so it stays hidden until the chat is built (B-210).
+// `library` fills the library column (B-075), which collapses to a rail. `about` goes in the About dialog.
 // `canvas` puts the view control (B-076) in the canvas header; `editor` then holds whichever view is active.
 export function Studio({
   title,
   editor,
   chat,
   library,
+  about,
   tools = {},
   canvas,
 }: {
@@ -43,6 +44,7 @@ export function Studio({
   editor?: ReactNode
   chat?: ReactNode
   library?: ReactNode
+  about?: ReactNode
   tools?: Partial<Record<ToolPanel, ReactNode>>
   canvas?: { views: readonly ViewEntry[]; active: string; onSelect: (id: string) => void }
 }) {
@@ -81,7 +83,7 @@ export function Studio({
       onChange={(px) => setSize(k, px)}
     />
   )
-  const tool = (p: ToolPanel, note: string) =>
+  const tool = (p: ToolPanel) =>
     layout.open[p] && (
       <>
         {splitter(p, 'horizontal')}
@@ -89,11 +91,8 @@ export function Studio({
           {/* The same view as the canvas would be the same controls twice, so the panel points up instead. */}
           {canvas?.active === p && tools[p] ? (
             <p className="cm-soft">The {panelTitles[p].toLowerCase()} is the main view in the canvas.</p>
-          ) : tools[p] ?? (
-            <>
-              <p className="cm-section-label">Placeholder</p>
-              <p className="cm-soft">{note}</p>
-            </>
+          ) : (
+            tools[p]
           )}
         </Panel>
       </>
@@ -170,30 +169,33 @@ export function Studio({
               head={canvas && <ViewSwitcher views={canvas.views} active={canvas.active} controls={`${panelIds.code}-body`} onSelect={canvas.onSelect} />}
             >
               <div data-slot="editor" className="cm-slot">
-                {editor ?? <p className="cm-soft">The code editor goes here (B-008).</p>}
+                {editor}
               </div>
             </Panel>
-            {tool('grid', 'The step grid shows the code as rows of steps.')}
-            {tool('pianoRoll', 'The piano roll shows the code as notes by pitch and step.')}
-            {tool('arp', 'The arpeggiator plays the notes of a chord one after another.')}
-            {tool('keys', 'The keyboard plays notes by mouse, touch, computer keys and MIDI.')}
-            {tool('timeline', 'The arrangement timeline comes with B-035.')}
+            {tool('grid')}
+            {tool('pianoRoll')}
+            {tool('arp')}
+            {tool('keys')}
           </div>
-          {splitter('chat', 'vertical')}
-          <Panel id={panelIds.chat} title="Agent" style={{ width: layout.sizes.chat }}>
-            <div data-slot="chat" className="cm-slot">
-              {chat ?? <p className="cm-soft">The agent chat goes here.</p>}
-            </div>
-          </Panel>
+          {chat && (
+            <>
+              {splitter('chat', 'vertical')}
+              <Panel id={panelIds.chat} title="Agent" style={{ width: layout.sizes.chat }}>
+                <div data-slot="chat" className="cm-slot">
+                  {chat}
+                </div>
+              </Panel>
+            </>
+          )}
         </div>
-        {tool('mixer', 'The mixer has a channel strip per track: level, pan, mute, solo and a meter.')}
+        {tool('mixer')}
       </main>
       </div>
 
       <footer className="cm-footer">
         <span>Designed by CoachSteff</span>
         <span className="cm-footer-links">
-          <About title={title} />
+          <About title={title}>{about}</About>
           <a href={SOURCE_URL}>Source on GitHub</a>
         </span>
       </footer>

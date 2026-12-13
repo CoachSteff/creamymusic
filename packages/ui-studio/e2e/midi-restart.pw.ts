@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openStudio } from './studio-page.ts'
+import { openAbout, openStudio } from './studio-page.ts'
 
 // B-111: a failed requestMIDIAccess (CoreMIDI's InvalidStateError) shows one plain line and a Restart MIDI button.
 // Restart tries a fresh access; if that fails too it warns that undo history will be lost (B-167), then reloads the
@@ -24,6 +24,7 @@ async function stubMidi(page: Page, failures: number) {
 test('a failed MIDI start says so, and Restart MIDI lists the outputs', async ({ page }) => {
   await stubMidi(page, 1)
   await openStudio(page)
+  await openAbout(page)
   const section = page.getByRole('region', { name: 'MIDI outputs' })
   await section.getByRole('button', { name: 'Show MIDI outputs' }).click()
   await expect(section.getByRole('alert')).toHaveText('MIDI could not start.')
@@ -38,6 +39,7 @@ test('a failed MIDI start says so, and Restart MIDI lists the outputs', async ({
 test('when the fresh attempt fails too, Restart MIDI reloads the page', async ({ page }) => {
   await stubMidi(page, 2)
   await openStudio(page)
+  await openAbout(page)
   const section = page.getByRole('region', { name: 'MIDI outputs' })
   await section.getByRole('button', { name: 'Show MIDI outputs' }).click()
   await expect(section.getByRole('alert')).toHaveText('MIDI could not start.')
@@ -52,6 +54,7 @@ test('when the fresh attempt fails too, Restart MIDI reloads the page', async ({
   expect(dialogs).toHaveLength(1)
   expect(dialogs[0]).toMatch(/^confirm: .*undo history will be lost/)
   // A new page load is a new session; the stub's count starts again, so it fails twice more.
+  await openAbout(page)
   await expect(section.getByRole('button')).toHaveText(['Show MIDI outputs'])
   await expect(section.getByRole('alert')).toHaveCount(0)
 })
@@ -59,6 +62,7 @@ test('when the fresh attempt fails too, Restart MIDI reloads the page', async ({
 test('cancelling the reload warning keeps the page and Restart MIDI', async ({ page }) => {
   await stubMidi(page, 2)
   await openStudio(page)
+  await openAbout(page)
   const section = page.getByRole('region', { name: 'MIDI outputs' })
   await section.getByRole('button', { name: 'Show MIDI outputs' }).click()
   const dialogs: string[] = []

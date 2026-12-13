@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
 export const LICENCE = 'MIT'
@@ -6,12 +6,16 @@ export const LICENCE = 'MIT'
 // The About dialog (B-032): the licence and where the source lives. A native modal dialog, so Escape closes it,
 // the rest of the page is inert while it is open, and the focus returns to the About button. The links open in a new
 // window: the desktop app blocks in-window navigation and sends window-open requests to the system browser.
-export function About({ title }: { title: string }) {
+// `children` go under "This browser" (B-210): what this browser can do, and its MIDI outputs. They mount only while
+// the dialog is open, so each opening checks the browser afresh.
+export function About({ title, children }: { title: string; children?: ReactNode }) {
+  const [shown, setShown] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   // React's autoFocus focuses on mount, not on showModal(), so the dialog would focus its first link instead.
   const open = () => {
+    setShown(true)
     dialog.current?.showModal()
     close.current?.focus()
   }
@@ -21,7 +25,15 @@ export function About({ title }: { title: string }) {
         About
       </button>
       {/* Safari does not focus a button on click, so the dialog would hand the focus back to the page; About takes it. */}
-      <dialog ref={dialog} className="cm-about" aria-labelledby="about-title" onClose={() => opener.current?.focus()}>
+      <dialog
+        ref={dialog}
+        className="cm-about"
+        aria-labelledby="about-title"
+        onClose={() => {
+          setShown(false)
+          opener.current?.focus()
+        }}
+      >
         <h2 id="about-title" className="cm-display">
           About {title}
         </h2>
@@ -40,6 +52,14 @@ export function About({ title }: { title: string }) {
             <a target="_blank" rel="noopener noreferrer" href={`${SOURCE_URL}/blob/main/docs/third-party.md`}>docs/third-party.md</a>
           </dd>
         </dl>
+        {children && shown && (
+          <section aria-labelledby="about-browser">
+            <h3 id="about-browser" className="cm-section-label">
+              This browser
+            </h3>
+            {children}
+          </section>
+        )}
         <form method="dialog">
           <button type="submit" ref={close} className="cm-button">
             Close

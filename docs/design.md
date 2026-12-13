@@ -31,8 +31,9 @@ both, so the resolution is a rule about *where* density and colour may live, not
 
 **The frame is a notebook; the data inside a panel may be a cockpit.** Concretely:
 
-1. **Notebook is the default.** A new session opens with the code editor and the agent chat only, in comfort
-   density: 14 px text, 16 px panel padding, Fraunces titles, one blue thing to click (Play). The DAW panels
+1. **Notebook is the default.** A new session opens with the code editor and the agent chat only (until the chat
+   is built, the code editor alone: B-210), in comfort density: 14 px text, 16 px panel padding, Fraunces titles,
+   one blue thing to click (Play). The DAW panels
    (mixer, piano roll, timeline, tracker) are closed until the user or the agent opens one.
 2. **Density is a property of a panel, never of the app.** Tool panels switch to dense mode (12 px text, 24 px rows,
    4 px gaps, 6 px corners). The chrome around them, the top bar, the sidebar, tabs and dialogs, stays in comfort

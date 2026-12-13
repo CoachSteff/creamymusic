@@ -50,8 +50,8 @@ measured figure for an arm64-only build. A universal (arm64 and x64) build would
 ## MIDI
 
 Chromium's Web MIDI inside Electron talks to CoreMIDI, so the desktop platform reuses the web MIDI code. The
-main process grants the permission, so the list appears without a prompt. The studio's chat panel has a
-"Show MIDI outputs" button that lists every output and then follows outputs plugged in or removed (B-138).
+main process grants the permission, so the list appears without a prompt. The About dialog, under "This
+browser", has a "Show MIDI outputs" button that lists every output and then follows outputs plugged in or removed (B-138).
 
 On the build Mac on 12 December 2026 CoreMIDI had one destination, "Steff's Mac Studio Bluetooth", checked
 independently with a short Swift script calling `MIDIGetNumberOfDestinations`. The app listed exactly that.
