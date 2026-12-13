@@ -35,6 +35,17 @@ describe('LiveCode', () => {
     expect(ok(live).view.lanes[0].id).toBe(view.lanes[0].id)
   })
 
+  it('an edit with keep says so to onEdit, so the playing pattern is left as it is (B-204)', () => {
+    const live = new LiveCode('"bd hh sd hh"')
+    const onEdit = vi.fn()
+    live.onEdit = onEdit
+    const first = ok(live)
+    live.edit(toggleCell(first.node, first.view, 'bd', 1), 'arrange', { keep: true })
+    const next = ok(live)
+    live.edit(toggleCell(next.node, next.view, 'bd', 1))
+    expect(onEdit.mock.calls.map(([e]) => e.keep)).toEqual([true, false])
+  })
+
   it('typing replaces the snapshot; the same text again changes nothing', () => {
     const live = new LiveCode()
     const listener = vi.fn()
