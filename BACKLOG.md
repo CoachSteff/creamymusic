@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 159
+next_id: 160
 last_groomed: 2026-12-12
 ---
 
@@ -33,16 +33,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
 - Sprint: 261213-steady-swan · worker: 261213-calm-lake · attempt: 1
-
-### B-112 Keep the closed-tabs stack per song  `P3`
-- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
-- Done when:
-  1. Ctrl+Shift+T after switching songs A, B, A reopens the tab last closed in A, not one closed in B; in B it reopens B's last closed tab (Playwright, chromium, firefox, webkit).
-  2. A vitest on the tab model (packages/ui-studio/src/tabs/model.ts, reopen at :72) covers two songs with interleaved closes.
-- Notes: sharpened in sprint 261213-steady-swan. Tab ids repeat across songs, so key the stack by song id (as LiveCode does with `${song.id}/${tabId}`, B-135). Whether the stack survives a reload is out of scope.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-bold-dolphin · attempt: 1
 
 ## Ready
 
@@ -342,6 +332,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. Measured first: the time and memory of parsing and of one cycle's query for `a(1,100000000)`, `a*1e9` and `[[a!64]!64]!64` are recorded in the item. If either exceeds 50 ms or 50 MB, a named maximum throws MiniSyntaxError with line and column (vitest), and the B-053 suite passes unchanged.
 
+### B-159 Keep "Undo close" in step with the per-song closed-tabs stack  `P4`
+- Added: 2026-12-13 · source: B-112 worker 261213-bold-dolphin (the "Undo close" notice lives per EditorTabs mount, so it vanishes on a song switch while Ctrl+Shift+T still reopens; a deleted song's stack stays in memory until reload)
+- Done when:
+  1. After switching songs A, B, A, the "Undo close" notice for A's last closed tab is shown again, or the notice is documented as intentionally one-shot in the hand-back (Playwright, 3 browsers); deleting a song drops its ClosedTabs stack (vitest).
+
 ## Open
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
@@ -512,6 +507,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-112 Keep the closed-tabs stack per song  `P3`
+- Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
+- Done when:
+  1. Ctrl+Shift+T after switching songs A, B, A reopens the tab last closed in A, not one closed in B; in B it reopens B's last closed tab (Playwright, chromium, firefox, webkit).
+  2. A vitest on the tab model (packages/ui-studio/src/tabs/model.ts, reopen at :72) covers two songs with interleaved closes.
+- Notes: sharpened in sprint 261213-steady-swan. Tab ids repeat across songs, so key the stack by song id (as LiveCode does with `${song.id}/${tabId}`, B-135). Whether the stack survives a reload is out of scope.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: ClosedTabs<T> store keyed by song id in src/tabs/model.ts, held per page in App next to the per-song EditorStates (the old useRef in EditorTabs was wiped by its per-song remount). Lead re-run: model.test.ts 10/10; library.pw.ts '7. Ctrl/Cmd+Shift+T reopens the last tab closed in the open song' 3/3 in chromium, firefox, webkit; worker: fails 3/3 on original src and on a shared stack, vitest fails 1/10 on a shared stack; npm test 968, typecheck 0, licences 311/0. Gemini 3.1 Pro: PASS, 0 findings, probes 11/11, deleted. Follow-up B-159 · commit 01c6f53, merge e544d11
+
 ### B-099 Cap step replication so `a!200000` fails readably  `P3`
 - Added: 2026-12-12 · source: Gemini probe of B-091 (confirmed by the lead: `a!200000` throws RangeError, `a!100000` parses)
 - Done when:
