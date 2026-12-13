@@ -4,8 +4,7 @@ import { clampSize, limits, loadLayout, saveLayout, type LayoutState, type SizeK
 import { applyTheme, currentTheme, isTheme, THEME_KEY, themeLabels, themes, type Theme } from './theme.ts'
 import { ViewSwitcher } from '../views/ViewSwitcher.tsx'
 import type { ViewEntry } from '../views/views.ts'
-
-export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
+import { About, SOURCE_URL } from './About.tsx'
 
 const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', arp: 'Arpeggiator', keys: 'Keyboard', mixer: 'Mixer', timeline: 'Timeline' }
 const panelIds: Record<SizeKey | 'code', string> = {
@@ -193,7 +192,10 @@ export function Studio({
 
       <footer className="cm-footer">
         <span>Designed by CoachSteff</span>
-        <a href={SOURCE_URL}>Source on GitHub</a>
+        <span className="cm-footer-links">
+          <About title={title} />
+          <a href={SOURCE_URL}>Source on GitHub</a>
+        </span>
       </footer>
     </div>
   )

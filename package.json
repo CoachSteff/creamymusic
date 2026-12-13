@@ -23,6 +23,7 @@
     "desktop:build": "npm run build -w @creamymusic/desktop",
     "test:desktop": "npm run test:e2e -w @creamymusic/desktop",
     "licences": "node scripts/licences.mjs",
+    "third-party": "node scripts/third-party.mjs",
     "bench": "node bench/run.mjs"
   },
   "devDependencies": {
