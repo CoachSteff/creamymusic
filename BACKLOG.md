@@ -19,19 +19,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. While the agent chat is not built, no Agent column shows. The capability list moves into the About dialog under a "This browser" heading, in plain words: no visible "cross-origin", "UDP", "buffers" or "AI model available". "Show MIDI outputs" moves with it.
   3. The Panels group has no Timeline toggle, because Arrange is the timeline, and the Timeline placeholder panel is gone from the code.
   4. Full e2e in 3 browsers 0 failed (specs that used the Agent column, the capabilities or MIDI outputs follow them to their new place), axe 0 violations, design-check PASS.
-- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay.
+- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay. Confirmed by Steff (12:15).
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-onyx-nova · attempt: 1
 
 ### B-211 Show each mixer strip whole at the panel's default height  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-04, F-13, F-14), lead 8 261213-fleet-trail
 - Done when:
-  1. Opening Mixer from a cold load at 1280x720, 1440x900 and 1920x1080 shows every strip whole (name, meter, fader, pan, Mute, Solo all inside the panel's box, no scrolling), and still does after a click on Mute (the panel body's scrollTop stays 0); Playwright, 3 browsers.
+  1. Opening Mixer from a cold load at 1800x1169 and 1800x1040 (devicePixelRatio 2) and at 1440x900 shows every strip whole (name, meter, fader, pan, Mute, Solo all inside the panel's box, no scrolling), and still does after a click on Mute (the panel body's scrollTop stays 0); Playwright, 3 browsers.
   2. Each strip shows its name once, and its controls read "Level" and "Pan" on screen (accessible names may still name the track).
   3. A 40 px fader drag from 0 dB moves the level by at most 6 dB (Playwright measures the gain after the drag).
   4. Full e2e 0 failed, axe 0 violations, design-check PASS.
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-keen-bear · attempt: 1
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 
 ### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
@@ -68,23 +69,25 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
-### B-214 Scale the canvas views for a projector  `P2`
+### B-214 Scale the canvas views for the demo screen  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
 - Done when:
-  1. At 1920x1080 the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
-  2. At 1280x720 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
+  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
+  2. At 1440x900 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
   3. The Play row starts within 16 px of the canvas header.
-  4. A Playwright spec measures these at 1280x720, 1440x900 and 1920x1080 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
+  4. A Playwright spec measures these at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 
 ### B-215 Tidy the studio shell for a first-time audience  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
 - Done when:
-  1. About opens centred over a backdrop at 1280x720, 1440x900 and 1920x1080.
-  2. With every panel open at 1280x720, Play and Stop stay visible and no two panels' boxes overlap.
+  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
+  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
   3. The tempo value shows once (one label shared by the knob and the field).
   4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
   5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
   6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 
 ### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
@@ -107,16 +110,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-219 Walk the demo script end to end in a Playwright spec  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
 - Done when:
-  1. `e2e/demo-path.pw.ts` walks every step of docs/demo.md from a cold load (muted, 3 browsers) with zero console errors and zero page errors.
+  1. `e2e/demo-path.pw.ts` walks every step of docs/demo.md from a cold load at 1800x1040, devicePixelRatio 2 (muted, 3 browsers) with zero console errors and zero page errors.
   2. It records the time from the Play click to the first non-zero worklet peak on the production build (vite preview of dist), median of 5 cold runs under 3000 ms, and docs/demo.md states the measured value.
   3. It runs after B-210 to B-215 have merged; docs/demo.md is updated to match the studio as merged.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 
 ### B-220 Replace the docs/design screenshots with the current studio  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criterion 5; supersedes B-180), lead 8 261213-fleet-trail
 - Done when:
-  1. The docs/design/*.png are regenerated from the current studio by the repo's screenshot spec, covering every screen docs/design.md shows in light, dark and stage at 1280x720, 1440x900 and 1920x1080; the old ones are replaced.
+  1. The docs/design/*.png are regenerated from the current studio by the repo's screenshot spec, covering every screen docs/design.md shows in light, dark and stage at 1800x1169 and 1800x1040 (devicePixelRatio 2) and 1440x900; the old ones are replaced.
   2. A Playwright check on those screens finds no clipped text (no text element with scrollWidth > clientWidth unless it is meant to truncate) and a cumulative layout shift under 0.1 from cold load to Play.
   3. design-check PASS.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
