@@ -86,3 +86,19 @@
 .cm-note:hover .cm-note-end {
   border-inline-end: 2px solid var(--cm-surface);
 }
+/* A roll wider than its panel (up to 64 steps, B-104) scrolls sideways. The padding keeps the focus edge inside
+   the scroll box; the margin takes it back out of the layout. */
+.cm-roll-scroll {
+  overflow-x: auto;
+  padding: 3px;
+  margin: -3px;
+}
+.cm-roll {
+  position: relative;
+}
+/* The step heard now (B-104): the sounding highlight behind the notes' column, with a 2 px playhead edge. */
+.cm-roll-playhead {
+  pointer-events: none;
+  background: var(--cm-accent-soft);
+  border-inline-start: 2px solid var(--cm-playhead);
+}

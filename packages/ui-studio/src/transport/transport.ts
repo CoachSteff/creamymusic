@@ -340,6 +340,13 @@ export class Transport {
     return this.ctx ? this.sounding.active(audibleTime(this.ctx)) : []
   }
 
+  /** The cycle position heard right now (the piano roll's playhead, B-104); undefined when stopped or not yet started. */
+  cycle(): number | undefined {
+    if (!this.ctx || !this.scheduler?.playing) return undefined
+    const at = this.scheduler.cycleAt(audibleTime(this.ctx))
+    return at >= 0 ? at : undefined
+  }
+
   /** The MIDI notes the playing pattern sounds right now, by audible time; empty when stopped. */
   soundingNotes(): number[] {
     return this.ctx ? this.sounding.notes(audibleTime(this.ctx)) : []

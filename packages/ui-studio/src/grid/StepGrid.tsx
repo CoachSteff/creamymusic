@@ -1,7 +1,9 @@
 // The step grid (B-022): the code of the active tab as rows per sound and 4, 8 or 16 steps. A click, Space or
 // Enter on a cell applies one operation to the tree, which goes back into the code (src/grid/live.ts). Keys
 // follow the WAI-ARIA APG grid pattern: arrows move, Home and End go to the start and end of a row, Ctrl+Home
-// and Ctrl+End to the first and last cell. A tree the grid cannot show opens read-only with the reason.
+// and Ctrl+End to the first and last cell. A tree the grid cannot show opens read-only with the reason. Layers of
+// different step counts (polymeter, B-104) share the columns of the least common multiple of their counts; a
+// coarser row has wider cells, one per step of its own.
 
 import { toggleCell, treeToGrid, type GridView, type Value } from '@creamymusic/core'
 import { printMini } from '@creamymusic/mini'
@@ -37,13 +39,16 @@ export function StepGrid({ live }: { live: LiveCode }) {
   const [, rerender] = useState(0)
   const grid = useRef<HTMLDivElement>(null)
 
-  // Rows stay while the grid edits, so a row whose last step was turned off is still there to turn back on.
-  // Typing, an undo or a tab switch shows the rows of the code as it is.
-  const rows = useRef<{ snap?: LiveSnapshot; sounds: Value[] }>({ sounds: [] })
+  // Rows stay while the grid edits, so a row whose last step was turned off is still there to turn back on, with
+  // its cell width in polymeter. Typing, an undo or a tab switch shows the rows of the code as it is.
+  const rows = useRef<{ snap?: LiveSnapshot; sounds: Value[]; spans: Map<Value, number> }>({ sounds: [], spans: new Map() })
   if (rows.current.snap !== snap) {
     const present = view.ok ? view.grid.rows.map((r) => r.sound) : []
-    const kept = snap.source === 'grid' ? rows.current.sounds : []
-    rows.current = { snap, sounds: [...kept, ...present.filter((s) => !kept.includes(s))] }
+    const keep = snap.source === 'grid'
+    const kept = keep ? rows.current.sounds : []
+    const spans = new Map(keep ? rows.current.spans : [])
+    if (view.ok) for (const r of view.grid.rows) spans.set(r.sound, r.span ?? 1)
+    rows.current = { snap, sounds: [...kept, ...present.filter((s) => !kept.includes(s))], spans }
   }
   const sounds = rows.current.sounds
 
@@ -56,21 +61,31 @@ export function StepGrid({ live }: { live: LiveCode }) {
   }
 
   const { steps } = view.grid
-  const on = (sound: Value, step: number) => view.grid.rows.find((r) => r.sound === sound)?.cells[step] ?? false
+  // A row's cells are `span` columns wide: its sound plays in a layer of steps / span steps (polymeter).
+  const spanOf = (sound: Value) => {
+    const span = rows.current.spans.get(sound) ?? 1
+    return steps % span === 0 ? span : 1
+  }
+  const polymeter = view.lanes.some((l) => l.cells.length !== steps) || sounds.some((s) => spanOf(s) !== 1)
+  const on = (sound: Value, i: number) => view.grid.rows.find((r) => r.sound === sound && (r.span ?? 1) === spanOf(sound))?.cells[i] ?? false
   // A step written with ? (B-114) plays on some cycles only.
-  const random = (sound: Value, step: number) => view.lanes.some((l) => l.cells[step].value === sound && l.cells[step].degrade)
-  const [fr, fc] = [Math.min(focus[0], sounds.length - 1), Math.min(focus[1], steps - 1)]
+  const random = (sound: Value, i: number) =>
+    view.lanes.some((l) => l.cells.length * spanOf(sound) === steps && l.cells[i].value === sound && l.cells[i].degrade)
+  /** The first column of the cell of `sound` that covers column `col`. */
+  const startOf = (sound: Value, col: number) => col - (col % spanOf(sound))
+  const fr = Math.min(focus[0], sounds.length - 1)
+  const fc = fr < 0 ? 0 : startOf(sounds[fr], Math.min(focus[1], steps - 1))
 
   const toggle = (row: number, step: number) => {
     const { evaluation } = live.snapshot()
     if (!evaluation.ok) return
     setFocus([row, step])
-    live.edit(toggleCell(evaluation.node, view, sounds[row], step))
+    live.edit(toggleCell(evaluation.node, view, sounds[row], step, spanOf(sounds[row])))
   }
 
   const move = (row: number, col: number) => {
     const r = Math.max(0, Math.min(sounds.length - 1, row))
-    const c = Math.max(0, Math.min(steps - 1, col))
+    const c = startOf(sounds[r], Math.max(0, Math.min(steps - 1, col)))
     setFocus([r, c])
     grid.current?.querySelector<HTMLButtonElement>(`[data-cell="${r}:${c}"]`)?.focus()
   }
@@ -78,7 +93,7 @@ export function StepGrid({ live }: { live: LiveCode }) {
   const onKeyDown = (e: KeyboardEvent) => {
     const ctrl = e.ctrlKey || e.metaKey
     const to: Record<string, [number, number]> = {
-      ArrowRight: [fr, fc + 1],
+      ArrowRight: [fr, fc + spanOf(sounds[fr])],
       ArrowLeft: [fr, fc - 1],
       ArrowDown: [fr + 1, fc],
       ArrowUp: [fr - 1, fc],
@@ -113,7 +128,7 @@ export function StepGrid({ live }: { live: LiveCode }) {
         <div
           ref={grid}
           role="grid"
-          aria-label={`Step grid, ${steps} steps`}
+          aria-label={`Step grid, ${steps} steps${polymeter ? ', polymeter' : ''}`}
           aria-rowcount={sounds.length + 1}
           aria-colcount={steps + 1}
           data-testid="step-grid"
@@ -125,33 +140,48 @@ export function StepGrid({ live }: { live: LiveCode }) {
               Sound
             </span>
             {Array.from({ length: steps }, (_, c) => (
-              <span key={c} role="columnheader" className={`cm-grid-head cm-grid-step${c % 4 === 0 ? ' cm-beat' : ''}`}>
+              <span key={c} role="columnheader" className={`cm-grid-head cm-grid-step${c % 4 === 0 && !polymeter ? ' cm-beat' : ''}`}>
                 {c + 1}
               </span>
             ))}
           </div>
-          {sounds.map((sound, r) => (
-            <div key={`${typeof sound}:${label(sound)}`} role="row" className="cm-grid-row" style={columns}>
-              <span role="rowheader" className="cm-grid-sound">
-                {label(sound)}
-              </span>
-              {Array.from({ length: steps }, (_, c) => (
-                <span key={c} role="gridcell" className={c % 4 === 0 ? 'cm-beat' : undefined}>
-                  <button
-                    type="button"
-                    className="cm-cell"
-                    data-cell={`${r}:${c}`}
-                    aria-pressed={on(sound, c)}
-                    data-random={random(sound, c) || undefined}
-                    aria-label={`${label(sound)}, step ${c + 1}${random(sound, c) ? ', plays at random' : ''}`}
-                    tabIndex={r === fr && c === fc ? 0 : -1}
-                    onClick={() => toggle(r, c)}
-                    onFocus={() => (r !== fr || c !== fc) && setFocus([r, c])}
-                  />
+          {sounds.map((sound, r) => {
+            const span = spanOf(sound)
+            const own = steps / span
+            return (
+              <div key={`${typeof sound}:${label(sound)}`} role="row" className="cm-grid-row" style={columns}>
+                <span role="rowheader" className="cm-grid-sound">
+                  {label(sound)}
                 </span>
-              ))}
-            </div>
-          ))}
+                {Array.from({ length: own }, (_, i) => {
+                  const c = i * span
+                  return (
+                    <span
+                      key={c}
+                      role="gridcell"
+                      aria-colindex={polymeter ? c + 2 : undefined}
+                      aria-colspan={span > 1 ? span : undefined}
+                      className={c % 4 === 0 && !polymeter ? 'cm-beat' : undefined}
+                      style={span > 1 ? { gridColumn: `${c + 2} / span ${span}` } : undefined}
+                    >
+                      <button
+                        type="button"
+                        className="cm-cell"
+                        data-cell={`${r}:${c}`}
+                        data-span={span > 1 ? span : undefined}
+                        aria-pressed={on(sound, i)}
+                        data-random={random(sound, i) || undefined}
+                        aria-label={`${label(sound)}, step ${i + 1}${polymeter ? ` of ${own}` : ''}${random(sound, i) ? ', plays at random' : ''}`}
+                        tabIndex={r === fr && c === fc ? 0 : -1}
+                        onClick={() => toggle(r, c)}
+                        onFocus={() => (r !== fr || c !== fc) && setFocus([r, c])}
+                      />
+                    </span>
+                  )
+                })}
+              </div>
+            )
+          })}
         </div>
       )}
       <form className="cm-grid-add" onSubmit={add}>

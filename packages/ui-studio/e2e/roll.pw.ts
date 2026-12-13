@@ -285,7 +285,8 @@ test('Shift+Right and Shift+Left lengthen and shorten the selected note', async 
 for (const [code, reason] of [
   ['"c3 bd e3 g3"', /^Read only bd is not a note/],
   ['"<c3 e3> g3 a3 b3"', /^Read only Alternation/],
-  ['"c3 e3 g3, c2 g2"', /polymeter/],
+  // Polymeter opens since B-104, up to 64 steps on the least common multiple of its layers.
+  ['"c3*5, c2*16"', /\(polymeter\) on 80 steps; the piano roll shows up to 64\.$/],
   ['"c3@1.5 e3"', /whole number of steps/],
   ['"c3 e3, c3 g3"', /c3 plays twice on step 1/],
 ] as const) {
