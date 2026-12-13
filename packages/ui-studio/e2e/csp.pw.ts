@@ -67,6 +67,9 @@ test('the built studio plays under a CSP without unsafe-eval', async ({ page }) 
   // The worklet loaded under the policy too: it makes sound.
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.level())).toBeGreaterThan(0.01)
   await page.keyboard.press('Control+.')
+  // The bank was decoded in its Worker, which the policy allows as 'self' too (B-132).
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples)).toBe('ready')
+  expect(await page.evaluate(() => window.__creamDebug!.decodeTiming.worker)).toBe(true)
   expect(await violations()).toEqual([])
   expect(errors).toEqual([])
 

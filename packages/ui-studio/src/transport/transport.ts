@@ -8,8 +8,7 @@ import workletUrl from './worklet.ts?worker&url'
 import { Scheduler, validCps } from './scheduler.ts'
 import { liveVoice, voice, type BankIndex } from './voices.ts'
 import type { Message, Reply } from './worklet.ts'
-import { sampleHash } from '@creamymusic/audio-engine/bank'
-import { loadBank, type LoadedBank } from './samples.ts'
+import { decodeTiming, loadBank, type LoadedBank } from './samples.ts'
 import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
 export type CreamDebug = {
@@ -67,6 +66,8 @@ export type CreamDebug = {
   sampleFailures: string[]
   /** sampleHash of each decoded sample by key, taken before the buffers go to the worklet (B-117). */
   sampleHashes: Record<string, string>
+  /** Main-thread cost of decoding the bank (B-132): each synchronous block in ms, the window it ran in, and whether a Worker decoded. */
+  decodeTiming: { blocks: number[]; start: number; end: number; worker: boolean }
   /** 'loading' until the bank is fetched and decoded, then 'ready' (or 'failed' if the manifest did not load). */
   samples: SamplesState
   /** Live notes played on the keyboard panel (B-078), oldest first, up to 200. */
@@ -120,7 +121,7 @@ export class Transport {
       this.loading = loadBank().then(
         (loaded) => {
           this.failures = loaded.failed
-          this.hashes = Object.fromEntries(Object.entries(loaded.samples).map(([k, s]) => [k, sampleHash(s)]))
+          this.hashes = loaded.hashes
           this.setSamples('ready')
           return loaded
         },
@@ -161,6 +162,7 @@ export class Transport {
         get sampleFailures() { return [...t.failures] },
         get sampleHashes() { return { ...t.hashes } },
         get samples() { return t.samplesState },
+        get decodeTiming() { return { ...decodeTiming, blocks: [...decodeTiming.blocks] } },
         get playLatency() { return t.playLatency },
         liveNotes: () => [...t.live],
       }

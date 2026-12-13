@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankVoice, decodeBank, readPcmWav, resample, sampleHash, type Manifest } from './bank.ts';
+import { bankVoice, decodeBank, decodeSteps, readPcmWav, resample, sampleHash, sampleHashSteps, type Manifest } from './bank.ts';
 
 /** A WAV built byte by byte: RIFF header, an optional extra chunk, fmt, then data with `values` interleaved. */
 function wav(values: number[], opts: { channels?: number; rate?: number; format?: number; bits?: number; extra?: boolean } = {}) {
@@ -90,6 +90,35 @@ describe('decodeBank', () => {
     expect(warnings[2]).toMatch(/sd\/a\.wav is missing/);
     expect(loaded.index).toEqual({ counts: { bd: 1 }, gains: { bd: 2 } });
     expect(Object.keys(loaded.samples)).toEqual(['bd:0']);
+  });
+
+  it('decodeSteps pauses once per file and ends with the bank decodeBank makes (B-132)', () => {
+    const bytes = [[wav([1, 2, 3, 4]), undefined, wav([5, 6, 7])], [wav([8, 9])]];
+    const steps = decodeSteps(manifest, bytes, 48000);
+    let pauses = 0;
+    let step = steps.next();
+    for (; !step.done; step = steps.next()) pauses++;
+    expect(pauses).toBe(4);
+    expect(step.value).toEqual(decodeBank(manifest, bytes, 48000));
+    expect(Object.keys(step.value.samples)).toEqual(['bd:0', 'bd:1', 'sd:0']);
+  });
+
+  it('decodes and hashes the same numbers in pieces as in one go, pausing inside a file (B-132)', () => {
+    const long = Array.from({ length: 50 }, (_, i) => (i * 997) % 4000 - 2000);
+    const bytes = [[wav(long), undefined, wav([5, 6, 7])], [wav(long.slice(7))]];
+    const steps = decodeSteps(manifest, bytes, 48000, () => {}, 8);
+    let pauses = 0;
+    let step = steps.next();
+    for (; !step.done; step = steps.next()) pauses++;
+    expect(pauses).toBeGreaterThan(10);
+    const whole = decodeBank(manifest, bytes, 48000);
+    expect(step.value).toEqual(whole);
+    for (const s of Object.values(whole.samples)) {
+      const hash = sampleHashSteps(s, 3);
+      let h = hash.next();
+      while (!h.done) h = hash.next();
+      expect(h.value).toBe(sampleHash(s));
+    }
   });
 });
 

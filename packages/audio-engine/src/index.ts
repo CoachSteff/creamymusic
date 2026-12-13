@@ -5,7 +5,7 @@ export { Engine, renderOffline, BLOCK, softClip, KNEE, CEILING } from './engine.
 export type { EngineOptions, RenderOptions } from './engine.ts'
 export type { Sample, SampleBank } from './voice.ts'
 export { encodeWav, decodeWav } from './wav.ts'
-export { readPcmWav, resample, decodeBank, bankVoice, sampleKey, sampleHash } from './bank.ts'
+export { readPcmWav, resample, decodeBank, decodeSteps, bankVoice, sampleKey, sampleHash } from './bank.ts'
 export type { Manifest, ManifestSound, ManifestFile, BankIndex, LoadedBank } from './bank.ts'
 export { soundEvents, noteNumber } from './from-core.ts'
 export { renderInBrowser, PROCESSOR_NAME } from './browser.ts'
