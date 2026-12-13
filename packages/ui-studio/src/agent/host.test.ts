@@ -67,6 +67,24 @@ describe('studioHost', () => {
     expect(result.content).toMatch(/^Error: get_tree failed: the code does not evaluate \(line 1, column 8/)
   })
 
+  // B-114: rev and every exist in the tree but have no mini-notation, and the studio's song is its code. The agent
+  // is the only way such a node could reach the code view and the panels; it is refused there, with the reason.
+  for (const node of [
+    { id: 'v', type: 'rev', child: { id: 'q', type: 'atom', value: 'bd' } },
+    { id: 'v', type: 'every', n: 2, transform: { op: 'rev' }, child: { id: 'q', type: 'atom', value: 'bd' } },
+  ]) {
+    it(`an operation that would write ${node.type} into the code is refused, and nothing changes`, async () => {
+      const { live, writes, swaps } = studio()
+      const before = live.snapshot()
+      const result = await runTool('apply_operation', { operation: { op: 'replace', id: 'n2', node } }, studioHost(live))
+      expect(result.isError).toBe(true)
+      expect(result.content).toContain(`the operation was not applied: node v: a ${node.type} node has no mini-notation form`)
+      expect(live.snapshot()).toBe(before)
+      expect(writes).toEqual([])
+      expect(swaps).toEqual([])
+    })
+  }
+
   it('without the transport the studio actions fail readably', async () => {
     const live = new LiveCode('"bd"')
     expect(await runTool('play', {}, studioHost(live))).toEqual({ isError: true, content: 'Error: play failed: the studio transport is not ready yet' })

@@ -1,9 +1,15 @@
 // Prints a pattern tree back as mini-notation (B-022), so an edit made on the tree (the step grid, later an agent)
 // reaches the code view. It covers what the grid writes: atoms, silences, sequences (with weights), stacks,
-// alternations, fast, slow, euclid and arp (B-077). Every printed node gets the source span the parser would give
-// it, so the printed tree can play and highlight without parsing the text again. Trees it cannot print throw PrintError.
+// alternations, fast, slow, euclid, arp (B-077) and degrade (B-114), so every tree parse.ts makes prints back to the
+// same tree. Every printed node gets the source span the parser would give it, so the printed tree can play and
+// highlight without parsing the text again. Trees it cannot print (rev and every have no mini-notation) throw PrintError.
+//
+// Seeds of `?`: the parser numbers each `?` in text order from 0, and a copy made by `!` keeps the seed of the step it
+// copies. The printer writes a step equal to the one before it (seeds included) as `!` when it holds a `?`, and
+// renumbers the other `?` seeds in text order, so the printed tree always is what the printed text parses to. After an
+// edit that adds or removes a `?`, the later `?` seeds shift, exactly as they would when the code is read again.
 
-import { parseRational, type PatternNode, type RationalString } from '@creamymusic/core';
+import { parseRational, walk, type PatternNode, type RationalString } from '@creamymusic/core';
 
 export class PrintError extends Error {
   readonly nodeId: string;
@@ -17,7 +23,23 @@ export class PrintError extends Error {
 export type PrintOptions = {
   /** Between the layers of a top-level stack. Default ", "; ",\n " puts one row per line. */
   layerSeparator?: string;
+  /** The seed of the first `?`, as given to parseMini. Default 0. */
+  seed?: number;
 };
+
+/** The tree without ids and spans, for telling whether a step is a copy of the one before it. */
+const shape = (node: PatternNode): string =>
+  JSON.stringify(node, (key, value) => (key === 'id' || key === 'span' ? undefined : value));
+
+const hasDegrade = (node: PatternNode) => [...walk(node)].some(({ node: n }) => n.type === 'degrade');
+
+/** `printed` (a printed copy of a step equal to `input`) with the ids of `input`, node for node. */
+function adopt(printed: PatternNode, input: PatternNode): PatternNode {
+  const out = { ...printed, id: input.id } as PatternNode;
+  if ('children' in out && 'children' in input) out.children = out.children.map((c, i) => adopt(c, input.children[i]));
+  if ('child' in out && 'child' in input) out.child = adopt(out.child, input.child);
+  return out;
+}
 
 // The parser's word characters (see parse.ts), so a printed name reads back as the same single atom.
 const WORD = /^[A-Za-z0-9#.:_'\-\u0080-￿]+$/;
@@ -48,6 +70,7 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
   const separator = options.layerSeparator ?? ', ';
   if (!/^\s*,\s*$/.test(separator)) throw new RangeError('layerSeparator must be a comma with optional whitespace');
   let out = '';
+  let seed = options.seed ?? 0;
 
   const atomText = (node: PatternNode & { type: 'atom' }): string => {
     const text = String(node.value);
@@ -78,6 +101,14 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
         out += `^arp(${node.mode},${node.octaves},${node.rate},${node.gate}${node.seed ? `,${node.seed}` : ''})`;
         return { ...node, child, span: { start, end: out.length } };
       }
+      case 'degrade': {
+        const child = step(node.child);
+        // The parser reads a bare ? as the string "0.5", and ?0.5 as the rational "1/2".
+        const amount = parseRational(node.amount);
+        if (amount.n < 0n || amount.n > amount.d) throw new PrintError(node.id, `the "?" probability ${node.amount} is not from 0 to 1`);
+        out += node.amount === '0.5' ? '?' : `?${decimal(node.id, node.amount)}`;
+        return { ...node, child, seed: seed++, span: { start, end: out.length } };
+      }
       default:
         return term(node);
     }
@@ -94,9 +125,15 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
         return { ...node, span: { start, end: out.length } };
       case 'alternate': {
         out += '<';
-        const children = node.children.map((c, i) => {
+        const children: PatternNode[] = [];
+        node.children.forEach((c, i) => {
+          if (i > 0 && isCopy(c, node.children[i - 1])) {
+            out += '!';
+            children.push(adopt(children[i - 1], c));
+            return;
+          }
           if (i > 0) out += ' ';
-          return step(c);
+          children.push(step(c));
         });
         out += '>';
         return { ...node, children, span: { start, end: out.length } };
@@ -109,7 +146,7 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
         return { ...inner, span: { start, end: out.length } };
       }
       default:
-        throw new PrintError(node.id, `a ${node.type} node has no mini-notation form`);
+        throw new PrintError(node.id, `a ${node.type} node has no mini-notation form, so it cannot be written into the code`);
     }
   };
 
@@ -121,22 +158,44 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
       if (i > 0) out += sep;
       return layer(c);
     });
-    return { ...node, children, span: { start, end: out.length } };
+    // The parser ends a stack where its last layer ends, which is before a trailing '_'.
+    return { ...node, children, span: { start, end: children[children.length - 1].span!.end } };
   };
 
   /** Steps separated by spaces; a node that is not a sequence is a layer of one step. */
   const layer = (node: PatternNode): PatternNode => {
     if (node.type !== 'seq') return step(node);
     const start = out.length;
-    const children = node.children.map((c, i) => {
+    const weight = (i: number) => node.weights?.[i] ?? '1';
+    const children: PatternNode[] = [];
+    // Where the last step ends: a '_' after it lengthens it but is not part of its span, as in the parser.
+    let end = start;
+    node.children.forEach((c, i) => {
+      // A copy whose weight is that of the step before it plus a whole number k: '!' then k times '_'.
+      const extra = i > 0 ? parseRational(weight(i)).sub(parseRational(weight(i - 1))) : undefined;
+      if (extra && extra.d === 1n && extra.n >= 0n && isCopy(c, node.children[i - 1])) {
+        // Right after a step '!' is one of its modifiers and the step's end moves past it; after a '_' it stands
+        // alone and copies the step before, end and all.
+        if (out.endsWith('_') || out.endsWith(' !')) out += ' !';
+        else {
+          out += '!';
+          end = out.length;
+        }
+        out += ' _'.repeat(Number(extra.n));
+        children.push(adopt(children[i - 1], c));
+        return;
+      }
       if (i > 0) out += ' ';
-      const printed = step(c);
-      const w = node.weights?.[i];
-      if (w !== undefined && w !== '1') out += `@${decimal(node.id, w)}`;
-      return printed;
+      children.push(step(c));
+      const w = weight(i);
+      if (w !== '1') out += `@${decimal(node.id, w)}`;
+      end = out.length;
     });
-    return { ...node, children, span: { start, end: out.length } };
+    return { ...node, children, span: { start, end } };
   };
+
+  /** A step holding a `?` that equals the step before it, seeds and all: a copy made by `!`, printed as `!`. */
+  const isCopy = (node: PatternNode, before: PatternNode) => hasDegrade(node) && shape(node) === shape(before);
 
   const printed = pattern(root, separator);
   return { text: out, root: printed };

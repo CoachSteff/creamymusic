@@ -125,7 +125,7 @@ describe('trees the roll cannot show open read-only with a one-line reason', () 
     ['uneven note lengths', 'c3@3 e3', /^Steps of uneven length .* do not fit the piano roll/],
     ['a held note', 'c3 _ e3 g3', /uneven length/],
     ['a subdivided step', '[c3 e3] g3 c4', /subdivided step/],
-    ['random drops', 'c3? e3 g3 c4', /^Random drops/],
+    ['random drops on a group', '[c3 e3]? g3 c4', /^Random drops .* do not fit the piano roll/],
     ['the same note twice on a step', 'c3 e3, c3 g3', /^c3 plays twice on step 1/],
     ['two spellings of one note on a step', 'c4 ~, 60 ~', /^c4 and 60 play the same note on step 1/],
     ['a fractional pitch', '60.5 62', /^60.5 lies between two notes/],
@@ -153,6 +153,24 @@ describe('trees the roll cannot show open read-only with a one-line reason', () 
       expect(tree).toEqual(before);
     });
   }
+});
+
+describe('a ? on a single note (B-114)', () => {
+  const move = (src: string, pitch: number, step: number, to: { pitch: number; step: number }) => {
+    const doc = makeDocument(parseMini(src));
+    const view = shown(src);
+    const note = view.roll.notes.find((n) => n.pitch === pitch && n.step === step)!;
+    const result = moveNote(doc.root, view, note, to);
+    if (!result.ok) throw new Error(result.reason);
+    return printMini(apply(doc, result.op).root).text;
+  };
+
+  it('shows the note, and the note keeps its ? when moved in pitch or in time', () => {
+    expect(shown('c3? e3 g3?0.25 c4').roll.notes.map((n) => n.pitch)).toEqual([48, 52, 55, 60]);
+    expect(move('c3? e3 g3?0.25 c4', 48, 0, { pitch: 50, step: 0 })).toBe('d3? e3 g3?0.25 c4');
+    expect(move('c3? ~ g3?0.25 c4', 48, 0, { pitch: 48, step: 1 })).toBe('~ c3? g3?0.25 c4');
+    expect(move('c3? e3 g3 c4', 48, 0, { pitch: 48, step: 1 })).toBe('~ e3 g3 c4, ~ c3? ~ ~');
+  });
 });
 
 describe('moveNote: one operation per drag or key', () => {

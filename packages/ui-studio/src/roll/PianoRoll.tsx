@@ -175,6 +175,7 @@ export function PianoRoll({ live }: { live: LiveCode }) {
         {ordered.map((n) => {
           const at = ghost && dragged === n ? ghost : n
           const isSelected = selected?.pitch === n.pitch && selected.step === n.step
+          const random = !!view.lanes[n.lane]?.cells[n.step]?.degrade
           return (
             <button
               key={`${n.lane}:${n.step}:${n.pitch}`}
@@ -183,7 +184,8 @@ export function PianoRoll({ live }: { live: LiveCode }) {
               data-note={`${n.pitch}:${n.step}`}
               data-selected={isSelected || undefined}
               data-dragging={(ghost && dragged === n) || undefined}
-              aria-label={`${label(n.value)}, step ${n.step + 1}`}
+              data-random={random || undefined}
+              aria-label={`${label(n.value)}, step ${n.step + 1}${random ? ', plays at random' : ''}`}
               // Explicit, because WebKit leaves buttons out of the Tab order otherwise.
               tabIndex={0}
               style={{ gridRow: row(at.pitch), gridColumn: at.step + 2 }}

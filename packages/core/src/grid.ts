@@ -6,15 +6,20 @@
 import type { Operation } from './ops.ts';
 import { query } from './query.ts';
 import { parseRational, r } from './rational.ts';
-import { NODE_TYPES, walk, type PatternDocument, type PatternNode, type Value } from './tree.ts';
+import { NODE_TYPES, walk, type PatternDocument, type PatternNode, type RationalString, type Value } from './tree.ts';
 
 export const GRID_STEPS = [4, 8, 16] as const;
 export type GridSteps = (typeof GRID_STEPS)[number];
 export type GridRow = { sound: Value; cells: boolean[] };
 export type Grid = { steps: GridSteps; rows: GridRow[] };
 
-/** What plays at one step of a lane; `nodeId` is the atom or silence there, absent in generated lanes. */
-export type LaneCell = { value: Value | null; nodeId?: string };
+/** A random drop on one step (bd?), kept around the step when the step is edited. */
+export type CellDegrade = { id: string; amount: RationalString; seed: number };
+/**
+ * What plays at one step of a lane; `nodeId` is the atom or silence there, absent in generated lanes. A step with a
+ * `?` (B-114) carries it in `degrade`; the step plays some cycles only.
+ */
+export type LaneCell = { value: Value | null; nodeId?: string; degrade?: CellDegrade };
 /** One layer of the tree: a sequence of plain steps, or a generated one (bd*8, bd(3,8)). */
 export type Lane = { id: string; kind: 'seq' | 'generated'; cells: LaneCell[] };
 
@@ -37,7 +42,7 @@ function reasonFor(node: PatternNode): string {
     case 'slow': return 'Slowing down (/n) stretches the steps over more than one cycle; the grid shows one cycle.';
     case 'rev': return 'rev plays the steps backwards; the grid shows them in order.';
     case 'every': return 'every changes some cycles only; the grid shows one repeating cycle.';
-    case 'degrade': return 'Random drops (?) do not fit the grid, which shows steps that always play.';
+    case 'degrade': return 'Random drops (?) on a group or a whole row do not fit the grid; put ? on single steps, as in bd?.';
     case 'arp': return 'An arpeggiator (^arp) plays its notes one after another; edit it in the arpeggiator panel.';
     case 'stack': return 'Layers inside a step (a, b) do not fit the grid.';
     case 'seq': return 'A subdivided step ([a b]) does not fit the grid; use 8 or 16 steps instead.';
@@ -61,23 +66,36 @@ function generatedCells(node: PatternNode, steps: number): LaneCell[] | undefine
   return cells;
 }
 
+function cellOf(node: PatternNode): LaneCell {
+  if (node.type === 'degrade') {
+    const { id, amount, seed } = node;
+    return { ...cellOf(node.child), degrade: { id, amount, seed } };
+  }
+  return { value: node.type === 'atom' ? node.value : null, nodeId: node.id };
+}
+
+/** The tree of one step of a lane: an atom or a rest, inside its `?` when it has one. */
+export const cellNode = (cell: LaneCell, id: string): PatternNode => {
+  const step = stepNode(cell.value, id);
+  if (!cell.degrade) return step;
+  const { id: degradeId, amount, seed } = cell.degrade;
+  return { id: degradeId, type: 'degrade', amount, seed, child: step };
+};
+
 function laneOf(node: PatternNode): Lane | string {
   switch (node.type) {
     case 'seq': {
       if (node.weights?.some((w) => w !== '1')) return 'Steps of uneven length (@ or _) do not fit the grid.';
-      const odd = node.children.find((c) => !isPlain(c));
+      const odd = node.children.find((c) => !isPlain(c) && !(c.type === 'degrade' && isPlain(c.child)));
       if (odd) {
         if (odd.type === 'fast' || odd.type === 'euclid') return 'A repeated step (bd*2 or bd(3,8)) inside a row does not fit the grid; use more steps instead.';
         return reasonFor(odd);
       }
-      return {
-        id: node.id,
-        kind: 'seq',
-        cells: node.children.map((c) => ({ value: c.type === 'atom' ? c.value : null, nodeId: c.id })),
-      };
+      return { id: node.id, kind: 'seq', cells: node.children.map(cellOf) };
     }
     case 'fast':
     case 'euclid': {
+      if (node.child.type === 'degrade') return reasonFor(node.child);
       if (!isPlain(node.child)) return reasonFor(node);
       let steps = node.type === 'euclid' ? node.steps : 0;
       if (node.type === 'fast') {
@@ -210,7 +228,8 @@ export function toggleCell(root: PatternNode, view: Extract<GridView, { ok: true
   const id = freshIds(root);
   const flip = (lane: Lane, value: Value | null): Operation => {
     const cell = lane.cells[step];
-    if (lane.kind === 'seq') return { op: 'replace', id: cell.nodeId!, node: stepNode(value, cell.nodeId!) };
+    // A step with a ? is replaced whole: turned off it is a plain rest, turned on a plain step.
+    if (lane.kind === 'seq') return { op: 'replace', id: cell.degrade?.id ?? cell.nodeId!, node: stepNode(value, cell.nodeId!) };
     return { op: 'replace', id: lane.id, node: seqOf(lane.cells.map((c, i) => (i === step ? value : c.value)), id) };
   };
 

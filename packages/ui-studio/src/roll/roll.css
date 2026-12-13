@@ -67,3 +67,7 @@
     --cm-roll-row: 28px;
   }
 }
+/* A step written with ? plays on some cycles only (B-114): hatched, so it reads apart from a step that always plays. */
+.cm-note[data-random] {
+  background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--cm-surface) 3px 5px);
+}

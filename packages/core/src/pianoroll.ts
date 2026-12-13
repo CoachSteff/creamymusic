@@ -4,7 +4,7 @@
 // a roll back, and moveNote turns a drag or an arrow key into exactly one operation on the tree.
 
 import type { Operation } from './ops.ts';
-import { freshIds, readLanes, stepNode, type Lane, type LaneCell } from './grid.ts';
+import { cellNode, freshIds, readLanes, stepNode, type Lane, type LaneCell } from './grid.ts';
 import { noteName, noteNumber } from './notes.ts';
 import { findNode, type PatternDocument, type PatternNode, type Value } from './tree.ts';
 
@@ -86,7 +86,7 @@ export function valueAt(like: Value, pitch: number): Value {
   return noteName(pitch, /^[a-g][bf]/i.test(like));
 }
 
-const sameCell = (a: LaneCell, b: LaneCell) => a.value === b.value && a.nodeId === b.nodeId;
+const sameCell = (a: LaneCell, b: LaneCell) => a.value === b.value && a.nodeId === b.nodeId && a.degrade?.id === b.degrade?.id;
 
 /**
  * The one operation that moves the note at (`from.lane`, `from.step`) to `to` (a pitch and a step). A note keeps
@@ -123,18 +123,19 @@ export function moveNote(
     const target = order.find((l) => after[l][to.step].value === null);
     if (target === undefined) {
       own[from.step] = { value: null };
-      after.push(Array.from({ length: steps }, (_, i) => (i === to.step ? { value, nodeId: moved.nodeId } : { value: null })));
+      after.push(Array.from({ length: steps }, (_, i) => (i === to.step ? { value, nodeId: moved.nodeId, degrade: moved.degrade } : { value: null })));
     } else {
       // The note and the rest it lands on trade places, ids and all.
       const rest = after[target][to.step];
-      after[target][to.step] = { value, nodeId: moved.nodeId };
-      own[from.step] = { value: null, nodeId: rest.nodeId };
+      // A note with a ? takes it along (B-114).
+      after[target][to.step] = { value, nodeId: moved.nodeId, degrade: moved.degrade };
+      own[from.step] = { value: null, nodeId: rest.nodeId, degrade: rest.degrade };
     }
   }
 
   const id = freshIds(root);
   const laneNode = (cells: LaneCell[], laneId?: string): PatternNode =>
-    ({ id: laneId ?? id(), type: 'seq', children: cells.map((c) => stepNode(c.value, c.nodeId ?? id())) });
+    ({ id: laneId ?? id(), type: 'seq', children: cells.map((c) => cellNode(c, c.nodeId ?? id())) });
   const changed = before.flatMap((cells, l) => (cells.every((c, i) => sameCell(c, after[l][i])) ? [] : [l]));
 
   if (after.length === before.length && changed.length === 1) {

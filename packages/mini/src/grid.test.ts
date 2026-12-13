@@ -121,7 +121,9 @@ describe('trees the grid cannot show open read-only with a one-line reason', () 
     ['uneven steps', 'bd@3 sd', /uneven length/],
     ['a subdivided step', '[bd bd] sd hh hh', /subdivided step/],
     ['a repeated step inside a row', 'bd*2 sd hh hh', /repeated step/],
-    ['random drops', 'bd? sd hh hh', /Random drops/],
+    ['random drops on a group', '[bd sd]? hh hh', /^Random drops \(\?\) on a group/],
+    ['random drops on a whole row', 'bd*4?', /^Random drops \(\?\) on a group or a whole row/],
+    ['random drops inside a sped-up step', 'bd?*4', /^Random drops/],
     ['slow inside a row', 'bd sd hh cp/2', /Slowing down/],
     ['three steps', 'bd sd hh', /^3 steps per cycle/],
     ['one step', 'bd', /^1 step per cycle/],
@@ -228,6 +230,30 @@ describe('toggleCell: one operation per click', () => {
   });
 });
 
+describe('a ? on a single step (B-114)', () => {
+  it('shows the step and keeps its ? when another cell is flipped', () => {
+    const doc = makeDocument(parseMini('bd? ~ sd?0.25 ~, hh*4'));
+    const view = treeToGrid(doc.root);
+    if (!view.ok) throw new Error(view.reason);
+    expect(cells(view.grid)).toEqual({ 'string:bd': 'x...', 'string:sd': '..x.', 'string:hh': 'xxxx' });
+    expect(view.lanes[0].cells.map((c) => c.degrade?.amount)).toEqual(['0.5', undefined, '1/4', undefined]);
+    const next = apply(doc, toggleCell(doc.root, view, 'bd', 1));
+    expect(printMini(next.root).text).toBe('bd? bd sd?0.25 ~, hh*4');
+  });
+
+  it('turns a step with a ? off as a plain rest, and on again as a plain step', () => {
+    const doc = makeDocument(parseMini('bd? sd hh? hh'));
+    const view = treeToGrid(doc.root);
+    if (!view.ok) throw new Error(view.reason);
+    const off = apply(doc, toggleCell(doc.root, view, 'bd', 0));
+    expect(validateDocument(off)).toEqual([]);
+    expect(printMini(off.root).text).toBe('~ sd hh? hh');
+    const offView = treeToGrid(off.root);
+    if (!offView.ok) throw new Error(offView.reason);
+    expect(printMini(apply(off, toggleCell(off.root, offView, 'bd', 0)).root).text).toBe('bd sd hh? hh');
+  });
+});
+
 describe('printMini', () => {
   const SOURCES = [
     ...FIXTURES,
@@ -262,6 +288,7 @@ describe('printMini', () => {
     expect(() => printMini(at('two words'))).toThrow(/no mini-notation form/);
     expect(() => printMini(at('1'))).toThrow(/no mini-notation form/);
     expect(() => printMini({ id: 'f', type: 'fast', factor: '1/3', child: at('bd') })).toThrow(/exact decimal/);
-    expect(() => printMini({ id: 'v', type: 'rev', child: at('bd') })).toThrow(/rev node/);
+    expect(() => printMini({ id: 'v', type: 'rev', child: at('bd') })).toThrow(/rev node has no mini-notation form/);
+    expect(() => printMini({ id: 'v', type: 'every', n: 2, transform: { op: 'rev' }, child: at('bd') })).toThrow(/every node has no mini-notation form/);
   });
 });
