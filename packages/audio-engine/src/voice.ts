@@ -109,7 +109,8 @@ function makeSource(p: SoundParams, sampleRate: number, seed: number, samples: S
       });
     }
   }
-  const sample = samples[s];
+  // Own properties only, so "constructor" or "__proto__" is an unknown sound too (B-098).
+  const sample = Object.hasOwn(samples, s) ? samples[s] : undefined;
   if (!sample) return () => false; // unknown sound: silent, ends at once
   // Sampler: linear interpolation; `note` transposes relative to C4 (60).
   const step = (p.speed ?? DEFAULTS.speed) * (sample.sampleRate / sampleRate) *

@@ -64,7 +64,7 @@ class LiveProcessor extends AudioWorkletProcessor {
   }
 
   private count(s: string | undefined) {
-    if (s !== undefined && this.bank[s]) this.played[s] = (this.played[s] ?? 0) + 1
+    if (s !== undefined && Object.hasOwn(this.bank, s)) this.played[s] = (this.played[s] ?? 0) + 1
   }
 
   private frames() {
