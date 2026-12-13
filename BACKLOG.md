@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 136
+next_id: 137
 last_groomed: 2026-12-12
 ---
 
@@ -422,6 +422,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. An agent run started in tab A writes only to tab A even if the user switches to tab B mid-run; tab B's code and undo history are unchanged, and one undo in tab A reverts the whole run (vitest on LiveCode, and e2e with a held scripted run, 3 browsers).
   2. Closing tab A mid-run stops the run with an "Error: ..." result and leaves the other tabs untouched (vitest).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-136 Edit a `?` on a whole row or group in the grid and roll  `P3`
+- Added: 2026-12-13 · source: B-114 worker 261213-airy-coyote (`bd*4?` or `[bd sd]?` stay read-only; only single-step `?` is editable)
+- Done when:
+  1. The grid and roll show a row- or group-level `?` (its probability visible on the row header) and keep it through cell edits, so `"bd*4?"` and `"[bd sd]?"` are editable and print back with the `?` and amount kept (vitest round-trip, Playwright in 3 browsers).
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ## Open
