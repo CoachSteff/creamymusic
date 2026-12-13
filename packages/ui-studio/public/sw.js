@@ -3,7 +3,8 @@
 // everything else is network-first with the cache as the fallback, so online behaviour never changes.
 // The page sends the URLs it loaded before this worker took control ({type: 'cache', urls}); the worker
 // caches them and the whole sample bank, then answers {type: 'cached', failed}. On a first visit the page has
-// already put the sample files it fetched into this cache (src/transport/samples.ts), so they download once.
+// already put the manifest and the sample files it fetched into this cache (src/transport/samples.ts), so they
+// download once.
 // The cache name carries a hash of samples/manifest.json (B-086), written by scripts/gen-sw-cache.ts; a new
 // bank gets a new cache, and activating drops every older creamymusic-* cache.
 
@@ -39,7 +40,10 @@ self.addEventListener('message', (e) => {
     const failed = []
     const urls = new Set(e.data.urls.filter(sameOrigin))
     try {
-      const manifest = await (await fetch(manifestUrl, { cache: 'no-cache' })).json()
+      // The page's own fetch of the manifest has just put it in the cache: on a first visit the page did, after
+      // that this worker's fetch handler did. Fetch it only if that copy is missing (B-126).
+      if (!(await cache.match(manifestUrl)) && !(await put(cache, manifestUrl))) throw new Error('no manifest')
+      const manifest = await (await cache.match(manifestUrl)).json()
       urls.add(manifestUrl)
       for (const s of manifest.sounds) for (const f of s.files) urls.add(new URL(f.file, manifestUrl).href)
     } catch {
@@ -47,8 +51,10 @@ self.addEventListener('message', (e) => {
     }
     for (const url of urls) {
       // Only fill gaps: the fetch handler already refreshes what a page loads, network-first, and fetching every
-      // module again on each load, one by one, made a controlled page load about twice as slow (B-100).
-      if (!url.endsWith('manifest.json') && (await cache.match(url))) continue
+      // module again on each load, one by one, made a controlled page load about twice as slow (B-100). On a first
+      // visit the gaps are the files the page loaded before this worker took control; asking for them with
+      // cache: 'no-cache' revalidates the browser's copy (a 304 without a body), so none downloads twice (B-126).
+      if (await cache.match(url)) continue
       if (!(await put(cache, url))) failed.push(url)
     }
     e.source?.postMessage({ type: 'cached', failed })
@@ -70,7 +76,12 @@ self.addEventListener('fetch', (e) => {
       const res = await fetch(req)
       // Answer first and store in the background: awaiting the store held every response until the cache had
       // written it, which doubled the time a page takes to load (B-100).
-      if (res.ok && res.type === 'basic') e.waitUntil(cache.put(req, res.clone()))
+      if (res.ok && res.type === 'basic') {
+        const stored = cache.put(req, res.clone())
+        e.waitUntil(stored)
+        // The manifest is small, and the cache message reads it from the cache right after the page fetched it.
+        if (req.url === new URL('samples/manifest.json', self.registration.scope).href) await stored.catch(() => {})
+      }
       return res
     } catch (err) {
       const hit = await cache.match(req, { ignoreVary: true }) ?? (req.mode === 'navigate' ? await cache.match(new URL('./', self.registration.scope).href) : undefined)
