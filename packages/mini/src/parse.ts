@@ -7,7 +7,10 @@
 //   layer    := group ('.' group)*              a standalone '.' splits a layer into equal groups
 //   group    := (step | '_' | '!')+             '_' lengthens the step before it, '!' repeats it
 //   step     := term modifier*
-//   modifier := '*' n | '/' n | '(' k ',' n [',' r] ')' | '@' w | '!' [n] | '?' [p] | arp
+//   modifier := '*' n | '/' n | '(' k ',' n [',' r] ')' | '@' w | '!' [n] | '?' [p] | arp | strip
+//   strip    := '^gain(' amount ')' | '^pan(' amount ')' | '^mute' | '^solo'
+//              Creamymusic's mixer strip (B-033): gain is a linear factor (0 or more), pan 0 (left) to 1 (right);
+//              amounts may be written as fractions, as in 1/2
 //   arp      := '^arp(' mode ',' octaves ',' rate ',' gate [',' seed] ')'
 //              Creamymusic's own arpeggiator (B-077, not in Strudel): mode is up, down, up-down, down-up,
 //              as-played or random; rate (steps per cycle) and gate may be written as fractions, as in 3/2
@@ -299,7 +302,22 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
           while (isWordChar(at())) pos++;
           return source.slice(s, pos);
         };
-        if (word() !== 'arp' || ch() !== '(') fail('expected "^arp(" (the arpeggiator)', open);
+        const name = word();
+        if (name === 'mute' || name === 'solo') {
+          node = { id: id(), type: name, span: span(start, pos), child: node };
+          continue;
+        }
+        if (name === 'gain' || name === 'pan') {
+          if (ch() !== '(') fail(`expected "^${name}(" (the mixer ${name === 'gain' ? 'level' : 'pan'})`, open);
+          pos++;
+          const amount = readFraction(`the ${name} amount`);
+          if (amount.q.n < 0n) fail(`the ${name} amount must be 0 or more`, amount.start);
+          if (name === 'pan' && amount.q.n > amount.q.d) fail('the pan amount must be from 0 (left) to 1 (right)', amount.start);
+          expect(')');
+          node = { id: id(), type: name, span: span(start, pos), amount: amount.q.toString(), child: node };
+          continue;
+        }
+        if (name !== 'arp' || ch() !== '(') fail('expected "^arp(", "^gain(", "^pan(", "^mute" or "^solo"', open);
         pos++;
         skipSpace();
         const modeAt = pos;

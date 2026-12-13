@@ -39,6 +39,10 @@ export const PARAMS: Record<PatternNode['type'], Param[]> = {
   every: ['n', 'transform', 'span'],
   degrade: ['amount', 'seed', 'span'],
   arp: ['mode', 'octaves', 'rate', 'gate', 'seed', 'span'],
+  gain: ['amount', 'span'],
+  pan: ['amount', 'span'],
+  mute: ['span'],
+  solo: ['span'],
 };
 
 export class OperationError extends Error {

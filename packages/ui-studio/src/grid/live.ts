@@ -9,13 +9,14 @@ import { ChangeSet, Text } from '@codemirror/state'
 import { apply, makeDocument, type Operation, type PatternNode } from '@creamymusic/core'
 import { printMini } from '@creamymusic/mini'
 import { evaluate, type Evaluation } from '../transport/evaluate.ts'
+import { stripTexts } from '../mixer/text.ts'
 import type { NoteSource } from '../transport/transport.ts'
 
 export type LiveSnapshot = {
   code: string
   evaluation: Evaluation
-  /** Who made this snapshot: typing (or a tab switch, an undo), a step grid, piano roll or arpeggiator edit, or the agent. */
-  source: 'code' | 'grid' | 'roll' | 'arp' | 'agent'
+  /** Who made this snapshot: typing (or a tab switch, an undo), a step grid, piano roll, arpeggiator or mixer edit, or the agent. */
+  source: 'code' | 'grid' | 'roll' | 'arp' | 'mixer' | 'agent'
 }
 
 export type LiveEdit = { code: string; node: PatternNode; offset: number }
@@ -82,6 +83,15 @@ export type LiveKeys = {
   listSamples(): Promise<{ name: string; variants: number }[]>
 }
 
+/** The mixer's line to the transport (B-033), lent by the live panel. */
+export type LiveMixer = {
+  /** Each track's peak absolute sample since the last call, by track index; silent tracks are left out. */
+  levels(): Promise<Record<number, number>>
+}
+
+/** A tree without its ids and spans: equal shapes play and print alike. */
+const shape = (node: PatternNode) => JSON.stringify(node, (k, v) => (k === 'id' || k === 'span' ? undefined : v))
+
 /** An open group: the agent run and the tab it is bound to. */
 type Run = {
   tab: string | undefined
@@ -116,6 +126,8 @@ export class LiveCode {
   controls?: LiveControls
   /** Live notes and the sounding notes; set by the live panel. */
   keys?: LiveKeys
+  /** Track levels for the mixer's meters; set by the live panel. */
+  mixer?: LiveMixer
   /** The cycle position heard now while the shown tab's code plays, else undefined (B-104); set by the live panel. */
   playhead?: () => number | undefined
   /** The tab the snapshot belongs to, as the editor names it in setCode; undefined without tabs. */
@@ -222,11 +234,28 @@ export class LiveCode {
   }
 
   /** Applies one operation to the current tree and writes the result back. Throws if the code does not evaluate. */
-  edit(op: Operation, source: 'grid' | 'roll' | 'arp' = 'grid') {
-    const { evaluation } = this.snap
+  edit(op: Operation, source: 'grid' | 'roll' | 'arp' | 'mixer' = 'grid') {
+    const { code, evaluation } = this.snap
     if (!evaluation.ok) throw new Error('The code does not evaluate, so the grid cannot edit it')
     const doc = apply(makeDocument(evaluation.node), op)
     this.applied.push(op)
+    // A mixer edit changes only its own stretch of the code (B-033), so turning mute off gives back the code
+    // exactly; the result is kept only if it reads back as the tree the operation made. Not during an agent run,
+    // whose undo bookkeeping goes through replace().
+    if (source === 'mixer' && !this.live) {
+      const mini = code.slice(evaluation.offset, evaluation.end)
+      const want = shape(doc.root)
+      for (const text of stripTexts(mini, evaluation.node, op)) {
+        const next = code.slice(0, evaluation.offset) + text + code.slice(evaluation.end)
+        const result = evaluate(next)
+        if (!result.ok || shape(result.node) !== want) continue
+        this.snap = { code: next, evaluation: result, source }
+        this.write?.(next, 'step')
+        this.emit()
+        this.onEdit?.({ code: next, node: result.node, offset: result.offset })
+        return
+      }
+    }
     this.replace(doc.root, source)
   }
 

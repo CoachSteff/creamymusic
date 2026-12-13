@@ -352,6 +352,16 @@ export class Transport {
     return this.ctx ? this.sounding.notes(audibleTime(this.ctx)) : []
   }
 
+  /**
+   * Each mixer track's peak absolute sample since the last call (B-033), by track index; a track that sounded
+   * nothing is left out. Empty before the audio has started.
+   */
+  async trackLevels(): Promise<Record<number, number>> {
+    if (!this.node) return {}
+    const r = await this.ask({ type: 'levels' })
+    return r.type === 'levels' ? r.peaks : {}
+  }
+
   level() {
     if (!this.analyser) return 0
     const buf = new Float32Array(this.analyser.fftSize)

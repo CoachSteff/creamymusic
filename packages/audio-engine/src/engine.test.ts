@@ -213,3 +213,37 @@ describe('held voices (B-078)', () => {
     expect(after.slice(-BLOCK).every((v) => v === 0)).toBe(true);
   });
 });
+
+describe('mixer tracks (B-033)', () => {
+  const tone = (time: number, track?: number, postgain?: number) =>
+    ({ time, duration: 0.05, params: { s: 'sine' as const, note: 69, ...(track === undefined ? {} : { track }), ...(postgain === undefined ? {} : { postgain }) } });
+
+  it('keeps a peak per track, leaves out a silent track, and resets on reading', () => {
+    const engine = new Engine({ sampleRate: SAMPLE_RATE });
+    engine.schedule([tone(0, 0), tone(0, 2, 0.5)]);
+    const l = new Float32Array(BLOCK * 20);
+    const rr = new Float32Array(BLOCK * 20);
+    engine.process(l, rr);
+    const peaks = engine.trackPeaks();
+    expect(Object.keys(peaks)).toEqual(['0', '2']);
+    expect(peaks[0]).toBeGreaterThan(0.4);
+    expect(peaks[2]).toBeCloseTo(peaks[0] / 2, 6);
+    expect(engine.trackPeaks()).toEqual({});
+  });
+
+  it('postgain scales a voice, and a track does not change the sound', () => {
+    const base = renderOffline([tone(0)], { sampleRate: SAMPLE_RATE, duration: 0.1 });
+    const tracked = renderOffline([tone(0, 3)], { sampleRate: SAMPLE_RATE, duration: 0.1 });
+    const half = renderOffline([tone(0, undefined, 0.5)], { sampleRate: SAMPLE_RATE, duration: 0.1 });
+    expect(Buffer.from(tracked[0].buffer).equals(Buffer.from(base[0].buffer))).toBe(true);
+    const peak = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    expect(peak(half[0])).toBeCloseTo(peak(base[0]) / 2, 5);
+  });
+
+  it('carries a strip gain and pan from the pattern into the sound events', () => {
+    const root: PatternNode = {
+      id: 'p', type: 'pan', amount: '1', child: { id: 'g', type: 'gain', amount: '1/2', child: { id: 'a', type: 'atom', value: 'bd' } },
+    };
+    expect(soundEvents(query(root, r(0), r(1)), 1)[0].params).toEqual({ s: 'bd', postgain: 0.5, pan: 1 });
+  });
+});

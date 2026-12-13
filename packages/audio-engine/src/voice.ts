@@ -22,6 +22,10 @@ type Source = (out: [number, number]) => boolean; // writes L and R, returns fal
 
 export class Voice {
   done = false;
+  /** The mixer track it sounds on (B-033), if any. */
+  readonly track: number | undefined;
+  /** The highest absolute dry sample it wrote since the engine last read it; the engine resets it. */
+  peak = 0;
   private readonly env: Adsr;
   private readonly source: Source;
   private readonly lpL?: Biquad; private readonly lpR?: Biquad;
@@ -46,9 +50,10 @@ export class Voice {
     }
     // Equal-power pan: at the centre each side gets cos(π/4) ≈ 0.707.
     const pan = Math.min(Math.max(p.pan ?? DEFAULTS.pan, 0), 1);
-    const gain = p.gain ?? DEFAULTS.gain;
+    const gain = (p.gain ?? DEFAULTS.gain) * (p.postgain ?? 1);
     this.gainL = gain * Math.cos((pan * Math.PI) / 2);
     this.gainR = gain * Math.sin((pan * Math.PI) / 2);
+    this.track = p.track;
     this.delaySend = p.delay ?? 0;
     this.reverbSend = p.room ?? 0;
   }
@@ -72,6 +77,8 @@ export class Voice {
       l *= e * this.gainL;
       r *= e * this.gainR;
       b.dryL[i] += l; b.dryR[i] += r;
+      const a = Math.max(Math.abs(l), Math.abs(r));
+      if (a > this.peak) this.peak = a;
       if (this.delaySend) { b.delayL[i] += l * this.delaySend; b.delayR[i] += r * this.delaySend; }
       if (this.reverbSend) { b.reverbL[i] += l * this.reverbSend; b.reverbR[i] += r * this.reverbSend; }
     }

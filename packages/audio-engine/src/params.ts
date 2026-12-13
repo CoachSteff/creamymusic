@@ -36,6 +36,10 @@ export type SoundParams = {
   /** Reverb send 0..1 and room size 0..1 (the shared reverb bus takes the latest event's size). */
   room?: number;
   roomsize?: number;
+  /** A linear factor on top of `gain`: a mixer strip's level (B-033). 1 when unset. */
+  postgain?: number;
+  /** The mixer track the sound belongs to (B-033); the engine keeps a peak level per track (Engine.trackPeaks). */
+  track?: number;
   /** Seed for the noise source. Defaults to one derived from the engine seed and the voice's index. */
   seed?: number;
 };

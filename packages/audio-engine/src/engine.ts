@@ -28,6 +28,7 @@ export class Engine {
   private buses: Buses;
   private readonly tmp: [number, number] = [0, 0];
   private readonly held = new Map<string, Voice>();
+  private readonly peaks = new Map<number, number>();
 
   constructor(opts: EngineOptions) {
     this.sampleRate = opts.sampleRate;
@@ -70,6 +71,22 @@ export class Engine {
     this.held.delete(id);
   }
 
+  /**
+   * The highest absolute sample each mixer track's voices wrote into the dry bus since the last call, by track
+   * (B-033): what a strip's meter shows. A track that sounded nothing is left out. Reading resets the peaks.
+   */
+  trackPeaks(): Record<number, number> {
+    const out = Object.fromEntries(this.peaks);
+    this.peaks.clear();
+    return out;
+  }
+
+  private notePeak(v: Voice) {
+    if (v.track === undefined) return;
+    this.peaks.set(v.track, Math.max(this.peaks.get(v.track) ?? 0, v.peak));
+    v.peak = 0;
+  }
+
   /** Renders the next left.length frames into left and right (overwriting them). */
   process(left: Float32Array, right: Float32Array) {
     const n = left.length;
@@ -79,7 +96,10 @@ export class Engine {
     const end = this.frame + n;
 
     // Voices from earlier blocks render first, in start order, then new voices begin at their exact sample.
-    for (const v of this.voices) v.render(b, 0, n);
+    for (const v of this.voices) {
+      v.render(b, 0, n);
+      this.notePeak(v);
+    }
     this.voices = this.voices.filter((v) => !v.done);
     while (this.next < this.pending.length && this.pending[this.next].start < end) {
       const p = this.pending[this.next++];
@@ -91,6 +111,7 @@ export class Engine {
       if (params.room) this.reverb.setSize(params.roomsize ?? DEFAULTS.roomsize);
       const voice = new Voice(params, p.gate, this.sampleRate, (Math.imul(this.seed, 1000003) + p.index) | 0, this.samples);
       voice.render(b, Math.max(0, p.start - this.frame), n);
+      this.notePeak(voice);
       if (!voice.done) this.voices.push(voice);
     }
 

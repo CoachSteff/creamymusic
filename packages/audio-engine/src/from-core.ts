@@ -16,6 +16,9 @@ export function soundEvents(events: Event[], cps: number, defaults: SoundParams 
       if (note === undefined) params.s = e.value;
       else params.note = note;
     }
+    // A mixer strip's level and pan (B-033): the level scales the voice's own gain, the pan places it.
+    if (e.gain !== undefined) params.postgain = e.gain;
+    if (e.pan !== undefined) params.pan = e.pan;
     const begin = e.whole.begin.toNumber();
     return { time: begin / cps, duration: (e.whole.end.toNumber() - begin) / cps, params };
   });

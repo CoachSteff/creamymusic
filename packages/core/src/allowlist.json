@@ -13,7 +13,11 @@
     "rev",
     "every",
     "degrade",
-    "arp"
+    "arp",
+    "gain",
+    "pan",
+    "mute",
+    "solo"
   ],
   "operations": [
     "insert",
@@ -84,6 +88,20 @@
       "rate",
       "gate",
       "seed"
+    ],
+    "gain": [
+      "span",
+      "amount"
+    ],
+    "pan": [
+      "span",
+      "amount"
+    ],
+    "mute": [
+      "span"
+    ],
+    "solo": [
+      "span"
     ]
   },
   "nodeFields": {
@@ -171,6 +189,32 @@
       "rate",
       "gate",
       "seed",
+      "child"
+    ],
+    "gain": [
+      "id",
+      "type",
+      "span",
+      "amount",
+      "child"
+    ],
+    "pan": [
+      "id",
+      "type",
+      "span",
+      "amount",
+      "child"
+    ],
+    "mute": [
+      "id",
+      "type",
+      "span",
+      "child"
+    ],
+    "solo": [
+      "id",
+      "type",
+      "span",
       "child"
     ]
   },

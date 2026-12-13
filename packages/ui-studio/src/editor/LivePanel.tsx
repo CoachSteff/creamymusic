@@ -195,7 +195,9 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
       listSamples: () => t.sampleList(),
     }
     live.playhead = () => (playingCode.current?.text === live.snapshot().code ? t.cycle() : undefined)
+    live.mixer = { levels: () => t.trackLevels() }
     return () => {
+      live.mixer = undefined
       live.controls = undefined
       live.keys = undefined
       live.playhead = undefined

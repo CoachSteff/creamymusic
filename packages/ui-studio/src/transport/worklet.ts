@@ -5,6 +5,7 @@
 // events of each sample key the worklet has received, and the peak absolute output sample since the last 'stop'
 // (the e2e tests read them through __creamDebug; the peak is kept on the audio thread, so no hit falls between
 // two reads the way it can with the analyser's 2048-frame window, B-110).
+// 'levels' answers with each mixer track's peak since the last 'levels' (B-033), which the mixer's meters show.
 // 'note-on' starts a voice held open until its 'note-off' (the on-screen keyboard, B-078), beside the scheduled
 // events and on the same engine, so both go through one master stage.
 
@@ -23,10 +24,12 @@ export type Message =
   | { type: 'report' }
   | { type: 'note-on'; id: string; params: SoundParams }
   | { type: 'note-off'; id: string }
+  | { type: 'levels' }
 
 export type Reply =
   | { type: 'samples'; frames: Record<string, number> }
   | { type: 'report'; frames: Record<string, number>; played: Record<string, number>; peak: number }
+  | { type: 'levels'; peaks: Record<number, number> }
 
 class LiveProcessor extends AudioWorkletProcessor {
   private readonly bank: SampleBank = {}
@@ -53,6 +56,8 @@ class LiveProcessor extends AudioWorkletProcessor {
       } else if (data.type === 'note-on') {
         this.count(data.params.s)
         this.engine.hold(data.id, data.params)
+      } else if (data.type === 'levels') {
+        this.reply({ type: 'levels', peaks: this.engine.trackPeaks() })
       } else if (data.type === 'note-off') {
         this.engine.release(data.id)
       } else {

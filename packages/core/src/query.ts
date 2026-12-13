@@ -7,8 +7,22 @@ import { depthIssue, ValidationError } from './schema.ts';
 import type { PatternNode, Transform, Value } from './tree.ts';
 
 export type Span = { begin: Rational; end: Rational };
-/** `whole` is the event's full extent; `part` is the fragment that falls inside the query. */
-export type Event = { whole: Span; part: Span; value: Value; nodeId: string };
+/**
+ * `whole` is the event's full extent; `part` is the fragment that falls inside the query. `gain` (a linear factor)
+ * and `pan` (0 left to 1 right) are set by the mixer strip nodes above it (B-033), and left out when none is.
+ */
+export type Event = { whole: Span; part: Span; value: Value; nodeId: string; gain?: number; pan?: number };
+
+/** The mixer strip node types (B-033): they wrap one layer and set how it sounds, not when. */
+export const STRIP_TYPES = ['gain', 'pan', 'mute', 'solo'] as const satisfies readonly PatternNode['type'][];
+export const isStripNode = (node: PatternNode): node is Extract<PatternNode, { type: (typeof STRIP_TYPES)[number] }> =>
+  (STRIP_TYPES as readonly string[]).includes(node.type);
+
+/** Whether `node` is soloed: a solo node on it, directly or under other strip nodes (gain, pan, mute). */
+export function isSoloed(node: PatternNode): boolean {
+  for (let n = node; isStripNode(n); n = n.child) if (n.type === 'solo') return true;
+  return false;
+}
 
 const ONE = r(1);
 
@@ -119,8 +133,28 @@ function queryTree(node: PatternNode, span: Span): Event[] {
     case 'seq':
       return querySlots(node.children, node.children.map((_, i) => parseRational(node.weights?.[i] ?? '1')), span);
 
-    case 'stack':
-      return node.children.flatMap((c) => queryTree(c, span));
+    case 'stack': {
+      // Solo (B-033): once any layer is soloed, only the soloed layers play.
+      const soloed = node.children.filter(isSoloed);
+      return (soloed.length ? soloed : node.children).flatMap((c) => queryTree(c, span));
+    }
+
+    case 'gain': {
+      const amount = parseRational(node.amount).toNumber();
+      return queryTree(node.child, span).map((e) => ({ ...e, gain: (e.gain ?? 1) * amount }));
+    }
+
+    case 'pan': {
+      // The pan nearest the sound wins: a step's own pan stays when its whole layer is panned.
+      const amount = parseRational(node.amount).toNumber();
+      return queryTree(node.child, span).map((e) => (e.pan === undefined ? { ...e, pan: amount } : e));
+    }
+
+    case 'mute':
+      return [];
+
+    case 'solo':
+      return queryTree(node.child, span);
 
     case 'alternate': {
       const n = BigInt(node.children.length);
