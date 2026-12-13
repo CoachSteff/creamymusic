@@ -157,7 +157,9 @@ test('4. the demo script walks on the starter song', async ({ page, browserName 
     await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.type(edit)
+    await expect(canvas(page).getByText(/^Edited: (Cmd|Ctrl)\+Enter to hear it$/)).toBeVisible()
     await page.keyboard.press('ControlOrMeta+Enter')
+    await expect(canvas(page).getByText(/^Edited: /)).toHaveCount(0)
   }
   // 1, 2. Cold open and first sound.
   await openStudio(page)
