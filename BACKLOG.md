@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 192
+next_id: 197
 last_groomed: 2026-12-12
 ---
 
@@ -31,6 +31,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-13
 - Sprint: 261213-lively-glass · worker: 261213-alert-cherry · attempt: 1
+- Gate pending: Gemini 402 since 08:09 (review not done, probes not run). Lead re-run of the criteria on b035 (49f43a0): vitest core and mini arrange.test.ts plus ui-studio views 20/20; e2e arrange.pw.ts and views.pw.ts 27/27 in 3 browsers; axe 'canvas arrange' 9/9, zero violations; typecheck 0; licences 311/0. Worker: 8 unit and 7 chromium e2e fail without the fix. Note for the reviewer: Arrange takes view slot 2, so Ctrl/Cmd+2..6 shift by one (Keyboard is now Cmd+6). Needs: Gemini review and probes, then merge (it was cut from e288566; expect axe.pw.ts and views conflicts with B-182 and B-032).
 
 ### B-032 Prepare the open-source release files  `P3`
 - Added: 2026-12-12 · source: Steff (free open-source repo)
@@ -330,6 +331,31 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-183 worker 261213-clear-bear (a note in an unsoloed or muted lane, moved, may land in a heard lane and start sounding; B-177 keeps a silent grid row silent)
 - Done when:
   1. A moved or lengthened note in a silent lane stays silent, as a grid row does, or the status line says it now plays; the choice is stated in the hand-back (vitest on moveNote and resizeNote, Playwright in 3 browsers).
+
+### B-192 Keep a mixer or grid edit made while Play is starting  `P3`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (LivePanel onEdit returns while transport.playing is still false, so playedNode is not updated; the likely cause of a one-off mixer.pw.ts flake)
+- Done when:
+  1. An edit made between pressing Play and the first audible event is heard on the next cycle (`__creamDebug.playedEvents` follows the edited code), Playwright in 3 browsers with an artificially slow audio start, and mixer.pw.ts passes 20 repeats in chromium.
+
+### B-193 Hear edits to a clip's tab while an arrangement plays  `P3`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a playing arrangement resolves the other tabs once per Play or edit, so typing in a clip's tab is heard only after the next Play)
+- Done when:
+  1. With an arrangement playing, an edit in a tab one of its clips references reaches the playing pattern on the next cycle (Playwright in 3 browsers, playedEvents).
+
+### B-194 Add a "new arrangement" action to the Arrange view  `P3`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a tab holding a pattern opens read-only in Arrange with a hint; there is no way to start an arrangement from the view)
+- Done when:
+  1. The Arrange view offers a button that opens a new tab holding an empty arrangement (one B-048 operation), keyboard-reachable and announced (Playwright in 3 browsers, axe zero violations).
+
+### B-195 Let the agent render and explain an arrangement  `P4`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (agent-brain render and explain_events query without a resolver, so an arrangement renders silent)
+- Done when:
+  1. The agent's render and explain_events on an arrangement resolve its clips' tabs and return their events (vitest with the fake host), with no fixture re-recorded.
+
+### B-196 Resize clips by bars and move them between tracks  `P4`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (out of scope for v1)
+- Done when:
+  1. A clip's length changes by whole bars by dragging its end or Shift+Alt+Left/Right, and a clip moves to another track by drag or Alt+Up/Down, each as one operation with overlaps refused (vitest and Playwright in 3 browsers, axe zero violations).
 
 ## Open
 
