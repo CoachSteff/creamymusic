@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-235: a black-key row of the piano roll is named as the code writes its notes (eb5, not d#5); a pattern written
-// with sharps keeps sharps. B-222: each layer's notes carry their track colour, and every step number is centred
+// with sharps keeps sharps, and a row no note names follows the spelling the pattern mostly writes. B-222: each layer's notes carry their track colour, and every step number is centred
 // over its column.
 
 const radio = (page: Page, name: string) =>
@@ -70,15 +70,16 @@ const offCentre = (roll: Locator) =>
 test.describe('the starter song', () => {
   test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1800, height: 1040 } })
 
-  test("B-235: the Melody's black-key rows read eb5 and bb4, as the code writes them", async ({ page }) => {
-    const roll = await starter(page, 'Melody')
-    const names = await rows(roll)
-    expect(names).toEqual(expect.arrayContaining(['eb5', 'bb4']))
-    expect(names).not.toContain('d#5')
-    expect(names).not.toContain('a#4')
+  test("B-235: the Melody's and the Bass's black-key rows read as the code writes them, every one with a flat", async ({ page }) => {
+    let roll = await starter(page, 'Melody')
+    expect(await rows(roll)).toEqual(['f5', 'e5', 'eb5', 'd5', 'db5', 'c5', 'b4', 'bb4', 'a4', 'ab4', 'g4', 'gb4', 'f4'])
     await expect(roll).toHaveAttribute('aria-label', 'Piano roll, 16 steps, f4 to f5')
     await radio(page, 'Code').click()
     await expect(page.locator('.cm-content')).toContainText('eb5@2')
+    roll = await starter(page, 'Bass')
+    const names = await rows(roll)
+    expect(names).toEqual(expect.arrayContaining(['bb2', 'ab2', 'gb2', 'eb2', 'db2']))
+    expect(names.filter((n) => n.includes('#'))).toEqual([])
   })
 
   for (const theme of ['light', 'dark', 'stage'] as const) {
@@ -96,18 +97,24 @@ test.describe('the starter song', () => {
   }
 })
 
-test('B-235: a pattern written with sharps keeps sharps; flats and sharps name their own rows', async ({ page }) => {
+test('B-235: a pattern written with sharps keeps sharps; a row no note names follows what the pattern mostly writes', async ({ page }) => {
   let roll = await docked(page, '"d#5 a#4 c5 ~"')
   let names = await rows(roll)
   expect(names).toEqual(expect.arrayContaining(['d#5', 'a#4']))
   expect(names).not.toContain('eb5')
   expect(names).not.toContain('bb4')
+  // As many flats as sharps: each named row keeps its own spelling, the others the sharp default.
   roll = await docked(page, '"eb4 f#4 g4 ~"')
   names = await rows(roll)
-  expect(names).toEqual(expect.arrayContaining(['eb4', 'f#4']))
+  expect(names).toEqual(expect.arrayContaining(['eb4', 'f#4', 'c#4']))
   expect(names).not.toContain('d#4')
-  // A row no note names keeps the default name.
-  expect(names).toContain('c#4')
+  // Mostly flats: a row no note names takes a flat too.
+  roll = await docked(page, '"eb4 bb4 f#4 ~"')
+  names = await rows(roll)
+  expect(names).toEqual(expect.arrayContaining(['eb4', 'bb4', 'f#4', 'db4', 'ab4']))
+  // No black-key notes: the sharp default.
+  roll = await docked(page, '"c4 e4 g4 ~"')
+  expect(await rows(roll)).toContain('c#4')
 })
 
 for (const theme of ['light', 'dark', 'stage'] as const) {

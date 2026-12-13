@@ -18,8 +18,23 @@ describe('piano-roll row names (B-235)', () => {
     expect(name(75)).toBe('eb5')
     expect(name(70)).toBe('bb4')
     expect(name(72)).toBe('c5')
-    // A row no note names keeps the default (sharp) name.
-    expect(name(73)).toBe('c#5')
+    // Rows no note names take the pattern's flats too.
+    expect(name(73)).toBe('db5')
+    expect(name(68)).toBe('ab4')
+    expect(name(66)).toBe('gb4')
+  })
+
+  it("names every black-key row of the starter Bass with flats: bb2, ab2, gb2, eb2, db2", () => {
+    const name = rowNamer(notes(STARTER_TABS.find((t) => t.name === 'Bass')!.code))
+    expect([46, 44, 42, 39, 37].map(name)).toEqual(['bb2', 'ab2', 'gb2', 'eb2', 'db2'])
+  })
+
+  it('keeps the sharp default with no black-key notes, or as many sharps as flats', () => {
+    expect(rowNamer(notes('"c4 e4 g4 ~"'))(61)).toBe('c#4')
+    const tie = rowNamer(notes('"eb4 f#4 ~ ~"'))
+    expect(tie(63)).toBe('eb4')
+    expect(tie(66)).toBe('f#4')
+    expect(tie(61)).toBe('c#4')
   })
 
   it('keeps sharps for notes written with sharps', () => {
@@ -27,6 +42,7 @@ describe('piano-roll row names (B-235)', () => {
     expect(name(75)).toBe('d#5')
     expect(name(70)).toBe('a#4')
     expect(name(61)).toBe('c#4')
+    expect(name(68)).toBe('g#4')
   })
 
   it('reads f as a flat and s as a sharp, and MIDI numbers fall back to the default', () => {
