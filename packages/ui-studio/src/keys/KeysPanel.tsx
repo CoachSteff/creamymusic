@@ -91,6 +91,15 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   }
   const onStop = useRef(dropAll)
   onStop.current = dropAll
+  // The pointer lets go anywhere, on the keys or off them, or presses anew anywhere: from then on it plays again.
+  useEffect(() => {
+    const free = (e: globalThis.PointerEvent) => void stopped.current.delete(e.pointerId)
+    const events = ['pointerdown', 'pointerup', 'pointercancel'] as const
+    for (const type of events) window.addEventListener(type, free, true)
+    return () => {
+      for (const type of events) window.removeEventListener(type, free, true)
+    }
+  }, [])
 
   // Everything held is released when the panel closes.
   useEffect(() => () => {
@@ -268,7 +277,6 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     if (e.pointerType === 'mouse' && e.button !== 0) return
     // WebKit does not focus a button on click; the pressed key takes the focus, so it becomes the roving key.
     e.currentTarget.focus({ preventScroll: true })
-    stopped.current.delete(e.pointerId)
     press(`pointer:${e.pointerId}`, note, 'pointer')
   }
   const keyEnter = (e: PointerEvent<HTMLButtonElement>, note: number) => {
