@@ -44,7 +44,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-126 Stop the service worker re-downloading app files on a first visit  `P3`
 - Added: 2026-12-13 · source: B-086 worker 261212-strong-cliff (the worker refetches every URL in its cache message, including JS, CSS and the manifest the page already loaded)
 - Done when:
-  1. A first visit downloads each app file (JS, CSS, manifest.json) once: a Chromium e2e counts requests per URL, page and worker together, and finds 1 for each.
+  1. A first visit downloads each app file (JS, CSS, manifest.json, index.html) once: a Chromium e2e with service workers allowed counts requests per URL across page and worker (context.on('request') plus serviceWorker requests) and finds 1 for each, while the sample files are still fetched once.
+  2. After that first visit, going offline and reloading still opens the studio and plays (the existing offline e2e passes unchanged).
+- Notes: sharpened in sprint 261213-plain-comet. B-100 made the worker fill gaps only; on a first visit the cache is empty, so the page's own responses need to reach the cache (for example the fetch handler putting responses once the worker controls, or the page handing over what it has). public/sw.js and src/offline.ts.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
@@ -172,9 +174,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-087 Give each sample a root note so `note` plays it in tune  `P3`
 - Added: 2026-12-12 · source: B-013 worker 261212-windy-cove
 - Done when:
-  1. manifest.json carries an optional `root` (MIDI note) per sound, set for flbass from its source data.
-  2. `note` on a sample transposes from that root, so flbass with `note "c3"` renders at its recorded pitch: a vitest
-     test on a rendered buffer finds the fundamental within 1 % of the expected frequency.
+  1. packages/ui-studio/public/samples/manifest.json carries an optional `root` (MIDI note) per file, with a sound-level fallback, set for both flbass files from their source names (01_c2 -> 36, 08_c3 -> 48); every other sound keeps today's C4 (60) default; the manifest schema/loader tests cover a missing, valid and invalid root.
+  2. `note` on a sample transposes from that root (packages/ui-studio/src/transport/voices.ts and the audio-engine bank), so `s("flbass") note("c3")` renders at its recorded pitch: a vitest on an offline-rendered buffer finds the fundamental within 1 % of 130.81 Hz, and `note("c4")` within 1 % of 261.63 Hz.
+  3. The keyboard (liveVoice) uses the same root, and the service-worker cache name changes with the manifest (scripts/gen-sw-cache.ts) so `npm test` stays green.
+- Notes: sharpened in sprint 261213-plain-comet. Pitch-detect with a plain autocorrelation or FFT peak written in the test; no new dependency.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-088 Add a browser-safe reopen shortcut and touch dragging for tabs  `P3`
@@ -224,10 +227,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-103 Add, delete and lengthen notes in the piano roll  `P3`
 - Added: 2026-12-12 · source: B-023 worker 261212-wild-pulsar
 - Done when:
-  1. A click on an empty cell adds a note and Delete removes the selected note, each as exactly one B-048 operation
-     (e2e), and the round trip of B-023 still holds.
-  2. Dragging a note's right edge lengthens it, written as `@` or `_` so the roll stays editable (vitest round trip on
-     10 patterns with lengths, e2e for the drag).
+  1. In the piano roll (packages/ui-studio/src/roll/PianoRoll.tsx), a click on an empty cell adds a note and Delete (or Backspace) removes the selected note, each as exactly one B-048 operation and one undo step (Playwright, chromium, firefox, webkit, counting ops via the studio's op log or the code change).
+  2. Dragging a note's right edge lengthens it, and a keyboard equivalent (for example Shift+Right/Left on the selected note) does the same; the result is written as `@` or `_` and parses back to the same roll (vitest round trip on at least 10 patterns with lengths; Playwright for the pointer drag in 3 browsers).
+  3. The B-023 round trip (existing roll tests) still passes and axe reports zero violations on the roll.
+- Notes: sharpened in sprint 261213-plain-comet. Use the existing roll cell model and core `cellNode` (B-114); a `?` step keeps its degrade when lengthened. Brand colours as in docs/design.md.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-104 Show polymeter in the step grid and piano roll  `P3`
@@ -272,8 +275,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-151 Give the agent a MIDI send tool  `P4`
 - Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (agent-brain has no MIDI or OSC tool, so B-147's tool criterion had no target)
 - Done when:
-  1. The agent can list MIDI outputs and send a note to an output id through tools in packages/agent-brain/src/tools.ts; an unknown or unplugged id returns an "Error: ..." tool result (vitest with the fake MIDIAccess).
-  2. A Playwright test drives it with a scripted LLM stub (no paid model) and the fake MIDI output receives the note.
+  1. packages/agent-brain/src/tools.ts gains `list_midi_outputs` and `send_midi_note` (output id, note, velocity, duration); an unknown or unplugged (state 'disconnected') id returns an "Error: ..." tool result naming the id (vitest with the fake MIDIAccess, including the adapters contract test).
+  2. The studio host wires both tools to the platform MIDI layer (packages/platform/src/web.ts), and a Playwright test (chromium) with a scripted LLM stub, no paid model, sees the fake MIDI output receive the note-on and the matching note-off.
+  3. The tool descriptions say what each tool does in one plain line, and the agent's system prompt or tool list in docs is updated where tools are listed.
+- Notes: sharpened in sprint 261213-plain-comet. No MIDI output chosen means an error, not a guess (B-148 is the output picker). Desktop shares webMidi, so no desktop change is expected.
 
 ### B-152 Skip unplugged MIDI inputs when listening  `P4`
 - Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (platform/src/web.ts onMessage(inputId) looks the input up without the `present` filter, so listening on an unplugged input succeeds silently)
