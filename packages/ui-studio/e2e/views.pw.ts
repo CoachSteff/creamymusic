@@ -50,7 +50,7 @@ test('1b. a grid edit in the canvas lands in the code, and a docked panel of the
   await fresh(page)
   await radio(page, 'Step grid').click()
   await canvas(page).getByRole('button', { name: 'bd, step 2', exact: true }).click()
-  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Step grid' }).click()
+  await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' }).click()
   await expect(page.getByTestId('panel-step-grid')).toContainText('The step grid is the main view in the canvas.')
   await expect(page.getByRole('grid')).toHaveCount(1)
   await radio(page, 'Code').click()

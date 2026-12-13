@@ -68,20 +68,20 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       }
       if (panels === 'all panels')
         for (const name of ['Step grid', 'Piano roll', 'Keyboard', 'Mixer', 'Timeline'])
-          await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()
+          await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name }).click()
       if (panels === 'step grid') {
-        await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Step grid' }).click()
+        await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' }).click()
         await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
         await expect(page.getByRole('grid')).toBeVisible()
       }
       if (panels === 'piano roll') {
-        await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Piano roll' }).click()
+        await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Piano roll' }).click()
         await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
         await expect(page.getByTestId('piano-roll')).toBeVisible()
       }
       // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
       if (panels === 'keyboard') {
-        await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Keyboard' }).click()
+        await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Keyboard' }).click()
         await page.getByRole('button', { name: 'C4', exact: true }).hover()
         await page.mouse.down()
         await expect(page.getByRole('button', { name: 'C4', exact: true })).toHaveAttribute('aria-pressed', 'true')

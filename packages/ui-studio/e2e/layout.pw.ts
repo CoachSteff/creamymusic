@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
   await page.reload()
 })
 
-test('1. a first load shows only code and agent chat; the View control opens and hides each tool panel', async ({ page }) => {
+test('1. a first load shows only code and agent chat; the Panels control opens and hides each tool panel', async ({ page }) => {
   await expect(page.getByTestId('panel-code')).toBeVisible()
   await expect(page.getByTestId('panel-chat')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Code', exact: true })).toBeVisible()
@@ -40,7 +40,7 @@ test('1. a first load shows only code and agent chat; the View control opens and
   for (const [, id] of tools) await expect(page.getByTestId(id)).toHaveCount(0)
   await expect(page.locator('.cm-panel')).toHaveCount(2)
 
-  const view = page.getByRole('group', { name: 'View' })
+  const view = page.getByRole('group', { name: 'Panels' })
   for (const [name, id] of tools) {
     const toggle = view.getByRole('button', { name })
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -49,7 +49,7 @@ test('1. a first load shows only code and agent chat; the View control opens and
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
     await expect(page.getByTestId(id)).toHaveClass(/\bdense\b/)
   }
-  // Hide again: once from the View control, once from the panel's own Hide button.
+  // Hide again: once from the Panels control, once from the panel's own Hide button.
   await view.getByRole('button', { name: 'Piano roll' }).click()
   await expect(page.getByTestId('panel-piano-roll')).toHaveCount(0)
   await page.getByRole('button', { name: 'Hide mixer' }).click()
@@ -63,7 +63,7 @@ test('1. a first load shows only code and agent chat; the View control opens and
 })
 
 test('2. splitters are separators that resize with arrow keys and by dragging', async ({ page }) => {
-  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Mixer' }).click()
+  await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Mixer' }).click()
 
   const chatSep = page.getByRole('separator', { name: 'Resize agent chat' })
   await expect(chatSep).toHaveAttribute('aria-orientation', 'vertical')
@@ -95,7 +95,7 @@ test('2. splitters are separators that resize with arrow keys and by dragging', 
 })
 
 test('3. open panels and every size survive a reload', async ({ page }) => {
-  const view = page.getByRole('group', { name: 'View' })
+  const view = page.getByRole('group', { name: 'Panels' })
   await view.getByRole('button', { name: 'Piano roll' }).click()
   await drag(page, page.getByRole('separator', { name: 'Resize agent chat' }), -90, 0)
   await drag(page, page.getByRole('separator', { name: 'Resize piano roll' }), 0, -60)
