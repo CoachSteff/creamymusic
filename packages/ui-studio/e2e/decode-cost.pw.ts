@@ -37,6 +37,7 @@ test('decoding the sample bank never blocks the main thread for 50 ms', async ({
   const longestBlock = Math.max(...timing.blocks)
   console.log(`B-132 ${browserName}: worker ${timing.worker}, ${timing.blocks.length} blocks, longest ${longestBlock.toFixed(1)} ms; longtasks during decode ${JSON.stringify(during.map((t) => Math.round(t.duration)))}`)
   expect(timing.worker).toBe(true)
+  expect(timing.timedOut).toBe(false)
   expect(timing.blocks.length).toBeGreaterThan(0)
   expect(longestBlock).toBeLessThan(LIMIT)
   if (browserName === 'chromium') expect(Math.max(0, ...during.map((t) => t.duration))).toBeLessThan(LIMIT)
@@ -58,4 +59,40 @@ test('without a Worker the page decodes the same bank itself, a small piece per 
   // so the count of pieces is asserted here and the longest is only reported.
   expect(timing.blocks.length).toBeGreaterThan(100)
   console.log(`B-132 ${browserName} on the page: ${timing.blocks.length} blocks, longest ${Math.max(...timing.blocks).toFixed(1)} ms`)
+})
+
+// B-145: a Worker that takes the bytes and never answers nor errors. The page gives up on it after the bound for the
+// bank's size (workerAnswerBound, at least WORKER_ANSWER_FLOOR_MS), terminates it, and decodes the bank itself.
+test('a decode Worker that never answers is terminated and the page decodes the same bank', async ({ page, browserName }) => {
+  // The bound for the 3.1 MB bank is about 16 s, then the page's own decode; the default 30 s leaves too little.
+  test.setTimeout(90_000)
+  await openStudio(page)
+  await decoded(page)
+  const viaWorker = await page.evaluate(() => window.__creamDebug!.sampleHashes)
+
+  const hung = await page.context().newPage()
+  await hung.addInitScript(() => {
+    const w = window as unknown as { __silentWorkers: { posted: number; terminated: boolean }[] }
+    w.__silentWorkers = []
+    class SilentWorker extends EventTarget {
+      state = { posted: 0, terminated: false }
+      onmessage = null
+      onerror = null
+      onmessageerror = null
+      constructor() { super(); w.__silentWorkers.push(this.state) }
+      postMessage() { this.state.posted++ }
+      terminate() { this.state.terminated = true }
+    }
+    Object.defineProperty(window, 'Worker', { value: SilentWorker })
+  })
+  await openStudio(hung)
+  await expect.poll(() => hung.evaluate(() => window.__creamDebug!.samples), { timeout: 60_000 }).toBe('ready')
+  const timing = await hung.evaluate(() => window.__creamDebug!.decodeTiming)
+  const workers = await hung.evaluate(() => (window as unknown as { __silentWorkers: { posted: number; terminated: boolean }[] }).__silentWorkers)
+  console.log(`B-145 ${browserName}: gave up after ${(timing.end - timing.start).toFixed(0)} ms incl. the page decode`)
+  expect(workers).toEqual([{ posted: 1, terminated: true }])
+  expect(timing.worker).toBe(false)
+  expect(timing.timedOut).toBe(true)
+  expect(await hung.evaluate(() => window.__creamDebug!.sampleFailures)).toEqual([])
+  expect(await hung.evaluate(() => window.__creamDebug!.sampleHashes)).toEqual(viaWorker)
 })
