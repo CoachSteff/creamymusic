@@ -171,7 +171,7 @@ export function Studio({
             title="Show library: Ctrl+B, or Cmd+B on macOS"
             onClick={toggleLibrary}
           >
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="cm-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="i cm-icon">
               <path d="m13 17 5-5-5-5M6 17l5-5-5-5" />
             </svg>
             <span className="cm-rail-label">Library</span>
@@ -219,7 +219,7 @@ export function Studio({
           <About title={title}>{about}</About>
           <a href={SOURCE_URL}>Source on GitHub</a>
         </span>
-        <span className="cm-signature">Designed by CoachSteff</span>
+        <span className="cm-signature designed-by">Designed by CoachSteff</span>
       </footer>
     </div>
   )

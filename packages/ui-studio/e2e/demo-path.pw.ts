@@ -240,6 +240,9 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
     await expect(about).toContainText('MIT')
     await expect(about.getByRole('link', { name: /github/i }).first()).toBeVisible()
     await expect(about).toContainText('This browser')
+    // It wraps once the capabilities are in, the long MIDI permission sentence too: no sideways scroll (B-248).
+    await expect(about.getByTestId('capabilities')).toBeVisible()
+    expect(await about.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0)
     // Centred, not in the top-left corner (F-15, B-215).
     const box = (await about.boundingBox())!
     expect(Math.abs(box.x + box.width / 2 - 900)).toBeLessThan(4)

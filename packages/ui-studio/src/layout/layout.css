@@ -99,15 +99,13 @@
 /* About is the package's .dialog (B-248). Tailwind's reset zeroes the margin that centres a modal dialog, so it is
    set back (B-215), and a long About scrolls inside the window; every link in it reads blue (B-230). */
 .cm-about {
-  /* It sits in the status bar's markup; the package's dialog has the page's type size, not the status bar's. */
+  /* It sits in the status bar's markup; the package's dialog has the page's type size and wraps, where the status
+     bar's text is small and stays on one line (B-248: the MIDI sentence ran 50 px past the dialog). */
   font-size: var(--text-base);
+  white-space: normal;
   margin: auto;
   max-height: calc(100dvh - 2 * var(--cm-pad));
   overflow: auto;
-}
-.cm-about h2 {
-  margin: 0 0 8px;
-  font-size: 20px;
 }
 .cm-about dl {
   display: grid;
@@ -229,13 +227,17 @@
   flex-direction: column;
 }
 
+/* A panel takes the package's .panel ground, the alternate paper, and its hairline (B-248). The package's .panel is a
+   sheet at the window's edge, so it draws only its inner edge; the studio's panels stand in the workspace as cards,
+   so they keep the hairline on all four sides and the large radius (docs/design.md, "The shell takes the package's
+   CSS (B-248)"). */
 .cm-panel {
   flex: none;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--cm-surface);
+  background: var(--color-paper-alt);
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-lg);
   overflow: hidden;
@@ -529,4 +531,24 @@
   overflow: auto;
   padding: 3px;
   margin: -3px;
+}
+
+/* The signature is the package's .designed-by, text only (no mark, no CoachSteff logo in this repository). In light
+   the package's faint ink is 3.2:1 on the status bar's ground, under AA for 12 px text, so light takes the soft ink
+   (#524C42, 7.2:1); dark keeps the package's faint ink, 4.9:1 (B-248). */
+.theme-light .cm-signature {
+  color: var(--color-ink-soft);
+}
+
+/* Below 768 px the package's app.css turns .sidebar into an off-canvas sheet that its .shell[data-nav="open"] slides
+   in. The studio has no such shell or menu button: its library column and rail stay in the row, as above 768 px, so
+   Show library and Cmd/Ctrl+B still show the library (B-248). */
+@media (max-width: 767px) {
+  .cm-studio .cm-library,
+  .cm-studio .cm-library-rail {
+    position: static;
+    transform: none;
+    box-shadow: none;
+    transition: none;
+  }
 }
