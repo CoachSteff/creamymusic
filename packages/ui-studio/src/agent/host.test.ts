@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { runTool } from '@creamymusic/agent-brain'
 import { describe, expect, it, vi } from 'vitest'
 import { LiveCode, type LiveControls, type WriteHistory } from '../grid/live.ts'
+import type { Midi, MidiConnection } from '@creamymusic/platform'
 import { runStudioAgent, studioHost } from './host.ts'
 
 type Fixture = { provider: 'openai'; model: string; prompt: string; replies: unknown[] }
@@ -88,6 +89,36 @@ describe('studioHost', () => {
   it('without the transport the studio actions fail readably', async () => {
     const live = new LiveCode('"bd"')
     expect(await runTool('play', {}, studioHost(live))).toEqual({ isError: true, content: 'Error: play failed: the studio transport is not ready yet' })
+  })
+
+  it('connects MIDI once per host, on the first MIDI call, and again only after a failed connect (B-164)', async () => {
+    const sent: number[][] = []
+    const connection: MidiConnection = {
+      inputs: () => [],
+      outputs: () => [{ id: 'out-1', name: 'Fake synth', manufacturer: 'Test', direction: 'output' }],
+      send: (_id, data) => void sent.push([...data]),
+      onMessage: () => () => {},
+      onInputsChange: () => () => {},
+      onOutputsChange: () => () => {},
+    }
+    let refuse = true
+    const connect = vi.fn(async () => {
+      if (refuse) throw new Error('MIDI permission was refused')
+      return connection
+    })
+    const midi: Midi = { capability: async () => ({ status: 'available' }), connect }
+    const host = studioHost(studio().live, midi)
+    expect(connect).not.toHaveBeenCalled()
+    expect((await runTool('list_midi_outputs', {}, host)).content).toBe('Error: list_midi_outputs failed: MIDI permission was refused')
+    refuse = false
+    expect((await runTool('list_midi_outputs', {}, host)).isError).toBe(false)
+    expect((await runTool('send_midi_note', { output: 'out-1', note: 60 }, host)).isError).toBe(false)
+    expect((await runTool('send_midi_all_notes_off', { output: 'out-1', channel: 1 }, host)).isError).toBe(false)
+    expect(connect).toHaveBeenCalledTimes(2)
+    expect(sent).toEqual([[0x90, 60, 100], [0x80, 60, 0], [0xb0, 123, 0]])
+    // A new run gets a new host, and so its own connection.
+    await runTool('list_midi_outputs', {}, studioHost(studio().live, midi))
+    expect(connect).toHaveBeenCalledTimes(3)
   })
 })
 

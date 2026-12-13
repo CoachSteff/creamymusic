@@ -88,6 +88,20 @@ async function midiOf(host: StudioHost): Promise<MidiConnection> {
   return host.midi();
 }
 
+/** The connection, once `output` is among its connected outputs; otherwise a ToolInputError naming the outputs there are. */
+async function connectedOutput(host: StudioHost, output: string): Promise<MidiConnection> {
+  const midi = await midiOf(host);
+  // An unplugged port is not among the outputs (the platform drops 'disconnected' ones), so both read the same.
+  const outputs = midi.outputs();
+  if (!outputs.some((o) => o.id === output)) {
+    const known = outputs.length ? `the outputs are: ${outputs.map((o) => `"${o.id}" (${o.name})`).join(', ')}` : 'there are no MIDI outputs';
+    throw new ToolInputError(`there is no connected MIDI output with id "${output}"; ${known}`);
+  }
+  return midi;
+}
+
+const channelSchema = (description: string): JsonSchema => ({ type: 'integer', minimum: 1, maximum: 16, description });
+
 function intArg(input: Record<string, unknown>, name: string, min: number, max: number, fallback?: number): number {
   const v = input[name] ?? fallback;
   if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) {
@@ -253,7 +267,7 @@ export const tools: AgentTool[] = [
   },
   {
     name: 'send_midi_note',
-    description: 'Plays one note on a MIDI output (channel 1): a note-on now and the matching note-off after the duration.',
+    description: 'Plays one note on a MIDI output and channel: a note-on now and the matching note-off after the duration.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -261,6 +275,7 @@ export const tools: AgentTool[] = [
         note: { type: 'integer', minimum: 0, maximum: 127, description: 'MIDI note number; 60 is middle C.' },
         velocity: { type: 'integer', minimum: 1, maximum: 127, default: 100, description: 'How hard the note is struck.' },
         duration: { type: 'number', exclusiveMinimum: 0, maximum: MAX_NOTE_SECONDS, default: 0.5, description: 'Seconds until the note-off.' },
+        channel: channelSchema('The MIDI channel to play on.'),
       },
       required: ['output', 'note'],
       additionalProperties: false,
@@ -277,18 +292,36 @@ export const tools: AgentTool[] = [
       if (typeof duration !== 'number' || !(duration > 0) || duration > MAX_NOTE_SECONDS) {
         return fail(`duration must be a number of seconds above 0 and at most ${MAX_NOTE_SECONDS}, got ${JSON.stringify(duration)}`);
       }
-      const midi = await midiOf(host);
-      // An unplugged port is not among the outputs (the platform drops 'disconnected' ones), so both read the same.
-      const outputs = midi.outputs();
-      if (!outputs.some((o) => o.id === output)) {
-        const known = outputs.length ? `the outputs are: ${outputs.map((o) => `"${o.id}" (${o.name})`).join(', ')}` : 'there are no MIDI outputs';
-        return fail(`there is no connected MIDI output with id "${output}"; ${known}`);
-      }
+      const channel = intArg(input, 'channel', 1, 16, 1);
+      const midi = await connectedOutput(host, output);
       // The note-off goes out at once with a timestamp, so the browser schedules it and no note is left hanging.
       const now = performance.now();
-      midi.send(output, [0x90, note, velocity], now);
-      midi.send(output, [0x80, note, 0], now + duration * 1000);
-      return ok({ output, note, velocity, duration });
+      midi.send(output, [0x90 | (channel - 1), note, velocity], now);
+      midi.send(output, [0x80 | (channel - 1), note, 0], now + duration * 1000);
+      return ok({ output, note, velocity, duration, channel });
+    },
+  },
+  {
+    name: 'send_midi_all_notes_off',
+    description: 'Silences a MIDI output: sends all-notes-off (CC123) on one channel, or on all 16 when no channel is given.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        output: { type: 'string', description: 'The output id, from list_midi_outputs.' },
+        channel: channelSchema('The one MIDI channel to silence; leave it out for all 16.'),
+      },
+      required: ['output'],
+      additionalProperties: false,
+    },
+    async run(input, host) {
+      const { output } = input;
+      if (typeof output !== 'string' || output === '') {
+        return fail(`send_midi_all_notes_off needs an "output" id from list_midi_outputs, got ${JSON.stringify(output)}`);
+      }
+      const channels = input.channel == null ? Array.from({ length: 16 }, (_, i) => i + 1) : [intArg(input, 'channel', 1, 16)];
+      const midi = await connectedOutput(host, output);
+      for (const channel of channels) midi.send(output, [0xb0 | (channel - 1), 123, 0]);
+      return ok({ output, channels });
     },
   },
 ];
