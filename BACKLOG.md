@@ -19,6 +19,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. If it is an app bug, a held pointer on Sustain keeps a played note sounding until the pointer lifts, in all 3 browsers; if it is a test race, the test waits on state rather than time and keeps what it proves. No timeout raised, no retries.
   3. keys-sustain.pw.ts --repeat-each=10 in all 3 browsers has 0 failed under load, and the full chromium e2e has 0 failed.
 - Started: 2026-12-13
+- Cause (B-225 worker, measured): 100-300 ms after mount the Keyboard toolbar's instrument select gets B-218's sample names and grows, pushing Sustain about 94 px right, so the test's hover lands on the old spot. A visible layout jump in the demo's Keyboard view. Scope widened: a stable toolbar layout, plus a test that waits for a settled layout and asserts Sustain does not move.
 - Sprint: 261213-fleet-trail · worker: 261213-fleet-sand · attempt: 1
 
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
