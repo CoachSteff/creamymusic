@@ -88,4 +88,20 @@ describe('the arrangement in mini-notation (B-035)', () => {
     expect(root.type).toBe('seq');
     expect(query(root, r(0), r(1), { resolve }).map((e) => `${e.whole.begin}-${e.whole.end} ${e.value}`)).toEqual(['0-1/2 cp', '1/2-1 bd']);
   });
+
+  it('reads a clip ref of up to 128 characters, the schema limit, and refuses a longer one where it starts', () => {
+    const text = (ref: string) => `^arrange(^track(^clip(${ref},0,1)))`;
+    const at = text('').indexOf(',0,1');
+    expect(parseMini(text('x'.repeat(128))).type).toBe('arrange');
+    expect(parseMini(text(`s${'1'.repeat(62)}/t${'2'.repeat(63)}`)).type).toBe('arrange');
+    let error: unknown;
+    try {
+      parseMini(text('x'.repeat(129)));
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(MiniSyntaxError);
+    expect((error as MiniSyntaxError).reason).toBe('a clip ref can be at most 128 characters long, this one has 129');
+    expect((error as MiniSyntaxError).offset).toBe(at);
+  });
 });

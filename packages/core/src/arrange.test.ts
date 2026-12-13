@@ -184,4 +184,27 @@ describe('the arrangement node (B-035)', () => {
     expect(issues(clip('c', 0, 0))).not.toEqual([]);
     expect(issues({ ...clip('c', 0, 1), ref: 'a/b/c' })).not.toEqual([]);
   });
+
+  it('refuses a clip anywhere but on a track: as the root, in a sequence, in a stack, by insert or replace', () => {
+    const clip = { id: 'c', type: 'clip' as const, ref: 't2', start: 0, length: 1 };
+    const issues = (root: unknown) => validateDocument({ version: 1, root }).map((i) => `${i.nodeId} ${i.field}: ${i.message}`);
+    expect(issues(clip)).toEqual(['c (node): a clip belongs on a track (^track)']);
+    expect(issues({ id: 's', type: 'seq', children: [atom('a', 'bd'), clip] })).toEqual(['c (node): a clip belongs on a track (^track)']);
+    expect(issues({ id: 'g', type: 'gain', amount: '1', child: clip })).toEqual(['c (node): a clip belongs on a track (^track)']);
+    const doc = makeDocument(seq('s', 'bd', 'hh'));
+    expect(() => apply(doc, { op: 'insert', parentId: 's', index: 1, node: clip })).toThrow(/a clip belongs on a track/);
+    expect(() => apply(doc, { op: 'replace', id: 's.0', node: clip })).toThrow(OperationError);
+    expect(() => apply(doc, { op: 'replace', id: 's', node: clip })).toThrow(OperationError);
+    // On a track it is fine, and moving it out of the track into the arrangement is refused.
+    const { root } = threeClips();
+    const beat = clipId(root, 't2');
+    expect(() => apply(makeDocument(root), { op: 'move', id: beat, parentId: root.id, index: 0 })).toThrow(OperationError);
+  });
+
+  it('restarts a clip at the loop seam: a slice across the end of the loop plays the end, then the start again', () => {
+    TABS['s1/t9'] = seq('bh', 'bd', 'hh');
+    const { root } = build({ ref: 't9', track: 0, start: 0, length: 1 });
+    expect(query(root, r(3, 4), r(5, 4), { resolve, base: 's1/t1' }).map((e) => `${e.value} ${e.part.begin}-${e.part.end}`))
+      .toEqual(['hh 3/4-1', 'bd 1-5/4']);
+  });
 });

@@ -39,7 +39,7 @@ describe('tabs model', () => {
   const ids = (s: { tabs: { id: string }[] }) => s.tabs.map((t) => t.id)
 
   it('closing the active tab activates its right neighbour, or the left one when it was last', () => {
-    expect(closeTab(three(), 't2')).toEqual({ index: 1, state: { active: 't3', tabs: [three().tabs[0], three().tabs[2]] } })
+    expect(closeTab(three(), 't2')).toEqual({ index: 1, state: { active: 't3', tabs: [three().tabs[0], three().tabs[2]], seq: 4 } })
     expect(closeTab({ ...three(), active: 't3' }, 't3')!.state.active).toBe('t2')
     expect(closeTab(three(), 't1')!.state.active).toBe('t2')
   })
@@ -51,7 +51,7 @@ describe('tabs model', () => {
 
   it('reopens a tab at its old position, active', () => {
     const { state, index } = closeTab(three(), 't2')!
-    expect(reopenTab(state, three().tabs[1], index)).toEqual(three())
+    expect(reopenTab(state, three().tabs[1], index)).toEqual({ ...three(), seq: 4 })
     // The strip got shorter meanwhile: the tab goes last.
     expect(ids(reopenTab(defaultTabs(''), three().tabs[2], 2))).toEqual(['t1', 't3'])
     // Its id was taken by a new tab meanwhile: it gets a fresh one.
@@ -97,10 +97,10 @@ describe('tabs model', () => {
     sb = back('B', sb)
     expect(sb.tabs.map((t) => t.code)).toEqual(['b1', 'b2'])
     sa = back('A', sa)
-    expect(sa).toEqual({ active: 't2', tabs: a.tabs })
+    expect(sa).toEqual({ active: 't2', tabs: a.tabs, seq: 4 })
     expect(closed.pop('A')).toBeUndefined()
     sb = back('B', sb)
-    expect(sb).toEqual({ active: 't3', tabs: b.tabs })
+    expect(sb).toEqual({ active: 't3', tabs: b.tabs, seq: 4 })
     expect(closed.pop('B')).toBeUndefined()
     expect(closed.pop('C')).toBeUndefined()
   })

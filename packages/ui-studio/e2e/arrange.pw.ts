@@ -225,3 +225,46 @@ test('a tab that holds a pattern opens read only, and a clip of a missing tab sa
   await open(page, '"^arrange(^track(^clip(t9,0,2)))"')
   await expect(clip(page, /^t9 \(missing\), bars 1 to 2, Track 1$/)).toHaveText('t9 (missing)')
 })
+
+test('3. a clip names its tab by id: closed it is silent, a new tab never takes it over, reopened it plays again', async ({ page }) => {
+  await open(page, '"^arrange(^track(^clip(t4,0,1)))"')
+  await expect(clip(page, /^Claps, bars 1 to 1/)).toBeVisible()
+  const radio = (name: string) => page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name, exact: true })
+  const tab = (name: string) => page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab', { name, exact: true })
+  const ids = () => page.evaluate(() => {
+    const lib = JSON.parse(localStorage.getItem('creamymusic.library.v1')!)
+    return lib.projects[0].songs[0].tabs.tabs.map((t: { id: string }) => t.id) as string[]
+  })
+
+  // Claps (t4, the last tab) closed, then a new tab: it gets t5, and the clip stays a clip of the missing t4.
+  await radio('Code').click()
+  await page.getByRole('button', { name: 'Close Claps' }).click()
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await expect.poll(ids).toEqual(['t1', 't2', 't3', 't5'])
+  await tab('Song').click()
+  await radio('Arrange').click()
+  await expect(clip(page, /^t4 \(missing\), bars 1 to 1/)).toBeVisible()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.playedEvents!(1))).toEqual([])
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+
+  // Reopened, Claps has its own id again and the clip plays it.
+  await radio('Code').click()
+  await page.keyboard.press('Alt+Shift+KeyR')
+  await expect.poll(ids).toEqual(['t1', 't2', 't3', 't4', 't5'])
+  await tab('Song').click()
+  await radio('Arrange').click()
+  await expect(clip(page, /^Claps, bars 1 to 1/)).toBeVisible()
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.playedEvents!(1))).toEqual(['0-1 cp'])
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+
+  // After closing t5 and a reload, a new tab still takes an id never used: t6.
+  await radio('Code').click()
+  await page.getByRole('button', { name: 'Close Tab 1' }).click()
+  await expect.poll(ids).toEqual(['t1', 't2', 't3', 't4'])
+  await reloadStudio(page)
+  await radio('Code').click()
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await expect.poll(ids).toEqual(['t1', 't2', 't3', 't4', 't6'])
+})

@@ -1,7 +1,7 @@
 // Checks untrusted JSON (a loaded song, an agent's edit) against schema/pattern-tree.v1.json, plus the rules
 // a JSON Schema cannot express: unique ids, factors > 0, pulses <= steps, one weight per child, amounts <= 1,
 // arp gates <= 1, gains >= 0, pans from 0 to 1, and the arrangement rules (B-035): an arrangement holds tracks,
-// a track sits only in an arrangement, and a track's clips never overlap.
+// a track sits only in an arrangement, a clip only on a track, and a track's clips never overlap.
 
 import type { ErrorObject } from 'ajv/dist/2020.js';
 import schema from '../schema/pattern-tree.v1.json' with { type: 'json' };
@@ -160,7 +160,9 @@ export function validateDocument(data: unknown): Issue[] {
   const seen = new Set<string>();
   const placed = new Set<PatternNode>();
   const tracks: PatternNode[] = [];
-  for (const { node } of walk((data as PatternDocument).root)) {
+  for (const { node, parent } of walk((data as PatternDocument).root)) {
+    // A clip has a time only on a track (B-035), and only there can the code write it.
+    if (node.type === 'clip' && parent?.type !== 'track') out.push({ nodeId: node.id, field: '(node)', message: 'a clip belongs on a track (^track)' });
     if (seen.has(node.id)) out.push({ nodeId: node.id, field: 'id', message: 'duplicate id' });
     seen.add(node.id);
     out.push(...nodeIssues(node));

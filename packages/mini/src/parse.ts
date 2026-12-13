@@ -84,6 +84,8 @@ const MAX_BARS = 4096;
 // The characters of a clip ref: those of a node id, plus one '/' between a song id and a tab id.
 const isRefChar = (c: number) =>
   (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || isDigit(c) || c === 95 || c === 46 || c === 58 || c === 126 || c === 45;
+/** The longest clip ref, as the schema allows. */
+const MAX_REF = 128;
 const REF = /^[A-Za-z0-9_.:~-]+(?:\/[A-Za-z0-9_.:~-]+)?$/;
 
 /** Parses mini-notation into one pattern node. Throws MiniSyntaxError. */
@@ -223,6 +225,7 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
     const refAt = pos;
     while (isRefChar(at()) || ch() === '/') pos++;
     const ref = source.slice(refAt, pos);
+    if (ref.length > MAX_REF) fail(`a clip ref can be at most ${MAX_REF} characters long, this one has ${ref.length}`, refAt);
     if (!REF.test(ref)) fail(`expected a tab id such as t2, or a song and tab id such as s1/t2, but found ${ref ? `"${ref}"` : describe(refAt)}`, refAt);
     expect(',');
     skipSpace();
