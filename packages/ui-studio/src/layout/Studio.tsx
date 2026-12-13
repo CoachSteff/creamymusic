@@ -1,23 +1,28 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Splitter } from './Splitter.tsx'
 import { clampSize, limits, loadLayout, saveLayout, type LayoutState, type SizeKey, type ToolPanel } from './state.ts'
-import { applyTheme, currentTheme, isTheme, THEME_KEY, themeLabels, themes, type Theme } from './theme.ts'
+import { applyTheme, currentTheme, THEME_KEY, themeLabels, themes, type Theme } from './theme.ts'
 import { ViewSwitcher } from '../views/ViewSwitcher.tsx'
 import type { ViewEntry } from '../views/views.ts'
 import { About, SOURCE_URL } from './About.tsx'
+import { Icon, Signature } from './Icon.tsx'
+import type { IconName } from './icons.ts'
 import './designed-by-coachsteff.css'
 
 const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', arp: 'Arpeggiator', keys: 'Keyboard', mixer: 'Mixer' }
+const panelIcons: Record<ToolPanel, IconName> = { grid: 'grid', pianoRoll: 'apps', arp: 'zap', keys: 'columns', mixer: 'sliders' }
 const panelIds: Record<SizeKey | 'code', string> = {
   code: 'panel-code',
   library: 'panel-library',
-  chat: 'panel-chat',
+  chat: 'assistant',
   grid: 'panel-step-grid',
   pianoRoll: 'panel-piano-roll',
   arp: 'panel-arp',
   keys: 'panel-keys',
   mixer: 'panel-mixer',
 }
+// The order of the panels on the right, and of their rails; the Assistant is always the rightmost (APP_FRAMEWORK P2).
+const rightPanels: ToolPanel[] = ['grid', 'pianoRoll', 'arp', 'keys', 'mixer']
 
 function browserStorage(): Storage | undefined {
   try {
@@ -27,27 +32,38 @@ function browserStorage(): Storage | undefined {
   }
 }
 
-// The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat;
-// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077; the keyboard, B-078; the mixer, B-033).
-// The Agent column shows only when `chat` has content, so it stays hidden until the chat is built (B-210).
-// `library` fills the library column (B-075), which collapses to a rail. `about` goes in the About dialog.
-// `canvas` puts the view control (B-076) in the canvas header; `editor` then holds whichever view is active.
+export type StudioStatus = { playing: boolean; samples: 'idle' | 'loading' | 'ready' | 'failed' | string }
+
+// B-249: the shell is the canvas-studio template of designed-by-coachsteff v3.0.0, as JSX with its class names
+// (docs/design.md, "The shell map (B-249)"). The sidebar holds the brand, "+ New song", Projects, the canvas views as
+// sections, the pinned and recent songs (`songs`) and the foot; the top bar the open song and the theme switch;
+// the view the open song's parts and editor (`editor`) on the canvas; the tool panels (`tools`) and the Assistant sit
+// on the right and close into rails; the status bar says what the audio does and ends with the signature.
+// `library` is the Projects screen (the tree of B-075), shown in the view in place of the canvas.
 export function Studio({
   title,
+  song,
   editor,
   chat,
   library,
+  songs,
   about,
   tools = {},
   canvas,
+  status,
 }: {
   title: string
+  /** The open song: its name and the top bar's subtitle. */
+  song?: { id: string; name: string; subtitle: string }
   editor?: ReactNode
   chat?: ReactNode
   library?: ReactNode
+  /** The create action and the Pinned and Recent lists, rendered by the owner. */
+  songs?: { create: ReactNode; lists: ReactNode }
   about?: ReactNode
   tools?: Partial<Record<ToolPanel, ReactNode>>
   canvas?: { views: readonly ViewEntry[]; active: string; onSelect: (id: string) => void }
+  status?: StudioStatus
 }) {
   const [loaded] = useState<LayoutState>(() => loadLayout(browserStorage()))
   const [layout, setLayout] = useState(loaded)
@@ -55,233 +71,270 @@ export function Studio({
   useEffect(() => {
     if (layout !== loaded) saveLayout(browserStorage(), layout)
   }, [layout, loaded])
+  // The Projects screen shows in the view until a song is opened from it.
+  const [projects, setProjects] = useState(false)
+  useEffect(() => setProjects(false), [song?.id])
 
   const setOpen = (p: ToolPanel, open: boolean) => setLayout((l) => ({ ...l, open: { ...l.open, [p]: open } }))
   const setSize = (k: SizeKey, px: number) =>
     setLayout((l) => ({ ...l, sizes: { ...l.sizes, [k]: clampSize(k, px) } }))
-  const toggleLibrary = () => setLayout((l) => ({ ...l, library: !l.library }))
+  const toggleSidebar = () => setLayout((l) => ({ ...l, library: !l.library }))
+  const setAssistant = (open: boolean) => setLayout((l) => ({ ...l, assistant: open }))
 
-  // Ctrl+B (Cmd+B on macOS) shows or hides the library, wherever the focus is.
+  // Ctrl+B (Cmd+B on macOS) folds the sidebar to its rail and back, wherever the focus is.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'b') return
       e.preventDefault()
-      toggleLibrary()
+      toggleSidebar()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const splitter = (k: SizeKey, orientation: 'vertical' | 'horizontal') => (
-    <Splitter
-      label={`Resize ${k === 'chat' ? 'agent chat' : k === 'library' ? 'library' : panelTitles[k].toLowerCase()}`}
-      controls={panelIds[k]}
-      orientation={orientation}
-      before={k === 'library'}
-      value={layout.sizes[k]}
-      min={limits[k][0]}
-      max={limits[k][1]}
-      onChange={(px) => setSize(k, px)}
-    />
-  )
-  // A view the canvas shows is not docked as well (B-215): its panel stays put away until the canvas shows
-  // another view, and its toggle says why it is off.
+  // A view the canvas shows is not a panel as well (B-215): its rail stays away until the canvas shows another view.
   const inCanvas = (p: ToolPanel) => canvas?.active === p && !!tools[p]
-  const docked = (p: ToolPanel) => layout.open[p] && !inCanvas(p)
-  const tool = (p: ToolPanel) =>
-    docked(p) && (
-      <>
-        {splitter(p, 'horizontal')}
-        <Panel id={panelIds[p]} title={panelTitles[p]} dense style={{ flexBasis: layout.sizes[p] }} onHide={() => setOpen(p, false)}>
-          {tools[p]}
-        </Panel>
-      </>
-    )
-  const dockedInMain = (['grid', 'pianoRoll', 'arp', 'keys'] as const).filter(docked).length
+  const docked = (p: ToolPanel) => !!tools[p] && layout.open[p] && !inCanvas(p)
 
   return (
-    <div className="cm-studio">
-      <header className="cm-topbar topbar">
-        <div className="topbar__title">
-          <h1 className="cm-brand">{title}</h1>
-        </div>
-        <div role="group" aria-label="Panels" className="cm-view">
-          <span className="cm-soft" aria-hidden="true">Panels</span>
-          {(Object.keys(panelTitles) as ToolPanel[]).map((p) => {
-            const name = panelTitles[p].toLowerCase()
-            const off = inCanvas(p)
-            return (
-              <button
-                key={p}
-                type="button"
-                className="cm-toggle cm-dock-toggle chip"
-                aria-pressed={docked(p)}
-                aria-disabled={off || undefined}
-                aria-controls={docked(p) ? panelIds[p] : undefined}
-                title={
-                  off
-                    ? `The ${name} is the main view in the canvas, so it cannot dock below it`
-                    : docked(p)
-                      ? `Hide the ${name} docked below the canvas`
-                      : `Dock the ${name} below the canvas`
-                }
-                onClick={() => !off && setOpen(p, !layout.open[p])}
-              >
-                <DockBelowIcon />
-                {panelTitles[p]}
-              </button>
-            )
-          })}
-        </div>
-        <ThemeControl />
-      </header>
-
-      <div className="cm-shell">
-      {layout.library ? (
-        // The splitter sits inside the column, so it belongs to a landmark (axe "region"); the width includes it.
-        <aside id={panelIds.library} data-testid={panelIds.library} aria-labelledby="panel-library-title" className="cm-library sidebar" style={{ width: layout.sizes.library }}>
-          <div className="cm-library-column">
-            <div className="cm-library-head sidebar__head">
-              <h2 id="panel-library-title" className="cm-display">
-                Library
-              </h2>
-              <button
-                type="button"
-                className="cm-button btn btn--quiet btn--sm"
-                aria-expanded="true"
-                aria-controls={panelIds.library}
-                aria-label="Hide library"
-                title="Ctrl+B, or Cmd+B on macOS"
-                onClick={toggleLibrary}
-              >
-                Hide
-              </button>
-            </div>
-            <div className="cm-library-body">{library}</div>
-          </div>
-          {splitter('library', 'vertical')}
-        </aside>
-      ) : (
-        <aside data-testid="library-rail" aria-label="Library" className="cm-library-rail sidebar">
+    <div className="shell cm-studio" data-sidebar={layout.library ? undefined : 'rail'}>
+      <nav className="sidebar" aria-label="Main">
+        <div className="sidebar__head">
+          <a className="brand" href="./" title={title} onClick={(e) => e.preventDefault()}>
+            <span className="brand__mark">
+              <Icon name="play" />
+            </span>
+            <span className="brand__text">
+              <span className="brand__name">{title}</span>
+              <span className="brand__sub">Studio</span>
+            </span>
+          </a>
           <button
+            className="icon-btn"
             type="button"
-            className="rail cm-rail-button"
-            aria-expanded="false"
-            aria-label="Show library"
-            title="Show library: Ctrl+B, or Cmd+B on macOS"
-            onClick={toggleLibrary}
+            data-toggle="sidebar"
+            aria-label={layout.library ? 'Collapse sidebar' : 'Expand sidebar'}
+            title={`${layout.library ? 'Collapse' : 'Expand'} sidebar (Ctrl+B, or Cmd+B on macOS)`}
+            onClick={toggleSidebar}
           >
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="cm-icon">
-              <path d="m13 17 5-5-5-5M6 17l5-5-5-5" />
-            </svg>
-            <span className="cm-rail-label">Library</span>
+            <Icon name="panel-left" />
           </button>
-        </aside>
-      )}
-      <main className="cm-body">
-        {/* The canvas keeps room for its header and the Play row, and every docked panel for its header; past that
-            the docked panels shrink, so none is pushed over another or off the screen (B-215). */}
-        <div className="cm-workspace" style={{ minHeight: `calc(var(--cm-canvas-min) + ${dockedInMain} * (var(--cm-docked-min) + 8px))` }}>
-          <div className="cm-main">
-            <Panel
-              id={panelIds.code}
-              title={canvas?.views.find((v) => v.id === canvas.active)?.label ?? 'Code'}
-              grow
-              head={canvas && <ViewSwitcher views={canvas.views} active={canvas.active} controls={`${panelIds.code}-body`} onSelect={canvas.onSelect} />}
+        </div>
+
+        <div className="sidebar__scroll">
+          {songs?.create}
+          <hr />
+          <button
+            className="nav-item"
+            type="button"
+            title="Projects"
+            aria-current={projects ? 'page' : undefined}
+            aria-controls={panelIds.library}
+            onClick={() => setProjects(!projects)}
+          >
+            <Icon name="folder" />
+            <span className="nav-item__label">Projects</span>
+          </button>
+          <hr />
+          {canvas && (
+            <ViewSwitcher
+              views={canvas.views}
+              active={projects ? '' : canvas.active}
+              icons={viewIcons}
+              controls={`${panelIds.code}-body`}
+              onSelect={(id) => {
+                setProjects(false)
+                canvas.onSelect(id)
+              }}
+            />
+          )}
+          {songs?.lists}
+        </div>
+
+        <div className="sidebar__foot">
+          <a className="nav-item" href={`${SOURCE_URL}#readme`} target="_blank" rel="noopener noreferrer" title="Documentation">
+            <Icon name="book" />
+            <span className="nav-item__label">Documentation</span>
+            <Icon name="external" className="ext" />
+          </a>
+          <About title={title}>{about}</About>
+        </div>
+      </nav>
+
+      <div className="shell__main">
+        <header className="topbar">
+          <div className="topbar__title">
+            <h1>{song?.name ?? title}</h1>
+            {song && <span className="topbar__sub">{song.subtitle}</span>}
+          </div>
+          <div className="topbar__actions">
+            <ThemeSwitch />
+          </div>
+        </header>
+
+        <div className="shell__body">
+          <main id={panelIds.code} data-testid={panelIds.code} className="shell__view" aria-label={projects ? 'Projects' : 'Canvas'}>
+            {library && projects && (
+              <section id={panelIds.library} data-testid={panelIds.library} aria-label="Projects and songs" className="shell__scroll cm-projects">
+                {library}
+              </section>
+            )}
+            <div
+              id={`${panelIds.code}-body`}
+              className="cm-panel-body cm-canvas"
+              role="region"
+              aria-label={`${canvas?.views.find((v) => v.id === canvas.active)?.label ?? 'Code'} view`}
+              hidden={projects}
             >
               <div data-slot="editor" className="cm-slot">
                 {editor}
               </div>
-            </Panel>
-            {tool('grid')}
-            {tool('pianoRoll')}
-            {tool('arp')}
-            {tool('keys')}
+            </div>
+          </main>
+
+          {/* A closed panel stays in the page, hidden and empty, so its rail names what it opens (P1). */}
+          {rightPanels.filter((p) => tools[p] && !inCanvas(p)).map((p) => (
+            <RightPanel
+              key={p}
+              hidden={!docked(p)}
+              id={panelIds[p]}
+              title={panelTitles[p]}
+              icon={panelIcons[p]}
+              dense
+              width={layout.sizes[p]}
+              onClose={() => setOpen(p, false)}
+              splitter={
+                <Splitter
+                  label={`Resize ${panelTitles[p].toLowerCase()}`}
+                  controls={panelIds[p]}
+                  orientation="vertical"
+                  value={layout.sizes[p]}
+                  min={limits[p][0]}
+                  max={limits[p][1]}
+                  onChange={(px) => setSize(p, px)}
+                />
+              }
+            >
+              {tools[p]}
+            </RightPanel>
+          ))}
+          <RightPanel id={panelIds.chat} hidden={!layout.assistant} title="Assistant" icon="sparkles" width={layout.sizes.chat} onClose={() => setAssistant(false)}>
+            {chat ?? <AssistantIntro />}
+          </RightPanel>
+
+          <div className="rails">
+            {rightPanels
+              .filter((p) => tools[p] && !inCanvas(p))
+              .map((p) => (
+                <button
+                  key={p}
+                  className="rail"
+                  type="button"
+                  data-panel={panelIds[p]}
+                  aria-controls={panelIds[p]}
+                  aria-expanded={docked(p)}
+                  hidden={docked(p)}
+                  onClick={() => setOpen(p, true)}
+                >
+                  <Icon name={panelIcons[p]} />
+                  <span>{panelTitles[p]}</span>
+                </button>
+              ))}
+            <button
+              className="rail"
+              type="button"
+              data-panel={panelIds.chat}
+              aria-controls={panelIds.chat}
+              aria-expanded={layout.assistant}
+              hidden={layout.assistant}
+              onClick={() => setAssistant(true)}
+            >
+              <Icon name="sparkles" />
+              <span>Assistant</span>
+            </button>
           </div>
-          {chat && (
-            <>
-              {splitter('chat', 'vertical')}
-              <Panel id={panelIds.chat} title="Agent" style={{ width: layout.sizes.chat }}>
-                <div data-slot="chat" className="cm-slot">
-                  {chat}
-                </div>
-              </Panel>
-            </>
-          )}
         </div>
-        {tool('mixer')}
-      </main>
       </div>
 
-      {/* The status bar (B-079): the signature is its last item, bottom right, as the app framework places it. */}
-      <footer className="cm-footer statusbar">
-        <span className="cm-footer-links">
-          <About title={title}>{about}</About>
-          <a href={SOURCE_URL}>Source on GitHub</a>
+      {/* The status bar: what the audio does on the left, the signature last, bottom right (B1). */}
+      <footer className="statusbar" aria-label="Status">
+        <span className="statusbar__item" data-state={status?.playing ? 'live' : undefined}>
+          {status?.playing ? 'Audio running' : 'Audio stopped'}
         </span>
-        <span className="cm-signature">Designed by CoachSteff</span>
+        {status?.samples === 'ready' && <span className="statusbar__item hide-mobile">Samples loaded</span>}
+        {status?.samples === 'loading' && <span className="statusbar__item hide-mobile">Loading samples</span>}
+        <span className="statusbar__spacer" />
+        <Signature />
       </footer>
     </div>
   )
 }
 
-/** A frame with its lower part marked off: the panel docks below the canvas. */
-function DockBelowIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="cm-icon">
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <path d="M3 15h18" />
-    </svg>
-  )
-}
+const viewIcons: Record<string, IconName> = { code: 'file', arrangement: 'layers', grid: 'grid', pianoRoll: 'apps', arp: 'zap', keys: 'columns' }
 
-function Panel({
+/** A panel on the right of the view, after the template's `aside.panel`: its head closes it into its rail. */
+function RightPanel({
   id,
+  hidden,
   title,
+  icon,
   dense,
-  grow,
-  style,
-  onHide,
-  head,
+  width,
+  onClose,
+  splitter,
   children,
 }: {
   id: string
+  hidden?: boolean
   title: string
+  icon: IconName
   dense?: boolean
-  grow?: boolean
-  style?: CSSProperties
-  onHide?: () => void
-  /** Controls at the end of the header. */
-  head?: ReactNode
+  width: number
+  onClose: () => void
+  splitter?: ReactNode
   children: ReactNode
 }) {
+  const style: CSSProperties = { width }
   return (
-    <section
-      id={id}
-      aria-labelledby={`${id}-title`}
-      data-testid={id}
-      className={`cm-panel${dense ? ' dense' : ''}${grow ? ' cm-grow' : ''}`}
-      style={style}
-    >
-      <div className="cm-panel-head panel__head">
-        <h2 id={`${id}-title`}>
-          {title}
-        </h2>
-        {head}
-        {onHide && (
-          <button type="button" className="cm-button btn btn--quiet btn--sm" aria-label={`Hide ${title.toLowerCase()}`} onClick={onHide}>
-            Hide
+    <>
+      {!hidden && splitter}
+      <aside id={id} data-testid={hidden ? undefined : id} hidden={hidden} className={`panel${dense ? ' dense' : ''}`} aria-labelledby={`${id}-title`} style={style}>
+        <div className="panel__head">
+          <h2 id={`${id}-title`}>
+            <Icon name={icon} />
+            {title}
+          </h2>
+          <button className="icon-btn icon-btn--sm" type="button" data-panel-close={id} aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}>
+            <Icon name="panel-right" />
           </button>
+        </div>
+        {!hidden && (
+          <div id={`${id}-body`} className="panel__body cm-panel-body" tabIndex={0} aria-label={`${title} content`} role="region">
+            {children}
+          </div>
         )}
-      </div>
-      <div id={`${id}-body`} className="cm-panel-body" tabIndex={0} aria-label={`${title} content`} role="region">
-        {children}
-      </div>
-    </section>
+      </aside>
+    </>
   )
 }
 
-function ThemeControl() {
+/** Until the agent chat is in the studio, the Assistant's panel says what it will do. */
+function AssistantIntro() {
+  return (
+    <>
+      <p>
+        Ask the assistant about your song, or ask it to make a change: write a beat, add a bass line, try another
+        rhythm, set the tempo. It edits the same code you see, and anything it does, you can undo.
+      </p>
+      <p>The conversation will appear here.</p>
+    </>
+  )
+}
+
+const themeIcons: Record<Theme, IconName> = { light: 'sun', dark: 'moon', stage: 'presentation' }
+
+/** The template's three-icon theme switch, with the studio's three themes: Light, Dark and Stage. */
+function ThemeSwitch() {
   const [theme, setTheme] = useState<Theme>(() => currentTheme(document.documentElement))
   // index.html sets the theme's class before first paint; this adds the package's data-theme to match (B-248).
   useEffect(() => applyTheme(document.documentElement, currentTheme(document.documentElement)), [])
@@ -295,15 +348,12 @@ function ThemeControl() {
     setTheme(t)
   }
   return (
-    <label className="cm-theme">
-      <span className="cm-soft">Theme</span>
-      <select className="cm-select select" value={theme} onChange={(e) => isTheme(e.target.value) && choose(e.target.value)}>
-        {themes.map((t) => (
-          <option key={t} value={t}>
-            {themeLabels[t]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <fieldset className="segmented segmented--icons hide-mobile" aria-label="Theme">
+      {themes.map((t) => (
+        <button key={t} type="button" data-theme-set={t} aria-pressed={theme === t} aria-label={themeLabels[t]} title={themeLabels[t]} onClick={() => choose(t)}>
+          <Icon name={themeIcons[t]} />
+        </button>
+      ))}
+    </fieldset>
   )
 }

@@ -77,5 +77,5 @@ export function CodeEditor({ initial, onRun, onStop, onChange, onReady, extensio
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return <div ref={host} data-testid="code-editor" className="h-full overflow-hidden rounded-md border border-[var(--cm-border)]" />
+  return <div ref={host} data-testid="code-editor" className="h-full overflow-hidden" />
 }

@@ -5,10 +5,12 @@ The code and documentation in this repository are MIT licensed (see [LICENSE](LI
 **Not covered by the MIT licence, all rights reserved by Steff Vanhaverbeke:**
 
 - the name CoachSteff and the signature "Designed by CoachSteff";
-- any CoachSteff logo, mark or icon. None is stored in this repository.
+- any CoachSteff logo, mark or icon. One is stored in this repository, the CoachSteff mark of the signature, copied
+  from the design system's `components/html/designed-by.html` (B-249): `MARK` in
+  `packages/ui-studio/src/layout/icons.ts`, drawn by `Signature` in `packages/ui-studio/src/layout/Icon.tsx`.
 
-**Where the brand appears.** The studio's status bar shows the signature "Designed by CoachSteff"
-(`packages/ui-studio/src/layout/Studio.tsx`), because Creamymusic is Steff's own app. A copy, fork or derived work
+**Where the brand appears.** The studio's status bar shows the signature "Designed by CoachSteff" with the
+CoachSteff mark, linked to coachsteff.live (`packages/ui-studio/src/layout/Icon.tsx`), because Creamymusic is Steff's own app. A copy, fork or derived work
 removes it or replaces it with its own; "Designed by CoachSteff" goes only on products Steff made.
 
 **The name Creamymusic** is the name of this app ([ADR-008](docs/decisions/ADR-008-name-creamymusic.md)). Use your own name for a fork.

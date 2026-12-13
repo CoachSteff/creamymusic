@@ -21,13 +21,8 @@
   --cm-canvas-min: 176px;
   --cm-docked-min: 72px;
 
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  /* B-249: the package's .shell lays out the regions; the studio adds only its font and density. */
   overflow: hidden;
-  background: var(--cm-bg);
-  color: var(--cm-fg);
   font-family: var(--cm-font-body);
   font-size: var(--cm-text);
   line-height: var(--cm-leading);
@@ -529,4 +524,47 @@
   overflow: auto;
   padding: 3px;
   margin: -3px;
+}
+
+/* B-249: the view's content sits on the canvas, no card around it (APP_FRAMEWORK V2). The Projects screen takes the
+   view in its place while it is open. */
+.cm-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4);
+}
+.cm-canvas[hidden] {
+  display: none;
+}
+.cm-projects {
+  max-width: 48rem;
+}
+/* The sidebar's sections are a radio group of nav items (B-076's view control, B-249). */
+.cm-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.sidebar button.nav-item {
+  width: 100%;
+  text-align: start;
+}
+.nav-item--doc > .nav-item__label {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.nav-item--doc > .cm-rename {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  font-size: var(--text-sm);
+}
+.shell__body > .cm-splitter-vertical {
+  flex: none;
 }

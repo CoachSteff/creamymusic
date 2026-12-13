@@ -1,7 +1,8 @@
 // Layout state: which tool panels are open and how big each sized panel is, kept in localStorage.
 // Bump the key's version when the shape changes; an old or broken value falls back to the defaults.
 
-export const LAYOUT_KEY = 'creamymusic.layout.v1'
+// v2 (B-249): the tool panels sit on the right, so their sizes are widths; the Assistant panel's open state is kept.
+export const LAYOUT_KEY = 'creamymusic.layout.v2'
 
 export const toolPanels = ['grid', 'pianoRoll', 'arp', 'keys', 'mixer'] as const
 export type ToolPanel = (typeof toolPanels)[number]
@@ -9,35 +10,40 @@ export type SizeKey = 'chat' | 'library' | ToolPanel
 
 export interface LayoutState {
   open: Record<ToolPanel, boolean>
-  /** The library column (B-075): false shows it as a narrow rail. */
+  /** The sidebar (B-249; the library column of B-075 before it): false folds it to its rail. */
   library: boolean
+  /** The Assistant panel, on the far right; closed, it is a rail. */
+  assistant: boolean
   sizes: Record<SizeKey, number>
 }
 
-// Pixels: the widths of the chat panel and the library column, and the heights of the tool panels.
+// Pixels: the widths of the Assistant, the sidebar and the tool panels on the right.
 export const limits: Record<SizeKey, readonly [min: number, max: number]> = {
   chat: [240, 720],
   library: [180, 480],
-  grid: [96, 600],
-  pianoRoll: [96, 600],
-  arp: [96, 600],
-  keys: [96, 600],
-  mixer: [96, 600],
+  grid: [280, 960],
+  pianoRoll: [280, 960],
+  arp: [280, 960],
+  keys: [280, 960],
+  mixer: [280, 960],
 }
 
 // Design spec, "Notebook, not a cockpit": a new session shows code and agent chat only, the library as a rail.
 // Until the agent chat is built the studio hides its column (B-210); its width is kept for when it comes, at the app
 // framework's panel width, 20rem (B-079).
+// B-249: the sidebar is open and the Assistant a rail, as the template opens; a tool panel is 30rem, room for a
+// mixer's strips and a keyboard's keys beside the canvas.
 export const defaultLayout: LayoutState = {
   open: { grid: false, pianoRoll: false, arp: false, keys: false, mixer: false },
-  library: false,
-  sizes: { chat: 320, library: 240, grid: 220, pianoRoll: 200, arp: 200, keys: 264, mixer: 272 },
+  library: true,
+  assistant: false,
+  sizes: { chat: 320, library: 240, grid: 480, pianoRoll: 480, arp: 480, keys: 480, mixer: 480 },
 }
 
 // Defaults a panel had before, which a stored layout still holds when the user never resized it. Such a value
-// loads as today's default (B-211: the mixer grew from 200 px so each strip shows whole; B-214: the keyboard grew
-// from 240 px so its keys show whole; B-079: the hidden Agent column went from 360 px to the framework's 20rem).
-const formerDefaults: Partial<Record<SizeKey, number>> = { mixer: 200, keys: 240, chat: 360 }
+// loads as today's default (B-079: the hidden Agent column went from 360 px to the framework's 20rem). The v1 heights
+// of the tool panels are not read: v2 stores widths.
+const formerDefaults: Partial<Record<SizeKey, number>> = { chat: 360 }
 
 export function clampSize(key: SizeKey, px: number): number {
   const [min, max] = limits[key]
@@ -58,6 +64,8 @@ export function loadLayout(store: Store | undefined): LayoutState {
   const { open, sizes, library } = raw as Partial<Record<'open' | 'sizes', Record<string, unknown>>> & { library?: unknown }
   for (const p of toolPanels) if (typeof open?.[p] === 'boolean') fallback.open[p] = open[p] as boolean
   if (typeof library === 'boolean') fallback.library = library
+  const assistant = (raw as { assistant?: unknown }).assistant
+  if (typeof assistant === 'boolean') fallback.assistant = assistant
   for (const k of Object.keys(limits) as SizeKey[]) {
     const v = sizes?.[k]
     if (typeof v === 'number' && Number.isFinite(v) && v !== formerDefaults[k]) fallback.sizes[k] = clampSize(k, v)

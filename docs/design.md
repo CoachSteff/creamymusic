@@ -223,6 +223,36 @@ the roll marks the step heard now with the sounding highlight (`--cm-accent-soft
 edge, and scrolls to keep it in view. A polymeter whose common count passes 64 opens read-only with a reason that
 names the limit.
 
+## The shell map (B-249)
+
+Since B-249 (Steff, 13 December 2026, through the design-system session: the studio was "far from her other
+CoachSteff apps") the studio's shell *is* the `canvas-studio` template of designed-by-coachsteff v3.0.0: the same
+regions, the same elements in the same order, the same class names, written as JSX in `src/layout/Studio.tsx`. This
+is the shell map of the package's `ai-context/APP_FRAMEWORK.md`, section 0, with the studio's nouns.
+
+| Slot | Template element | Creamymusic |
+|---|---|---|
+| Product name, sub-label, stage | `.brand` | "Creamymusic", "Studio"; no stage label |
+| Create action | `.nav-item--create` | "+ New song", in the open song's project |
+| Sections (screens) | `.nav-item` with icon | the canvas views: Code, Arrange, Step grid, Piano roll, Arpeggiator, Keyboard (Cmd/Ctrl+1..9 still pick them) |
+| Projects | `.nav-item` "Projects" | opens the Projects panel: the folders of songs as a tree, with its drag, keys and undo (B-075, B-113, B-168) |
+| Pinned, Recent | `.section-label` + `.nav-item--doc` | songs: the pinned ones, then the recently opened ones, newest first |
+| Document menu | `…` on a song | Pin (or Unpin), Rename, Move to project, Delete |
+| Foot | Documentation, Settings | Documentation (the README on GitHub); Settings (theme with Stage, this browser, MIDI outputs, About) |
+| Top-bar title and subtitle | `.topbar__title` | the open song's name; "120 BPM · 4 parts" |
+| Top-bar actions | Share, language, theme, avatar | the theme switch only: Light, Dark, Stage as three icons. No share (nothing to share yet), no language (English only), no avatar (no sign-in) |
+| View pattern | canvas | document tabs for the song's parts above the editor, which sits on the canvas with no card |
+| The one primary action | `.btn--primary` | Play |
+| Panels and their rails | `.panel` + `.rail` | Step grid, Piano roll, Arpeggiator, Keyboard, Mixer on the right, each closing from its header into a rail |
+| Assistant | `.panel` "Assistant" + `.rail` | the rightmost rail; its panel says what the assistant will do (the chat itself is not there yet) |
+| Drawer | `.drawer` | none: the whole song's timeline is the Arrange section, a full view, because it is edited, not read |
+| Status bar, left | `.statusbar__item` | "Audio running" or "Audio stopped"; "Samples loaded" or "Loading samples" |
+| Status bar, right | `a.designed-by` | the package's snippet with the CoachSteff mark, linked to coachsteff.live |
+
+Audit options: `--no-account`, because the studio has no sign-in. No other option is used: the studio makes songs
+(documents) and has an assistant planned. Stage is the studio's third theme; following the system is what the studio
+does until a theme is picked, so the switch shows the three themes a user can pick.
+
 ## The app framework: the studio's shell regions (B-079)
 
 The studio's shell follows the design system's app framework: `CoachSteff/designed-by-coachsteff` release
