@@ -48,7 +48,8 @@ export async function launch(
   try {
     app = await _electron.launch({
       executablePath: executable,
-      args: [`--user-data-dir=${userData}`],
+      // B-208: no test may sound on the Mac's speakers. --mute-audio mutes Chromium's output from the start.
+      args: [`--user-data-dir=${userData}`, '--mute-audio'],
       env: { ...process.env, ...env } as Record<string, string>,
     })
   } catch (error) {
@@ -78,6 +79,11 @@ export async function launch(
     expect(realpathSync(seen), "the app's userData is this launch's temp folder").toBe(userData)
     const page = await app.firstWindow()
     await page.waitForLoadState('domcontentloaded')
+    // B-208, belt and braces: mute every window's web contents too, and check it took.
+    const muted = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((w) => (w.webContents.setAudioMuted(true), w.webContents.isAudioMuted())),
+    )
+    expect(muted.length > 0 && muted.every(Boolean), 'every app window is muted').toBe(true)
     return { app, page, userData, close }
   } catch (error) {
     await close().catch(() => {})
