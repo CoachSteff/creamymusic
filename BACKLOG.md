@@ -26,15 +26,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-rapid-swan · attempt: 1
 
-### B-208 Keep e2e runs silent on the Mac's speakers  `P1`
-- Added: 2026-12-13 · source: Steff via orchestrator 261212-aware-canyon (10:58: random sounds on her Mac while sprint 19 ran full e2e suites)
-- Done when:
-  1. A full `npm run test:e2e` produces no sound on the default output device in any of the 3 browsers (chromium `--mute-audio`, and the firefox and webkit equivalents or a null audio sink), checked by ear with Steff's agreement, while the audio assertions (worklet levels, playedEvents) still pass.
-- Notes: suspected cause, not yet verified: headed or headless Playwright browsers play the studio's audio through the real output. Ask Steff before any test run on her Mac until this is fixed.
-- Started: 2026-12-13 · raised to P1 by lead 8 (brief: nothing may sound on Steff's Mac before any other e2e run)
-- Sprint: 261213-fleet-trail · worker: lead (small infra change) · attempt: 1
-- Notes (lead 8): merged 57b4f83 via the b208 merge; chromium e2e 268/0/10 muted, unit 1295. Lead review only. Open: the by-ear check with Steff in firefox and webkit.
-
 ### B-209 Audit the studio for Monday's demo and write the demo script  `P1`
 - Added: 2026-12-13 · source: Steff via orchestrator 261213-mild-ravine (demo Mon 14 Dec; focus UI/UX, not the engine)
 - Done when:
@@ -566,6 +557,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-208 Keep e2e runs silent on the Mac's speakers  `P1`
+- Added: 2026-12-13 · source: Steff via orchestrator 261212-aware-canyon (10:58: random sounds on her Mac while sprint 19 ran full e2e suites)
+- Done when:
+  1. A full `npm run test:e2e` produces no sound on the default output device in any of the 3 browsers (chromium `--mute-audio`, and the firefox and webkit equivalents or a null audio sink), checked by ear with Steff's agreement, while the audio assertions (worklet levels, playedEvents) still pass.
+- Notes: suspected cause, not yet verified: headed or headless Playwright browsers play the studio's audio through the real output. Ask Steff before any test run on her Mac until this is fixed.
+- Started: 2026-12-13 · raised to P1 by lead 8 (brief: nothing may sound on Steff's Mac before any other e2e run)
+- Done: 2026-12-13 · evidence: full 3-browser e2e on main 3716fee 11:49-11:55, 794 passed / 0 failed / 0 flaky / 40 skipped; Steff heard nothing from the speakers (11:55, via orchestrator 261213-mild-ravine); silent.pw.ts asserts the silent flag and a non-zero worklet peak; unit 1295, typecheck 0; lead review only · commit 57b4f83, merge 43c96fc
+
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
 - Done when:
