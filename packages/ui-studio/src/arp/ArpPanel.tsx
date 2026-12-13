@@ -54,7 +54,7 @@ export function ArpPanel({ live }: { live: LiveCode }) {
       <div className="cm-arp-empty" data-testid="arp-empty">
         <button
           type="button"
-          className="cm-button"
+          className="cm-button btn btn--quiet btn--sm"
           aria-describedby={emptyId}
           onClick={() => {
             const { evaluation } = live.snapshot()
@@ -88,7 +88,7 @@ export function ArpPanel({ live }: { live: LiveCode }) {
       {view.arps.length > 1 && (
         <label className="cm-arp-field">
           <span className="cm-control-label">Arpeggiator</span>
-          <select className="cm-select" value={index} onChange={(e) => setWhich(Number(e.target.value))}>
+          <select className="cm-select select" value={index} onChange={(e) => setWhich(Number(e.target.value))}>
             {view.arps.map((a, i) => (
               <option key={a.id} value={i}>
                 {i + 1} of {view.arps.length}
@@ -103,7 +103,7 @@ export function ArpPanel({ live }: { live: LiveCode }) {
         </label>
         <select
           id={modeId}
-          className="cm-select"
+          className="cm-select select"
           value={arp.mode}
           onChange={(e) => set({ op: 'set-param', id: arp.id, param: 'mode', value: e.target.value as ArpMode })}
         >

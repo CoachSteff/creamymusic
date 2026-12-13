@@ -140,7 +140,7 @@ export function PianoRoll({ live }: { live: LiveCode }) {
     live.edit(melodyOp(now.node), 'roll', { keep: true })
   }
   const melodyButton = (
-    <button type="button" className="cm-button" aria-describedby={emptyHelp} onClick={tryMelody}>
+    <button type="button" className="cm-button btn btn--quiet btn--sm" aria-describedby={emptyHelp} onClick={tryMelody}>
       Try a melody
     </button>
   )

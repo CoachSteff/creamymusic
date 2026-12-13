@@ -328,23 +328,20 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     // Every canvas view takes the canvas's full width (B-119, B-231) and height, the Play row at its top (B-214).
     <section aria-label="Live code" className="cm-live flex flex-col gap-3">
       <div data-testid="transport-row" className="relative flex items-center gap-3">
-        {/* While playing, Play takes the pressed-toggle look of the studio, ink on the page colour (B-212). */}
+        {/* The package's primary and quiet buttons (B-248). While playing, Play takes the pressed-toggle look of the
+            studio, ink on the page colour (B-212): the package has no pressed primary. */}
         <button
           type="button"
           aria-pressed={playing}
           onClick={() => run(code.current)}
-          className={`rounded-md border px-4 py-1.5 font-medium transition-colors duration-[180ms] ease-[var(--cm-ease)] motion-reduce:transition-none ${
-            playing
-              ? 'border-[var(--cm-fg)] bg-[var(--cm-fg)] text-[var(--cm-bg)]'
-              : 'border-[var(--cm-accent)] bg-[var(--cm-accent)] text-[var(--cm-on-accent)]'
-          }`}
+          className="btn btn--primary btn--md cm-play"
         >
           Play
         </button>
         <button
           type="button"
           onClick={stop}
-          className="rounded-md border border-[var(--cm-border-strong)] px-4 py-1.5 text-[var(--cm-fg)]"
+          className="btn btn--quiet btn--md"
         >
           Stop
         </button>

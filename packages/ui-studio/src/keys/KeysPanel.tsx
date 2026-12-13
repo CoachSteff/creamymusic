@@ -375,7 +375,7 @@ export function KeysPanel({
           </label>
           <select
             id={instrumentId}
-            className="cm-select"
+            className="cm-select select"
             value={instrument}
             title={rootTitle(samples.find((s) => s.name === instrument))}
             onChange={(e) => setInstrument(e.target.value)}
@@ -399,13 +399,13 @@ export function KeysPanel({
           </select>
         </div>
         <div className="cm-keys-octave" role="group" aria-label="Octave">
-          <button type="button" tabIndex={0} className="cm-button" disabled={octave <= MIN_OCTAVE} onClick={() => shift(-1)}>
+          <button type="button" tabIndex={0} className="cm-button btn btn--quiet btn--sm" disabled={octave <= MIN_OCTAVE} onClick={() => shift(-1)}>
             Octave down
           </button>
           <span data-testid="keys-range" className="cm-keys-range" aria-live="polite">
             {range}
           </span>
-          <button type="button" tabIndex={0} className="cm-button" disabled={octave >= MAX_OCTAVE} onClick={() => shift(1)}>
+          <button type="button" tabIndex={0} className="cm-button btn btn--quiet btn--sm" disabled={octave >= MAX_OCTAVE} onClick={() => shift(1)}>
             Octave up
           </button>
         </div>
@@ -439,13 +439,13 @@ export function KeysPanel({
           {midi.state === 'error' && midi.restart && (
             <>
               {' '}
-              <RestartMidi className="cm-button" onClick={() => void connectMidi(true)} />
+              <RestartMidi className="cm-button btn btn--quiet btn--sm" onClick={() => void connectMidi(true)} />
             </>
           )}
           {(midi.state === 'ready' || (midi.state === 'error' && !midi.restart)) && (
             <>
               {' '}
-              <button type="button" tabIndex={0} className="cm-button" onClick={() => void connectMidi()}>
+              <button type="button" tabIndex={0} className="cm-button btn btn--quiet btn--sm" onClick={() => void connectMidi()}>
                 Connect MIDI input
               </button>
             </>

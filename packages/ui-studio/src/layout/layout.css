@@ -62,34 +62,14 @@
   color: var(--cm-fg-soft);
 }
 
-/* Chrome: top bar and footer, comfort density in every case. */
+/* Chrome: the top bar and the status bar are the package's .topbar and .statusbar (B-248), sizes, ground, hairline
+   and type included; the studio adds only that they do not shrink, and the status bar's two ends. */
 .cm-topbar,
 .cm-footer {
-  display: flex;
-  align-items: center;
-  gap: var(--cm-gap);
-  padding: 8px var(--cm-pad);
-  background: var(--cm-bg-alt);
   flex: none;
 }
-/* B-079: the app framework's shell sizes (designed-by-coachsteff v2.0.0): top bar 3.25rem, status bar 2rem in
-   12 px type, each including its hairline; B-240 takes them from the package (--topbar-height, --statusbar-height). docs/design.md, "The app framework", maps every region. */
-.cm-topbar {
-  height: var(--topbar-height);
-  padding-block: 0;
-  border-bottom: 1px solid var(--cm-border);
-}
 .cm-footer {
-  height: var(--statusbar-height);
-  padding-block: 0;
-  font-size: 12px;
-  border-top: 1px solid var(--cm-border);
   justify-content: space-between;
-  color: var(--cm-fg-soft);
-}
-/* The signature reads in ink, never blue (DESIGN_RULES section 7). */
-.cm-signature {
-  color: var(--cm-fg);
 }
 .cm-footer a {
   color: var(--cm-link);
@@ -116,21 +96,14 @@
 .cm-footer .cm-link-button {
   color: var(--cm-link);
 }
-/* Tailwind's reset zeroes the margin that centres a modal dialog, so it is set back (B-215). Dialogs sit on the
-   raised surface, and every link in About, the link buttons too, reads blue (B-230). */
+/* About is the package's .dialog (B-248). Tailwind's reset zeroes the margin that centres a modal dialog, so it is
+   set back (B-215), and a long About scrolls inside the window; every link in it reads blue (B-230). */
 .cm-about {
+  /* It sits in the status bar's markup; the package's dialog has the page's type size, not the status bar's. */
+  font-size: var(--text-base);
   margin: auto;
-  max-width: min(32rem, calc(100vw - 2 * var(--cm-pad)));
   max-height: calc(100dvh - 2 * var(--cm-pad));
   overflow: auto;
-  padding: var(--cm-pad);
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-lg);
-  background: var(--cm-raised);
-  color: var(--cm-fg);
-}
-.cm-about::backdrop {
-  background: rgb(0 0 0 / 0.4);
 }
 .cm-about h2 {
   margin: 0 0 8px;
@@ -166,10 +139,6 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.cm-brand {
-  font-size: 20px;
-  margin-right: auto;
-}
 .cm-view,
 .cm-theme {
   display: flex;
@@ -177,9 +146,12 @@
   gap: 8px;
 }
 
-.cm-toggle,
-.cm-button,
-.cm-select {
+/* B-248: buttons are the package's .btn .btn--quiet .btn--sm, selects its .select and the Panels toggles its .chip
+   (pressed: the sky tint with a blue border). A Panels toggle docks its panel below the canvas: the icon says so,
+   the tooltip in words (B-215); one whose view is in the canvas is off. */
+/* The canvas's pressed toggles (mixer Mute and Solo, Sustain, the arrange track toggles) keep the studio's look, ink
+   when pressed: the package has no pressed button, and their size is what the mixer's strips are measured with. */
+.cm-toggle:not(.chip) {
   min-height: var(--cm-control);
   padding: 0 12px;
   border: 1px solid var(--cm-border-strong);
@@ -190,16 +162,14 @@
   cursor: pointer;
   transition: background-color 180ms var(--cm-ease), color 180ms var(--cm-ease);
 }
-.cm-toggle[aria-pressed="true"] {
+.cm-toggle:not(.chip)[aria-pressed="true"] {
   background: var(--cm-fg);
   color: var(--cm-bg);
   border-color: var(--cm-fg);
 }
-/* A Panels toggle docks its panel below the canvas: the icon says so, the tooltip in words (B-215). */
-.cm-dock-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.cm-toggle:not(.chip):focus-visible {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 2px;
 }
 .cm-toggle[aria-disabled="true"] {
   color: var(--cm-fg-faint);
@@ -214,13 +184,19 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.cm-toggle:focus-visible,
-.cm-button:focus-visible,
-.cm-select:focus-visible,
-.cm-panel-body:focus-visible,
-.cm-footer a:focus-visible {
+.cm-panel-body:focus-visible {
   outline: 2px solid var(--cm-playhead);
   outline-offset: 2px;
+}
+/* While playing, Play keeps the studio's pressed look, ink on the page colour (B-212): the package has no pressed
+   primary button. The tempo field is the package's .input at the width of a tempo. */
+.cm-play[aria-pressed="true"] {
+  background: var(--cm-fg);
+  border-color: var(--cm-fg);
+  color: var(--cm-bg);
+}
+.cm-tempo-input {
+  width: 5rem;
 }
 @media (pointer: coarse) {
   .cm-toggle,
@@ -274,19 +250,15 @@
   flex: 0 1 auto;
   min-height: var(--cm-docked-min);
 }
+/* A panel's head is the package's .panel__head (B-248): the top bar's height, its title in Inter. A docked tool
+   panel's head stays compact: at the top bar's height it takes 15 px from the panel, and the mixer's strips no longer
+   show whole at their default height (e2e/mixer-fit.pw.ts). */
 .cm-panel-head {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--cm-gap);
-  padding: 8px var(--cm-pad);
-  border-bottom: 1px solid var(--cm-border);
 }
-.cm-panel-head h2 {
-  font-size: 16px;
-}
-.dense .cm-panel-head h2 {
-  font-size: 14px;
+.dense > .cm-panel-head {
+  height: auto;
+  padding-block: 6px;
 }
 .cm-panel-body {
   flex: 1;
@@ -355,11 +327,6 @@
 .cm-library,
 .cm-library-rail {
   flex: none;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--cm-bg-alt);
-  border-right: 1px solid var(--cm-border);
 }
 .cm-library {
   flex-direction: row;
@@ -371,34 +338,21 @@
   display: flex;
   flex-direction: column;
 }
-/* B-079: the framework's rail is 3.5rem, its hairline included. */
+/* B-079: the framework's rail is 3.5rem, its hairline included. The library column and its rail are the package's
+   .sidebar, the rail's button its .rail (an icon and a vertical "Library" label), the column's head its
+   .sidebar__head (B-248), with the column's name where the package puts the brand. */
 .cm-library-rail {
   width: var(--sidebar-width-compact);
   align-items: center;
-  padding: 8px 0;
-}
-/* The collapsed library (B-215): an icon and a vertical "Library" label, as the design system's rails have. */
-.cm-rail-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  width: var(--cm-control);
-}
-.cm-rail-label {
-  writing-mode: vertical-rl;
 }
 .cm-library-head {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--cm-gap);
-  padding: 8px var(--cm-pad);
-  border-bottom: 1px solid var(--cm-border);
 }
 .cm-library-head h2 {
-  font-size: 16px;
+  margin: 0;
+  font-size: var(--text-base);
+  /* The package's heading leading (1.1) cuts Fraunces' descenders at this size. */
+  line-height: var(--cm-leading);
 }
 .cm-library-body {
   flex: 1;
@@ -419,13 +373,10 @@
   margin: 0;
   padding: 0;
 }
+/* A tree item is the package's .nav-item (B-248); a song sits under its project by a margin, so its padding stays
+   the package's. The open song is the package's current nav item, a raised card (it marks it aria-current="page",
+   the tree "true", so the rule is repeated here with the package's own values). */
 .cm-tree-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--cm-row);
-  padding: 0 8px;
-  border-radius: var(--cm-radius);
   cursor: pointer;
   user-select: none;
   outline: none;
@@ -435,16 +386,13 @@
   margin-top: 4px;
 }
 .cm-tree-item[aria-level="2"] {
-  padding-left: 28px;
+  margin-left: 18px;
 }
-.cm-tree-item:hover {
-  background: var(--cm-surface);
-}
-/* The open item is a raised card, never a bar on its edge (designed-by-coachsteff v2.0.0, B-079). */
 .cm-tree-item[aria-current="true"] {
-  background: var(--cm-surface);
-  font-weight: 600;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--cm-fg) 12%, transparent);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow-sm);
 }
 .cm-tree-item.cm-drop-before {
   box-shadow: inset 0 2px 0 var(--cm-accent);

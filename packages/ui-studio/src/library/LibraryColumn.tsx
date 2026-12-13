@@ -275,18 +275,18 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
   return (
     <>
       <div className="cm-library-actions">
-        <button type="button" className="cm-button" tabIndex={0} onClick={addSong} aria-label={`New song in ${lib.projects.find((p) => p.id === (current?.project ?? lib.projects[0].id))?.name}`}>
+        <button type="button" className="cm-button btn btn--quiet btn--sm" tabIndex={0} onClick={addSong} aria-label={`New song in ${lib.projects.find((p) => p.id === (current?.project ?? lib.projects[0].id))?.name}`}>
           New song
         </button>
-        <button type="button" className="cm-button" tabIndex={0} onClick={addProject}>
+        <button type="button" className="cm-button btn btn--quiet btn--sm" tabIndex={0} onClick={addProject}>
           New project
         </button>
         {current && (
           <>
-            <button type="button" className="cm-button" tabIndex={0} onClick={() => setEditing(current.id)} aria-label={`Rename ${current.name}`} title="F2">
+            <button type="button" className="cm-button btn btn--quiet btn--sm" tabIndex={0} onClick={() => setEditing(current.id)} aria-label={`Rename ${current.name}`} title="F2">
               Rename
             </button>
-            <button type="button" className="cm-button" tabIndex={0} onClick={() => del(current)} aria-label={`Delete ${current.name}`} title="Delete">
+            <button type="button" className="cm-button btn btn--quiet btn--sm" tabIndex={0} onClick={() => del(current)} aria-label={`Delete ${current.name}`} title="Delete">
               Delete
             </button>
             {/* Shown, but disabled, on a project too: the row would rewrap as the focus moves, under a pointer mid-click. */}
@@ -317,7 +317,7 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
               aria-current={item.id === lib.active ? 'true' : undefined}
               aria-label={editing === item.id ? undefined : item.name}
               tabIndex={item.id === current?.id ? 0 : -1}
-              className={`cm-tree-item${mark?.id === item.id ? ` cm-drop-${mark.place}` : ''}`}
+              className={`cm-tree-item nav-item${mark?.id === item.id ? ` cm-drop-${mark.place}` : ''}`}
               title={
                 item.kind === 'song'
                   ? 'Enter to open, F2 to rename, Delete to delete, Alt+Shift+Up/Down or drag to move'
@@ -414,7 +414,7 @@ function MoveMenu({ song, projects, onMove }: { song?: string; projects: { id: s
       <button
         ref={button}
         type="button"
-        className="cm-button"
+        className="cm-button btn btn--quiet btn--sm"
         tabIndex={0}
         aria-label={song === undefined ? 'Move' : `Move ${song} to project`}
         title={song === undefined ? 'Only a song moves to another project' : 'Move to another project'}

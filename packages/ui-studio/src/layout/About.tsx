@@ -27,7 +27,7 @@ export function About({ title, children }: { title: string; children?: ReactNode
       {/* Safari does not focus a button on click, so the dialog would hand the focus back to the page; About takes it. */}
       <dialog
         ref={dialog}
-        className="cm-about"
+        className="cm-about dialog"
         aria-labelledby="about-title"
         onClose={() => {
           setShown(false)
@@ -61,7 +61,7 @@ export function About({ title, children }: { title: string; children?: ReactNode
           </section>
         )}
         <form method="dialog">
-          <button type="submit" ref={close} className="cm-button">
+          <button type="submit" ref={close} className="cm-button btn btn--quiet btn--sm">
             Close
           </button>
         </form>
