@@ -6,6 +6,11 @@ All notable changes to Creamymusic are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The studio takes its design tokens from the pinned Designed by CoachSteff release v2.0.0 (`github:CoachSteff/designed-by-coachsteff#v2.0.0`) instead of a copy, measured before and after with no visible change (B-240).
+- The studio shell follows the Designed by CoachSteff app framework (v2.0.0): a 3.25rem top bar, a 2rem status bar with the signature bottom right, a 3.5rem library rail and the open library item as a raised card (B-079).
+
 ## [0.1.0] - 2026-12-13
 
 The first tagged release: the studio as it stands for its first public demo. It summarises the work done
