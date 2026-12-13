@@ -272,10 +272,15 @@ Where the studio differs from the template, and why:
 3. **Section labels and the signature take the status bar's soft ink** (`--color-ink-soft`), not
    `--color-ink-faint`: at 10 to 12 px axe fails the faint ink, about 3.2:1 on their grounds.
 4. **Panel widths.** A tool panel opens at the template's 20rem; the mixer at 45rem, room for four whole strips, and
-   the keyboard at 22.5rem, room for its keys whole. Each widens or narrows by its splitter, and gives way, down to
+   the keyboard at 28rem, room for its keys whole. Each widens or narrows by its splitter, and gives way, down to
    15rem, when several are open.
 5. **The brand mark** is the package's play icon: Creamymusic has no logo of its own yet.
 6. **No Share, language or avatar** in the top bar (see the map); no drawer (Arrange is a section).
+7. **The rails stack in one 44 px column.** The template has one or two rails side by side; the studio has six (five
+   tools and the Assistant), which side by side would take 264 px from the canvas. Each keeps the template's icon and
+   vertical label, as tall as they need.
+8. **Below 768 px the sidebar is a menu.** The top bar's menu button (the package's `only-mobile` icon button),
+   Cmd/Ctrl+B and Escape set `.shell[data-nav="open"]`, and a click on the overlay closes it.
 
 This supersedes the "Not yet followed" list of B-248 below: the view is no longer a card, the view switcher is the
 sidebar's sections, the top bar holds only the title and the theme switch, and the status bar's left holds state.

@@ -12,7 +12,8 @@ async function open(page: Page) {
   await page.evaluate(() => {
     localStorage.clear()
     localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: '"c3"' }] }))
-    localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { keys: true }, sizes: { keys: 280 } }))
+    // A wide docked keyboard (B-249: sizes are widths), so its bar has room to move sideways under the pointer.
+    localStorage.setItem('creamymusic.layout.v2', JSON.stringify({ open: { keys: true }, sizes: { keys: 720 } }))
   })
   await reloadStudio(page)
   await expect(page.getByTestId('panel-keys')).toBeVisible()

@@ -612,3 +612,18 @@
 .shell[data-sidebar='rail'] .brand {
   flex: none;
 }
+/* The template has one or two rails side by side; the studio has six, which would take 264 px from the canvas. They
+   stack in one 44 px column instead, each as tall as its icon and label (docs/design.md, the shell map). */
+.cm-studio .rails {
+  flex-direction: column;
+  overflow-y: auto;
+}
+.cm-studio .rails .rail {
+  flex: none;
+  border-left: 0;
+  border-top: 1px solid var(--color-border);
+  padding-bottom: var(--space-3);
+}
+.cm-studio .rails .rail:first-child {
+  border-top: 0;
+}

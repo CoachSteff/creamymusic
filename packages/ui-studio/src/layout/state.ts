@@ -41,7 +41,7 @@ export const defaultLayout: LayoutState = {
   library: true,
   assistant: false,
   projects: false,
-  sizes: { chat: 320, library: 240, grid: 320, pianoRoll: 320, arp: 320, keys: 360, mixer: 720 },
+  sizes: { chat: 320, library: 240, grid: 320, pianoRoll: 320, arp: 320, keys: 448, mixer: 720 },
 }
 
 // Defaults a panel had before, which a stored layout still holds when the user never resized it. Such a value

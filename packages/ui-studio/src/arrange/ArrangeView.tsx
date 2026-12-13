@@ -318,7 +318,8 @@ export function ArrangeView({ live }: ViewProps) {
           the New track lane at the bar where it should start. Play plays the arrangement as it grows.
         </p>
       )}
-      <div className="cm-arrange-scroll">
+      {/* Focusable, so the keyboard can scroll the timeline when it overflows (axe: scrollable-region-focusable). */}
+      <div className="cm-arrange-scroll" tabIndex={0} role="region" aria-label="Timeline">
         <div ref={lanes} className="cm-arrange-rows" role="group" aria-label={`Arrangement, ${strips.length} ${strips.length === 1 ? 'track' : 'tracks'}, ${total} bars`} aria-describedby={`${ids}-help`} style={{ '--cm-bars': bars } as CSSProperties}>
           <div className="cm-arrange-row cm-arrange-ruler" aria-hidden="true" data-testid="arrange-ruler">
             <div className="cm-arrange-head" />

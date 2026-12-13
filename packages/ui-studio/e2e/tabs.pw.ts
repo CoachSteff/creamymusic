@@ -379,8 +379,9 @@ test.describe('by touch', () => {
   // A short window, so the code canvas scrolls: a finger that pans it would cancel the drag. 320 px since the
   // tempo knob lost its own caption and value (B-215) and the transport row got shorter; 280 px since the Play row
   // moved up to the canvas header (B-214); 276 px since the top bar and status bar took the app framework's sizes
-  // and the canvas grew by 4 px (B-079).
-  test.use({ hasTouch: true, viewport: { width: 900, height: 276 } })
+  // and the canvas grew by 4 px (B-079); 216 px since the studio took the template's shell, whose canvas sits in its
+  // own padded view (B-249).
+  test.use({ hasTouch: true, viewport: { width: 900, height: 216 } })
   test.skip(({ browserName }) => browserName === 'firefox', 'Playwright has no touch in Firefox')
 
   const centre = async (page: Page, name: string, closer = false) => {

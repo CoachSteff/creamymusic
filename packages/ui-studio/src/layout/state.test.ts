@@ -37,7 +37,7 @@ describe('layout state', () => {
   it('keeps its v2 widths under a new key, so the tool panels\' v1 heights are never read as widths (B-249)', () => {
     expect(LAYOUT_KEY).toBe('creamymusic.layout.v2')
     for (const p of ['grid', 'pianoRoll', 'arp'] as const) expect(defaultLayout.sizes[p]).toBe(320)
-    expect(defaultLayout.sizes.keys).toBe(360)
+    expect(defaultLayout.sizes.keys).toBe(448)
     expect(defaultLayout.sizes.mixer).toBe(720)
   })
 
