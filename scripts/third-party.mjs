@@ -30,6 +30,45 @@ export function assertSupported(lock) {
 
 const cell = (s) => String(s).replace(/\|/g, '\\|');
 
+// B-240: packages whose code ships inside the studio's own bundle (the design-system tokens are compiled into its
+// CSS), so their licence notice travels with this report. Shown only while the package is in the lockfile.
+const NOTICES = {
+  '@coachsteff/designed-by-coachsteff': [
+    'The studio takes its design tokens from Designed by CoachSteff (github:CoachSteff/designed-by-coachsteff, pinned',
+    'to a release tag). Its code is MIT; the CoachSteff name, logos and the "Designed by CoachSteff" signature are',
+    'reserved by its TRADEMARKS.md and are not covered by the licence.',
+    '',
+    '```text',
+    'MIT License',
+    '',
+    'Copyright (c) 2026 Steff Vanhaverbeke',
+    '',
+    'Permission is hereby granted, free of charge, to any person obtaining a copy',
+    'of this software and associated documentation files (the "Software"), to deal',
+    'in the Software without restriction, including without limitation the rights',
+    'to use, copy, modify, merge, publish, distribute, sublicense, and/or sell',
+    'copies of the Software, and to permit persons to whom the Software is',
+    'furnished to do so, subject to the following conditions:',
+    '',
+    'The above copyright notice and this permission notice shall be included in all',
+    'copies or substantial portions of the Software.',
+    '',
+    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR',
+    'IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,',
+    'FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE',
+    'AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER',
+    'LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,',
+    'OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE',
+    'SOFTWARE.',
+    '```',
+  ].join('\n'),
+};
+
+function notices(rows) {
+  const shown = [...new Set(rows.map((r) => r.name))].filter((n) => NOTICES[n]).sort();
+  return shown.flatMap((n) => ['', `### ${n}`, '', NOTICES[n]]);
+}
+
 function table(rows) {
   const lines = ['| Package | Version | Licence |', '| --- | --- | --- |'];
   for (const r of rows) lines.push(`| ${cell(r.name)} | ${cell(r.version)} | ${cell(r.licence)} |`);
@@ -92,6 +131,7 @@ export function render(lock) {
     '## Build-time dependencies',
     '',
     table(dev),
+    ...(notices(rows).length ? ['', '## Notices', ...notices(rows)] : []),
     '',
   ].join('\n');
 }

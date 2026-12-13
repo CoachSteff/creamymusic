@@ -90,6 +90,15 @@ describe('docs/third-party.md (B-032)', () => {
     expect(run(['--lock', fixture('gpl-dev'), '--out', out]).code).toBe(1);
   });
 
+  it('carries the design-system notice while that package is in the lockfile, and only then (B-240)', () => {
+    expect(render(lock('pass'))).not.toContain('## Notices');
+    const l = lock('pass');
+    l.packages['node_modules/@coachsteff/designed-by-coachsteff'] = { version: '2.0.0', license: 'MIT' };
+    const text = render(l);
+    expect(text).toContain('| @coachsteff/designed-by-coachsteff | 2.0.0 | MIT |');
+    expect(text.split('## Notices')[1]).toContain('Copyright (c) 2026 Steff Vanhaverbeke');
+  });
+
   it('the committed docs/third-party.md matches package-lock.json and passes', () => {
     const { code, err } = run(['--check']);
     expect(err).toBe('');

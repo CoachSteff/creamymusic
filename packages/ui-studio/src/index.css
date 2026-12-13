@@ -1,3 +1,6 @@
+/* B-240: the design-system tokens from the pinned package, in the lowest layer, so Tailwind's theme variables and
+   every token the studio sets itself win over a package token of the same name. */
+@import "@coachsteff/designed-by-coachsteff/tokens/variables.css" layer(designed-by-coachsteff);
 @import "tailwindcss";
 @import "./theme/tokens.css";
 @import "./layout/layout.css";

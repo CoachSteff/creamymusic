@@ -1,24 +1,66 @@
 #!/usr/bin/env node
-/* Creamymusic design check (B-014). Pure Node, no dependencies.
-   Resolves docs/design/tokens.json into hexes per theme, then checks:
-   [1] the recorded CS-Workx base values match the local designed-by-coachsteff (skipped if absent),
+/* Creamymusic design check (B-014, B-240). Pure Node, no dependencies.
+   Reads the design-system tokens from the pinned package @coachsteff/designed-by-coachsteff (its
+   tokens/variables.css, as installed by npm ci), resolves docs/design/tokens.json into hexes per theme, then checks:
+   [1] the package is installed at the version packages/ui-studio pins, and has every token the formulas name,
    [2] WCAG AA on every text pair (4.5:1) and UI pair (3:1) we ship, in all three themes; the CS-Workx brand
        pairs (white on the blue fill, blue text on any ground) are listed as accepted by Steff, not gated (B-067),
    [3] docs/design/specimen.html declares exactly the resolved hexes,
-   [4] every --cm- colour token in docs/design.md names its CS-Workx source and its three hexes.
+   [4] every --cm- colour token in docs/design.md names its CS-Workx source and its three hexes,
+   [5] packages/ui-studio/src/theme/tokens.css is the generated --app-css (including --cm-ds-* aliases of the package
+       tokens Tailwind shadows), and no "= --token" copy is left in the studio's CSS.
    Run: node scripts/design-check.mjs            (exit 0 = pass)
-        node scripts/design-check.mjs --css      (print the theme CSS blocks for the specimen)
+        node scripts/design-check.mjs --css      (print the theme CSS blocks, as hexes, for the specimen)
+        node scripts/design-check.mjs --app-css  (print packages/ui-studio/src/theme/tokens.css)
         node scripts/design-check.mjs --table    (print the token table for docs/design.md)
    Same WCAG 2.x maths as designed-by-coachsteff/scripts/check.mjs. */
 
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { homedir } from "node:os";
+import { createRequire } from "node:module";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const spec = JSON.parse(readFileSync(join(root, "docs/design/tokens.json"), "utf8"));
 const MODE = { light: 0, dark: 1, stage: 1 };
+const PKG = "@coachsteff/designed-by-coachsteff";
+const studio = join(root, "packages/ui-studio");
+
+/* The design-system tokens, from the installed package (never a sibling checkout). */
+const need = createRequire(join(studio, "package.json"));
+let varsFile, pkgVersion;
+try {
+  varsFile = need.resolve(`${PKG}/tokens/variables.css`);
+  pkgVersion = JSON.parse(readFileSync(join(dirname(varsFile), "..", "package.json"), "utf8")).version;
+} catch {
+  console.error(`${PKG} is not installed: run npm ci`);
+  process.exit(1);
+}
+// Every mode, the generators included, runs against the version packages/ui-studio pins, or not at all.
+const pin = JSON.parse(readFileSync(join(studio, "package.json"), "utf8")).dependencies?.[PKG] ?? "";
+const pinned = pin.match(/#v(\d+\.\d+\.\d+)$/)?.[1];
+if (!pinned || pinned !== pkgVersion) {
+  console.error(pinned ? `${PKG}: installed ${pkgVersion}, but packages/ui-studio pins ${pinned}: run npm ci`
+    : `${PKG}: packages/ui-studio must pin a release tag (github:...#vX.Y.Z), has "${pin}"`);
+  process.exit(1);
+}
+const vars = {};
+for (const m of readFileSync(varsFile, "utf8").matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) vars[m[1]] ??= m[2].trim();
+const valueOf = (name, mode) => {
+  const v = vars[name]; if (!v) return null;
+  const alias = v.match(/^var\(\s*(--[\w-]+)\s*\)$/); if (alias) return valueOf(alias[1], mode);
+  const hs = [...v.matchAll(/#[0-9a-fA-F]{6}/g)].map((m) => m[0].toUpperCase());
+  return /light-dark\(/.test(v) ? hs[mode] : hs[0];
+};
+const named = new Set();
+const base = (f, theme) => {
+  const [, pre, name] = f.match(/^(?:(light|dark):)?(--[\w-]+)$/) ?? [];
+  if (!name) throw new Error(`bad token ${f}`);
+  named.add(name);
+  const v = valueOf(name, pre ? (pre === "light" ? 0 : 1) : MODE[theme]);
+  if (!v) throw new Error(`${PKG} ${pkgVersion} has no colour token ${name}`);
+  return v;
+};
 
 const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const hex = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -31,9 +73,7 @@ const clamp = (v) => Math.max(0, Math.min(255, v));
 const resolve = (f, theme) => {
   if (typeof f === "string") {
     if (f.startsWith("#")) return f;
-    const b = spec.base[f];
-    if (!b) throw new Error(`unknown base token ${f}`);
-    return b[MODE[theme]];
+    return base(f, theme);
   }
   if (f.mix) return mix(resolve(f.mix[0], theme), resolve(f.mix[1], theme), f.mix[2]);
   if (f.step) {
@@ -63,6 +103,29 @@ if (process.argv.includes("--css")) {
   }
   process.exit(0);
 }
+/* The studio's theme CSS: a plain design-system token becomes var() (resolved by the theme's color-scheme, since
+   the package writes light-dark()); mixes, steps, other-mode values and the studio's own colours stay hexes. */
+const appCss = () => {
+  const out = ["/* Generated by `node scripts/design-check.mjs --app-css` from docs/design/tokens.json (B-240). Do not edit by hand.",
+    "   Plain design-system tokens come from @coachsteff/designed-by-coachsteff/tokens/variables.css (imported first, in",
+    "   src/index.css); Creamymusic's own colours (tracks, meters, stage-dark, mixes) are hexes. color-scheme picks the",
+    "   light or dark side of the package's light-dark() values. The --cm-ds-* aliases re-export package tokens whose",
+    "   names Tailwind also defines (tokens.json \"shadowed\"), so layout.css and the rest can use them. */",
+    ":root {",
+    ...spec.shadowed.tokens.map((n) => `  --cm-ds-${n.slice(2)}: ${vars[n]};`),
+    "}"];
+  for (const th of spec.themes) {
+    out.push(`.theme-${th} {`, `  color-scheme: ${th === "light" ? "light" : "dark"};`);
+    for (const [n, t] of Object.entries(spec.tokens)) {
+      const f = t[th];
+      const plain = typeof f === "string" && /^--[\w-]+$/.test(f) && !t.own;
+      out.push(`  ${n}: ${plain ? `var(${f})` : T[th][n]};`);
+    }
+    out.push("}");
+  }
+  return out.join("\n") + "\n";
+};
+if (process.argv.includes("--app-css")) { process.stdout.write(appCss()); process.exit(0); }
 if (process.argv.includes("--table")) {
   console.log("| Token | Role | Derived from (CS-Workx) | Light | Dark | Stage-dark |\n|---|---|---|---|---|---|");
   for (const [n, t] of Object.entries(spec.tokens)) {
@@ -78,27 +141,14 @@ let fails = 0, passes = 0;
 const ok = (m) => { console.log("  ✓ " + m); passes++; };
 const fail = (m) => { console.log("  ✗ " + m); fails++; };
 
-/* [1] base values against the CS-Workx master ----------------------------- */
-console.log("[1] CS-Workx base values match designed-by-coachsteff/tokens/variables.css");
-const dsPath = process.env.CSWORKX_DS || join(homedir(), "Developer/designed-by-coachsteff");
-const varsFile = join(dsPath, "tokens/variables.css");
-if (!existsSync(varsFile)) console.log("  · skipped: designed-by-coachsteff not found (set CSWORKX_DS)");
-else {
-  const css = readFileSync(varsFile, "utf8");
-  const vars = {};
-  for (const m of css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) vars[m[1]] = m[2];
-  const valueOf = (name, mode) => {
-    const v = vars[name]; if (!v) return null;
-    const alias = v.match(/^var\(\s*(--[\w-]+)\s*\)$/); if (alias) return valueOf(alias[1], mode);
-    const hs = [...v.matchAll(/#[0-9a-fA-F]{6}/g)].map((m) => m[0].toUpperCase());
-    return /light-dark\(/.test(v) ? hs[mode] : hs[0];
-  };
-  for (const [key, pair] of Object.entries(spec.base)) {
-    const [, pre, name] = key.match(/^(?:(light|dark):)?(--[\w-]+)$/);
-    const want = pre ? [valueOf(name, pre === "light" ? 0 : 1)] : [valueOf(name, 0), valueOf(name, 1)];
-    const have = pre ? [pair[0]] : pair;
-    want.every((w, i) => w === have[i]) ? ok(`${key} = ${have.join(" / ")}`) : fail(`${key}: recorded ${have.join(" / ")}, master has ${want.join(" / ")}`);
-  }
+/* [1] the pinned package ------------------------------------------------ */
+console.log(`[1] design-system tokens from ${PKG} (installed package, not a sibling checkout)`);
+{
+  ok(`packages/ui-studio pins ${pin}`);
+  ok(`installed ${pkgVersion} (${varsFile.slice(root.length + 1)})`);
+  const missing = spec.shadowed.tokens.filter((n) => vars[n] === undefined);
+  missing.length ? fail(`the package lacks ${missing.join(", ")}`) : ok(`every shadowed token is in the package: ${spec.shadowed.tokens.join(", ")}`);
+  ok(`every token the formulas name is in the package: ${[...named].sort().join(", ")}`);
 }
 
 /* [2] WCAG AA ------------------------------------------------------------- */
@@ -169,6 +219,18 @@ for (const n of Object.keys(spec.tokens)) {
 }
 const nonColour = md.split("\n").filter((l) => /^\| `--cm-(font|text|leading|space|row|control|radius|pad|gap|touch|dense)/.test(l));
 for (const l of nonColour) /`--(font|text|leading|space|radius|touch|tracking|weight)[\w-]*`/.test(l.split("|").slice(2).join("|")) ? ok(l.split("|")[1].trim()) : fail(`${l.split("|")[1].trim()}: no CS-Workx source`);
+
+/* [5] the studio's CSS follows the package -------------------------------- */
+console.log("[5] packages/ui-studio CSS: tokens.css is generated; no copied design-system literal");
+{
+  const tokensCss = join(studio, "src/theme/tokens.css");
+  rd(tokensCss.slice(root.length + 1)) === appCss() ? ok("src/theme/tokens.css matches --app-css") : fail("src/theme/tokens.css is out of date: node scripts/design-check.mjs --app-css > packages/ui-studio/src/theme/tokens.css");
+  // No hand-written design-system value is left: the "= --token" literals of B-240's first attempt are gone.
+  for (const f of ["src/layout/layout.css", "src/controls/controls.css", "src/theme/astryx.css"]) {
+    const left = [...rd(`packages/ui-studio/${f}`).matchAll(/\/\*\s*=\s*(--[\w-]+)/g)].map((m) => m[1]);
+    left.length ? fail(`${f} still copies ${left.join(", ")}: use var(--cm-ds-…)`) : ok(`${f}: no copied design-system literal`);
+  }
+}
 
 console.log(`\n${passes} passed, ${fails} failed`);
 console.log(fails === 0 ? "RESULT: PASS" : `RESULT: FAIL (${fails})`);

@@ -3,9 +3,10 @@
 .cm-knob,
 .cm-fader,
 .cm-meter {
-  --cm-text: 14px;
-  --cm-control: 32px;
-  --cm-gap: 12px;
+  /* B-240: sizes from the design-system package (--cm-ds-* where Tailwind shadows the name; see layout.css). */
+  --cm-text: var(--cm-ds-text-sm);
+  --cm-control: var(--space-8);
+  --cm-gap: var(--space-3);
   --cm-dial: 48px;
   --cm-travel: 160px;
   --cm-well: 10px;
@@ -18,9 +19,9 @@
   user-select: none;
 }
 .cm-dense {
-  --cm-text: 12px;
-  --cm-control: 24px;
-  --cm-gap: 4px;
+  --cm-text: var(--cm-ds-text-xs);
+  --cm-control: var(--space-6);
+  --cm-gap: var(--space-1);
   --cm-dial: 32px;
   --cm-travel: 120px;
   --cm-well: 6px;

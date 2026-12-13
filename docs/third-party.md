@@ -9,8 +9,8 @@ Creamymusic itself is MIT-licensed; see [LICENSE](../LICENSE).
 ## Audit
 
 - Result: pass, every package follows the rule.
-- Runtime (ships to users; MIT, ISC, BSD, Apache-2.0 or OFL allowed): 90 packages. MIT 85, BSD-3-Clause 2, OFL-1.1 2, ISC 1.
-- Build time only (MPL-2.0, CC-BY-4.0 and BlueOak-1.0.0 also allowed): 208 packages. MIT 162, MPL-2.0 14, ISC 10, Apache-2.0 9, BlueOak-1.0.0 7, BSD-2-Clause 3, 0BSD 1, BSD-3-Clause 1, CC-BY-4.0 1.
+- Runtime (ships to users; MIT, ISC, BSD, Apache-2.0 or OFL allowed): 92 packages. MIT 87, BSD-3-Clause 2, OFL-1.1 2, ISC 1.
+- Build time only (MPL-2.0, CC-BY-4.0 and BlueOak-1.0.0 also allowed): 207 packages. MIT 161, MPL-2.0 14, ISC 10, Apache-2.0 9, BlueOak-1.0.0 7, BSD-2-Clause 3, 0BSD 1, BSD-3-Clause 1, CC-BY-4.0 1.
 - GPL, AGPL and LGPL are not allowed anywhere.
 
 ## Runtime dependencies
@@ -18,6 +18,7 @@ Creamymusic itself is MIT-licensed; see [LICENSE](../LICENSE).
 | Package | Version | Licence |
 | --- | --- | --- |
 | @astryxdesign/core | 0.7.23 | MIT |
+| @coachsteff/designed-by-coachsteff | 2.0.0 | MIT |
 | @codemirror/commands | 6.11.2 | MIT |
 | @codemirror/language | 6.13.1 | MIT |
 | @codemirror/state | 6.7.6 | MIT |
@@ -105,6 +106,7 @@ Creamymusic itself is MIT-licensed; see [LICENSE](../LICENSE).
 | style-mod | 4.1.5 | MIT |
 | styleq | 0.2.1 | MIT |
 | supports-preserve-symlinks-flag | 1.0.0 | MIT |
+| tailwindcss | 4.3.5 | MIT |
 | w3c-keyname | 2.2.8 | MIT |
 | wav | 1.0.2 | MIT |
 
@@ -301,7 +303,6 @@ Creamymusic itself is MIT-licensed; see [LICENSE](../LICENSE).
 | stackback | 0.0.2 | MIT |
 | std-env | 4.3.0 | MIT |
 | sumchecker | 3.0.1 | Apache-2.0 |
-| tailwindcss | 4.3.5 | MIT |
 | tapable | 2.3.6 | MIT |
 | tinybench | 2.9.0 | MIT |
 | tinyexec | 1.5.1 | MIT |
@@ -320,3 +321,35 @@ Creamymusic itself is MIT-licensed; see [LICENSE](../LICENSE).
 | xmlbuilder | 15.1.1 | MIT |
 | yallist | 3.1.1 | ISC |
 | yargs-parser | 22.0.0 | ISC |
+
+## Notices
+
+### @coachsteff/designed-by-coachsteff
+
+The studio takes its design tokens from Designed by CoachSteff (github:CoachSteff/designed-by-coachsteff, pinned
+to a release tag). Its code is MIT; the CoachSteff name, logos and the "Designed by CoachSteff" signature are
+reserved by its TRADEMARKS.md and are not covered by the licence.
+
+```text
+MIT License
+
+Copyright (c) 2026 Steff Vanhaverbeke
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
