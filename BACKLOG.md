@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 197
+next_id: 199
 last_groomed: 2026-12-12
 ---
 
@@ -34,22 +34,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-alert-cherry · attempt: 2
 - Gate pending: Gemini 402 since 08:09 (review not done, probes not run). Lead re-run of the criteria on b035 (49f43a0): vitest core and mini arrange.test.ts plus ui-studio views 20/20; e2e arrange.pw.ts and views.pw.ts 27/27 in 3 browsers; axe 'canvas arrange' 9/9, zero violations; typecheck 0; licences 311/0. Worker: 8 unit and 7 chromium e2e fail without the fix. Note for the reviewer: Arrange takes view slot 2, so Ctrl/Cmd+2..6 shift by one (Keyboard is now Cmd+6). Needs: Gemini review and probes, then merge (it was cut from e288566; expect axe.pw.ts and views conflicts with B-182 and B-032).
 - Review gpt-6.2-astra (261213-alert-fern, 49f43a0): FAIL, 3 findings (3 confirmed: recycled tab ids retarget clips; a clip outside a track passes validation; a 129+ char ref parses), probes 3/7. Sent back, attempt 2.
-
-### B-032 Prepare the open-source release files  `P3`
-- Added: 2026-12-12 · source: Steff (free open-source repo)
-- Done when:
-  - README, CONTRIBUTING (with the DCO sign-off and the clean-room rule), CODE_OF_CONDUCT and SECURITY.md
-    exist.
-  - A licence audit of production dependencies passes, allowing MIT, ISC, BSD, Apache-2.0 and OFL at runtime, plus MPL-2.0, CC-BY-4.0 and
-    BlueOak-1.0.0 for build-time tools only (B-061), with no GPL, AGPL or LGPL, and its output is in `docs/third-party.md`.
-  - The in-app About page shows the licence and the source URL.
-- Notes: under MIT, a DCO is enough. A contributor licence agreement is not needed (ADR-006).
-- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Nothing outward-facing: write the files only, publish nothing. README and CONTRIBUTING exist; add CODE_OF_CONDUCT (Contributor Covenant 2.1 text is CC-BY-4.0: cite it) and SECURITY.md (report by email to the address Steff uses for the repo is unknown: say 'open a private security advisory on GitHub' instead of inventing an address). Generate docs/third-party.md from `npm run licences` data with a script so it can be rerun; the About page is a new panel or dialog in ui-studio showing MIT and github.com/CoachSteff/creamymusic, axe zero violations.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Started: 2026-12-13
-- Sprint: 261213-light-coast · worker: 261213-young-sapphire · attempt: 2
-- Gate pending: Gemini 402 since 08:09 (review not done, probes not run). Lead re-run of the criteria: `npm run licences` 311/0, `npm run third-party -- --check` exit 0, e2e/about.pw.ts 6/6 in 3 browsers on b032 (fea9850). Needs: Gemini review and probes, then merge.
-- Review gpt-6.2-astra (261213-true-reed, fea9850): FAIL, 3 findings (3 confirmed: third-party report can PASS while the audit fails; v1 lockfile gives an empty passing report; About links dead in Electron), probes 2/5. Sent back, attempt 2.
 
 ## Ready
 
@@ -360,6 +344,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. A clip's length changes by whole bars by dragging its end or Shift+Alt+Left/Right, and a clip moves to another track by drag or Alt+Up/Down, each as one operation with overlaps refused (vitest and Playwright in 3 browsers, axe zero violations).
 
+### B-197 Sort the third-party report the same way in every locale  `P4`
+- Added: 2026-12-13 · source: B-032 review 2 (261213-first-boulder, gpt-6.2-astra), reproduced by lead 261213-light-coast
+- Done when:
+  1. `LANG=cs_CZ.UTF-8 LC_ALL=cs_CZ.UTF-8 npm run third-party -- --check` exits 0 on the unchanged lockfile (scripts/third-party.mjs:42 and :57 use localeCompare; use a fixed comparator), with a vitest case.
+
+### B-198 Keep both licences when a local copy and a registry release share name and version  `P4`
+- Added: 2026-12-13 · source: B-032 review 2 (261213-first-boulder, gpt-6.2-astra), reproduced by lead 261213-light-coast
+- Done when:
+  1. A lockfile with a build-only MPL-2.0 registry `widget@1.0.0` and a runtime MIT local `widget@1.0.0` renders both rows with their own licence and scope (scripts/third-party.mjs:55 dedupes on name and version only), vitest.
+
 ### B-079 Check every studio screen against Designed by CoachSteff  `P2`
 - Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
 - Done when:
@@ -547,6 +541,22 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-032 Prepare the open-source release files  `P3`
+- Added: 2026-12-12 · source: Steff (free open-source repo)
+- Done when:
+  - README, CONTRIBUTING (with the DCO sign-off and the clean-room rule), CODE_OF_CONDUCT and SECURITY.md
+    exist.
+  - A licence audit of production dependencies passes, allowing MIT, ISC, BSD, Apache-2.0 and OFL at runtime, plus MPL-2.0, CC-BY-4.0 and
+    BlueOak-1.0.0 for build-time tools only (B-061), with no GPL, AGPL or LGPL, and its output is in `docs/third-party.md`.
+  - The in-app About page shows the licence and the source URL.
+- Notes: under MIT, a DCO is enough. A contributor licence agreement is not needed (ADR-006).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Nothing outward-facing: write the files only, publish nothing. README and CONTRIBUTING exist; add CODE_OF_CONDUCT (Contributor Covenant 2.1 text is CC-BY-4.0: cite it) and SECURITY.md (report by email to the address Steff uses for the repo is unknown: say 'open a private security advisory on GitHub' instead of inventing an address). Generate docs/third-party.md from `npm run licences` data with a script so it can be rerun; the About page is a new panel or dialog in ui-studio showing MIT and github.com/CoachSteff/creamymusic, axe zero violations.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-young-sapphire · attempt: 2
+- Review gpt-6.2-astra (261213-true-reed, fea9850): FAIL, 3 findings (3 confirmed: third-party report can PASS while the audit fails; v1 lockfile gives an empty passing report; About links dead in Electron), probes 2/5. Sent back, attempt 2.
+- Done: 2026-12-13 · evidence: attempt 2 (f65cf78), merge 66819e8. Review gpt-6.2-astra: attempt 1 FAIL, 3 findings (3 confirmed, fixed); attempt 2 FAIL, 2 findings (2 confirmed outside the criteria, filed as B-197 and B-198), probes 4/6. Lead re-run: licences 311/0, third-party --check exit 0, scripts vitest 19/19, about.pw.ts 6/6 and axe about 9/9 in 3 browsers. Main gate: 1253 unit, typecheck 0, licences 311/0, design PASS, e2e 728/0/40.
+
 ### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
 - Added: 2026-12-12 · source: orchestrator 261212-aware-canyon (decision on the B-013 808 question, R24; Steff may overrule)
 - Done when:
