@@ -77,7 +77,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
 - Notes: attempt 1 (76050d1): lines 1-2 met on the lead re-run (9 passed, profile ls -lTR diff empty); line 3 failed, two concurrent runs at load 105-213 each 7/9 (midi capability test timed out in both; osc EADDRINUSE 57120 or timeout).
-- Sprint: 261213-ready-lagoon · worker: 261213-active-rose · attempt: 2
+- Notes: attempt 2 (612fc8b, cause of the hang: graceful quit fsyncs the temp profile on a busy disk; now SIGKILL plus a run-folder backstop; OSC on port 0): lines 1-2 met; line 3 failed on the lead re-run at load 86-106, 3 of 4 concurrent runs 8/9 (play.pw.ts level 0.0005-0.003, needs > 0.01). Gemini 3.1 Pro on 76050d1: PASS, 0 findings, probes 7/7.
+- Sprint: 261213-ready-lagoon · worker: 261213-active-rose · attempt: 3 (last)
 
 ### B-117 Load the sample bank in Node so headless renders play drums  `P3`
 - Added: 2026-12-13 · source: B-052 worker 261212-polished-willow (`cream render` and the MCP server render drum names silent; list_samples returns [])
