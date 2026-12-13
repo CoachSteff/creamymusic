@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 248
+next_id: 249
 last_groomed: 2026-12-12
 ---
 
@@ -62,6 +62,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-pure-blossom · worker: 261213-rapid-mesa (with B-079 slice 2) · attempt: 1
 
 ## Ready
+
+### B-248 Make the studio follow designed-by-coachsteff exactly, overriding earlier studio styling  `P1`
+- Added: 2026-12-13 · source: Steff (17:14, "implement the updated design system exactly and with highest priority, overriding previous work"), session 261213-slim-poplar
+- Done when:
+  1. The pin is the latest designed-by-coachsteff release when work starts (v2.0.0, 0ae066a on 13 Dec 17:15; bump first if a newer tag exists), and `npm ci`, `npm run licences` and `npm run third-party -- --check` pass.
+  2. Every studio token whose role the package defines (grounds, ink, muted text, lines, accent, focus ring, radii, spacing, type scale, line height, shadows, shell sizes) resolves to the package variable via `var(--…)`, not a literal; today 51 `--cm-*` values in src/theme/tokens.css are literals. Studio-only tokens with no package equivalent (track colours, meters, the stage theme) stay, each listed with its reason in docs/design.md. `node scripts/design-check.mjs` gains a check that fails on a `--cm-*` literal with a package equivalent, and passes.
+  3. Where the studio differed from the package, the package wins. This supersedes the "studio values win" layer order of B-240, the rule-12 exceptions recorded in docs/design.md, and B-079 slice 1's nine kept differences, except where the package itself has no rule. A before/after dump of every computed `--*` value on :root, .cm-studio and .dense in light, dark and stage lists each change.
+  4. The shell and shared controls (sidebar and rail, top bar, nav with the v2.0.0 raised-card active item and no blue bar, buttons, inputs, selects, panels, dialogs, status bar with the signature bottom right) take the package's components/html/app.css and base.css. A Playwright test compares computed background, colour, border, radius, padding, font and shadow of each against the matching element in templates/canvas-studio.html and workspace.html, light and dark, at 1800x1040 DPR 2: zero differences outside a listed exception.
+  5. Gates: unit, typecheck, full muted e2e in three browsers green, demo-path green, axe zero violations except the brand pairs design-check accepts, CLS < 0.1 at 1800x1040.
+- Notes: highest priority, ahead of B-079 slice 2 and B-220; B-079 slice 2 should build on this rather than "where it fits", and B-220's screenshots are regenerated after it. The CoachSteff logos stay out (TRADEMARKS.md). Accent is #00BFFF in both, so no change there. Showcase build for the 14 Dec demo: lead 9's rule stands, it enters the demo build only if the demo path stays green.
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
