@@ -46,14 +46,25 @@ async function expectWhole(page: Page) {
   expect(scroll).toEqual({ top: 0, over: 0 })
 }
 
-for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
-  test(`at ${width}x${height} every strip shows whole, also after a click on Mute`, async ({ page }) => {
-    await page.setViewportSize({ width, height })
-    await coldOpen(page)
-    await expectWhole(page)
-    await strip(page, 1).getByRole('button', { name: 'Mute Track 2' }).click()
-    await expect(strip(page, 1).getByRole('button', { name: 'Mute Track 2' })).toHaveAttribute('aria-pressed', 'true')
-    await expectWhole(page)
+// Steff's 14-inch MacBook Pro (1800x1169 at 2x, and 1800x1040 with the browser's own bars), 1440x900, and as
+// extras the two common sizes the audit also measured.
+const sizes = [
+  { width: 1800, height: 1169, scale: 2 },
+  { width: 1800, height: 1040, scale: 2 },
+  { width: 1440, height: 900, scale: 1 },
+  { width: 1280, height: 720, scale: 1 },
+  { width: 1920, height: 1080, scale: 1 },
+]
+for (const { width, height, scale } of sizes) {
+  test.describe(`at ${width}x${height}@${scale}x`, () => {
+    test.use({ viewport: { width, height }, deviceScaleFactor: scale })
+    test('every strip shows whole, also after a click on Mute', async ({ page }) => {
+      await coldOpen(page)
+      await expectWhole(page)
+      await strip(page, 1).getByRole('button', { name: 'Mute Track 2' }).click()
+      await expect(strip(page, 1).getByRole('button', { name: 'Mute Track 2' })).toHaveAttribute('aria-pressed', 'true')
+      await expectWhole(page)
+    })
   })
 }
 
