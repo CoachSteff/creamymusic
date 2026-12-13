@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 231
+next_id: 232
 last_groomed: 2026-12-12
 ---
 
@@ -39,17 +39,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-clear-moor · attempt: 1
 
-### B-214 Scale the canvas views for the demo screen  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
-- Done when:
-  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
-  2. At 1440x900 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
-  3. The Play row starts within 16 px of the canvas header.
-  4. A Playwright spec measures these at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-gentle-eddy · attempt: 1
-
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
 - Done when:
@@ -75,6 +64,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-231 Let the Code view use the canvas width on the demo screen  `P2`
+- Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
+- Done when:
+  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the Code view's editor and transport row span the canvas width within 24 px, and the status line shows untruncated; at 1440x900 too (Playwright measure, 3 browsers).
+  2. The code font is at least 16 px at 1800 wide in all 3 themes; design-check PASS, axe 0.
+- Notes: this restates B-119's choice (Code kept a reading width) for the demo screen; a long line still wraps or scrolls inside the editor.
+
 ### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
 - Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
 - Done when:
@@ -107,10 +103,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. When MIDI access is denied, About's MIDI outputs and the keyboard's MIDI input say in one plain sentence how to allow MIDI for this site in the browser, next to Restart MIDI (Playwright with a stubbed denial, 3 browsers, axe 0).
 
-### B-227 Show the song's tabs in every canvas view, not only in Code  `P3`
+### B-227 Show the song's tabs in every canvas view, not only in Code  `P2`
 - Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
 - Done when:
   1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
+  2. In the Arrange view on a pattern tab of a song that already has an arrangement tab, a button opens that arrangement tab (named), beside New arrangement (Playwright, 3 browsers).
+- Restated: 2026-12-13 · P3 -> P2 and criterion 2 added, because with the starter song the demo reaches its Arrangement tab only through Code (lead 8 review of B-214 on main 365ae6a).
 
 ### B-229 Share the space fairly when every panel is open  `P3`
 - Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
@@ -631,6 +629,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-214 Scale the canvas views for the demo screen  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
+- Done when:
+  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
+  2. At 1440x900 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
+  3. The Play row starts within 16 px of the canvas header.
+  4. A Playwright spec measures these at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: canvas-scale.pw.ts at 1800x1169@2, 1800x1040@2, 1440x900 in 3 browsers: 4-step grid and roll fill at least half the canvas (cells up to 240 px), keyboard keys span at least half the canvas, Arrange ruler within 24 px of the canvas edge, editor at least half the canvas height (727/883 px at 1800x1040, was 46); roll of c3 e3 g3 b3, c2 ~ g2 ~ fully in view at 1440x900 and both 1800 sizes, docked keys whole with scrollTop 0; Play row 16 px below the canvas header in all six views (was 40); no page scrollbar; worker full e2e 3 browsers 1104/0/42 (E2E_WORKERS=3), after the last merge 414/0 on the affected specs, unit 1316, typecheck 0, design PASS, licences 0 failing; lead merged as 365ae6a with no conflicts and viewed code, grid, keyboard and arrange at 1800x1040 on main (0 console errors); follow-ups B-231 and B-227; lead review only · commit e5f6ca9, merge 365ae6a
+
 ### B-215 Tidy the studio shell for a first-time audience  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
 - Done when:
