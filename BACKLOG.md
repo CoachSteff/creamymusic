@@ -12,17 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-115 Let the arp rate knob reach fractional rates  `P3`
-- Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
-- Done when:
-  1. The arp rate control (packages/ui-studio/src/arp/ArpPanel.tsx) offers 1/4, 1/3, 1/2, 2/3, 3/4, 3/2 alongside the whole rates 1 to 32, reachable by pointer and keyboard.
-  2. Picking a fraction writes one set-param op whose printed code parses back to the same rate (vitest round-trip for each fraction) and the Playwright test sees the code change in 3 browsers.
-  3. A rate in code that is not on the list (for example 5/3) still shows as written and is not rewritten.
-- Notes: sharpened in sprint 261213-steady-swan. Brand colours as in docs/design.md.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-calm-lake · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -506,6 +495,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-115 Let the arp rate knob reach fractional rates  `P3`
+- Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
+- Done when:
+  1. The arp rate control (packages/ui-studio/src/arp/ArpPanel.tsx) offers 1/4, 1/3, 1/2, 2/3, 3/4, 3/2 alongside the whole rates 1 to 32, reachable by pointer and keyboard.
+  2. Picking a fraction writes one set-param op whose printed code parses back to the same rate (vitest round-trip for each fraction) and the Playwright test sees the code change in 3 browsers.
+  3. A rate in code that is not on the list (for example 5/3) still shows as written and is not rewritten.
+- Notes: sharpened in sprint 261213-steady-swan. Brand colours as in docs/design.md.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: pure src/arp/rate.ts (RATES 1/4..32 incl. 1/3, 1/2, 2/3, 3/4, 3/2; ratePosition, rateAt); an unlisted rate sits between its neighbours, shows as written and writes nothing until moved. Lead re-run: `npx vitest run src/arp` 11/11 (one set-param op per fraction, parseMini round-trip); `npx playwright test e2e/arp.pw.ts` 18/18 in 3 browsers (arrow keys through every fraction, Home, pointer drag; 5/3 untouched); worker: fails on old ArpPanel and old list. Gemini 3.1 Pro: PASS, 0 findings; probes 8/11, the 3 failures refuted (rate 1000 moved down giving 32 is the right neighbour; out-of-range and Infinity v never reach rateAt because Knob.tsx:24 clamps to [min, max]); deleted · commit cf0aef1, merge 333f65f
+
 ### B-125 Add velocity and sustain pedal to the keyboard  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
 - Done when:
