@@ -12,17 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-142 Bypass the service worker in e2e specs that do not test offline use  `P3`
-- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (even after the B-100 fix, a dev-server page load under the worker costs about 1.4x one without it)
-- Done when:
-  1. Every spec that does not test offline or caching runs with `serviceWorkers: 'block'`; samples.pw.ts (offline) and any spec that checks sw.js keep the worker, and the hand-back lists which keep it and why.
-  2. A full web e2e run stays green (0 failed, results.json counts in the hand-back).
-  3. Four full web e2e runs alternating old and new (A B A B), with wall time from results.json and load average at each start, show the new setting no slower on average.
-- Notes: sharpened in sprint 261213-steady-swan. Set it per project or per file (`test.use({ serviceWorkers: 'block' })`) in packages/ui-studio/playwright.config.ts; only samples.pw.ts names offline today. A full run is heavy: run them one at a time and never at the same time as the lead's main gate.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-azure-ember · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -559,6 +548,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-142 Bypass the service worker in e2e specs that do not test offline use  `P3`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (even after the B-100 fix, a dev-server page load under the worker costs about 1.4x one without it)
+- Done when:
+  1. Every spec that does not test offline or caching runs with `serviceWorkers: 'block'`; samples.pw.ts (offline) and any spec that checks sw.js keep the worker, and the hand-back lists which keep it and why.
+  2. A full web e2e run stays green (0 failed, results.json counts in the hand-back).
+  3. Four full web e2e runs alternating old and new (A B A B), with wall time from results.json and load average at each start, show the new setting no slower on average.
+- Notes: sharpened in sprint 261213-steady-swan. Set it per project or per file (`test.use({ serviceWorkers: 'block' })`) in packages/ui-studio/playwright.config.ts; only samples.pw.ts names offline today. A full run is heavy: run them one at a time and never at the same time as the lead's main gate.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: playwright.config.ts `use.serviceWorkers: 'block'`; samples.pw.ts and sample-loading.pw.ts allow it per file (the only specs that touch the worker, grep checked by the lead). Four full runs A B A B from results.json: 501/0/0 flaky/33 skipped each; A 152.9 s (load 52.8), B 120.8 s (28.8), A 129.9 s (17.5), B 115.6 s (15.6); mean A 141.4 s, B 118.2 s; B1 faster than A2 at higher load (worker logs: session 261213-azure-ember data/ab-log.txt). Gemini 3.1 Pro: PASS, criteria 2-3 'unverifiable' refuted from the run logs; probes 8/9, the failing one (a cache name with a quote) refuted: the name is always 'creamymusic-' + hex (sample-cache.ts:10) and that code is outside this diff; probes deleted. Follow-up B-155 · commit 28dc208, merge d501e2d
+
 ### B-149 Retire the stale-song guard and pin that editor extensions hold no unmounted state  `P4`
 - Added: 2026-12-13 · source: B-139 worker 261213-steady-horizon (LivePanel.tsx:234 'the song this agent run started in is not open' is now only a safety net; a CodeMirror extension that closes over component state breaks across a song reopen, as the editor's change listener did before B-139)
 - Done when:
