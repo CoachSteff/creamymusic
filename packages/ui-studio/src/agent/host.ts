@@ -16,7 +16,8 @@ function controls(live: LiveCode): LiveControls {
 export function studioHost(live: LiveCode): StudioHost {
   return {
     getDocument() {
-      const { evaluation } = live.snapshot()
+      // The tab the run started in, also while the user has another tab open (B-135).
+      const { evaluation } = live.runSnapshot()
       if (!evaluation.ok) throw new Error(`the code does not evaluate (line ${evaluation.line}, column ${evaluation.column}: ${evaluation.reason})`)
       return makeDocument(evaluation.node)
     },
@@ -38,8 +39,22 @@ export function studioHost(live: LiveCode): StudioHost {
   }
 }
 
-/** Runs the agent on the live code; everything it changes is one undo step. */
+/**
+ * Runs the agent on the live code of the shown tab; everything it changes in that tab is one undo step. Once that
+ * tab is closed, the run stops: its tool calls answer with an error and its next model request fails.
+ */
 export async function runStudioAgent(live: LiveCode, options: Omit<RunAgentOptions, 'host'>): Promise<AgentRun> {
   const { runAgent } = await import('@creamymusic/agent-brain')
-  return live.group(() => runAgent({ ...options, host: studioHost(live) }))
+  const check = () => {
+    if (live.stopped) throw new Error(live.stopped)
+  }
+  const llm: RunAgentOptions['llm'] = {
+    call: async (request) => {
+      check()
+      const reply = await options.llm.call(request)
+      check()
+      return reply
+    },
+  }
+  return live.group(() => runAgent({ ...options, llm, host: studioHost(live) }))
 }

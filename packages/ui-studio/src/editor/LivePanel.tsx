@@ -222,11 +222,19 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
         onTabs={(tabs) => onTabs(song.id, tabs)}
         onRun={run}
         onStop={stop}
-        onChange={(text) => {
+        onChange={(text, tab) => {
           code.current = text
-          live.setCode(text)
+          live.setCode(text, `${song.id}/${tab}`)
         }}
-        onEditor={(write) => (live.write = write)}
+        onClose={(tab) => live.closeTab(`${song.id}/${tab}`)}
+        onEditor={(write) => {
+          // LiveCode names a tab by its song too, since tab ids repeat from song to song.
+          const prefix = `${song.id}/`
+          live.write = (text, history, tab) => {
+            if (tab !== undefined && !tab.startsWith(prefix)) throw new Error('the song this agent run started in is not open')
+            write(text, history, tab?.slice(prefix.length))
+          }
+        }}
         extensions={[highlight.current, runOutOfHistory(live)]}
       />
       </div>

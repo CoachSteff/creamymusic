@@ -119,6 +119,60 @@ test('typing during a run is its own undo step: one undo takes away only the age
   await expect(page.locator('.cm-content')).toHaveText('"bd cp sd cp oh"')
 })
 
+test('a run started in tab 1 keeps editing tab 1 while tab 2 is shown, and one undo there reverts it (B-135)', async ({ page }) => {
+  await openStudio(page)
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+      active: 't1',
+      tabs: [{ id: 't1', name: 'Tab 1', code: '"bd hh sd hh"' }, { id: 't2', name: 'Tab 2', code: '"cp ~ cp ~"' }],
+    }))
+  })
+  await reloadStudio(page)
+  const code = page.locator('.cm-content')
+  const tab = (name: string) => page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab', { name, exact: true })
+  // Tab 2 gets one undo step of its own before the run.
+  await tab('Tab 2').click()
+  await expect(code).toHaveText('"cp ~ cp ~"')
+  await code.click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type(' ')
+  await tab('Tab 1').click()
+  await expect(code).toHaveText('"bd hh sd hh"')
+
+  const f = fixture('openai-claps.json')
+  await page.evaluate(({ provider, model, prompt, replies }) => {
+    const w = window as unknown as { run: Promise<unknown> }
+    w.run = window.__creamDebug!.runAgent!({ provider, model, prompt, replies, hold: 2 })
+  }, f)
+  await expect.poll(() => page.evaluate(() => typeof window.__creamDebug!.releaseAgent)).toBe('function')
+  await expect(code).toHaveText('"bd cp sd hh"')
+  await tab('Tab 2').click()
+  await expect(code).toHaveText('"cp ~ cp ~" ')
+  const run = await page.evaluate(() => {
+    window.__creamDebug!.releaseAgent!()
+    return (window as unknown as { run: Promise<{ status: string }> }).run
+  })
+  expect(run.status).toBe('done')
+  // Tab 2 is as it was, its history too: one undo takes away the space, a second has nothing left to undo.
+  await expect(code).toHaveText('"cp ~ cp ~" ')
+  // Tab 1's new code is stored although it was not shown when the run wrote it.
+  await expect.poll(() => page.evaluate(() => Object.values(localStorage).some((v) => v.includes('\\"bd cp sd cp\\"')))).toBe(true)
+  await code.focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(code).toHaveText('"cp ~ cp ~"')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(code).toHaveText('"cp ~ cp ~"')
+
+  await tab('Tab 1').click()
+  await expect(code).toHaveText('"bd cp sd cp"')
+  await code.focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(code).toHaveText('"bd hh sd hh"')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect(code).toHaveText('"bd cp sd cp"')
+})
+
 test('a refused operation leaves the code as it was and the agent gets the error', async ({ page }) => {
   await open(page, '"bd hh sd hh"')
   const run = await runAgent(page, fixture('openai-refused.json'))

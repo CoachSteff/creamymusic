@@ -3,7 +3,7 @@ import { history, isolateHistory, redo, redoDepth, undo, undoDepth } from '@code
 import { EditorState, Transaction } from '@codemirror/state'
 import { apply, makeDocument, onsets, query, r, toggleCell, treeToGrid, type GridView, type Operation } from '@creamymusic/core'
 import { describe, expect, it, vi } from 'vitest'
-import { runStudioAgent } from '../agent/host.ts'
+import { runStudioAgent, studioHost } from '../agent/host.ts'
 import { runOutOfHistory, writeSpec } from '../tabs/write.ts'
 import { LiveCode } from './live.ts'
 
@@ -343,3 +343,159 @@ function mulberry32(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+/**
+ * A LiveCode wired to several tabs as EditorTabs and LivePanel wire it: one shown tab, every tab its own
+ * EditorState with history, and writes routed by tab id (B-135).
+ */
+function tabbed(codes: Record<string, string>) {
+  const live = new LiveCode()
+  const states = new Map(Object.entries(codes).map(([id, code]) => [id, EditorState.create({ doc: code, extensions: [history(), runOutOfHistory(live)] })]))
+  let shown = Object.keys(codes)[0]
+  const state = (id: string) => {
+    const s = states.get(id)
+    if (!s) throw new Error('the tab this agent run started in is not open')
+    return s
+  }
+  const dispatch = (id: string, tr: Transaction) => {
+    states.set(id, tr.state)
+    if (id === shown) live.setCode(tr.state.doc.toString(), id)
+  }
+  live.write = (text, kind, tab = shown) => {
+    const spec = writeSpec(state(tab).doc, text, kind)
+    if (spec) dispatch(tab, state(tab).update(spec))
+  }
+  live.setCode(state(shown).doc.toString(), shown)
+  const cmd = (id: string) => ({ state: state(id), dispatch: (tr: Transaction) => dispatch(id, tr) })
+  return {
+    live,
+    text: (id: string) => state(id).doc.toString(),
+    show: (id: string) => {
+      shown = id
+      live.setCode(state(id).doc.toString(), id)
+    },
+    close: (id: string) => {
+      states.delete(id)
+      live.closeTab(id)
+      if (shown === id) {
+        shown = [...states.keys()][0]
+        live.setCode(state(shown).doc.toString(), shown)
+      }
+    },
+    type: (id: string, at: number, insert: string) => dispatch(id, state(id).update({ changes: { from: at, insert }, userEvent: 'input.type' })),
+    undo: (id: string) => undo(cmd(id)),
+    undoDepth: (id: string) => undoDepth(state(id)),
+  }
+}
+
+/** An agent edit as studioHost makes it: on the run's own tab. */
+const runEdit = (live: LiveCode, op: Operation) => {
+  const { evaluation } = live.runSnapshot()
+  if (!evaluation.ok) throw new Error('does not evaluate')
+  live.replace(apply(makeDocument(evaluation.node), op).root, 'agent')
+}
+
+describe('an agent run stays in the tab it started in (B-135)', () => {
+  it('switching to tab B mid-run: the run writes only to tab A, B is untouched, one undo in A reverts the run', async () => {
+    const t = tabbed({ a: '"bd hh sd hh"', b: '"cp ~ cp ~"' })
+    t.type('b', 11, ' ')
+    const bDepth = t.undoDepth('b')
+    await t.live.group(async () => {
+      runEdit(t.live, setParam('n2', 'cp'))
+      await tick()
+      t.show('b')
+      expect(t.live.running).toBe(false)
+      await tick()
+      runEdit(t.live, setParam('n4', 'cp'))
+      // The shown tab and its snapshot are B's.
+      expect(t.live.snapshot().code).toBe('"cp ~ cp ~" ')
+    })
+    expect(t.text('a')).toBe('"bd cp sd cp"')
+    expect(t.text('b')).toBe('"cp ~ cp ~" ')
+    expect(t.undoDepth('b')).toBe(bDepth)
+    expect(t.undoDepth('a')).toBe(1)
+    t.undo('a')
+    expect(t.text('a')).toBe('"bd hh sd hh"')
+    t.undo('b')
+    expect(t.text('b')).toBe('"cp ~ cp ~"')
+  })
+
+  it('typing and a grid click in tab B mid-run are ordinary undo steps of B, not part of the run', async () => {
+    const t = tabbed({ a: '"bd hh sd hh"', b: '"cp ~ cp ~"' })
+    await t.live.group(async () => {
+      runEdit(t.live, setParam('n2', 'cp'))
+      t.show('b')
+      t.type('b', 11, ' ')
+      const { node, view } = ok(t.live)
+      t.live.edit(toggleCell(node, view, 'cp', 1))
+      runEdit(t.live, setParam('n4', 'cp'))
+    })
+    expect(t.text('a')).toBe('"bd cp sd cp"')
+    expect(t.text('b')).toBe('"cp cp cp ~" ')
+    expect(t.undoDepth('b')).toBe(2)
+    expect(t.undoDepth('a')).toBe(1)
+    t.undo('b')
+    expect(t.text('b')).toBe('"cp ~ cp ~" ')
+  })
+
+  it('coming back to tab A mid-run: typing there is the user\'s step, the run\'s edits stay one step', async () => {
+    const t = tabbed({ a: '"bd hh sd hh"', b: '"cp ~ cp ~"' })
+    await t.live.group(async () => {
+      runEdit(t.live, setParam('n2', 'cp'))
+      t.show('b')
+      runEdit(t.live, setParam('n3', 'rim'))
+      t.show('a')
+      expect(t.live.running).toBe(true)
+      expect(t.live.snapshot().code).toBe('"bd cp rim hh"')
+      t.type('a', 13, ' oh')
+      runEdit(t.live, setParam('n4', 'cp'))
+    })
+    expect(t.text('a')).toBe('"bd cp rim cp oh"')
+    expect(t.text('b')).toBe('"cp ~ cp ~"')
+    expect(t.undoDepth('b')).toBe(0)
+    t.undo('a')
+    expect(t.text('a')).toBe('"bd hh sd hh oh"')
+    t.undo('a')
+    expect(t.text('a')).toBe('"bd hh sd hh"')
+  })
+
+  it('a studio run whose tab is closed mid-run stops with an error and leaves the other tabs untouched', async () => {
+    const t = tabbed({ a: '"bd hh sd hh"', b: '"cp ~ cp ~"', c: '"oh"' })
+    t.live.controls = {
+      play: () => {}, stop: () => {}, getTempo: () => 0.5, setTempo: () => {},
+      listSamples: async () => [{ name: 'cp', variants: 1 }],
+    }
+    const { replies } = JSON.parse(readFileSync(new URL('../agent/fixtures/openai-claps.json', import.meta.url), 'utf8'))
+    const queue = [...replies]
+    let requests = 0
+    const llm = {
+      call: async () => {
+        // After the first edit (n2) has landed, the user closes tab A.
+        if (requests++ === 3) t.close('a')
+        return queue.shift()
+      },
+    }
+    const result = await runStudioAgent(t.live, { provider: { id: 'openai', model: 'm' }, prompt: 'claps', llm })
+    expect(result.status).toBe('error')
+    expect(result.error).toBe('the tab this agent run started in was closed')
+    expect(t.text('b')).toBe('"cp ~ cp ~"')
+    expect(t.text('c')).toBe('"oh"')
+    expect(t.undoDepth('b')).toBe(0)
+    expect(t.undoDepth('c')).toBe(0)
+    expect(t.live.snapshot().code).toBe('"cp ~ cp ~"')
+    expect(t.live.running).toBe(false)
+  })
+
+  it('a tool call after its tab was closed answers with an "Error: ..." result', async () => {
+    const { runTool } = await import('@creamymusic/agent-brain')
+    const fresh = tabbed({ a: '"bd hh sd hh"', b: '"cp ~ cp ~"' })
+    await fresh.live.group(async () => {
+      fresh.close('a')
+      expect(() => fresh.live.runSnapshot()).toThrow('the tab this agent run started in was closed')
+      const r = await runTool('get_tree', {}, studioHost(fresh.live))
+      expect(r.isError).toBe(true)
+      expect(r.content).toMatch(/^Error: .*the tab this agent run started in was closed$/)
+    })
+    expect(fresh.text('b')).toBe('"cp ~ cp ~"')
+  })
+})
