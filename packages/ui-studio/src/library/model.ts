@@ -173,3 +173,23 @@ export function updateSong(lib: Library, songId: string, f: (s: Song) => Song): 
     projects: lib.projects.map((p) => (p.songs.some((s) => s.id === songId) ? { ...p, songs: p.songs.map((s) => (s.id === songId ? f(s) : s)) } : p)),
   }
 }
+
+/**
+ * Moves a song to place `index` among the songs of `projectId` (B-113): within its own project a reorder, into
+ * another one a move. The index is clamped to the target's ends; the song keeps its id, so its tabs, undo histories
+ * and closed tabs follow it, and the open song stays open. A move that changes nothing returns `lib` itself.
+ */
+export function moveSong(lib: Library, songId: string, projectId: string, index: number): Library {
+  const from = projectOf(lib, songId)
+  const to = lib.projects.find((p) => p.id === projectId)
+  if (!from || !to) return lib
+  const song = from.songs.find((s) => s.id === songId)!
+  const rest = to.songs.filter((s) => s.id !== songId)
+  const at = Math.max(0, Math.min(Number.isFinite(index) ? Math.trunc(index) : rest.length, rest.length))
+  if (from === to && from.songs.indexOf(song) === at) return lib
+  const songs = [...rest.slice(0, at), song, ...rest.slice(at)]
+  return {
+    ...lib,
+    projects: lib.projects.map((p) => (p === to ? { ...p, songs } : p === from ? { ...p, songs: p.songs.filter((s) => s !== song) } : p)),
+  }
+}

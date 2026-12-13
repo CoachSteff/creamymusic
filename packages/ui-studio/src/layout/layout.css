@@ -316,6 +316,50 @@
   font-weight: 600;
   box-shadow: inset 3px 0 0 var(--cm-fg);
 }
+.cm-tree-item.cm-drop-before {
+  box-shadow: inset 0 2px 0 var(--cm-accent);
+}
+.cm-tree-item.cm-drop-after {
+  box-shadow: inset 0 -2px 0 var(--cm-accent);
+}
+.cm-tree-item.cm-drop-end {
+  outline: 2px dashed var(--cm-accent);
+  outline-offset: -2px;
+}
+.cm-menu-anchor {
+  position: relative;
+}
+.cm-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--cm-bg);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius);
+}
+.cm-menu-item {
+  min-height: var(--cm-row);
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: var(--cm-radius);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+.cm-menu-item:hover {
+  background: var(--cm-surface);
+}
+.cm-menu-item:focus-visible,
+.cm-menu-item:focus {
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: -2px;
+}
 .cm-tree-item:focus-visible {
   outline: 2px solid var(--cm-playhead);
   outline-offset: -2px;
