@@ -31,6 +31,10 @@ on a loaded machine (B-127). Set `E2E_WORKERS` to choose another count, for exam
 other value stops the run with an error. Set `STUDIO_PORT` to a free port in 4150-4159 when two worktrees
 run the suite at once.
 
+The suite is silent on the speakers (B-208): the config sets `VITE_CREAM_SILENT=1`, so the studio sends its
+output through a zero-gain node in every browser, and Chromium also runs with `--mute-audio`. Set
+`VITE_CREAM_SILENT=0` to hear a run.
+
 To run one spec, or repeat it to hunt a flaky test, call Playwright from `packages/ui-studio`, not through
 `npm run test:e2e` from the repo root, because npm does not pass flags such as `--repeat-each` or `--project`
 on to Playwright from there (B-128):
