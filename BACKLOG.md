@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 227
+next_id: 228
 last_groomed: 2026-12-12
 ---
 
@@ -11,6 +11,19 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
+
+### B-215 Tidy the studio shell for a first-time audience  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
+- Done when:
+  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
+  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
+  3. The tempo value shows once (one label shared by the knob and the field).
+  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
+  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
+  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-ready-coral-2 · attempt: 1
 
 ### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
@@ -32,17 +45,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-gentle-eddy · attempt: 1
-
-### B-210 Remove the unfinished tells from the studio  `P1`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
-- Done when:
-  1. A new `e2e/no-tells.pw.ts` opens every screen of the audit capture list (each canvas view, each panel, About, the library open, every panel open) in light, dark and stage and scans the visible text plus every title, aria-label and placeholder attribute for /placeholder|not built yet|B-\d{3}|TODO|lorem/i: 0 matches, in 3 browsers.
-  2. While the agent chat is not built, no Agent column shows. The capability list moves into the About dialog under a "This browser" heading, in plain words: no visible "cross-origin", "UDP", "buffers" or "AI model available". "Show MIDI outputs" moves with it.
-  3. The Panels group has no Timeline toggle, because Arrange is the timeline, and the Timeline placeholder panel is gone from the code.
-  4. Full e2e in 3 browsers 0 failed (specs that used the Agent column, the capabilities or MIDI outputs follow them to their new place), axe 0 violations, design-check PASS.
-- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay. Confirmed by Steff (12:15).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-onyx-nova · attempt: 1
 
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
@@ -68,17 +70,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
-### B-215 Tidy the studio shell for a first-time audience  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
-- Done when:
-  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
-  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
-  3. The tempo value shows once (one label shared by the knob and the field).
-  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
-  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
-  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
-
 ### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
 - Done when:
@@ -119,6 +110,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
 - Done when:
   1. When MIDI access is denied, About's MIDI outputs and the keyboard's MIDI input say in one plain sentence how to allow MIDI for this site in the browser, next to Restart MIDI (Playwright with a stubbed denial, 3 browsers, axe 0).
+
+### B-227 Show the song's tabs in every canvas view, not only in Code  `P3`
+- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
+- Done when:
+  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
@@ -629,6 +625,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-210 Remove the unfinished tells from the studio  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
+- Done when:
+  1. A new `e2e/no-tells.pw.ts` opens every screen of the audit capture list (each canvas view, each panel, About, the library open, every panel open) in light, dark and stage and scans the visible text plus every title, aria-label and placeholder attribute for /placeholder|not built yet|B-\d{3}|TODO|lorem/i: 0 matches, in 3 browsers.
+  2. While the agent chat is not built, no Agent column shows. The capability list moves into the About dialog under a "This browser" heading, in plain words: no visible "cross-origin", "UDP", "buffers" or "AI model available". "Show MIDI outputs" moves with it.
+  3. The Panels group has no Timeline toggle, because Arrange is the timeline, and the Timeline placeholder panel is gone from the code.
+  4. Full e2e in 3 browsers 0 failed (specs that used the Agent column, the capabilities or MIDI outputs follow them to their new place), axe 0 violations, design-check PASS.
+- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay. Confirmed by Steff (12:15).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: no-tells.pw.ts: 22 screens x 3 themes, visible text plus title/aria-label/placeholder, 0 matches in 3 browsers (seen failing 67/67 first); no Agent column on load, About has This browser in plain words plus Show MIDI outputs, no cross-origin/UDP/buffers/AI model (no-tells, studio.pw.ts, Capabilities unit test); Panels = Step grid, Piano roll, Arpeggiator, Keyboard, Mixer, timeline gone from state.ts and Studio.tsx; lead main gate on merge f52abf0: e2e 3 browsers 1064 passed / 0 failed / 40 skipped (12.6 min), unit 1305, licences 0 failing, third-party 0, design-check PASS (the worker's one firefox polymeter flake did not recur; B-225); lead viewed About and cold load in light and stage; merge conflicts in layout/state.ts (kept B-211's mixer 272 and dropped timeline) and docs/demo.md (B-210's notes) resolved by the lead; lead review only · commit e35ba13, merge f52abf0
+
 ### B-002 License and open the design system  `P2`
 - Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
 - Done when:

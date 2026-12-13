@@ -3,7 +3,7 @@
 // On a first load without a library, the tabs of B-018 (`creamymusic.tabs.v1`) become the first song.
 
 import { isValidCps } from '@creamymusic/core'
-import { loadTabs, type TabsState } from '../tabs/model.ts'
+import { loadTabs, TABS_KEY, type TabsState } from '../tabs/model.ts'
 
 export const LIBRARY_KEY = 'creamymusic.library.v1'
 export const DEFAULT_CPS = 0.5
@@ -44,8 +44,12 @@ export function defaultLibrary(tabs: TabsState): Library {
   return { active: 's1', seq: 2, projects: [{ id: 'p1', name: 'My project', songs: [{ id: 's1', name: 'Song 1', cps: DEFAULT_CPS, tabs }] }] }
 }
 
-/** Reads the library. A missing or broken value falls back to one default project, holding the old tabs if there are any. */
-export function loadLibrary(store: Store | undefined, fallbackCode: string): Library {
+/**
+ * Reads the library. A missing or broken value falls back to one default project, holding the old tabs if there are
+ * any. With `starter`, an empty store (no library and no old tabs: a first visit) opens that library instead (B-213).
+ */
+export function loadLibrary(store: Store | undefined, fallbackCode: string, starter?: () => Library): Library {
+  if (starter && isEmpty(store)) return starter()
   const fallback = () => defaultLibrary(loadTabs(store, fallbackCode))
   let raw: unknown
   try {
@@ -89,6 +93,14 @@ export function saveLibrary(store: Store | undefined, lib: Library): void {
     store?.setItem(LIBRARY_KEY, JSON.stringify(lib))
   } catch {
     // Storage full or blocked: the library still works, it just will not survive a reload.
+  }
+}
+
+function isEmpty(store: Store | undefined): boolean {
+  try {
+    return store?.getItem(LIBRARY_KEY) == null && store?.getItem(TABS_KEY) == null
+  } catch {
+    return true
   }
 }
 
