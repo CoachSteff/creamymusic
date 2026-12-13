@@ -8,7 +8,7 @@
 // in those view steps, and an edit keeps every lane's own step count.
 
 import type { Operation } from './ops.ts';
-import { cellNode, freshIds, outerId, polymeterReason, readLanes, spanOf, type Lane, type LaneCell } from './grid.ts';
+import { cellNode, freshIds, outerId, polymeterReason, readLanes, spanOf, wrapLane, type Lane, type LaneCell } from './grid.ts';
 import { noteName, noteNumber } from './notes.ts';
 import { findNode, type PatternDocument, type PatternNode, type Value } from './tree.ts';
 
@@ -180,12 +180,10 @@ function operation(root: PatternNode, view: Shown, after: LaneCell[][], drop = f
   const id = freshIds(root);
   const before = view.lanes.map((l) => l.cells);
   const laneNode = (cells: LaneCell[], laneId?: string) => seqNode(cells, laneId ?? id(), id);
-  /** A lane as a sequence, inside the ? on the whole lane when it has one (B-136). */
+  /** A lane as a sequence, inside the ? and the mixer nodes on the whole lane when it has them (B-136, B-172). */
   const wrapped = (cells: LaneCell[], lane?: Lane): PatternNode => {
     const seq = laneNode(cells, lane?.id);
-    if (!lane?.degrade) return seq;
-    const { id: degradeId, amount, seed } = lane.degrade;
-    return { id: degradeId, type: 'degrade', amount, seed, child: seq };
+    return lane ? wrapLane(lane, seq) : seq;
   };
   const changed = before.flatMap((cells, l) => (cells.every((c, i) => sameCell(c, after[l][i])) ? [] : [l]));
 

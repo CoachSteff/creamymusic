@@ -104,7 +104,8 @@
   margin: -3px;
 }
 /* The ? on a whole row (B-136), beside its sound: as the code writes it, with its amount. */
-.cm-grid-chance {
+.cm-grid-chance,
+.cm-grid-mixer {
   margin-inline-start: 4px;
   color: var(--cm-fg-soft);
 }

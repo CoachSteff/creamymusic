@@ -74,6 +74,8 @@ export function StepGrid({ live }: { live: LiveCode }) {
     view.lanes.some((l) => l.cells.length * spanOf(sound) === steps && l.cells[i].value === sound && (l.cells[i].degrade || l.degrade))
   /** The amount of the ? on the whole row of `sound` (bd*4?), when it has one. */
   const rowChance = (sound: Value) => view.grid.rows.find((r) => r.sound === sound && (r.span ?? 1) === spanOf(sound))?.degrade
+  /** The mixer settings of the row of `sound` (bd*4^gain(0.5), B-172), such as "gain 0.5, muted". */
+  const rowMixer = (sound: Value) => view.grid.rows.find((r) => r.sound === sound && (r.span ?? 1) === spanOf(sound))?.mixer
   /** The first column of the cell of `sound` that covers column `col`. */
   const startOf = (sound: Value, col: number) => col - (col % spanOf(sound))
   const fr = Math.min(focus[0], sounds.length - 1)
@@ -152,6 +154,7 @@ export function StepGrid({ live }: { live: LiveCode }) {
             const span = spanOf(sound)
             const own = steps / span
             const chance = rowChance(sound)
+            const mixer = rowMixer(sound)
             return (
               <div key={`${typeof sound}:${label(sound)}`} role="row" className="cm-grid-row" style={columns}>
                 <span role="rowheader" className="cm-grid-sound">
@@ -163,6 +166,12 @@ export function StepGrid({ live }: { live: LiveCode }) {
                       </span>
                       <span className="sr-only">, {chanceWords(chance)}</span>
                     </>
+                  )}
+                  {mixer && (
+                    <span className="cm-grid-mixer" data-testid="row-mixer">
+                      <span className="sr-only">, </span>
+                      {mixer}
+                    </span>
                   )}
                 </span>
                 {Array.from({ length: own }, (_, i) => {
