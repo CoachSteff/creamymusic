@@ -8,7 +8,7 @@
 // in those view steps, and an edit keeps every lane's own step count.
 
 import type { Operation } from './ops.ts';
-import { cellNode, freshIds, outerId, polymeterReason, readLanes, spanOf, wrapLane, type Lane, type LaneCell } from './grid.ts';
+import { cellNode, freshIds, isSoloedLane, newLane, outerId, polymeterReason, readLanes, spanOf, wrapLane, type Lane, type LaneCell } from './grid.ts';
 import { noteName, noteNumber } from './notes.ts';
 import { findNode, type PatternDocument, type PatternNode, type Value } from './tree.ts';
 
@@ -156,10 +156,17 @@ function misfit(view: Shown, pitch: number, step: number, length: number, self?:
  * `steps` steps with room for it, its own lane first, else in a new lane. Steps here are the lane's own. The note
  * keeps its node id; the rest it lands on gives its id to the step the note left.
  */
-function relocate(after: LaneCell[][], cell: LaneCell, step: number, steps: number, from?: { lane: number; step: number }) {
+function relocate(
+  after: LaneCell[][],
+  cell: LaneCell,
+  step: number,
+  steps: number,
+  from?: { lane: number; step: number },
+  allowed: (lane: number) => boolean = () => true,
+) {
   if (from) lift(after[from.lane], from.step);
   const order = from ? [from.lane, ...after.keys()].filter((l, i) => i === 0 || l !== from.lane) : [...after.keys()];
-  let target = order.find((l) => after[l].length === steps && roomAt(after[l], step, span(cell)));
+  let target = order.find((l) => after[l].length === steps && allowed(l) && roomAt(after[l], step, span(cell)));
   if (target === undefined) {
     after.push(Array.from({ length: steps }, () => ({ value: null })));
     target = after.length - 1;
@@ -174,9 +181,10 @@ function relocate(after: LaneCell[][], cell: LaneCell, step: number, steps: numb
 /**
  * The one operation that turns the lanes of `view` into `after`. One changed lane is replaced on its own, or just
  * its changed step when that is all; a new lane on its own is inserted into the stack; anything else replaces the
- * whole stack. With `drop`, a lane left with only rests is deleted from the stack.
+ * whole stack. With `drop`, a lane left with only rests is deleted from the stack; with `solo`, a new lane is soloed
+ * when another one is (B-177).
  */
-function operation(root: PatternNode, view: Shown, after: LaneCell[][], drop = false): Operation {
+function operation(root: PatternNode, view: Shown, after: LaneCell[][], drop = false, solo = false): Operation {
   const id = freshIds(root);
   const before = view.lanes.map((l) => l.cells);
   const laneNode = (cells: LaneCell[], laneId?: string) => seqNode(cells, laneId ?? id(), id);
@@ -204,15 +212,19 @@ function operation(root: PatternNode, view: Shown, after: LaneCell[][], drop = f
     return { op: 'replace', id: lane.id, node: laneNode(after[l], lane.id) };
   }
   if (view.stacked && after.length === before.length + 1 && changed.length === 0)
-    return { op: 'insert', parentId: view.rootId, index: before.length, node: laneNode(after[before.length]) };
+    return { op: 'insert', parentId: view.rootId, index: before.length, node: newLane(view.lanes, laneNode(after[before.length]), id, solo) };
 
   const children = after.map((cells, l) => {
     if (l < before.length && !changed.includes(l)) return structuredClone(findNode(root, outerId(view.lanes[l]))!);
-    return wrapped(cells, view.lanes[l]);
+    return l < before.length ? wrapped(cells, view.lanes[l]) : newLane(view.lanes, laneNode(cells), id, solo);
   });
   const stack: PatternNode = { id: view.stacked ? view.rootId : id(), type: 'stack', children };
   return { op: 'replace', id: root.id, node: stack };
 }
+
+/** Whether lane `lane` (a new one past the view's lanes too) is heard: no layer is soloed, or it is (B-177). */
+const audible = (view: Shown) => (lane: number) =>
+  lane >= view.lanes.length || isSoloedLane(view.lanes[lane]) || !view.lanes.some(isSoloedLane);
 
 const copyLanes = (view: Shown) => view.lanes.map((l) => l.cells.map((c) => ({ ...c })));
 const noteAt = (view: Shown, from: { lane: number; step: number }) =>
@@ -280,9 +292,10 @@ export function addNote(root: PatternNode, view: Shown, to: { pitch: number; ste
   const like = view.roll.notes[0]?.value;
   const value = like === undefined ? noteName(to.pitch) : valueAt(like, to.pitch);
   const after = copyLanes(view);
+  // Under solo (B-177) a new note goes into a soloed lane, else into a new lane soloed too, so it is heard.
   const lane = after.findIndex((cells, l) => {
     const { unit } = unitOf(view, l);
-    return to.step % unit === 0 && isFree(cells[to.step / unit]) && !misfit(view, to.pitch, to.step, unit);
+    return audible(view)(l) && to.step % unit === 0 && isFree(cells[to.step / unit]) && !misfit(view, to.pitch, to.step, unit);
   });
   if (lane >= 0) {
     // The note takes the place, and the node id, of the rest (a ? on that rest goes, as in the step grid).
@@ -292,9 +305,9 @@ export function addNote(root: PatternNode, view: Shown, to: { pitch: number; ste
   } else {
     const reason = misfit(view, to.pitch, to.step, 1);
     if (reason) return { ok: false, reason };
-    relocate(after, { value }, to.step, view.roll.steps);
+    relocate(after, { value }, to.step, view.roll.steps, undefined, audible(view));
   }
-  return { ok: true, value, op: operation(root, view, after) };
+  return { ok: true, value, op: operation(root, view, after, false, true) };
 }
 
 /** The one operation that removes the note at (`from.lane`, `from.step`) (B-103): its steps become rests, or its lane goes when nothing else is left in it. */
