@@ -2,7 +2,9 @@
 // computer keyboard's A row (only while the panel has the focus, so typing code never sounds a note) and by MIDI
 // input where the platform has Web MIDI. Notes the playing pattern sounds light up, following the audible time
 // (B-019). Live notes go to the transport through `live.keys`, beside the scheduler. It is a tool panel with
-// layout key `keys` and a canvas view (B-076) with the same id.
+// layout key `keys` and a canvas view (B-076) with the same id. The 25 keys are one Tab stop with a roving tabindex
+// (B-123, the WAI-ARIA APG pattern): Tab lands on the last focused key, or middle C, the arrows move by a
+// semitone, Home and End go to the ends, and Space or Enter plays the focused key while held.
 
 import { createPlatform, type Capability, type MidiConnection, type Platform } from '@creamymusic/platform'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
@@ -13,6 +15,7 @@ import {
   clampOctave,
   COMPUTER_KEYS,
   DEFAULT_OCTAVE,
+  KEY_COUNT,
   keyLabel,
   lowestNote,
   MAX_OCTAVE,
@@ -51,6 +54,9 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   const [instrument, setInstrument] = useState<string>('triangle')
   const [samples, setSamples] = useState<string[]>([])
   const [midi, setMidi] = useState<Midi>({ state: 'checking' })
+  // The roving key, by position: the buttons are keyed by position too, so the focused one survives an octave
+  // shift. Position 12 is middle C at the default octave.
+  const [roving, setRoving] = useState(12)
 
   // The notes held now, by who holds them; a ref so every handler sees the latest, a counter to re-render.
   const held = useRef(new Map<string, number>())
@@ -101,6 +107,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   // The pattern's sounding notes, read every frame and written straight onto the keys, so a key lights in the
   // frame its note is heard rather than one React commit later.
   const bed = useRef<HTMLDivElement>(null)
+  const bedKeys = () => bed.current?.querySelectorAll<HTMLButtonElement>('.cm-key') ?? []
   useEffect(() => {
     let frame = 0
     const tick = () => {
@@ -153,16 +160,41 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     setMidi({ state: 'connected', inputs: inputs.map((i) => i.name || i.id) })
   }
 
-  const shift = (by: number) => setOctave((o) => clampOctave(o + by))
+  // A key held by Space or Enter is held by that physical key, not by the button under focus, whose note an octave
+  // shift changes; a shift lets it go.
+  const buttonHold = (key: string) => `button:${key === ' ' ? 'Space' : 'Enter'}`
+  const shift = (by: number) => {
+    releaseAll('button:')
+    setOctave((o) => clampOctave(o + by))
+  }
+
+  // A keyup lost to another window would leave a note sounding, so leaving the window lets go of the keys.
+  useEffect(() => {
+    const leave = () => {
+      releaseAll('key:')
+      releaseAll('button:')
+    }
+    window.addEventListener('blur', leave)
+    return () => window.removeEventListener('blur', leave)
+  })
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const target = e.target as HTMLElement
     if (target.closest('select, input, textarea')) return
     const keyNote = target.dataset.note
+    if (keyNote !== undefined && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault()
+      const at = Number(target.dataset.index)
+      const to = e.key === 'Home' ? 0 : e.key === 'End' ? KEY_COUNT - 1 : Math.min(KEY_COUNT - 1, Math.max(0, at + (e.key === 'ArrowLeft' ? -1 : 1)))
+      if (to === at) return
+      setRoving(to)
+      bedKeys()[to]?.focus()
+      return
+    }
     if (keyNote !== undefined && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault()
-      if (!e.repeat) press(`button:${keyNote}`, Number(keyNote), 'key')
+      if (!e.repeat && !held.current.has(buttonHold(e.key))) press(buttonHold(e.key), Number(keyNote), 'key')
       return
     }
     const offset = COMPUTER_KEYS[e.code]
@@ -174,13 +206,14 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     else if (!held.current.has(`key:${e.code}`)) press(`key:${e.code}`, lowestNote(current.current.octave) + offset, 'key')
   }
   const onKeyUp = (e: KeyboardEvent<HTMLDivElement>) => {
-    const keyNote = (e.target as HTMLElement).dataset.note
-    if (keyNote !== undefined && (e.key === 'Enter' || e.key === ' ')) release(`button:${keyNote}`)
+    if (e.key === 'Enter' || e.key === ' ') release(buttonHold(e.key))
     release(`key:${e.code}`)
   }
 
   const keyDown = (e: PointerEvent<HTMLButtonElement>, note: number) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
+    // WebKit does not focus a button on click; the pressed key takes the focus, so it becomes the roving key.
+    e.currentTarget.focus({ preventScroll: true })
     press(`pointer:${e.pointerId}`, note, 'pointer')
   }
   const keyEnter = (e: PointerEvent<HTMLButtonElement>, note: number) => {
@@ -201,7 +234,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
       role="group"
       aria-label="Piano keyboard"
       aria-describedby={helpId}
-      tabIndex={0}
+      tabIndex={-1}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
       onBlur={(e) => {
@@ -266,19 +299,26 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
         </p>
       </div>
       <p id={helpId} className="cm-soft cm-keys-help">
-        With the keyboard focused, the A row plays: A W S E D F T G Y H U J K. Z and X shift the octave.
+        With the keyboard focused, the A row plays: A W S E D F T G Y H U J K. Z and X shift the octave. On a key, the
+        arrows move between keys and Space or Enter plays it.
       </p>
       <div ref={bed} className="cm-keys-bed" style={{ ['--cm-keys-whites' as string]: keys.filter((k) => !k.black).length }}>
-        {keys.map((k) => (
+        {keys.map((k, i) => (
           <button
-            key={k.note}
+            key={i}
             type="button"
-            tabIndex={0}
+            tabIndex={i === roving ? 0 : -1}
             className={`cm-key ${k.black ? 'cm-key-black' : 'cm-key-white'}`}
             style={{ ['--cm-key-i' as string]: k.white }}
             aria-label={k.label}
             aria-pressed={notesHeld.has(k.note)}
             data-note={k.note}
+            data-index={i}
+            onFocus={() => {
+              // Focus moving to another key lets go of a key held by Space or Enter.
+              releaseAll('button:')
+              setRoving(i)
+            }}
             onPointerDown={(e) => keyDown(e, k.note)}
             onPointerEnter={(e) => keyEnter(e, k.note)}
             onPointerUp={keyUp}
