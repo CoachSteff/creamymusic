@@ -460,3 +460,24 @@ test('9. "Move to project" moves a song to another project, keeps it open with i
   const stored = await library(page)
   expect(stored.projects[2].songs[1]).toMatchObject({ id: 's2', name: 'Song 2' })
 })
+
+test('10. a drag cancelled with Escape moves nothing, and the next click on a song opens it (B-113)', async ({ page }) => {
+  await fresh(page)
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'New song in My project' }).click()
+  const a = (await item(page, 'Song 3').boundingBox())!
+  const b = (await item(page, 'Song 1').boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.25, { steps: 5 })
+  await expect(item(page, 'Song 1')).toHaveClass(/cm-drop-before/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cm-drop-before, .cm-drop-after, .cm-drop-end')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', 'Song 3'])
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-current', 'true')
+
+  await item(page, 'Song 2').click()
+  await expect(item(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
+  await item(page, 'Song 1').click()
+  await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
+})

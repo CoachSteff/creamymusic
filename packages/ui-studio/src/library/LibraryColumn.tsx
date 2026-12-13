@@ -12,7 +12,8 @@ type Item = { id: string; kind: 'project' | 'song'; name: string; project: strin
 type Undo = { before: Library; after: Library; id: string }
 /** Where a dragged song would land: before or after a song, or at the end of a project. */
 type Drop = { id: string; place: 'before' | 'after' | 'end' }
-type Drag = { id: string; pointer: number; x: number; y: number; moving: boolean }
+/** `cancelled`: Escape ended it; the press still runs to its pointerup, which then drops nothing. */
+type Drag = { id: string; pointer: number; x: number; y: number; moving: boolean; cancelled?: boolean }
 
 // A press that travels less than this is a click, not a drag.
 const DRAG_START = 4
@@ -140,7 +141,7 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       const d = drag.current
-      if (!d || e.pointerId !== d.pointer) return
+      if (!d || e.pointerId !== d.pointer || d.cancelled) return
       if (!d.moving && Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_START) return
       d.moving = true
       dragged.current = true
@@ -149,14 +150,24 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
     const onUp = (e: PointerEvent) => {
       const d = drag.current
       if (!d || e.pointerId !== d.pointer) return
-      if (d.moving) finishDrag(dropAt(e.clientX, e.clientY))
+      if (d.moving && !d.cancelled) finishDrag(dropAt(e.clientX, e.clientY))
       else drag.current = null
       // A click follows this pointerup on the same item only; any other is a new press.
       setTimeout(() => (dragged.current = false))
     }
+    // Escape keeps the press until its pointerup, so the click that follows is still swallowed and the next one
+    // opens a song. A pointercancel has no click after it, so it ends the press at once.
     const onCancel = (e: PointerEvent | globalThis.KeyboardEvent) => {
-      if (!drag.current || ('key' in e && e.key !== 'Escape')) return
-      drag.current = null
+      const d = drag.current
+      if (!d) return
+      if ('key' in e) {
+        if (e.key !== 'Escape') return
+        d.cancelled = true
+      } else {
+        if (e.pointerId !== d.pointer) return
+        drag.current = null
+        dragged.current = false
+      }
       setDrop(null)
     }
     window.addEventListener('pointermove', onMove)
