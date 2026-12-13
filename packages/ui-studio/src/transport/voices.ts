@@ -16,19 +16,21 @@ const DRUMS: Record<string, SoundParams> = {
 
 const NOTE: SoundParams = { s: 'triangle', gain: 0.4, attack: 0.005, decay: 0.2, sustain: 0.5, release: 0.1 }
 
+// What the pattern set, without explicit undefineds, which would wipe a default (bd's note 36, NOTE's gain 0.4).
+const defined = (params: SoundParams): SoundParams =>
+  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined))
+
 export function voice(event: SoundEvent, bank: BankIndex): SoundEvent {
   const s = event.params.s
-  if (s === undefined) return { ...event, params: { ...NOTE, ...event.params, s: NOTE.s } }
+  if (s === undefined) return { ...event, params: { ...NOTE, ...defined(event.params), s: NOTE.s } }
   const colon = s.indexOf(':')
   const name = colon < 0 ? s : s.slice(0, colon)
   const count = bank.counts[name]
   if (!count) {
     const drum = DRUMS[name]
     if (!drum) return event
-    // Keep what the pattern set (gain, attack, ...) over the stand-in's defaults, but not an explicit
-    // undefined, which would wipe a default such as bd's note 36; the stand-in keeps its own synth.
-    const set = Object.fromEntries(Object.entries(event.params).filter(([, v]) => v !== undefined))
-    return { ...event, params: { ...drum, ...set, s: drum.s } }
+    // Keep what the pattern set (gain, attack, ...) over the stand-in's defaults; it keeps its own synth.
+    return { ...event, params: { ...drum, ...defined(event.params), s: drum.s } }
   }
   return bankVoice(event, bank)
 }

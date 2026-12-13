@@ -114,4 +114,10 @@ describe('voice', () => {
     expect(voice(e('sd'), empty).params).toMatchObject({ s: 'noise', lpf: 5000, gain: 0.5, attack: 0.001 })
     expect(voice({ time: 0, duration: 0.25, params: { s: 'sd', gain: 0.123 } }, empty).params).toMatchObject({ gain: 0.123, attack: 0.001, decay: 0.15 })
   })
+
+  it('keeps the note defaults when the pattern passes an undefined parameter (B-097)', () => {
+    const params = voice({ time: 0, duration: 0.25, params: { note: 64, gain: undefined, attack: undefined } }, bank).params
+    expect(params).toMatchObject({ s: 'triangle', note: 64, gain: 0.4, attack: 0.005, decay: 0.2, sustain: 0.5, release: 0.1 })
+    expect(voice({ time: 0, duration: 0.25, params: { note: 64, gain: 0.7 } }, bank).params.gain).toBe(0.7)
+  })
 })
