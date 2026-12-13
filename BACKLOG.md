@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 236
+next_id: 237
 last_groomed: 2026-12-12
 ---
 
@@ -25,20 +25,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. Each layer's notes in the roll carry their track colour (docs/design.md, Track colours), and every step number is centred over its column (Playwright measure, 3 browsers, design-check PASS).
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-plain-quartz · attempt: 1
-
-### B-230 Give the About dialog the raised surface and one link style  `P3`
-- Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
-- Done when:
-  1. The About dialog uses --cm-raised as docs/design.md says for dialogs, and Show MIDI outputs uses the same link style as the other links in it; design-check PASS, axe 0.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-gentle-cloud · attempt: 1
-
-### B-224 Keep Cmd/Ctrl+Enter from playing behind an open dialog  `P3`
-- Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
-- Done when:
-  1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-gentle-cloud · attempt: 1
 
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
 - Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
@@ -83,6 +69,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-236 Give the link button one base rule with explicit variants  `P4`
+- Added: 2026-12-13 · source: B-230 worker 261213-gentle-cloud
+- Done when:
+  1. layout.css defines .cm-link-button once, as a base rule, with named variants for the footer and About in place of a later rule that overrides it; screenshots of the footer and About are unchanged; design-check PASS.
+
 ### B-234 Give a clicked arrangement clip the keys in Safari  `P3`
 - Added: 2026-12-13 · source: B-219 hand-back (candidate D), lead 8 261213-fleet-trail
 - Done when:
@@ -624,6 +615,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-224 Keep Cmd/Ctrl+Enter from playing behind an open dialog  `P3`
+- Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
+- Done when:
+  1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge of b230 (2c5456d): editor/shortcuts.ts modalOpen() (dialog:modal, falling back to dialog[open] and aria-modal; 4 vitest cases); while a modal is open, LivePanel keeps the key from the page but leaves the transport alone; new transport-keys.pw.ts case (no play and no stop behind About; both work after Close). Firefox failed it before the fix. The lead's run on merged main of transport-keys, about and axe-about in 3 browsers: 18 passed. Worker full chromium 406/0/10; npm test 1326. Lead review only (deadline).
+
+### B-230 Give the About dialog the raised surface and one link style  `P3`
+- Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
+- Done when:
+  1. The About dialog uses --cm-raised as docs/design.md says for dialogs, and Show MIDI outputs uses the same link style as the other links in it; design-check PASS, axe 0.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge of b230 (2c5456d): .cm-about uses --cm-raised; Show MIDI outputs and Restart MIDI use the blue underlined link style of the other links in About; design-check 272/0 PASS; axe 'about' 9/9 (3 themes x 3 browsers); screenshots at 1800x1040 in light and dark, with and without MIDI outputs, checked by the lead. Lead review only (deadline).
+
 ### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
 - Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
 - Done when:
