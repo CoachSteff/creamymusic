@@ -344,3 +344,29 @@ test('the keyboard is also a canvas view, Cmd/Ctrl+5, and plays there', async ({
   await canvas.getByRole('button', { name: 'G4', exact: true }).click()
   await expect.poll(() => ons(page)).toEqual([67])
 })
+
+test('in light, dark and stage every sharp key is darker than every natural key', async ({ page }) => {
+  // B-124: piano convention. Relative luminance by the WCAG formula, on each key's computed background, read once
+  // the theme's background transitions have finished.
+  await open(page)
+  const select = page.getByRole('combobox', { name: 'Theme' })
+  for (const t of ['light', 'dark', 'stage'] as const) {
+    await select.selectOption(t)
+    await expect(page.locator('html')).toHaveClass(`theme-${t}`)
+    const { sharps, naturals } = await page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map((a) => a.finished))
+      const lum = (el: Element) => {
+        const [r, g, b] = getComputedStyle(el).backgroundColor.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+          const c = Number(v) / 255
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const of = (sel: string) => [...document.querySelectorAll(`[data-testid="keys-panel"] ${sel}`)].map(lum)
+      return { sharps: of('.cm-key-black'), naturals: of('.cm-key-white') }
+    })
+    expect(sharps, t).toHaveLength(10)
+    expect(naturals, t).toHaveLength(15)
+    expect(Math.max(...sharps), t).toBeLessThan(Math.min(...naturals))
+  }
+})
