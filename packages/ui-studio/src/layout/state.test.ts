@@ -36,6 +36,12 @@ describe('layout state', () => {
     expect(loadLayout(memory(JSON.stringify({ sizes: { mixer: 420 } }))).sizes.mixer).toBe(420)
   })
 
+  it('gives a stored keyboard at the old default height the new default (B-214)', () => {
+    expect(loadLayout(memory(JSON.stringify({ sizes: { keys: 240 } }))).sizes.keys).toBe(defaultLayout.sizes.keys)
+    expect(defaultLayout.sizes.keys).toBeGreaterThan(240)
+    expect(loadLayout(memory(JSON.stringify({ sizes: { keys: 300 } }))).sizes.keys).toBe(300)
+  })
+
   it('drops the Timeline panel of a layout stored before B-210', () => {
     const l = loadLayout(memory(JSON.stringify({ open: { mixer: true, timeline: true }, sizes: { timeline: 300 } })))
     expect(l.open).toEqual({ ...defaultLayout.open, mixer: true })

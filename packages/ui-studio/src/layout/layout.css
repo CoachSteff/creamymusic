@@ -543,3 +543,23 @@
     min-height: var(--cm-touch);
   }
 }
+
+/* The canvas (B-214): the live panel fills the code panel's body with the Play row at its top. Below it the code
+   editor, or another view, takes the rest of the height. A view is a size container, so it scales its cells with
+   the canvas (cqi, cqh) up to a maximum; one taller than that space scrolls inside it, under the Play row. The
+   padding keeps focus edges inside the scroll box; the margin takes it back out of the layout. */
+.cm-live {
+  height: 100%;
+}
+.cm-live-code,
+.cm-canvas-view {
+  flex: 1;
+  min-width: 0;
+  min-height: 12rem;
+}
+.cm-canvas-view {
+  container-type: size;
+  overflow: auto;
+  padding: 3px;
+  margin: -3px;
+}

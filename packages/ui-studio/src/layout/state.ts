@@ -30,12 +30,13 @@ export const limits: Record<SizeKey, readonly [min: number, max: number]> = {
 export const defaultLayout: LayoutState = {
   open: { grid: false, pianoRoll: false, arp: false, keys: false, mixer: false },
   library: false,
-  sizes: { chat: 360, library: 240, grid: 220, pianoRoll: 200, arp: 200, keys: 240, mixer: 272 },
+  sizes: { chat: 360, library: 240, grid: 220, pianoRoll: 200, arp: 200, keys: 264, mixer: 272 },
 }
 
 // Defaults a panel had before, which a stored layout still holds when the user never resized it. Such a value
-// loads as today's default (B-211: the mixer grew from 200 px so each strip shows whole).
-const formerDefaults: Partial<Record<SizeKey, number>> = { mixer: 200 }
+// loads as today's default (B-211: the mixer grew from 200 px so each strip shows whole; B-214: the keyboard grew
+// from 240 px so its keys show whole).
+const formerDefaults: Partial<Record<SizeKey, number>> = { mixer: 200, keys: 240 }
 
 export function clampSize(key: SizeKey, px: number): number {
   const [min, max] = limits[key]
