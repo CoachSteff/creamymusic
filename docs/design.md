@@ -18,6 +18,8 @@ The files that belong to this spec:
 | [`scripts/design-check.mjs`](../scripts/design-check.mjs) | resolves the formulas, checks WCAG AA, checks this file and the specimen against them |
 | [`docs/design/specimen.html`](design/specimen.html) | the three themes side by side; `?theme=light`, `?theme=dark` or `?theme=stage` shows one |
 | [`docs/design/specimen-light.png`](design/specimen-light.png), [`-dark`](design/specimen-dark.png), [`-stage`](design/specimen-stage.png), [`-all`](design/specimen-all.png) | screenshots, headless Chrome, 560 px wide per theme |
+| [`docs/design/controls-light.png`](design/controls-light.png), [`-dark`](design/controls-dark.png), [`-stage`](design/controls-stage.png); [`docs/design/astryx-light.png`](design/astryx-light.png), [`-dark`](design/astryx-dark.png), [`-stage`](design/astryx-stage.png) | the specimen's control sections, from `SHOTS=1` (`e2e/controls.pw.ts`) and `SPECIMEN_SHOTS=1` (`e2e/specimen.pw.ts`) |
+| [`docs/design/studio/`](design/studio/), [`docs/design/templates/`](design/templates/) | the studio's screens and the design system's templates beside them: see "The screens, beside the templates" |
 | [`docs/design/contrast.txt`](design/contrast.txt) | the saved output of the check |
 
 Run `node scripts/design-check.mjs` after any change. `--table` prints the token table below and `--css` prints the
@@ -247,7 +249,7 @@ Differences, each kept on purpose:
    in the sidebar head would fold into an icon and the audience would not read the product's name.
 2. **The Panels toggles live in the top bar**, where the framework keeps no layout toggles. The demo script docks
    panels from there; each docked panel also closes from its own header (Hide), as the framework asks. A closed
-   tool panel has no rail of its own yet.
+   tool panel has no rail of its own yet (B-243).
 3. **The theme switch is a select (Light, Dark, Stage)**, not three icons for system, light and dark: Stage is the
    studio's third theme and has no icon in the framework. There is no language switch, avatar or Share menu: the
    studio is English only and has no accounts.
@@ -261,13 +263,70 @@ Differences, each kept on purpose:
 6. **The view has 8 px around its panel cards**, not the framework's 16 to 24 px, so the canvas keeps its width for
    the step grid and the piano roll (B-214, B-231).
 7. **The status bar's left holds About and Source on GitHub**, not state. The transport's state (playing, samples
-   loaded) stays in the canvas's Play row (B-212), where the performer looks.
+   loaded) stays in the canvas's Play row (B-212), where the performer looks. State on the left is B-241.
 8. **The signature is plain text**, without the mark and the link to coachsteff.live: no CoachSteff logo enters
    this repository (the design system's `TRADEMARKS.md`), and the studio keeps the signature it showed. The About
-   dialog does not end with the signature card yet.
+   dialog does not end with the signature card yet (B-242).
 9. **No sheets on small screens**: below 1024 px the panels stay docked, below 768 px the library stays a column,
    and the desktop app has no View > Status Bar item yet. The studio is built for the desktop from 1024 px
-   (`e2e/canvas-width.pw.ts`).
+   (`e2e/canvas-width.pw.ts`). Sheets are B-245, the menu item B-244.
+
+### The screens, beside the templates (B-079, B-220)
+
+Every studio screen this spec shows is photographed from a cold load of the starter song, as the audience sees it,
+in each theme at the demo screen's two sizes (1800x1169 full screen and 1800x1040 windowed) and at 1440x900, all at
+devicePixelRatio 2. `npm run screenshots -w @creamymusic/ui-studio` regenerates them
+([`e2e/screenshots.pw.ts`](../packages/ui-studio/e2e/screenshots.pw.ts), skipped unless `SCREENSHOTS=1`); the
+screens themselves are listed once, in [`e2e/design-screens.ts`](../packages/ui-studio/e2e/design-screens.ts).
+[`e2e/design-screens.pw.ts`](../packages/ui-studio/e2e/design-screens.pw.ts) checks the same screens in the three
+browsers: no clipped text at any of the three sizes, axe with no violations in every theme (apart from the brand
+pairs the design check accepts), and from a cold load to Play a layout shift under 0.1 (Chromium measures it; in
+Firefox and WebKit the shell's boxes must hold still).
+
+| Screen | Light | Dark | Stage |
+|---|---|---|---|
+| Code | [1800x1169](design/studio/code-light-1800x1169.png) · [1800x1040](design/studio/code-light-1800x1040.png) · [1440x900](design/studio/code-light-1440x900.png) | [1800x1169](design/studio/code-dark-1800x1169.png) · [1800x1040](design/studio/code-dark-1800x1040.png) · [1440x900](design/studio/code-dark-1440x900.png) | [1800x1169](design/studio/code-stage-1800x1169.png) · [1800x1040](design/studio/code-stage-1800x1040.png) · [1440x900](design/studio/code-stage-1440x900.png) |
+| Arrange | [1800x1169](design/studio/arrange-light-1800x1169.png) · [1800x1040](design/studio/arrange-light-1800x1040.png) · [1440x900](design/studio/arrange-light-1440x900.png) | [1800x1169](design/studio/arrange-dark-1800x1169.png) · [1800x1040](design/studio/arrange-dark-1800x1040.png) · [1440x900](design/studio/arrange-dark-1440x900.png) | [1800x1169](design/studio/arrange-stage-1800x1169.png) · [1800x1040](design/studio/arrange-stage-1800x1040.png) · [1440x900](design/studio/arrange-stage-1440x900.png) |
+| Step grid | [1800x1169](design/studio/step-grid-light-1800x1169.png) · [1800x1040](design/studio/step-grid-light-1800x1040.png) · [1440x900](design/studio/step-grid-light-1440x900.png) | [1800x1169](design/studio/step-grid-dark-1800x1169.png) · [1800x1040](design/studio/step-grid-dark-1800x1040.png) · [1440x900](design/studio/step-grid-dark-1440x900.png) | [1800x1169](design/studio/step-grid-stage-1800x1169.png) · [1800x1040](design/studio/step-grid-stage-1800x1040.png) · [1440x900](design/studio/step-grid-stage-1440x900.png) |
+| Piano roll | [1800x1169](design/studio/piano-roll-light-1800x1169.png) · [1800x1040](design/studio/piano-roll-light-1800x1040.png) · [1440x900](design/studio/piano-roll-light-1440x900.png) | [1800x1169](design/studio/piano-roll-dark-1800x1169.png) · [1800x1040](design/studio/piano-roll-dark-1800x1040.png) · [1440x900](design/studio/piano-roll-dark-1440x900.png) | [1800x1169](design/studio/piano-roll-stage-1800x1169.png) · [1800x1040](design/studio/piano-roll-stage-1800x1040.png) · [1440x900](design/studio/piano-roll-stage-1440x900.png) |
+| Arpeggiator | [1800x1169](design/studio/arpeggiator-light-1800x1169.png) · [1800x1040](design/studio/arpeggiator-light-1800x1040.png) · [1440x900](design/studio/arpeggiator-light-1440x900.png) | [1800x1169](design/studio/arpeggiator-dark-1800x1169.png) · [1800x1040](design/studio/arpeggiator-dark-1800x1040.png) · [1440x900](design/studio/arpeggiator-dark-1440x900.png) | [1800x1169](design/studio/arpeggiator-stage-1800x1169.png) · [1800x1040](design/studio/arpeggiator-stage-1800x1040.png) · [1440x900](design/studio/arpeggiator-stage-1440x900.png) |
+| Keyboard | [1800x1169](design/studio/keyboard-light-1800x1169.png) · [1800x1040](design/studio/keyboard-light-1800x1040.png) · [1440x900](design/studio/keyboard-light-1440x900.png) | [1800x1169](design/studio/keyboard-dark-1800x1169.png) · [1800x1040](design/studio/keyboard-dark-1800x1040.png) · [1440x900](design/studio/keyboard-dark-1440x900.png) | [1800x1169](design/studio/keyboard-stage-1800x1169.png) · [1800x1040](design/studio/keyboard-stage-1800x1040.png) · [1440x900](design/studio/keyboard-stage-1440x900.png) |
+| Library and mixer open | [1800x1169](design/studio/library-mixer-light-1800x1169.png) · [1800x1040](design/studio/library-mixer-light-1800x1040.png) · [1440x900](design/studio/library-mixer-light-1440x900.png) | [1800x1169](design/studio/library-mixer-dark-1800x1169.png) · [1800x1040](design/studio/library-mixer-dark-1800x1040.png) · [1440x900](design/studio/library-mixer-dark-1440x900.png) | [1800x1169](design/studio/library-mixer-stage-1800x1169.png) · [1800x1040](design/studio/library-mixer-stage-1800x1040.png) · [1440x900](design/studio/library-mixer-stage-1440x900.png) |
+
+The same spec photographs the design system's matching templates (v2.0.0, `0ae066a`) at 1800x1040, light and dark
+(the templates have no stage theme), with the self-hosted Fraunces and Inter and no network. The CoachSteff mark
+beside the signature and the logo images are hidden before each capture: no CoachSteff logo enters this repository.
+The templates' lucide icons stay.
+
+| Template | Light | Dark | The studio screen it matches |
+|---|---|---|---|
+| `templates/canvas-studio.html`, the main one | [light](design/templates/canvas-studio-light.png) | [dark](design/templates/canvas-studio-dark.png) | every canvas view above, Code first |
+| `templates/library.html` | [light](design/templates/library-light.png) | [dark](design/templates/library-dark.png) | Library and mixer open (the library is a column, not a page) |
+| `templates/settings.html` | [light](design/templates/settings-light.png) | [dark](design/templates/settings-dark.png) | none: the studio has no Settings screen; the About dialog stands in for Info > About |
+
+Side by side, the differences the shell list above does not already cover. None was fixed in this pass: each is
+either the studio's own decision or a change of type or colour that is not safe the evening before the demo.
+
+10. **Type.** The templates set titles in Fraunces and text in Inter; the studio names both but never loads them, so
+    it shows Iowan Old Style and the system font (B-247).
+11. **The canvas is a card with a header**, its title and the view switcher in it, inside the padded view. The
+    template's canvas is the view itself, a dotted stage with floating tools, and its one primary action is a pill
+    at the bottom centre. The studio's one primary, Play, sits at the top left of the canvas in the Play row
+    (B-214), where the performer's eye and hand already are, and keeps its rounded-rectangle shape.
+12. **Panel headers** carry a Fraunces title at 16 px (14 px dense) on a header sized by its content. The
+    template's panel head is as tall as the top bar, with an Inter title and an accent icon.
+13. **Controls are comfort size in the chrome**, 32 px with 14 px text, where the template's app density uses small
+    buttons with 12 px text. The studio's "Dense mode" above decides density per panel.
+14. **Pressed toggles and the checked view segment are filled with ink**; the template draws a pressed segment as a
+    raised surface on a tint and a pressed chip as a blue tint. Those are colour choices the studio already made
+    (the contrast check gates them), so rule 12 keeps them.
+15. **The status bar's About and Source on GitHub read as blue links**; the template's status items are soft ink.
+    They are links, and the accent is the colour of a link.
+16. **The library column has bordered action buttons** (New song, New project, Rename, Delete) and a line naming
+    the open song, where the template's sidebar has one quiet create item and a `…` menu per document. The template's
+    library page (folder tiles, rows with a bulk bar) has no counterpart: the studio's songs live in the column.
+17. **There is no Agent panel** beside the canvas until the agent chat is built (B-210), where the template shows its
+    assistant.
 
 ## Type, space, shape and motion
 
