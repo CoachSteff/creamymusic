@@ -115,7 +115,7 @@ test('a MIDI note-on lights and sounds the key, a note-off releases it', async (
   // A fake MIDIAccess with one input; window.fakeMidi(bytes) sends a message from it.
   await page.addInitScript(() => {
     const input = Object.assign(new EventTarget(), { id: 'fake-1', name: 'Fake keys', manufacturer: 'Test', type: 'input' })
-    const access = { inputs: new Map([['fake-1', input]]), outputs: new Map(), sysexEnabled: false }
+    const access = Object.assign(new EventTarget(), { inputs: new Map([['fake-1', input]]), outputs: new Map(), sysexEnabled: false })
     Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { configurable: true, value: async () => access })
     ;(window as unknown as { fakeMidi: (b: number[]) => void }).fakeMidi = (bytes) => {
       const e = new Event('midimessage')
@@ -135,6 +135,70 @@ test('a MIDI note-on lights and sounds the key, a note-off releases it', async (
   await send([0x92, 67, 90])
   await send([0x82, 67, 0])
   expect((await notes(page)).map((n) => `${n.type} ${n.note}`)).toEqual(['on 62', 'off 62', 'on 67', 'off 67'])
+})
+
+test('a MIDI input plugged in after Connect plays without Refresh, and one removed lets go of its notes', async ({ page }) => {
+  // B-122: a fake MIDIAccess that starts with one input. window.plugMidi(id, name, connected) adds or removes an
+  // input and dispatches `statechange` on the access, as a browser does (an unplugged port stays in the map as
+  // 'disconnected'); window.fakeMidi(id, bytes) sends a message from an input.
+  await page.addInitScript(() => {
+    type Port = EventTarget & { id: string; name: string; manufacturer: string; type: string; state: string }
+    const port = (id: string, name: string): Port =>
+      Object.assign(new EventTarget(), { id, name, manufacturer: 'Test', type: 'input', state: 'connected' })
+    const inputs = new Map<string, Port>([['fake-1', port('fake-1', 'Fake keys')]])
+    const access = Object.assign(new EventTarget(), { inputs, outputs: new Map(), sysexEnabled: false })
+    Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { configurable: true, value: async () => access })
+    const w = window as unknown as Record<string, unknown>
+    w.plugMidi = (id: string, name: string, connected: boolean) => {
+      const p = inputs.get(id) ?? port(id, name)
+      p.state = connected ? 'connected' : 'disconnected'
+      inputs.set(id, p)
+      const e = new Event('statechange')
+      Object.defineProperty(e, 'port', { value: p })
+      access.dispatchEvent(e)
+    }
+    w.fakeMidi = (id: string, bytes: number[]) => {
+      const e = new Event('midimessage')
+      Object.defineProperty(e, 'data', { value: new Uint8Array(bytes) })
+      inputs.get(id)!.dispatchEvent(e)
+    }
+  })
+  type Fakes = { plugMidi: (id: string, name: string, on: boolean) => void; fakeMidi: (id: string, b: number[]) => void }
+  const plug = (id: string, name: string, on: boolean) =>
+    page.evaluate(([i, n, o]) => (window as unknown as Fakes).plugMidi(i, n, o), [id, name, on] as const)
+  const send = (id: string, bytes: number[]) => page.evaluate(([i, b]) => (window as unknown as Fakes).fakeMidi(i, b), [id, bytes] as const)
+
+  await open(page)
+  await panel(page).getByRole('button', { name: 'Connect MIDI input' }).click()
+  const status = page.getByTestId('keys-midi')
+  await expect(status).toContainText('MIDI input: Fake keys')
+
+  await plug('fake-2', 'Fake pads', true)
+  await expect(status).toContainText('MIDI input: Fake keys, Fake pads')
+  await send('fake-2', [0x90, 64, 100])
+  await expect(key(page, 'E4')).toHaveAttribute('aria-pressed', 'true')
+  await send('fake-1', [0x90, 60, 100])
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'true')
+
+  // Unplugging the pads with E4 held lets go of E4 only; the keys' C4 still sounds.
+  await plug('fake-2', 'Fake pads', false)
+  await expect(status).toContainText('MIDI input: Fake keys')
+  await expect(status).not.toContainText('Fake pads')
+  await expect(key(page, 'E4')).toHaveAttribute('aria-pressed', 'false')
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'true')
+  expect((await notes(page)).map((n) => `${n.type} ${n.note}`)).toEqual(['on 64', 'on 60', 'off 64'])
+
+  // A message from the unplugged port no longer plays.
+  await send('fake-2', [0x90, 67, 100])
+  await send('fake-1', [0x80, 60, 0])
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'false')
+  expect((await notes(page)).map((n) => `${n.type} ${n.note}`)).toEqual(['on 64', 'on 60', 'off 64', 'off 60'])
+
+  // Plugged back in, it plays again.
+  await plug('fake-2', 'Fake pads', true)
+  await expect(status).toContainText('MIDI input: Fake keys, Fake pads')
+  await send('fake-2', [0x90, 67, 100])
+  await expect(key(page, 'G4')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('without Web MIDI the panel says so and the keys still play', async ({ page, browserName }) => {

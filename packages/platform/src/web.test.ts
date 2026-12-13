@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createWebPlatform, UnavailableError, type WebEnv } from './index.ts'
-import { FakeLocalStorage, FakeMidiPort, fakeMidiAccess, fakeSerialPort } from './fakes.test-util.ts'
+import { FakeLocalStorage, FakeMidiPort, fakeMidiAccess, fakeSerialPort, plugInput } from './fakes.test-util.ts'
 
 const permissions = (state: string) => ({ query: vi.fn(async () => ({ state })) })
 
@@ -48,6 +48,28 @@ describe('midi', () => {
     stop()
     input.receive([0x80, 64, 0])
     expect(got).toEqual([[0x90, 64, 1]])
+  })
+
+  it('reports inputs plugged in or removed after connect, from statechange', async () => {
+    const keys = new FakeMidiPort('in-1', 'Keys')
+    const access = fakeMidiAccess([keys], [])
+    const p = createWebPlatform({ navigator: { requestMIDIAccess: vi.fn(async () => access) } })
+    const midi = await p.midi.connect()
+    const seen: string[][] = []
+    const stop = midi.onInputsChange((inputs) => seen.push(inputs.map((i) => i.id)))
+
+    const pads = new FakeMidiPort('in-2', 'Pads')
+    plugInput(access, pads, true)
+    expect(midi.inputs().map((i) => i.name)).toEqual(['Keys', 'Pads'])
+    // A browser keeps an unplugged port in the map as 'disconnected'; it is no longer an input.
+    plugInput(access, keys, false)
+    expect(midi.inputs().map((i) => i.name)).toEqual(['Pads'])
+    expect(seen).toEqual([['in-1', 'in-2'], ['in-2']])
+
+    stop()
+    plugInput(access, keys, true)
+    expect(seen).toHaveLength(2)
+    expect(midi.inputs()).toHaveLength(2)
   })
 })
 
