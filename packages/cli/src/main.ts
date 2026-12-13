@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DEFAULT_CPS, DEFAULT_SAMPLE_RATE, encodeWav, render, type LoadedBank } from '@creamymusic/audio-engine';
-import { assertDocument, type PatternDocument } from '@creamymusic/core';
+import { assertDocument, isValidCps, MAX_CPS, MIN_CPS, type PatternDocument } from '@creamymusic/core';
 import { parseDocument } from '@creamymusic/mini';
 import { HeadlessHost, serve } from './mcp.ts';
 import { DEFAULT_SAMPLES, loadBankDir } from './samples.ts';
@@ -66,6 +66,12 @@ function number(name: string, value: string | undefined, fallback: number): numb
   return n;
 }
 
+function tempo(value: string | undefined): number {
+  const cps = number('cps', value, DEFAULT_CPS);
+  if (!isValidCps(cps)) throw new UsageError(`--cps must be from ${MIN_CPS} to ${MAX_CPS}, got ${value}`);
+  return cps;
+}
+
 /** Runs the command line `argv` (without node and the script) and returns the exit code. */
 export async function main(argv: string[], io: Io = { stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) }): Promise<number> {
   try {
@@ -90,8 +96,7 @@ export async function main(argv: string[], io: Io = { stdout: (s) => process.std
       for (const k of ['out', 'cycles', 'sample-rate', 'seed', 'json'] as const) {
         if (values[k] !== undefined) throw new UsageError(`--${k} does not apply to cream mcp`);
       }
-      const cps = number('cps', values.cps, DEFAULT_CPS);
-      if (!(cps > 0)) throw new UsageError(`--cps must be above 0, got ${cps}`);
+      const cps = tempo(values.cps);
       const doc = file ? loadPattern(file) : undefined;
       await serve(new HeadlessHost(doc, cps, bank(values.samples, DEFAULT_SAMPLE_RATE, io)));
       return 0;
@@ -103,7 +108,7 @@ export async function main(argv: string[], io: Io = { stdout: (s) => process.std
 
     const spec = {
       cycles: number('cycles', values.cycles, 4),
-      cps: number('cps', values.cps, DEFAULT_CPS),
+      cps: tempo(values.cps),
       sampleRate: number('sample-rate', values['sample-rate'], DEFAULT_SAMPLE_RATE),
       seed: values.seed === undefined ? undefined : number('seed', values.seed, 0),
     };

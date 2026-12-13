@@ -3,7 +3,7 @@ import { RENDER_CYCLES, RENDER_DOC, SEED } from '../test/cases.ts';
 import { renderOffline } from './engine.ts';
 import { soundEvents } from './from-core.ts';
 import { DEFAULT_CPS, DEFAULT_SAMPLE_RATE, frameCount, render } from './render.ts';
-import { query, r } from '@creamymusic/core';
+import { MAX_CPS, MIN_CPS, query, r } from '@creamymusic/core';
 
 describe('render', () => {
   it('renders cycles / cps × sampleRate frames at the default 0.5 cps and 44.1 kHz', async () => {
@@ -33,5 +33,14 @@ describe('render', () => {
     await expect(render(RENDER_DOC, { cycles: 1.5 })).rejects.toThrow(RangeError);
     await expect(render(RENDER_DOC, { cycles: 1, cps: 0 })).rejects.toThrow(RangeError);
     await expect(render(RENDER_DOC, { cycles: 1, sampleRate: 44100.5 })).rejects.toThrow(RangeError);
+  });
+
+  it('renders at MIN_CPS and MAX_CPS and refuses a tempo just outside them (B-134)', async () => {
+    const sampleRate = 3000;
+    expect((await render(RENDER_DOC, { cycles: 1, cps: MIN_CPS, sampleRate })).frames).toBe(frameCount(1, MIN_CPS, sampleRate));
+    expect((await render(RENDER_DOC, { cycles: 1, cps: MAX_CPS, sampleRate })).frames).toBe(frameCount(1, MAX_CPS, sampleRate));
+    for (const cps of [MIN_CPS - 0.001, MAX_CPS + 0.001, Number.NaN, Infinity]) {
+      await expect(render(RENDER_DOC, { cycles: 1, cps, sampleRate })).rejects.toThrow(`cps must be a number from ${MIN_CPS} to ${MAX_CPS}`);
+    }
   });
 });
