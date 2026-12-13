@@ -532,7 +532,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-steady-swan. audio-engine is an engine package: clean-room applies (docs/clean-room.md).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Started: 2026-12-13
-- Done: 2026-12-13 · evidence: Object.hasOwn in voices.ts (counts, DRUMS), worklet.ts count(), audio-engine bank.ts bankVoice (counts, gains) and voice.ts:112 (the real crash: with no bank render() threw for all five names); vitests over constructor, valueOf, __proto__, toString, hasOwnProperty with empty and loaded banks (bank, transport, render, cli render: exit 0, peak 0), new tests fail unfixed. Lead re-run as B-097. Gemini: see B-097. Follow-up B-156 · commit 6a4898c
+- Done: 2026-12-13 · evidence: Object.hasOwn in voices.ts (counts, DRUMS), worklet.ts count(), audio-engine bank.ts bankVoice (counts, gains) and voice.ts:112 (the real crash: with no bank render() threw for all five names); vitests over constructor, valueOf, __proto__, toString, hasOwnProperty with empty and loaded banks (bank, transport, render, cli render: exit 0, peak 0), new tests fail unfixed. Lead re-run as B-097. Gemini: see B-097. Follow-up B-156 · commit 6a4898c, merge e28a446
 
 ### B-097 Keep note defaults when a pattern passes an undefined parameter  `P3`
 - Added: 2026-12-12 · source: B-093 worker 261212-pearl-marsh
@@ -542,7 +542,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-steady-swan. Same worker as B-098 (both voices.ts).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Started: 2026-12-13
-- Done: 2026-12-13 · evidence: voices.ts `defined()` drops undefined on the note and drum paths; vitest `{note:64, gain:undefined, attack:undefined}` keeps 0.4/0.005/0.2/0.5/0.1, explicit gain wins (fails without the fix). Lead re-run: `npx vitest run transport.test.ts packages/audio-engine packages/cli` 86/86; worker: npm test 967/967, live+keys+samples e2e 53 passed, 1 skipped in 3 browsers. Gemini 3.1 Pro: PASS, 0 findings, probes 14/14, deleted · commit 5927ea6, merge on main
+- Done: 2026-12-13 · evidence: voices.ts `defined()` drops undefined on the note and drum paths; vitest `{note:64, gain:undefined, attack:undefined}` keeps 0.4/0.005/0.2/0.5/0.1, explicit gain wins (fails without the fix). Lead re-run: `npx vitest run transport.test.ts packages/audio-engine packages/cli` 86/86; worker: npm test 967/967, live+keys+samples e2e 53 passed, 1 skipped in 3 browsers. Gemini 3.1 Pro: PASS, 0 findings, probes 14/14, deleted · commit 5927ea6, merge e28a446
 
 ### B-120 Rename the topbar "View" group to "Panels"  `P3`
 - Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand ("View" and "Canvas view" read as the same thing)
