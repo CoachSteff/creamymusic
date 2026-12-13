@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { openStudio } from './studio-page.ts'
 
 // B-019: while a pattern plays, the editor marks each token while it is heard. Samples are taken in the page
-// every 25 ms: the audible time from window.__creamDebug.audibleTime() and the text of every .cm-sounding mark.
+// once per animation frame: the audible time from window.__creamDebug.audibleTime() and the text of every .cm-sounding mark.
 
 type Sample = { t: number; text: string }
 
@@ -19,11 +19,17 @@ async function startSampling(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { samples: Sample[]; stopSampling: () => void }
     w.samples = []
-    const id = setInterval(() => {
+    // Once per animation frame, after the highlight's own frame callback (registered when the editor mounted), so
+    // each sample pairs the marks just drawn with that frame's audible time. A 25 ms timer could fire between
+    // frames and pair a fresh clock with the previous frame's marks, which under machine load lag far (B-100).
+    let id = 0
+    const sample = () => {
       const text = [...document.querySelectorAll('.cm-sounding')].map((e) => e.textContent).sort().join('|')
       w.samples.push({ t: window.__creamDebug!.audibleTime(), text })
-    }, 25)
-    w.stopSampling = () => clearInterval(id)
+      id = requestAnimationFrame(sample)
+    }
+    id = requestAnimationFrame(sample)
+    w.stopSampling = () => cancelAnimationFrame(id)
   })
 }
 
@@ -63,7 +69,7 @@ test('each token is marked while it sounds, on audio time', async ({ page }) => 
     expect(s.text, `sample at ${(x * 1000).toFixed(0)} ms into the cycle`).toBe(expected)
     seen[expected] = (seen[expected] ?? 0) + 1
   }
-  // At 25 ms per sample: about 18 for c3 and 8 each for e3 and g3; allow for a slow page.
+  // At 60 frames a second: about 26 for c3 and 13 each for e3 and g3; allow for a slow page.
   expect(seen.c3).toBeGreaterThanOrEqual(10)
   expect(seen.e3).toBeGreaterThanOrEqual(4)
   expect(seen.g3).toBeGreaterThanOrEqual(4)
