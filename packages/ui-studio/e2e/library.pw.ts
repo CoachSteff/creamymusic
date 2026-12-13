@@ -20,12 +20,21 @@ const scheduled = (page: Page) => page.evaluate(() => window.__creamDebug!.sched
 const cps = (page: Page) => page.evaluate(() => window.__creamDebug!.cps)
 const library = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.library.v1') ?? 'null'))
 
+// Every test has a new browser context, so its storage starts empty: one load is enough (B-225).
 async function fresh(page: Page) {
   await openStudio(page)
-  await page.evaluate(() => localStorage.clear())
-  await reloadStudio(page)
   await page.getByRole('button', { name: 'Show library' }).click()
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
+}
+
+/** Renames Song 1 to the first name and adds a song for each other name, in order. */
+async function songs(page: Page, names: string[]) {
+  await item(page, 'Song 1').focus()
+  await renameFocused(page, names[0])
+  for (const name of names.slice(1)) {
+    await page.getByRole('button', { name: 'New song in My project' }).click()
+    await renameFocused(page, name)
+  }
 }
 
 async function renameFocused(page: Page, name: string) {
@@ -81,36 +90,24 @@ test('1. projects and songs are created, renamed and deleted, and a delete can b
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1', 'Song 2'])
 })
 
-test('2. switching songs A, B, C, A finds each one\'s code, tabs, tempo and undo history as left', async ({ page }) => {
-  // CodeMirror joins edits made within 500 ms into one undo step; the fake clock spaces them out.
-  await page.clock.install()
+// B-225: test 2 was one 30 s walk that a loaded firefox pushed past its timeout; its two halves are 2 and 2b.
+test('2. switching songs A, B, C, A finds each one\'s code, tabs and tempo as left, and a reload keeps them', async ({ page }) => {
   await fresh(page)
-  await item(page, 'Song 1').focus()
-  await renameFocused(page, 'A')
-  for (const name of ['B', 'C']) {
-    await page.getByRole('button', { name: 'New song in My project' }).click()
-    await renameFocused(page, name)
-  }
+  await songs(page, ['A', 'B', 'C'])
 
   type Want = { tabs: string[]; active: string; code: string; cps: number }
   const want: Record<string, Want> = {}
-  const steps = async (s: string) => {
-    for (const piece of [`"${s.toLowerCase()}d`, ' hh', '"']) {
-      await page.keyboard.type(piece)
-      await page.clock.fastForward(1000)
-    }
-  }
   const fill = async (s: string, n: number, tempo: number) => {
     await item(page, s).click()
-    // Song n gets n tabs; its last tab holds three typed undo steps.
+    // Song n gets n tabs; its last tab holds the code.
     for (let i = 1; i < n; i++) await page.getByRole('button', { name: 'New tab' }).click()
+    const code = `"${s.toLowerCase()}d hh"`
     await editor(page).click()
     await page.keyboard.press('ControlOrMeta+a')
-    await page.keyboard.press('Backspace')
-    await page.clock.fastForward(1000)
-    await steps(s)
+    await page.keyboard.insertText(code)
+    await expect.poll(() => text(page)).toBe(code)
     await page.evaluate((c) => window.__creamDebug!.setCps(c), tempo)
-    want[s] = { tabs: Array.from({ length: n }, (_, i) => `Tab ${i + 1}`), active: `Tab ${n}`, code: `"${s.toLowerCase()}d hh"`, cps: tempo }
+    want[s] = { tabs: Array.from({ length: n }, (_, i) => `Tab ${i + 1}`), active: `Tab ${n}`, code, cps: tempo }
   }
   await fill('A', 1, 0.5)
   await fill('B', 2, 0.75)
@@ -124,11 +121,43 @@ test('2. switching songs A, B, C, A finds each one\'s code, tabs, tempo and undo
     await expect.poll(() => text(page)).toBe(want[s].code)
     expect(await cps(page)).toBe(want[s].cps)
   }
+
+  // Code, tabs and tempo also survive a reload (undo histories live in memory only).
+  await item(page, 'B').click()
+  await expect.poll(() => text(page)).toBe(want.B.code)
+  await reloadStudio(page)
+  await expect(item(page, 'B')).toHaveAttribute('aria-current', 'true')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2'])
+  await expect.poll(() => text(page)).toBe('"bd hh"')
+  expect(await cps(page)).toBe(0.75)
+})
+
+test('2b. switching songs A, B, C finds each one\'s undo and redo history as left', async ({ page }) => {
+  // CodeMirror joins edits made within 500 ms into one undo step; the fake clock spaces them out.
+  await page.clock.install()
+  await fresh(page)
+  await songs(page, ['A', 'B', 'C'])
+  const code: Record<string, string> = {}
+  for (const s of ['A', 'B', 'C']) {
+    // Three typed undo steps in each song.
+    await item(page, s).click()
+    await editor(page).click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('Backspace')
+    await page.clock.fastForward(1000)
+    for (const piece of [`"${s.toLowerCase()}d`, ' hh', '"']) {
+      await page.keyboard.type(piece)
+      await page.clock.fastForward(1000)
+    }
+    code[s] = `"${s.toLowerCase()}d hh"`
+    await expect.poll(() => text(page)).toBe(code[s])
+  }
+
   // Each song's undo history came back with it: one undo per typed step, in order. Undoing in one song
   // leaves the next one as it was.
   for (const s of ['A', 'C', 'B']) {
     await item(page, s).click()
-    await expect.poll(() => text(page)).toBe(want[s].code)
+    await expect.poll(() => text(page)).toBe(code[s])
     await editor(page).click()
     const low = s.toLowerCase()
     for (const expected of [`"${low}d hh`, `"${low}d`, '']) {
@@ -145,13 +174,6 @@ test('2. switching songs A, B, C, A finds each one\'s code, tabs, tempo and undo
   await editor(page).click()
   for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+Shift+z')
   await expect.poll(() => text(page)).toBe('"bd hh"')
-
-  // Code, tabs and tempo also survive a reload (undo histories live in memory only).
-  await reloadStudio(page)
-  await expect(item(page, 'B')).toHaveAttribute('aria-current', 'true')
-  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2'])
-  await expect.poll(() => text(page)).toBe('"bd hh"')
-  expect(await cps(page)).toBe(0.75)
 })
 
 test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state and width survive a reload', async ({ page }) => {
