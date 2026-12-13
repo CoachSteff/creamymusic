@@ -63,7 +63,9 @@ export function CodeEditor({ initial, onRun, onStop, onChange, onReady, extensio
           lineNumbers(),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          EditorView.contentAttributes.of({ 'aria-label': 'Code editor' }),
+          // tabindex 0 is where a contenteditable already sits in the tab order; said outright, axe counts the
+          // scroller as holding focusable content when a narrow canvas makes it scroll (B-249).
+          EditorView.contentAttributes.of({ 'aria-label': 'Code editor', tabindex: '0' }),
           theme,
           changes,
           more,
