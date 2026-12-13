@@ -34,17 +34,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-onyx-nova · attempt: 1
 
-### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
-- Done when:
-  1. While playing, Play shows an active state that differs visibly from stopped in light, dark and stage, and exposes it (aria-pressed true while playing, false when stopped); Playwright, 3 browsers.
-  2. In every canvas view, with the focus outside a text field (a grid cell, a roll note, a keyboard key), Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops; an e2e presses them with a grid cell focused, 3 browsers.
-  3. On macOS the status hint says Cmd (or the command symbol) for both shortcuts, elsewhere Ctrl (a vitest case for both platforms).
-  4. While the editor text differs from what is playing, a note beside the transport says so (for example "Edited: Cmd+Enter to hear it"), and it goes away on Cmd+Enter (e2e).
-  5. Full e2e 0 failed, axe 0 violations, design-check PASS.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-fine-diamond · attempt: 1
-
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
 - Done when:
@@ -633,6 +622,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
+- Done when:
+  1. While playing, Play shows an active state that differs visibly from stopped in light, dark and stage, and exposes it (aria-pressed true while playing, false when stopped); Playwright, 3 browsers.
+  2. In every canvas view, with the focus outside a text field (a grid cell, a roll note, a keyboard key), Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops; an e2e presses them with a grid cell focused, 3 browsers.
+  3. On macOS the status hint says Cmd (or the command symbol) for both shortcuts, elsewhere Ctrl (a vitest case for both platforms).
+  4. While the editor text differs from what is playing, a note beside the transport says so (for example "Edited: Cmd+Enter to hear it"), and it goes away on Cmd+Enter (e2e).
+  5. Full e2e 0 failed, axe 0 violations, design-check PASS.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: transport-keys.pw.ts: Play aria-pressed false/true/false with distinct fill and label colour in light, dark, stage; Cmd/Ctrl+Enter and Cmd/Ctrl+. from a focused grid cell (not toggled), roll note, keyboard key (silent), Arrange, Arp, text fields keep theirs (fails with the handler off); vitest shortcuts/status 11 incl. Mac/Win/Linux/ChromeOS; Edited note appears, goes on Cmd+Enter, undo, grid edit, Stop; lead run on main bf9a8c3 transport-keys+status-line+mixer-fit 72/72 in 3 browsers, typecheck 0; worker full e2e 3 browsers 842/0/40 incl. axe, design-check PASS, unit 1302, licences 0 failing; lead viewed light and stage screenshots; lead review only · commit 400268e, merge bf9a8c3
+
 ### B-211 Show each mixer strip whole at the panel's default height  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-04, F-13, F-14), lead 8 261213-fleet-trail
 - Done when:
