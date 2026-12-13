@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 134
+next_id: 135
 last_groomed: 2026-12-12
 ---
 
@@ -429,6 +429,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. No web spec waits for sound through `level() > x`; each that asserts "it sounds" waits for audioReady and for the audio clock to pass the first event, then reads `worklet().peak` (grep shows no `level()` threshold left, or each remaining use is named with why).
   2. The changed specs pass `--repeat-each=10` per browser at a load of 100 or more, with no timeout raised and no retries.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-134 Bound the tempo in the CLI and the headless renderer too  `P3`
+- Added: 2026-12-13 · source: B-129 worker 261213-coral-reef (`cream render --cps` at cli/src/main.ts:94 and audio-engine render.ts:45 accept any positive cps)
+- Done when:
+  1. `cream render --cps`, `cream mcp --cps`, the MCP `set_tempo` tool and audio-engine's render refuse cps outside core's MIN_CPS..MAX_CPS through `isValidCps`, with a usage error (exit 2) on the CLI and an "Error: ..." tool result over MCP (vitest per entry point, at both bounds and just outside).
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ## Open
