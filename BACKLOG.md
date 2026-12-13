@@ -25,6 +25,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Ready
 - Review gpt-6.2-astra (261213-calm-cove, 51922e1): FAIL on Done-when 2 only (two parallel full runs 766/4 and 769/1, all WebKit mixer.pw.ts:64 and solo-move.pw.ts flakes, not the build folder; confirmed by the lead), 0 defects in the diff, probes 3/3. Done-when 1 met. Waiting on B-192, then the parallel pair is re-run on b094 rebased on it.
+- Status 13 Dec 10:59: b094 has main merged in (d85dc6d, so B-192 is included). The lead's parallel pair on 4155/4156 was aborted on Steff's stop order (random sounds on her Mac); not re-run. Next: re-run Done-when 2 only when Steff allows test runs again.
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
 - Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
