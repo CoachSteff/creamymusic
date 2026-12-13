@@ -77,7 +77,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-ready-lagoon. The agent edits arrive through agent/host.ts; use a scripted LLM stub for the run (no spend).
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
-- Sprint: 261213-ready-lagoon · worker: 261213-rapid-beaver · attempt: 1
+- Notes: attempt 1 (c2e0c36): lines 1-4 pass on the lead re-run (vitest 25/25, agent+tabs e2e 40/0/2 skipped); Gemini 3.1 Pro PASS, 0 findings, probes 13/15. The 2 failing probes led the lead to a confirmed regression: a user edit that deletes or overlaps the agent edit mid-run corrupts the history (undo-all from '"bd hh sd hh"' ends at 'hh"bd cp sd hh"'). Line 1 failed.
+- Sprint: 261213-ready-lagoon · worker: 261213-rapid-beaver · attempt: 2
 
 ### B-123 Make the keyboard one Tab stop with a roving tabindex  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (25 keys are 25 Tab stops)
