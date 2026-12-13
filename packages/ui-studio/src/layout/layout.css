@@ -14,6 +14,9 @@
   --cm-radius-lg: 16px;
   --cm-touch: 44px;
   --cm-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* B-215: what squeezed panels keep, the canvas its header and Play row, a docked panel its header. */
+  --cm-canvas-min: 176px;
+  --cm-docked-min: 72px;
 
   display: flex;
   flex-direction: column;
@@ -95,8 +98,16 @@
   text-underline-offset: 2px;
   cursor: pointer;
 }
+/* Both footer items read as links, About too (B-215); the library notice's link button stays ink. */
+.cm-footer .cm-link-button {
+  color: var(--cm-link);
+}
+/* Tailwind's reset zeroes the margin that centres a modal dialog, so it is set back (B-215). */
 .cm-about {
+  margin: auto;
   max-width: min(32rem, calc(100vw - 2 * var(--cm-pad)));
+  max-height: calc(100dvh - 2 * var(--cm-pad));
+  overflow: auto;
   padding: var(--cm-pad);
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-lg);
@@ -168,6 +179,25 @@
   color: var(--cm-bg);
   border-color: var(--cm-fg);
 }
+/* A Panels toggle docks its panel below the canvas: the icon says so, the tooltip in words (B-215). */
+.cm-dock-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cm-toggle[aria-disabled="true"] {
+  color: var(--cm-fg-faint);
+  border-color: var(--cm-border);
+  cursor: not-allowed;
+}
+.cm-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .cm-toggle:focus-visible,
 .cm-button:focus-visible,
 .cm-select:focus-visible,
@@ -191,6 +221,8 @@
   display: flex;
   flex-direction: column;
   padding: 8px;
+  /* Only when even the squeezed panels do not fit; then the docked area scrolls rather than overlapping. */
+  overflow-y: auto;
 }
 .cm-workspace {
   flex: 1;
@@ -216,8 +248,15 @@
   border-radius: var(--cm-radius-lg);
   overflow: hidden;
 }
+/* The canvas takes what is left, and when the window is short it gives way with the docked panels, from half. */
 .cm-panel.cm-grow {
-  flex: 1;
+  flex: 1 1 50%;
+  min-height: var(--cm-canvas-min);
+}
+/* A docked panel starts at its stored size (its flex-basis) and gives way when the window is short. */
+.cm-panel.dense {
+  flex: 0 1 auto;
+  min-height: var(--cm-docked-min);
 }
 .cm-panel-head {
   display: flex;
@@ -319,6 +358,18 @@
 .cm-library-rail {
   align-items: center;
   padding: 8px;
+}
+/* The collapsed library (B-215): an icon and a vertical "Library" label, as the design system's rails have. */
+.cm-rail-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  width: var(--cm-control);
+}
+.cm-rail-label {
+  writing-mode: vertical-rl;
 }
 .cm-library-head {
   display: flex;

@@ -376,8 +376,9 @@ test('Alt+Shift+R reopens the last closed tab, also from inside the editor', asy
 })
 
 test.describe('by touch', () => {
-  // A short window, so the code canvas scrolls: a finger that pans it would cancel the drag.
-  test.use({ hasTouch: true, viewport: { width: 900, height: 360 } })
+  // A short window, so the code canvas scrolls: a finger that pans it would cancel the drag. 320 px since the
+  // tempo knob lost its own caption and value (B-215) and the transport row got shorter.
+  test.use({ hasTouch: true, viewport: { width: 900, height: 320 } })
   test.skip(({ browserName }) => browserName === 'firefox', 'Playwright has no touch in Firefox')
 
   const centre = async (page: Page, name: string, closer = false) => {
