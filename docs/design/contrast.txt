@@ -1,4 +1,4 @@
-[1] CS-Workx base values match ui-design-system/tokens/variables.css
+[1] CS-Workx base values match designed-by-coachsteff/tokens/variables.css
   ✓ --color-signature = #00BFFF / #00BFFF
   ✓ --color-signature-strong = #0A9BD4 / #0A9BD4
   ✓ --color-signature-soft = #E3F4FB / #1E4250

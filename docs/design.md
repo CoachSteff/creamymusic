@@ -3,7 +3,7 @@
 *B-014, 12 December 2026; CS-Workx colours restored as written under B-067 the same day.*
 
 This spec sets the look of Creamymusic: its themes, its two densities, its code font, its track colours and its
-meters. Every value is derived from the CS-Workx design tokens (`CS-Workx/ui-design-system`, `tokens/variables.css`).
+meters. Every value is derived from the CS-Workx design tokens (`CoachSteff/designed-by-coachsteff`, `tokens/variables.css`).
 Creamymusic never edits those tokens and never copies the design system's files: that repository is private and
 unlicensed until B-002, so this spec names each CS-Workx token and records the value it resolves to.
 
@@ -229,7 +229,7 @@ use tabular figures. The footer and Settings > About carry "Designed by CoachSte
 `node scripts/design-check.mjs` checks, in all three themes: body and secondary text, links, success and error on
 every ground; text on the accent and on the accent tint; pressed toggles; text on all eight clip tints; the CLIP lamp
 labels (all 4.5:1); and the faint ink, playhead and focus edge, slider thumb, eight track stripes and four meter
-colours (all 3:1). The CS-Workx brand pairs are listed as accepted by Steff with their ratios, not gated (see above). It uses the same WCAG 2 formula as `ui-design-system/scripts/check.mjs`. That script reads only
+colours (all 3:1). The CS-Workx brand pairs are listed as accepted by Steff with their ratios, not gated (see above). It uses the same WCAG 2 formula as `designed-by-coachsteff/scripts/check.mjs`. That script reads only
 its own repository's files, so it cannot check Creamymusic's tokens; the equivalent lives in this repository. When
-the design system is on the machine (default `~/Developer/ui-design-system`, or `CSWORKX_DS`), the check also
+the design system is on the machine (default `~/Developer/designed-by-coachsteff`, or `CSWORKX_DS`), the check also
 confirms every recorded CS-Workx value still matches the master, so drift there shows up here.

@@ -131,8 +131,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-002 License and open the design system  `P2`
 - Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
 - Done when:
-  - CS-Workx/ui-design-system has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
-  - A fresh clone with no GitHub login installs it: `npm i github:CS-Workx/ui-design-system` succeeds.
+  - CoachSteff/designed-by-coachsteff has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
+  - A fresh clone with no GitHub login installs it: `npm i github:CoachSteff/designed-by-coachsteff` succeeds.
 - Notes:
   - This work happens in that repo, following its own backlog.
   - Making the repo public is the step that removes the need for a login.
@@ -458,7 +458,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      each visible difference is either fixed or recorded in the section from criterion 1.
 - Notes:
   - The reference repo is private and `UNLICENSED`, and Cream is public MIT. Cite and measure it; copy no tokens,
-    CSS or components into this repo until Steff licenses it (same question as B-002 for ui-design-system).
+    CSS or components into this repo until Steff licenses it (same question as B-002 for designed-by-coachsteff).
   - Its accent is #00BFFF. Creamymusic keeps #0088FF light and #0091FF dark (B-066, Steff's app-specific decision).
   - Its framework was distilled from Future Thinking Studio and Marisou, so those are the reference apps.
 - Promoted: 2026-12-13 · by: session 261212-zesty-hazel
