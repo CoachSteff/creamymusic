@@ -23,17 +23,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-onyx-nova · attempt: 1
 
-### B-211 Show each mixer strip whole at the panel's default height  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-04, F-13, F-14), lead 8 261213-fleet-trail
-- Done when:
-  1. Opening Mixer from a cold load at 1800x1169 and 1800x1040 (devicePixelRatio 2) and at 1440x900 shows every strip whole (name, meter, fader, pan, Mute, Solo all inside the panel's box, no scrolling), and still does after a click on Mute (the panel body's scrollTop stays 0); Playwright, 3 browsers.
-  2. Each strip shows its name once, and its controls read "Level" and "Pan" on screen (accessible names may still name the track).
-  3. A 40 px fader drag from 0 dB moves the level by at most 6 dB (Playwright measures the gain after the drag).
-  4. Full e2e 0 failed, axe 0 violations, design-check PASS.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-keen-bear · attempt: 1
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
-
 ### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
 - Done when:
@@ -642,6 +631,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-211 Show each mixer strip whole at the panel's default height  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-04, F-13, F-14), lead 8 261213-fleet-trail
+- Done when:
+  1. Opening Mixer from a cold load at 1800x1169 and 1800x1040 (devicePixelRatio 2) and at 1440x900 shows every strip whole (name, meter, fader, pan, Mute, Solo all inside the panel's box, no scrolling), and still does after a click on Mute (the panel body's scrollTop stays 0); Playwright, 3 browsers.
+  2. Each strip shows its name once, and its controls read "Level" and "Pan" on screen (accessible names may still name the track).
+  3. A 40 px fader drag from 0 dB moves the level by at most 6 dB (Playwright measures the gain after the drag).
+  4. Full e2e 0 failed, axe 0 violations, design-check PASS.
+- Started: 2026-12-13
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Done: 2026-12-13 · evidence: mixer-fit.pw.ts checks every strip part against the panel body before and after Mute, scrollTop 0, at 1800x1169@2x, 1800x1040@2x, 1440x900 (+1280x720, 1920x1080): 3 browsers pass (worker 33/33); name once, Level and Pan on screen; 40 px drag from 0 dB = -5.3 dB (was -18); worker full e2e 3 browsers 824/0/40 incl. axe, design-check 272/0 PASS, unit 1297, typecheck 0, licences 0 failing; lead viewed the mixer at 1800x1040@2x (review/b211-mixer.png): three strips whole; lead review only · commits eb543c7 755b9c0, merge 08a49e3
+
 ### B-209 Audit the studio for Monday's demo and write the demo script  `P1`
 - Added: 2026-12-13 · source: Steff via orchestrator 261213-mild-ravine (demo Mon 14 Dec; focus UI/UX, not the engine)
 - Done when:
