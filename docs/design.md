@@ -223,7 +223,72 @@ the roll marks the step heard now with the sounding highlight (`--cm-accent-soft
 edge, and scrolls to keep it in view. A polymeter whose common count passes 64 opens read-only with a reason that
 names the limit.
 
+## The shell map (B-249)
+
+Since B-249 (Steff, 13 December 2026, through the design-system session: the studio was "far from her other
+CoachSteff apps") the studio's shell *is* the `canvas-studio` template of designed-by-coachsteff v3.0.0: the same
+regions, the same elements in the same order, the same class names, written as JSX in `src/layout/Studio.tsx`. This
+is the shell map of the package's `ai-context/APP_FRAMEWORK.md`, section 0, with the studio's nouns.
+
+| Slot | Template element | Creamymusic |
+|---|---|---|
+| Product name, sub-label, stage | `.brand` | "Creamymusic", "Studio"; no stage label |
+| Create action | `.nav-item--create` | "+ New song", in the open song's project |
+| Sections (screens) | `.nav-item` with icon | the canvas views: Code, Arrange, Step grid, Piano roll, Arpeggiator, Keyboard (Cmd/Ctrl+1..9 still pick them) |
+| Projects | `.nav-item` "Projects" | opens the Projects panel: the folders of songs as a tree, with its drag, keys and undo (B-075, B-113, B-168) |
+| Pinned, Recent | `.section-label` + `.nav-item--doc` | songs: the pinned ones, then the recently opened ones, newest first |
+| Document menu | `…` on a song | Pin (or Unpin), Rename, Move to project, Delete |
+| Foot | Documentation, Settings | Documentation (the README on GitHub); Settings (theme with Stage, this browser, MIDI outputs, About) |
+| Top-bar title and subtitle | `.topbar__title` | the open song's name; "120 BPM · 4 parts" |
+| Top-bar actions | Share, language, theme, avatar | the theme switch only: Light, Dark, Stage as three icons. No share (nothing to share yet), no language (English only), no avatar (no sign-in) |
+| View pattern | canvas | document tabs for the song's parts above the editor, which sits on the canvas with no card |
+| The one primary action | `.btn--primary` | Play |
+| Panels and their rails | `.panel` + `.rail` | Step grid, Piano roll, Arpeggiator, Keyboard, Mixer on the right, each closing from its header into a rail |
+| Assistant | `.panel` "Assistant" + `.rail` | the rightmost rail; its panel says what the assistant will do (the chat itself is not there yet) |
+| Drawer | `.drawer` | none: the whole song's timeline is the Arrange section, a full view, because it is edited, not read |
+| Status bar, left | `.statusbar__item` | "Audio running" or "Audio stopped"; "Samples loaded" or "Loading samples" |
+| Status bar, right | `a.designed-by` | the package's snippet with the CoachSteff mark, linked to coachsteff.live |
+
+Audit options: `--no-account`, because the studio has no sign-in. No other option is used: the studio makes songs
+(documents) and has an assistant planned. Stage is the studio's third theme; following the system is what the studio
+does until a theme is picked, so the switch shows the three themes a user can pick.
+
+**Checked.** `node node_modules/@coachsteff/designed-by-coachsteff/scripts/audit-shell.mjs <studio url> --no-account`
+says "Shell audit PASS" in light and dark, and
+[`e2e/shell-audit.pw.ts`](../packages/ui-studio/e2e/shell-audit.pw.ts) loads the package's
+`components/html/shell-audit.js` into the studio and expects no failure, light and dark, at 1440x900 and 1800x1040, in
+Chromium, Firefox and WebKit. The studio at 1440x900, the audit's own screenshots, is in
+[`docs/design/shell/`](design/shell/), beside the template's in the package (`docs/reference/canvas-studio-light.png`
+and `-dark.png`, online at design.coachsteff.live/docs/reference/).
+
+Where the studio differs from the template, and why:
+
+1. **Projects is a pane, not a screen.** It opens the tree of projects and songs (B-075) at the left of the view,
+   beside the open song, with its width resizable and kept, so a song opened from it shows at once and the tree's
+   drag, keys and undo stay as they were.
+2. **The theme switch is Light, Dark, Stage**, not System, Light, Dark: the studio follows the system until a theme
+   is picked, and Stage is its performance look. Stage keeps its own darker grounds in the shell (the package knows
+   light and dark only).
+3. **Section labels and the signature take the status bar's soft ink** (`--color-ink-soft`), not
+   `--color-ink-faint`: at 10 to 12 px axe fails the faint ink, about 3.2:1 on their grounds.
+4. **Panel widths.** A tool panel opens at the template's 20rem; the mixer at 45rem, room for four whole strips, and
+   the keyboard at 28rem, room for its keys whole. Each widens or narrows by its splitter, and gives way, down to
+   15rem, when several are open.
+5. **The brand mark** is the package's play icon: Creamymusic has no logo of its own yet.
+6. **No Share, language or avatar** in the top bar (see the map); no drawer (Arrange is a section).
+7. **The rails stack in one 44 px column.** The template has one or two rails side by side; the studio has six (five
+   tools and the Assistant), which side by side would take 264 px from the canvas. Each keeps the template's icon and
+   vertical label, as tall as they need.
+8. **Below 768 px the sidebar is a menu.** The top bar's menu button (the package's `only-mobile` icon button),
+   Cmd/Ctrl+B and Escape set `.shell[data-nav="open"]`, and a click on the overlay closes it.
+
+This supersedes the "Not yet followed" list of B-248 below: the view is no longer a card, the view switcher is the
+sidebar's sections, the top bar holds only the title and the theme switch, and the status bar's left holds state.
+
 ## The app framework: the studio's shell regions (B-079)
+
+> **Partly superseded by B-249**: the regions are now the template's `.shell`, `.sidebar`, `.topbar`, `.shell__view`,
+> `.rails` and `.statusbar`; the sizes below that differ from the package's are history.
 
 The studio's shell follows the design system's app framework: `CoachSteff/designed-by-coachsteff` release
 **v2.0.0, commit `0ae066a`**, `ai-context/APP_FRAMEWORK.md` (sections 1 to 5) and `ai-context/DESIGN_RULES.md`
@@ -333,6 +398,11 @@ either the studio's own decision or a change of type or colour that is not safe 
     assistant.
 
 ### The shell takes the package's CSS (B-248)
+
+> **Superseded by B-249.** The shell's markup is now the template's own (see "The shell map (B-249)" above), so the
+> class-mapping table and the "Not yet followed" list below describe the B-248 shell and are kept as history. The
+> cascade layers, the font mapping and the controls' classes still hold. `e2e/ds-parity.pw.ts` now pairs the template's
+> classes on both sides, and the package's shell audit (`e2e/shell-audit.pw.ts`) checks the structure.
 
 Since B-248 (Steff, 13 December 2026: "implement the updated design system exactly"), the package wins wherever it
 has a rule; the kept differences above stand only where it has none or where the demo needs them, as listed here.

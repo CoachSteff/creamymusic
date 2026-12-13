@@ -26,7 +26,8 @@ for (const theme of THEMES) {
 
 const shell = (page: Page) =>
   Promise.all(
-    [page.getByRole('banner'), page.getByRole('contentinfo'), page.getByTestId('library-rail'), page.locator('main.cm-body'), page.getByTestId('panel-code').locator('.cm-panel-head')].map((l) =>
+    // B-249: the template's regions: top bar, status bar, sidebar, rails and the view.
+    [page.getByRole('banner'), page.getByRole('contentinfo'), page.getByRole('navigation', { name: 'Main' }), page.locator('.rails'), page.locator('main.shell__view')].map((l) =>
       l.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect),
     ),
   )

@@ -165,7 +165,7 @@ test('one sound at two step counts keeps every row drawn, only its rows read onl
   await open(page, '"bd hh sd hh, ~ cp bd cp"', 'grid')
   await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: 'Step grid' }).click()
   const canvas = page.getByTestId('panel-code')
-  await expect(canvas.getByRole('heading', { name: 'Step grid' })).toBeVisible()
+  await expect(canvas.getByRole('region', { name: 'Step grid view', exact: true })).toBeVisible()
   await expect(canvas.getByRole('grid', { name: 'Step grid, 4 steps' }).getByRole('rowheader')).toHaveText(['bd', 'hh', 'sd', 'cp'])
 
   // Live coding: a layer of hh at 8 steps is added in the code view, then the grid is shown again.

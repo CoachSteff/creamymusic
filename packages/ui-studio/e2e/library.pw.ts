@@ -23,7 +23,7 @@ const library = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getI
 // Every test has a new browser context, so its storage starts empty: one load is enough (B-225).
 async function fresh(page: Page) {
   await openStudio(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
 }
 
@@ -176,18 +176,18 @@ test('2b. switching songs A, B, C finds each one\'s undo and redo history as lef
   await expect.poll(() => text(page)).toBe('"bd hh"')
 })
 
-test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state and width survive a reload', async ({ page }) => {
+test('3. Projects opens and closes the pane, its width resizes, and both survive a reload; Ctrl/Cmd+B folds the sidebar (B-249)', async ({ page }) => {
   await openStudio(page)
   await page.evaluate(() => localStorage.clear())
   await reloadStudio(page)
-  // A new session shows the library as a rail (docs/design.md, "Notebook is the default").
-  const rail = page.getByTestId('library-rail')
-  await expect(rail).toBeVisible()
+  // A new session shows the song, the Projects pane closed (docs/design.md, "Notebook is the default").
+  const projects = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' })
+  await expect(projects).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByTestId('panel-library')).toHaveCount(0)
-  expect((await rail.boundingBox())!.width).toBeLessThan(64)
 
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await projects.click()
   await expect(page.getByTestId('panel-library')).toBeVisible()
+  await expect(projects).toHaveAttribute('aria-expanded', 'true')
   const sep = page.getByRole('separator', { name: 'Resize library' })
   await expect(sep).toHaveAttribute('aria-valuenow', '240')
   await sep.focus()
@@ -202,19 +202,20 @@ test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state a
   await expect(page.getByTestId('panel-library')).toBeVisible()
   expect(Math.round((await page.getByTestId('panel-library').boundingBox())!.width)).toBe(304)
 
-  // The shortcut works from inside the code editor too.
+  // The shortcut folds the sidebar, from inside the code editor too, and the fold survives a reload.
+  const shell = page.locator('.shell')
   await editor(page).click()
   await page.keyboard.press('ControlOrMeta+b')
-  await expect(rail).toBeVisible()
+  await expect(shell).toHaveAttribute('data-sidebar', 'rail')
   await reloadStudio(page)
-  await expect(rail).toBeVisible()
+  await expect(shell).toHaveAttribute('data-sidebar', 'rail')
   await page.keyboard.press('ControlOrMeta+b')
-  await expect(page.getByTestId('panel-library')).toBeVisible()
-  await page.getByRole('button', { name: 'Hide library' }).click()
-  await expect(rail).toBeVisible()
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await expect(shell).not.toHaveAttribute('data-sidebar', 'rail')
+  await page.getByRole('button', { name: 'Close projects' }).click()
+  await expect(page.getByTestId('panel-library')).toHaveCount(0)
+  await projects.click()
   expect(Math.round((await page.getByTestId('panel-library').boundingBox())!.width)).toBe(304)
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.layout.v1')!))).toMatchObject({ library: true, sizes: { library: 304 } })
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.layout.v2')!))).toMatchObject({ library: true, projects: true, sizes: { library: 304 } })
 })
 
 test('4. arrow keys move through the list and Enter opens a song', async ({ page }) => {
@@ -262,7 +263,7 @@ test('5. tabs stored by an older version land in a default project on first load
     )
   })
   await reloadStudio(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
   await expect(tablist(page).getByRole('tab')).toHaveText(['Drums', 'Bass'])
@@ -303,7 +304,7 @@ test('6b. a corrupt library falls back to a default project', async ({ page }) =
     localStorage.setItem('creamymusic.library.v1', '{"projects": [nope')
   })
   await reloadStudio(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
   await expect.poll(() => text(page)).toBe('"bd hh sd hh"')
 })

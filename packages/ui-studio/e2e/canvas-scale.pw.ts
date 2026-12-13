@@ -115,7 +115,7 @@ for (const { width, height, scale } of sizes) {
       for (let i = 0; i < 6; i++) await expect(notes.nth(i)).toBeInViewport({ ratio: 1 })
 
       await show(page, 'Code')
-      await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Keyboard', exact: true }).click()
+      await page.locator('.rails').getByRole('button', { name: 'Keyboard', exact: true }).click()
       const body = page.locator('#panel-keys .cm-panel-body')
       await expect(body.locator('.cm-key').first()).toBeVisible()
       await expectInside(body.locator('.cm-key'), await box(body), 'docked key')
@@ -123,11 +123,12 @@ for (const { width, height, scale } of sizes) {
       await expectNoPageScroll(page)
     })
 
-    test('3. in every view the Play row starts within 16 px of the canvas header', async ({ page }) => {
+    // B-249: the canvas has no header of its own; the top bar is the header above it.
+    test('3. in every view the Play row starts within 16 px of the top bar', async ({ page }) => {
       await fresh(page)
       for (const name of ['Code', 'Arrange', 'Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard']) {
         await show(page, name)
-        const head = await box(page.locator('#panel-code .cm-panel-head'))
+        const head = await box(page.locator('header.topbar'))
         const row = await box(page.getByRole('region', { name: 'Live code' }).getByRole('button', { name: 'Play', exact: true }).locator('..'))
         expect(row.y - (head.y + head.height), name).toBeLessThanOrEqual(16)
         await expectNoPageScroll(page)

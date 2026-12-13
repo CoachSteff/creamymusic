@@ -19,9 +19,10 @@ async function fresh(page: Page, code = '"bd ~ sd ~, hh*4"') {
   await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
 }
 
-test('1. one control in the canvas header swaps the main view between Code and every built view', async ({ page }) => {
+test('1. one control, the sidebar sections, swaps the main view between Code and every built view', async ({ page }) => {
   await fresh(page)
-  await expect(canvas(page).locator('.cm-panel-head').getByRole('radiogroup', { name: 'Canvas view' })).toBeVisible()
+  // B-249: the sections of the template's sidebar.
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('radiogroup', { name: 'Canvas view' })).toBeVisible()
   await expect(group(page).getByRole('radio')).toHaveText(LABELS)
   // Views not built yet are not shown.
   for (const name of ['Tracker', 'Notation']) await expect(radio(page, name)).toHaveCount(0)
@@ -30,7 +31,7 @@ test('1. one control in the canvas header swaps the main view between Code and e
 
   await expect(page.locator('.cm-content')).toBeVisible()
   await radio(page, 'Step grid').click()
-  await expect(canvas(page).getByRole('heading', { name: 'Step grid' })).toBeVisible()
+  await expect(canvas(page).getByRole('region', { name: 'Step grid view', exact: true })).toBeVisible()
   await expect(canvas(page).getByRole('grid')).toBeVisible()
   await expect(page.locator('.cm-content')).toBeHidden()
   // Play and Stop stay in reach in every view.
@@ -41,7 +42,7 @@ test('1. one control in the canvas header swaps the main view between Code and e
   await expect(canvas(page).getByTestId('roll-empty').getByRole('button', { name: 'Try a melody' })).toBeVisible()
   await expect(canvas(page).getByRole('grid')).toHaveCount(0)
   await radio(page, 'Arpeggiator').click()
-  await expect(canvas(page).getByRole('heading', { name: 'Arpeggiator' })).toBeVisible()
+  await expect(canvas(page).getByRole('region', { name: 'Arpeggiator view', exact: true })).toBeVisible()
   await radio(page, 'Code').click()
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect(page.locator('.cm-content')).toContainText('bd ~ sd ~')
@@ -51,15 +52,14 @@ test('1b. a grid edit in the canvas lands in the code; the step grid does not do
   await fresh(page)
   await radio(page, 'Step grid').click()
   await canvas(page).getByRole('button', { name: 'bd, step 2', exact: true }).click()
-  // B-215: its Panels toggle is off and says why, so the grid is never shown twice.
-  const toggle = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' })
-  await expect(toggle).toHaveAttribute('aria-disabled', 'true')
-  await toggle.click({ force: true })
+  // B-215, B-249: its rail is gone while the canvas shows it, so the grid is never shown twice.
+  const toggle = page.locator('.rails').getByRole('button', { name: 'Step grid' })
+  await expect(toggle).toHaveCount(0)
   await expect(page.getByTestId('panel-step-grid')).toHaveCount(0)
   await expect(page.getByRole('grid')).toHaveCount(1)
   await radio(page, 'Code').click()
   await expect(page.locator('.cm-content')).toContainText('bd bd sd ~')
-  // Under Code it docks, and the docked panel shows the grid itself.
+  // Under Code its rail opens it, and the panel shows the grid itself.
   await toggle.click()
   await expect(page.getByTestId('panel-step-grid').getByRole('grid')).toBeVisible()
 })
@@ -102,7 +102,7 @@ test('2. Cmd/Ctrl+1..9 select the views in order; the control is a radio group t
 
 test('3. the active view is kept per song and survives a reload', async ({ page }) => {
   await fresh(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await radio(page, 'Piano roll').click()
   await page.getByRole('button', { name: 'New song in My project' }).click()
   // A new song opens on Code.
@@ -115,7 +115,7 @@ test('3. the active view is kept per song and survives a reload', async ({ page 
   await expect(radio(page, 'Piano roll')).toHaveAttribute('aria-checked', 'true')
   await reloadStudio(page)
   await expect(radio(page, 'Piano roll')).toHaveAttribute('aria-checked', 'true')
-  await expect(canvas(page).getByRole('heading', { name: 'Piano roll' })).toBeVisible()
+  await expect(canvas(page).getByRole('region', { name: 'Piano roll view', exact: true })).toBeVisible()
   await page.getByRole('treeitem', { name: 'Song 2', exact: true }).click()
   await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
   await reloadStudio(page)

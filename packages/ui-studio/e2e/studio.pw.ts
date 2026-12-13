@@ -11,7 +11,8 @@ test('loads the studio with zero console errors', async ({ page }) => {
   })
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Creamymusic' })).toBeVisible()
+  // The top bar's heading is the song's name (B-249); the app's name is the sidebar's brand.
+  await expect(page.getByRole('navigation', { name: 'Main' }).locator('.brand__name')).toHaveText('Creamymusic')
   await expect((await openAbout(page)).getByTestId('capabilities')).toBeVisible()
   expect(errors).toEqual([])
 })

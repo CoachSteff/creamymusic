@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openStudio, reloadStudio } from './studio-page.ts'
 
-// B-079: the studio shell measured against the design system's app framework (CoachSteff/designed-by-coachsteff
-// v2.0.0, commit 0ae066a, ai-context/APP_FRAMEWORK.md section 1). docs/design.md, "The app framework", maps each
-// region onto the studio part that fills it and gives the reason for every difference; this spec checks both.
+// B-079, B-249: the studio shell measured against the design system's app framework (CoachSteff/designed-by-coachsteff
+// v3.0.0, ai-context/APP_FRAMEWORK.md section 1): since B-249 the shell is the canvas-studio template's markup, so the
+// regions sit where the template puts them. docs/design.md, "The shell map (B-249)", names each region's content.
 // Sizes are in rem, read from the root font size, as the framework writes them.
 
 const FRAMEWORK = { sidebar: 15, rail: 3.5, topbar: 3.25, panel: 20, statusbar: 2 } as const
@@ -25,7 +25,9 @@ const near = (actual: number, expected: number, what: string) => expect.soft(Mat
 
 const topbar = (page: Page) => page.getByRole('banner')
 const statusbar = (page: Page) => page.getByRole('contentinfo')
-const view = (page: Page) => page.locator('main.cm-body')
+const view = (page: Page) => page.locator('main.shell__view')
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Main' })
+const rails = (page: Page) => page.locator('.rails')
 const canvas = (page: Page) => page.getByTestId('panel-code')
 
 async function rem(page: Page) {
@@ -68,39 +70,43 @@ for (const theme of THEMES) {
         await expect(page.locator('html')).toHaveClass(`theme-${theme}`)
       })
 
-      test('top bar, view and status bar: the framework sizes, the view taking the rest', async ({ page }) => {
+      test('sidebar, top bar, view, rails and status bar: the framework sizes, the view taking the rest', async ({ page }) => {
         const unit = await rem(page)
+        const side = await rect(sidebar(page))
         const bar = await rect(topbar(page))
         const foot = await rect(statusbar(page))
-        const rail = await rect(page.getByTestId('library-rail'))
         const main = await rect(view(page))
+        const rail = await rect(rails(page))
 
-        // Top bar 3.25rem. Recorded difference: it spans the window, above the library (docs/design.md).
+        // The sidebar, 15rem, from the top of the window down to the status bar.
+        near(side.width, FRAMEWORK.sidebar * unit, 'sidebar width')
+        near(side.x, 0, 'sidebar left')
+        near(side.y, 0, 'sidebar top')
+        near(bottom(side), foot.y, 'sidebar bottom')
+
+        // The top bar, 3.25rem, beside the sidebar to the right edge.
         near(bar.height, FRAMEWORK.topbar * unit, 'top bar height')
         near(bar.y, 0, 'top bar top')
-        near(bar.width, width, 'top bar width')
+        near(bar.x, right(side), 'top bar left')
+        near(right(bar), width, 'top bar right')
 
-        // Status bar 2rem, across the full width at the bottom.
+        // The status bar, 2rem, across the full width at the bottom.
         near(foot.height, FRAMEWORK.statusbar * unit, 'status bar height')
         near(bottom(foot), height, 'status bar bottom')
         near(foot.x, 0, 'status bar left')
         near(foot.width, width, 'status bar width')
 
-        // The library starts as its rail, 3.5rem, between the top bar and the status bar.
-        near(rail.width, FRAMEWORK.rail * unit, 'rail width')
-        near(rail.y, bottom(bar), 'rail top')
-        near(bottom(rail), foot.y, 'rail bottom')
-
-        // The view takes the rest: no panel beside it while the Agent column is hidden (B-210).
-        near(main.x, right(rail), 'view left')
+        // The rails at the right edge; the view takes the rest, between the sidebar and the rails.
+        near(right(rail), width, 'rails right')
+        near(main.x, right(side), 'view left')
         near(main.y, bottom(bar), 'view top')
-        near(right(main), width, 'view right')
+        near(right(main), rail.x, 'view right')
         near(bottom(main), foot.y, 'view bottom')
-        await expect(page.getByTestId('panel-chat')).toHaveCount(0)
 
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true)
         await whole(topbar(page), 'top bar')
         await whole(statusbar(page), 'status bar')
+        await whole(sidebar(page), 'sidebar')
       })
 
       test('the status bar ends with the signature, bottom right', async ({ page }) => {
@@ -114,39 +120,27 @@ for (const theme of THEMES) {
         expect(right(f) - right(sig)).toBeGreaterThanOrEqual(0)
       })
 
-      test('sidebar: the open library is 15rem and the view starts beside it', async ({ page }) => {
-        await page.getByTestId('library-rail').getByRole('button', { name: 'Show library' }).click()
+      test('sidebar: folded, it is the 3.5rem rail and the view starts beside it', async ({ page }) => {
+        await page.getByRole('button', { name: 'Collapse sidebar' }).click()
         const unit = await rem(page)
-        const lib = await rect(page.getByTestId('panel-library'))
-        const bar = await rect(topbar(page))
-        const foot = await rect(statusbar(page))
-        const main = await rect(view(page))
-        near(lib.width, FRAMEWORK.sidebar * unit, 'sidebar width')
-        near(lib.x, 0, 'sidebar left')
-        near(lib.y, bottom(bar), 'sidebar top')
-        near(bottom(lib), foot.y, 'sidebar bottom')
-        near(main.x, right(lib), 'view left')
-        near(right(main), width, 'view right')
-        await whole(page.getByTestId('panel-library').locator('.cm-library-head'), 'library head')
+        await expect.poll(async () => (await rect(sidebar(page))).width).toBeCloseTo(FRAMEWORK.rail * unit, 0)
+        near((await rect(view(page))).x, right(await rect(sidebar(page))), 'view left')
       })
 
-      test('drawer: a docked panel sits under the canvas, as wide as it, inside the view', async ({ page }) => {
-        await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' }).click()
+      test('panel: a tool panel opens between the view and the rails, the full height of the body', async ({ page }) => {
+        await rails(page).getByRole('button', { name: 'Step grid' }).click()
         const grid = await rect(page.getByTestId('panel-step-grid'))
-        const code = await rect(canvas(page))
         const main = await rect(view(page))
-        expect(grid.y).toBeGreaterThanOrEqual(bottom(code))
-        near(grid.x, code.x, 'drawer left')
-        near(grid.width, code.width, 'drawer width')
-        expect(bottom(grid)).toBeLessThanOrEqual(bottom(main) + 0.5)
-        await whole(page.getByTestId('panel-step-grid').locator('.cm-panel-head'), 'drawer head')
+        const rail = await rect(rails(page))
+        expect(grid.x).toBeGreaterThanOrEqual(right(main))
+        near(right(grid), rail.x, 'panel right')
+        near(grid.y, main.y, 'panel top')
+        near(bottom(grid), bottom(main), 'panel bottom')
+        await whole(page.getByTestId('panel-step-grid').locator('.panel__head'), 'panel head')
       })
     })
   }
 }
-
-// Panel: the Agent column is the studio's one panel, and it stays hidden until the agent chat is built (B-210),
-// so its 20rem default is checked in src/layout/state.test.ts rather than measured here.
 
 // A cold load on the demo screen: no region moves once it has shown (CLS below 0.1, from the layout-shift entries
 // where the browser reports them, Chromium; in every browser the shell regions keep their boxes from mount until
@@ -167,7 +161,7 @@ test.describe('cold load at 1800x1040', () => {
     })
     await openStudio(page)
     const regions = () =>
-      Promise.all([topbar(page), statusbar(page), page.getByTestId('library-rail'), view(page), canvas(page).locator('.cm-panel-head')].map(rect))
+      Promise.all([topbar(page), statusbar(page), sidebar(page), rails(page), view(page)].map(rect))
     const first = await regions()
     await expect(page.getByTestId('transport-status')).toContainText('Samples loaded')
     expect(await regions()).toEqual(first)
@@ -178,6 +172,6 @@ test.describe('cold load at 1800x1040', () => {
 
     await whole(topbar(page), 'top bar')
     await whole(statusbar(page), 'status bar')
-    await whole(canvas(page).locator('.cm-panel-head'), 'canvas head')
+    await whole(canvas(page).getByTestId('transport-row'), 'transport row')
   })
 })

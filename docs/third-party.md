@@ -18,7 +18,7 @@ Creamymusic itself is MIT-licensed; see [LICENSE](../LICENSE).
 | Package | Version | Licence |
 | --- | --- | --- |
 | @astryxdesign/core | 0.7.23 | MIT |
-| @coachsteff/designed-by-coachsteff | 2.0.0 | MIT |
+| @coachsteff/designed-by-coachsteff | 3.0.0 | MIT |
 | @codemirror/commands | 6.11.2 | MIT |
 | @codemirror/language | 6.13.1 | MIT |
 | @codemirror/state | 6.7.6 | MIT |

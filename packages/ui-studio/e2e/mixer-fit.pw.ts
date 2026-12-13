@@ -13,7 +13,7 @@ async function coldOpen(page: Page) {
     localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: c }] }))
   }, code)
   await reloadStudio(page)
-  await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Mixer', exact: true }).click()
+  await page.locator('.rails').getByRole('button', { name: 'Mixer', exact: true }).click()
   await expect(page.getByTestId('mixer-panel')).toBeVisible()
 }
 

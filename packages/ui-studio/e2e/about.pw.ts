@@ -9,10 +9,10 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('About in the footer opens a dialog with the MIT licence and the source URL', async ({ page }) => {
-  const about = page.getByRole('contentinfo').getByRole('button', { name: 'About' })
+  const about = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' })
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await about.click()
-  const dialog = page.getByRole('dialog', { name: 'About Creamymusic' })
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('definition').first()).toContainText('MIT')
   await expect(dialog.getByRole('link', { name: 'MIT' })).toHaveAttribute('href', 'https://github.com/CoachSteff/creamymusic/blob/main/LICENSE')
@@ -33,10 +33,10 @@ test('About in the footer opens a dialog with the MIT licence and the source URL
 })
 
 test('Escape and Close shut the dialog and give the focus back to About', async ({ page }) => {
-  const about = page.getByRole('contentinfo').getByRole('button', { name: 'About' })
+  const about = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' })
   for (const close of ['Escape', 'Close'] as const) {
     await about.click()
-    const dialog = page.getByRole('dialog', { name: 'About Creamymusic' })
+    const dialog = page.getByRole('dialog', { name: 'Settings' })
     await expect(dialog).toBeVisible()
     if (close === 'Escape') await page.keyboard.press('Escape')
     else await dialog.getByRole('button', { name: 'Close' }).click()

@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { Icon } from './Icon.tsx'
 
 export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
 export const LICENCE = 'MIT'
@@ -21,8 +22,10 @@ export function About({ title, children }: { title: string; children?: ReactNode
   }
   return (
     <>
-      <button ref={opener} type="button" className="cm-link-button" aria-haspopup="dialog" onClick={open}>
-        About
+      {/* B-249: Settings in the sidebar's foot opens it: the template's foot holds Documentation and Settings. */}
+      <button ref={opener} type="button" className="nav-item" title="Settings" aria-haspopup="dialog" onClick={open}>
+        <Icon name="settings" />
+        <span className="nav-item__label">Settings</span>
       </button>
       {/* Safari does not focus a button on click, so the dialog would hand the focus back to the page; About takes it. */}
       <dialog
@@ -35,8 +38,9 @@ export function About({ title, children }: { title: string; children?: ReactNode
         }}
       >
         <h2 id="about-title" className="cm-display">
-          About {title}
+          Settings
         </h2>
+        <h3 className="cm-section-label">About {title}</h3>
         <p>An agent-first algorithmic music workstation.</p>
         <dl>
           <dt>Licence</dt>

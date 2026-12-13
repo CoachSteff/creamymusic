@@ -36,7 +36,7 @@ test('a reopened song\'s editor stores typing, plays and stops on its keys, and 
   await reloadStudio(page)
   const code = page.locator('.cm-content')
   const status = page.getByTestId('transport-status')
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await page.getByRole('button', { name: 'New song in My project' }).click()
   await expect(song(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
   await song(page, 'Song 1').click()

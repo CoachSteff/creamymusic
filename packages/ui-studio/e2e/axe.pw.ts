@@ -154,14 +154,14 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       }
       if (panels === 'all panels')
         for (const name of ['Step grid', 'Piano roll', 'Keyboard', 'Mixer'])
-          await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name }).click()
+          await page.locator('.rails').getByRole('button', { name }).click()
       if (panels === 'step grid') {
-        await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' }).click()
+        await page.locator('.rails').getByRole('button', { name: 'Step grid' }).click()
         await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
         await expect(page.getByRole('grid')).toBeVisible()
       }
       if (panels === 'piano roll') {
-        await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Piano roll' }).click()
+        await page.locator('.rails').getByRole('button', { name: 'Piano roll' }).click()
         await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
         await expect(page.getByTestId('piano-roll')).toBeVisible()
         await expect(page.getByRole('button', { name: 'g3, step 3, 2 steps', exact: true })).toBeVisible()
@@ -189,8 +189,8 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       // B-032: the About dialog open, with the focus on Close. B-210: with what this browser can do, and the MIDI
       // outputs shown (a list, or the reason MIDI cannot start).
       if (panels === 'about') {
-        await page.getByRole('contentinfo').getByRole('button', { name: 'About' }).click()
-        const dialog = page.getByRole('dialog', { name: 'About Creamymusic' })
+        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
+        const dialog = page.getByRole('dialog', { name: 'Settings' })
         await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
         await expect(dialog.getByTestId('capabilities')).toBeVisible()
         await dialog.getByRole('button', { name: 'Show MIDI outputs' }).click()
@@ -199,7 +199,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       }
       // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
       if (panels === 'keyboard') {
-        await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Keyboard' }).click()
+        await page.locator('.rails').getByRole('button', { name: 'Keyboard' }).click()
         // B-163: a rooted sample chosen, so its root label and tooltip are checked too.
         await page.getByLabel('Instrument').selectOption('flbass')
         await page.getByRole('button', { name: 'C4', exact: true }).hover()
@@ -222,7 +222,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange', 'canvas arrange open': 'Arrange', 'canvas arpeggiator empty': 'Arpeggiator', 'canvas piano roll empty': 'Piano roll', 'canvas step grid read-only rows': 'Step grid' }[panels as string]
       if (canvasView) {
         await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
-        await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()
+        await expect(page.getByTestId('panel-code').getByRole('region', { name: `${canvasView} view`, exact: true })).toBeVisible()
         if (panels === 'canvas step grid') await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
         if (panels === 'canvas piano roll') await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
         if (panels === 'canvas arpeggiator empty') await expect(page.getByTestId('arp-empty')).toBeVisible()

@@ -24,7 +24,7 @@ export const SCREENS: readonly Screen[] = [
   { id: 'piano-roll', title: 'Piano roll', tab: 'Melody', view: 'Piano roll' },
   { id: 'arpeggiator', title: 'Arpeggiator', tab: 'Chords', view: 'Arpeggiator' },
   { id: 'keyboard', title: 'Keyboard', tab: 'Bass', view: 'Keyboard' },
-  { id: 'library-mixer', title: 'Library and mixer open', tab: 'Beat', view: 'Code', library: true, mixer: true },
+  { id: 'library-mixer', title: 'Projects and mixer open', tab: 'Beat', view: 'Code', library: true, mixer: true },
 ]
 
 /** The cold load: no plain-start cookie and nothing stored but the theme, so the starter song opens. */
@@ -44,8 +44,8 @@ export async function openScreen(page: Page, screen: Screen, theme: Theme) {
   const radio = page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: screen.view, exact: true })
   await radio.click()
   await expect(radio).toHaveAttribute('aria-checked', 'true')
-  if (screen.library) await page.getByTestId('library-rail').getByRole('button', { name: 'Show library' }).click()
-  if (screen.mixer) await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Mixer' }).click()
+  if (screen.library) await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
+  if (screen.mixer) await page.locator('.rails').getByRole('button', { name: 'Mixer' }).click()
   // Nothing focused, so no focus ring is photographed or measured.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 }

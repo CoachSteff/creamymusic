@@ -36,7 +36,7 @@ async function open(page: Page) {
     localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ library: true }))
   })
   await reloadStudio(page)
-  if (!(await tree(page).isVisible())) await page.getByRole('button', { name: 'Show library' }).click()
+  if (!(await tree(page).isVisible())) await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
 }
 

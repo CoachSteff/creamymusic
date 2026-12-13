@@ -25,7 +25,7 @@ test('1. every canvas view shows the song tabs above it, and a click there switc
   ] as const) {
     if (await tab(page, from).getAttribute('aria-selected') !== 'true') await tab(page, from).click()
     await radio(page, view).click()
-    await expect(canvas(page).getByRole('heading', { name: view })).toBeVisible()
+    await expect(canvas(page).getByRole('region', { name: `${view} view`, exact: true })).toBeVisible()
     await expect(tablist(page).getByRole('tab')).toHaveText(TABS)
     for (const name of TABS) await expect(tab(page, name), `${view}: ${name}`).toBeVisible()
     // The strip sits above the view, under the Play row.

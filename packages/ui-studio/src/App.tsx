@@ -14,6 +14,9 @@ import { ArpPanel } from './arp/ArpPanel.tsx'
 import { KeysPanel } from './keys/KeysPanel.tsx'
 import { MixerPanel } from './mixer/MixerPanel.tsx'
 import { LibraryColumn } from './library/LibraryColumn.tsx'
+import { SongCreate, SongLists } from './library/SongNav.tsx'
+import { cpsToBpm } from '@creamymusic/core'
+import type { StudioStatus } from './layout/Studio.tsx'
 import { activeSong, findSong, loadLibrary, saveLibrary, updateSong, type Library } from './library/model.ts'
 import { plainStart, starterLibrary } from './library/starter.ts'
 import { ClosedTabs, type TabsState } from './tabs/model.ts'
@@ -80,15 +83,21 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
   }, [])
   const view = resolveView(views, song.view)
   const View = view.component
+  const [status, setStatus] = useState<StudioStatus>({ playing: false, samples: 'idle' })
+  const parts = song.tabs.tabs.length
+  const subtitle = `${Math.round(cpsToBpm(song.cps) * 10) / 10} BPM · ${parts} ${parts === 1 ? 'part' : 'parts'}`
 
   return (
     <Studio
       title={title}
+      song={{ id: song.id, name: song.name, subtitle }}
+      status={status}
+      songs={{ create: <SongCreate lib={lib} onChange={onLibrary} />, lists: <SongLists lib={lib} onChange={onLibrary} /> }}
       library={<LibraryColumn lib={lib} onChange={onLibrary} />}
       canvas={{ views: shownViews(views), active: view.id, onSelect: onView }}
       editor={
         editor ?? (
-          <LivePanel live={live} song={song} states={songStates} closed={closed.current} onTabs={onTabs} onCps={onCps} view={View && <View live={live} />} midi={platform.midi} lookup={lookup} />
+          <LivePanel live={live} song={song} states={songStates} closed={closed.current} onTabs={onTabs} onCps={onCps} view={View && <View live={live} />} midi={platform.midi} lookup={lookup} onStatus={setStatus} />
         )
       }
       tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} />, arp: <ArpPanel live={live} />, keys: <KeysPanel live={live} platform={platform} />, mixer: <MixerPanel live={live} /> }}

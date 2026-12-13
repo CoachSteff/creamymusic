@@ -1,13 +1,17 @@
-// The canvas view control (B-076): a segmented control that is a WAI-ARIA radio group. Tab reaches the checked
+// The canvas view control (B-076): the sidebar's sections since B-249, nav items with an icon, and still a WAI-ARIA
+// radio group. Tab reaches the checked
 // view; the arrow keys, Home and End move and select; Cmd/Ctrl+1..9 select the views in order from anywhere.
 
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { shortcutView, type ViewEntry } from './views.ts'
+import { Icon } from '../layout/Icon.tsx'
+import type { IconName } from '../layout/icons.ts'
 
 export function ViewSwitcher({
   views,
   active,
   controls,
+  icons = {},
   onSelect,
 }: {
   /** The shown views, in order. */
@@ -15,6 +19,7 @@ export function ViewSwitcher({
   active: string
   /** The id of the element the views fill. */
   controls?: string
+  icons?: Record<string, IconName>
   onSelect: (id: string) => void
 }) {
   const buttons = useRef(new Map<string, HTMLButtonElement>())
@@ -45,7 +50,7 @@ export function ViewSwitcher({
   }
 
   return (
-    <div role="radiogroup" aria-label="Canvas view" className="cm-segmented">
+    <div role="radiogroup" aria-label="Canvas view" className="cm-sections">
       {views.map((v, i) => (
         <button
           key={v.id}
@@ -53,14 +58,16 @@ export function ViewSwitcher({
           type="button"
           role="radio"
           aria-checked={v.id === active}
+          aria-current={v.id === active ? 'page' : undefined}
           aria-controls={controls}
-          tabIndex={v.id === active ? 0 : -1}
+          tabIndex={v.id === active || (!views.some((w) => w.id === active) && i === 0) ? 0 : -1}
           title={i < 9 ? `Ctrl+${i + 1}, or Cmd+${i + 1} on macOS` : undefined}
-          className="cm-segment"
+          className="nav-item"
           onClick={() => onSelect(v.id)}
           onKeyDown={onKeyDown}
         >
-          {v.label}
+          {icons[v.id] && <Icon name={icons[v.id]} />}
+          <span className="nav-item__label">{v.label}</span>
         </button>
       ))}
     </div>

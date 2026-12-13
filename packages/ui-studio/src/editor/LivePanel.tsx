@@ -58,9 +58,11 @@ export type LivePanelProps = {
   midi?: Midi
   /** Every song's tabs by song and tab id, so an arrangement's clips play other tabs (B-035). */
   lookup?: (song: string, tab: string) => { code: string; name: string; songName: string } | undefined
+  /** Whether it plays and how far the samples are, for the status bar (B-249). */
+  onStatus?: (status: { playing: boolean; samples: string }) => void
 }
 
-export function LivePanel({ live, song, states, closed, onTabs, onCps, view, midi, lookup }: LivePanelProps) {
+export function LivePanel({ live, song, states, closed, onTabs, onCps, view, midi, lookup, onStatus }: LivePanelProps) {
   const latest = useRef({ song, onCps, lookup })
   latest.current = { song, onCps, lookup }
   const transport = useRef<Transport>(null)
@@ -323,6 +325,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   }, [run, stop])
 
   const status = statusText(playing, samples, samplesLoaded, MOD)
+  useEffect(() => onStatus?.({ playing, samples }), [onStatus, playing, samples])
 
   return (
     // Every canvas view takes the canvas's full width (B-119, B-231) and height, the Play row at its top (B-214).

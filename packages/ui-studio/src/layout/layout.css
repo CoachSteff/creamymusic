@@ -21,13 +21,8 @@
   --cm-canvas-min: 176px;
   --cm-docked-min: 72px;
 
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  /* B-249: the package's .shell lays out the regions; the studio adds only its font and density. */
   overflow: hidden;
-  background: var(--cm-bg);
-  color: var(--cm-fg);
   font-family: var(--cm-font-body);
   font-size: var(--cm-text);
   line-height: var(--cm-leading);
@@ -99,8 +94,8 @@
 /* About is the package's .dialog (B-248). Tailwind's reset zeroes the margin that centres a modal dialog, so it is
    set back (B-215), and a long About scrolls inside the window; every link in it reads blue (B-230). */
 .cm-about {
-  /* It sits in the status bar's markup; the package's dialog has the page's type size and wraps, where the status
-     bar's text is small and stays on one line (B-248: the MIDI sentence ran 50 px past the dialog). */
+  /* The package's dialog has the page's type size and wraps, where the sidebar's and status bar's text stays on one
+     line (B-248: the MIDI sentence ran 50 px past the dialog). */
   font-size: var(--text-base);
   white-space: normal;
   margin: auto;
@@ -533,22 +528,100 @@
   margin: -3px;
 }
 
-/* The signature is the package's .designed-by, text only (no mark, no CoachSteff logo in this repository). In light
-   the package's faint ink is 3.2:1 on the status bar's ground, under AA for 12 px text, so light takes the soft ink
-   (#524C42, 7.2:1); dark keeps the package's faint ink, 4.9:1 (B-248). */
-.theme-light .cm-signature {
-  color: var(--color-ink-soft);
+/* B-249: the view's content sits on the canvas, no card around it (APP_FRAMEWORK V2). The Projects screen takes the
+   view in its place while it is open. */
+.cm-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4);
 }
-
-/* Below 768 px the package's app.css turns .sidebar into an off-canvas sheet that its .shell[data-nav="open"] slides
-   in. The studio has no such shell or menu button: its library column and rail stay in the row, as above 768 px, so
-   Show library and Cmd/Ctrl+B still show the library (B-248). */
-@media (max-width: 767px) {
-  .cm-studio .cm-library,
-  .cm-studio .cm-library-rail {
-    position: static;
-    transform: none;
-    box-shadow: none;
-    transition: none;
-  }
+/* The Projects pane (B-249): the tree of projects and songs at the left of the view, one hairline from it. */
+.cm-projects {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-paper);
+}
+.cm-projects > .cm-splitter-vertical {
+  position: absolute;
+  inset-block: 0;
+  right: -4px;
+  z-index: 2;
+}
+.cm-projects-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2);
+}
+/* The sidebar's sections are a radio group of nav items (B-076's view control, B-249). */
+.cm-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.sidebar button.nav-item {
+  width: 100%;
+  text-align: start;
+}
+.nav-item--doc > .nav-item__label {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.nav-item--doc > .cm-rename {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  font-size: var(--text-sm);
+}
+.shell__body > .panel {
+  position: relative;
+}
+.shell__body > .panel > .cm-splitter-vertical {
+  position: absolute;
+  inset-block: 0;
+  left: -4px;
+  z-index: 2;
+}
+/* With several panels open the canvas keeps room for its Play row and the panels give way, each down to 15rem. */
+.shell__body > .panel:not([hidden]) {
+  flex: 0 1 auto;
+  min-width: 15rem;
+}
+.shell__view {
+  min-width: 22rem;
+}
+/* Stage (B-249): the package knows light and dark; the shell's grounds take the stage theme's own, so Stage keeps its
+   darker, charcoal look in the sidebar, top bar, view and status bar. */
+.theme-stage .shell {
+  --color-paper: var(--cm-bg);
+  --color-paper-alt: var(--cm-bg-alt);
+}
+/* Folded, the package gives the brand flex: 0, which leaves the link no width of its own; it keeps its mark's. */
+.shell[data-sidebar='rail'] .brand {
+  flex: none;
+}
+/* The template has one or two rails side by side; the studio has six, which would take 264 px from the canvas. They
+   stack in one 44 px column instead, each as tall as its icon and label (docs/design.md, the shell map). */
+.cm-studio .rails {
+  flex-direction: column;
+  overflow-y: auto;
+}
+.cm-studio .rails .rail {
+  flex: none;
+  border-left: 0;
+  border-top: 1px solid var(--color-border);
+  padding-bottom: var(--space-3);
+}
+.cm-studio .rails .rail:first-child {
+  border-top: 0;
 }
