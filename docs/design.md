@@ -549,3 +549,13 @@ expected; each is the package winning:
 
 Stage-dark's `--cm-surface`, `--cm-raised`, `--cm-border` and `--cm-border-strong` and light's `--cm-meter-peak`
 keep their values, now spelled `var()`. Every other computed value is unchanged.
+
+That table is part A only (after on `7ed4d24`). Part B and the review fixes add this delta, captured again on the
+final tree (`31a3263`) against part A's after:
+
+| Property | Before | After | Where it shows |
+|---|---|---|---|
+| `--shadow-menu`, dark and stage-dark | the light shadow | the package's dark shadow (a 1 px `#6E6E6E` ring, then two black drops), because `<html>` now carries `data-theme` (`src/layout/theme.ts`) | menus and the About dialog in dark and stage |
+| `--font-weight-medium` (Tailwind) | `500` | removed: no studio class uses `font-medium` any more (part B's shell markup) | none |
+
+Against main `b2e1d9b` the whole of B-248 is 35 changed, 5 same value with a new spelling, 0 added and 24 removed.
