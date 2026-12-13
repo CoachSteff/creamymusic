@@ -5,6 +5,7 @@
 // moves it by whole bars; Delete removes it. Mute and Solo are the mixer's ^mute and ^solo on the track.
 // B-194: New arrangement, here and in the read-only hint, opens a new tab holding an empty arrangement (one
 // operation, printed as ^arrange()), announced in the tab strip's notice, and puts the focus on the New clip form.
+// B-204: whatever is playing goes on playing; Play then plays the new arrangement.
 
 import {
   arrangementLength, arrangementOf, canArrange, moveClip, newArrangement, placeClip, removeClip, setMute, setSolo, stripsOf,
@@ -85,7 +86,8 @@ export function ArrangeView({ live }: ViewProps) {
     const op = now.ok ? newArrangement(now.node) : undefined
     if (!op) return
     setNotice('')
-    live.edit(op, 'arrange')
+    // Opening a tab never changes what plays (B-204): the new, silent arrangement waits for Play.
+    live.edit(op, 'arrange', { keep: true })
     setOpened(true)
   }
   const newButton = (

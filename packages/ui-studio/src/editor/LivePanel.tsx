@@ -134,9 +134,11 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   }, [song.id])
 
   useEffect(() => {
-    live.onEdit = ({ code: text, node, offset }) => {
+    live.onEdit = ({ code: text, node, offset, keep }) => {
       code.current = text
       setError(null)
+      // A tab just opened and filled (New arrangement): what plays stays, as with any tab switch (B-204).
+      if (keep) return
       // Kept while Play is still starting the audio too, so an edit made then is what starts playing (B-192).
       const options = queryOptions()
       if (!transport.current!.edit(node, options)) return
