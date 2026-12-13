@@ -123,7 +123,7 @@ export function StepGrid({ live }: { live: LiveCode }) {
     rerender((n) => n + 1)
   }
 
-  const columns = { gridTemplateColumns: `minmax(3.5rem, max-content) repeat(${steps}, minmax(1.25rem, 2.75rem))` }
+  const columns = { gridTemplateColumns: `minmax(3.5rem, max-content) repeat(${steps}, minmax(1.25rem, var(--cm-step-max, 2.75rem)))` }
 
   return (
     <div className="cm-grid-wrap">

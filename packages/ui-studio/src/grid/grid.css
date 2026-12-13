@@ -109,3 +109,10 @@
   margin-inline-start: 4px;
   color: var(--cm-fg-soft);
 }
+/* In the canvas (B-214) a step grows with the canvas, up to 15rem wide, and is a touch target high. */
+.cm-canvas-view .cm-grid {
+  --cm-step-max: 15rem;
+}
+.cm-canvas-view .cm-cell {
+  height: var(--cm-touch);
+}

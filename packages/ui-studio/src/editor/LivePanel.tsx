@@ -272,8 +272,9 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   const status = statusText(playing, samples, samplesLoaded)
 
   return (
-    // Code keeps a reading width; the other canvas views take the canvas's full width (B-119).
-    <section aria-label="Live code" className={`my-6 flex flex-col gap-3${view ? '' : ' max-w-3xl'}`}>
+    // Code keeps a reading width; the other canvas views take the canvas's full width (B-119). Both take the
+    // canvas's full height, the Play row at its top (B-214).
+    <section aria-label="Live code" className={`cm-live flex flex-col gap-3${view ? '' : ' max-w-3xl'}`}>
       <div className="relative flex items-center gap-3">
         <button
           type="button"
@@ -310,9 +311,9 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
           <TempoControl cps={tempo} onCps={(cps) => transport.current!.setTempo(cps)} />
         </div>
       </div>
-      {view && <div data-testid="canvas-view" className="min-w-0">{view}</div>}
+      {view && <div data-testid="canvas-view" className="cm-canvas-view">{view}</div>}
       {/* The tabs stay mounted under another view; only their notice is left in the accessibility tree (B-194). */}
-      <div className={view ? 'contents' : 'flex flex-col gap-3'}>
+      <div className={view ? 'contents' : 'cm-live-code flex flex-col gap-3'}>
       <EditorTabs
         hidden={!!view}
         onOpener={(open) => void (opener.current = open)}

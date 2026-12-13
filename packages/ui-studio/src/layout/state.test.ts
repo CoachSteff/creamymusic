@@ -36,6 +36,12 @@ describe('layout state', () => {
     expect(loadLayout(memory(JSON.stringify({ sizes: { mixer: 420 } }))).sizes.mixer).toBe(420)
   })
 
+  it('gives a stored keyboard at the old default height the new default (B-214)', () => {
+    expect(loadLayout(memory(JSON.stringify({ sizes: { keys: 240 } }))).sizes.keys).toBe(defaultLayout.sizes.keys)
+    expect(defaultLayout.sizes.keys).toBeGreaterThan(240)
+    expect(loadLayout(memory(JSON.stringify({ sizes: { keys: 300 } }))).sizes.keys).toBe(300)
+  })
+
   it('rounds to whole pixels', () => {
     expect(clampSize('chat', 300.6)).toBe(301)
   })

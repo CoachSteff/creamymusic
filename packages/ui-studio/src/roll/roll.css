@@ -102,3 +102,19 @@
   background: var(--cm-accent-soft);
   border-inline-start: 2px solid var(--cm-playhead);
 }
+/* In the canvas (B-214) the roll fills the view: a step grows up to 15rem wide, and the rows share the height
+   left under the help line (a size container), from 16 px up to 32 px. Too many rows to fit scroll in the box. */
+.cm-canvas-view .cm-roll-wrap {
+  height: 100%;
+}
+.cm-canvas-view .cm-roll-scroll {
+  flex: 1;
+  min-height: 8rem;
+  container-type: size;
+  overflow: auto;
+}
+.cm-canvas-view .cm-roll {
+  --cm-step-max: 15rem;
+  --cm-roll-row: clamp(16px, calc((100cqh - 2.5rem) / var(--cm-roll-rows)), 32px);
+  width: 100%;
+}
