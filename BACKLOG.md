@@ -12,6 +12,55 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-172 Let the grid and piano roll see through mixer nodes  `P3`
+- Added: 2026-12-13 · source: B-033 worker 261213-sleek-cosmos (a layer with ^gain, ^pan, ^mute or ^solo opens read-only in the grid and roll, pointing to the mixer)
+- Done when:
+  1. `"bd*4^gain(0.5), hh*8^mute"` opens editable in the step grid and `"[c3 e3]^solo"` in the piano roll, with no read-only reason; a cell toggle or note add/move keeps every mixer node and its value in the printed code (vitest round trip on 8 patterns covering ^gain, ^pan, ^mute and ^solo, single and combined, on a lane and on a group).
+  2. The grid row header and the roll layer label show the layer's mixer state (for example "muted" or "gain 0.5"), readable by screen readers, and axe reports zero violations (Playwright in 3 browsers).
+  3. A Playwright test in 3 browsers toggles a grid cell on `bd*4^gain(0.5), hh*8^mute` and sees the code still carry `^gain(0.5)` and `^mute`, and the Mixer panel still shows that strip muted.
+- Notes: sharpened in sprint 261213-lively-glass. The read-only reason is core/src/grid.ts:69; pianoroll.ts shares laneOf. Mixer helpers are core/src/mixer.ts (stripsOf, setGain...). Keep the ^gain/^pan/^mute/^solo spelling exactly as is: Steff has not yet answered on the names, so do not rename or add new mixer words. Each grid or roll edit stays one B-048 operation. Show for each new test that it fails without the fix.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-young-creek · attempt: 1
+
+### B-160 Let a sustain key hold the on-screen and computer-key notes  `P4`
+- Added: 2026-12-13 · source: B-125 worker 261213-tall-glacier (the sustain pedal applies only to MIDI input; on-screen keys, the A row and Space/Enter ignore it)
+- Done when:
+  1. Holding Shift (or another documented key, named in the keyboard panel's help text and the key's tooltip) sustains notes played from the on-screen keys and the computer keys exactly as CC64 does for MIDI under B-125: a note let go of while sustain is down keeps sounding until sustain is released; a note still held when sustain is released sounds on; Stop clears everything (vitest on the Sustain model for the new source, Playwright in 3 browsers reading `__creamDebug`/worklet voices, rAF sampling where DOM meets audio time).
+  2. The chosen key does not break existing shortcuts (Space/Enter, the A row, Alt+Shift+R and friends): the existing keys.pw.ts and keyboard specs pass unchanged; axe zero violations on the keyboard panel.
+- Notes: sharpened in sprint 261213-lively-glass. Sustain lives in ui-studio/src/keys/keyboard.ts (per input and channel since B-125); KeysPanel.tsx wires it. A pianist expects sustain to latch on press and release on key-up, not toggle; if Shift collides with an existing binding, pick another key and say why in the hand-back. An on-screen sustain toggle button for touch users is welcome but optional.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-proud-plateau · attempt: 1
+
+### B-163 Show each sample's root note in the sample list and to the agent  `P4`
+- Added: 2026-12-13 · source: B-087 worker 261213-fresh-spruce
+- Done when:
+  1. The agent's list_samples tool reports `root` (MIDI number and note name, for example 36 and "C2") for each sound whose manifest has a root, and omits it for others (vitest with the fake host; the recorded provider fixtures are not re-recorded, since no paid runs are allowed).
+  2. The studio's sample list shows the root as a note name beside each rooted sound (flbass shows C2/C3 per file or per sound, as the manifest says), Playwright in 3 browsers, axe zero violations.
+- Notes: sharpened in sprint 261213-lively-glass. Manifest `root` per file came in B-087 (flbass 36/48); bankVoice uses 60-root. Note-name convention: C4 = 60 (say so in the UI tooltip). The tool lives in packages/agent-brain/src/tools.ts:222.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-agile-iron · attempt: 1
+
+### B-152 Skip unplugged MIDI inputs when listening  `P4`
+- Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (platform/src/web.ts onMessage(inputId) looks the input up without the `present` filter, so listening on an unplugged input succeeds silently)
+- Done when:
+  1. `onMessage()` on an input whose state is 'disconnected' throws the same error as an unknown id, and listening works again once it is plugged back in (vitest with the fake).
+- Notes: sharpened in sprint 261213-lively-glass. B-147 added the `present` filter to send() in packages/platform/src/web.ts; onMessage at web.ts:83 still lacks it. Also check what an already-registered listener does when its input unplugs and replugs (statechange): it must not double-fire after replug (vitest). The desktop app shares webMidi, so no desktop rebuild is needed beyond the unit test.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-quiet-pond · attempt: 1
+
+### B-084 Make the cream CLI run on every Node version the repo claims  `P3`
+- Added: 2026-12-12 · source: Gemini review of B-051
+- Done when:
+  1. The root `engines.node` names the first Node release that strips TypeScript types without a flag, verified
+     against the Node.js changelog (URL cited in the commit), or the CLI ships a built `.js` bin so `>=22` holds.
+  2. `npx cream render packages/cli/test/fixtures/euclid.json --cycles 1 -o /tmp/x.wav` passes on that minimum
+     Node version (for example via `npx -p node@<min> node packages/cli/src/cli.ts ...`), recorded in the item.
+- Notes: publishing the CLI (B-042) will need a built bin anyway, since Node does not strip types under node_modules.
+- Notes: sharpened in sprint 261213-lively-glass. Primary material: the Node.js changelog entries for type stripping (verify version and URL, do not recall). Prefer the engines bump over a build step if the minimum is an LTS line; record the exact `npx -p node@<min>` command and output in the hand-back. Do not install a global Node.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-early-falcon · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -132,16 +181,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Notes (2026-12-12, B-026 worker 261212-vivid-dove): `closest()` suggests "span" for an atom param named "sound"; the alias should give "value".
 
-### B-084 Make the cream CLI run on every Node version the repo claims  `P3`
-- Added: 2026-12-12 · source: Gemini review of B-051
-- Done when:
-  1. The root `engines.node` names the first Node release that strips TypeScript types without a flag, verified
-     against the Node.js changelog (URL cited in the commit), or the CLI ships a built `.js` bin so `>=22` holds.
-  2. `npx cream render packages/cli/test/fixtures/euclid.json --cycles 1 -o /tmp/x.wav` passes on that minimum
-     Node version (for example via `npx -p node@<min> node packages/cli/src/cli.ts ...`), recorded in the item.
-- Notes: publishing the CLI (B-042) will need a built bin anyway, since Node does not strip types under node_modules.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
 ### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
 - Added: 2026-12-12 · source: orchestrator 261212-aware-canyon (decision on the B-013 808 question, R24; Steff may overrule)
 - Done when:
@@ -202,11 +241,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. desktop/e2e/play.pw.ts waits for the first event and reads `worklet().peak` as the web specs do since B-133, and `npm run test:desktop` passes 9/9 (built and run in the item's own worktree).
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
-### B-152 Skip unplugged MIDI inputs when listening  `P4`
-- Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (platform/src/web.ts onMessage(inputId) looks the input up without the `present` filter, so listening on an unplugged input succeeds silently)
-- Done when:
-  1. `onMessage()` on an input whose state is 'disconnected' throws the same error as an unknown id, and listening works again once it is plugged back in (vitest with the fake).
-
 ### B-153 Swap the playing pattern when the agent edits a hidden run tab  `P4`
 - Added: 2026-12-13 · source: B-141 worker 261213-azure-boulder (once the play tool plays a run's hidden tab, the agent's later edits to that tab do not reach the playing pattern)
 - Done when:
@@ -242,20 +276,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. After switching songs A, B, A, the "Undo close" notice for A's last closed tab is shown again, or the notice is documented as intentionally one-shot in the hand-back (Playwright, 3 browsers); deleting a song drops its ClosedTabs stack (vitest).
 
-### B-160 Let a sustain key hold the on-screen and computer-key notes  `P4`
-- Added: 2026-12-13 · source: B-125 worker 261213-tall-glacier (the sustain pedal applies only to MIDI input; on-screen keys, the A row and Space/Enter ignore it)
-- Done when:
-  1. A documented key (for example a held Shift, shown in the keyboard's help text) sustains notes from the on-screen keys and computer keys exactly as CC64 does for MIDI, with the B-125 rules (a still-held note sounds on; Stop clears), Playwright in 3 browsers.
-
 ### B-161 Respond to pitch bend and the mod wheel on MIDI input  `P4`
 - Added: 2026-12-13 · source: B-125 worker 261213-tall-glacier (parseMidi now reads control changes but pitch bend and CC1 do nothing)
 - Done when:
   1. Pitch bend moves sounding keyboard notes by up to +/-2 semitones and CC1 maps to a documented parameter, with a vitest on the parsing and a fake-MIDI Playwright test that sees the change in the worklet (3 browsers).
-
-### B-163 Show each sample's root note in the sample list and to the agent  `P4`
-- Added: 2026-12-13 · source: B-087 worker 261213-fresh-spruce
-- Done when:
-  1. The agent's list_samples tool reports `root` for sounds that have one (vitest), and the studio's sample list shows it as a note name (Playwright, 3 browsers; axe zero violations).
 
 ### B-165 Let keyboard users add a note in the piano roll  `P4`
 - Added: 2026-12-13 · source: B-103 worker 261213-wise-aspen (empty cells are aria-hidden and outside the Tab order, so only a pointer adds a note)
@@ -294,11 +318,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. In a horizontally scrolled roll, the pitch labels stay visible (a separate key column), and the step grid shows a playhead while the shown code plays, kept in view as the roll's is (Playwright, 3 browsers, rAF sampling); axe zero violations.
   2. A polymeter grid's column header numbers each row's own steps, or shows beats, instead of 1..LCM for every row (vitest on the header model).
-
-### B-172 Let the grid and piano roll see through mixer nodes  `P3`
-- Added: 2026-12-13 · source: B-033 worker 261213-sleek-cosmos (a layer with ^gain, ^pan, ^mute or ^solo opens read-only in the grid and roll, pointing to the mixer)
-- Done when:
-  1. `"bd*4^gain(0.5), hh*8^mute"` opens editable in the step grid and `"[c3 e3]^solo"` in the piano roll; a cell or note edit keeps every mixer node and its value (vitest round trip on 8 patterns; Playwright in 3 browsers).
 
 ### B-173 Add a deterministic look-ahead limiter on the master bus  `P4`
 - Added: 2026-12-13 · source: B-081 note, carried by B-033
