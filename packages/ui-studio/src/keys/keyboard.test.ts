@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampOctave, COMPUTER_KEYS, keyLabel, KEY_COUNT, lowestNote, parseMidi, pianoKeys, SUSTAIN, Sustain } from './keyboard.ts'
+import { clampOctave, COMPUTER_KEYS, keyLabel, KEY_COUNT, localPedal, lowestNote, parseMidi, pianoKeys, SUSTAIN, Sustain } from './keyboard.ts'
 
 describe('the keyboard model (B-078)', () => {
   it('shows two octaves and a C, labelled by note name', () => {
@@ -88,5 +88,50 @@ describe('the sustain pedal (B-125)', () => {
     s.clear()
     expect(s.sustained.size).toBe(0)
     expect(s.hold('midi:a:0:62')).toBe(true)
+  })
+})
+
+describe('the sustain key (B-160)', () => {
+  it('holds notes let go of from a pointer, the A row and Space or Enter, until it lifts', () => {
+    const s = new Sustain()
+    expect(localPedal(s, true)).toEqual([])
+    expect(s.hold('pointer:1')).toBe(true)
+    expect(s.hold('key:KeyA')).toBe(true)
+    expect(s.hold('button:Space')).toBe(true)
+    expect(localPedal(s, false).sort()).toEqual(['button:Space', 'key:KeyA', 'pointer:1'])
+    expect(s.sustained.size).toBe(0)
+    expect(s.hold('key:KeyA')).toBe(false)
+  })
+
+  it('leaves a note still held when it lifts sounding, and a note pressed again is held again', () => {
+    const s = new Sustain()
+    localPedal(s, true)
+    s.press('key:KeyD')
+    s.hold('key:KeyA')
+    s.press('key:KeyA')
+    expect(localPedal(s, false)).toEqual([])
+    expect(s.hold('key:KeyD')).toBe(false)
+  })
+
+  it('is apart from the MIDI pedals: neither holds the other\'s notes', () => {
+    const s = new Sustain()
+    localPedal(s, true)
+    expect(s.hold('midi:a:0:60')).toBe(false)
+    localPedal(s, false)
+    s.pedal('midi:a:0:', true)
+    expect(s.hold('key:KeyA')).toBe(false)
+    expect(s.hold('pointer:1')).toBe(false)
+    localPedal(s, true)
+    s.hold('key:KeyA')
+    expect(localPedal(s, false)).toEqual(['key:KeyA'])
+    expect(s.hold('midi:a:0:62')).toBe(true)
+  })
+
+  it('Stop forgets what it sustains', () => {
+    const s = new Sustain()
+    localPedal(s, true)
+    s.hold('pointer:3')
+    s.clear()
+    expect(localPedal(s, false)).toEqual([])
   })
 })

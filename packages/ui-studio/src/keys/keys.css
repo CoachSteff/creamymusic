@@ -109,3 +109,9 @@
   outline: 2px solid var(--cm-playhead);
   outline-offset: 1px;
 }
+/* Held by touch beside a key, so it must not scroll or select (B-160). */
+.cm-keys-sustain {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
