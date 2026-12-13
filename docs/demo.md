@@ -1,12 +1,13 @@
 # Creamymusic demo script
 
 *B-209, written 13 December 2026 for the showcase on Monday 14 December; B-213 moved it onto the starter song;
-B-219 checked it against the studio as merged (B-210 to B-216 and B-218). About 6 minutes, 11 steps.*
+B-219 checked it against the studio as merged (B-210 to B-216 and B-218); B-249 moved it onto the design system's
+shell (the canvas-studio template). About 6 minutes, 11 steps.*
 
 The story: a first visit opens a small song, **First Groove**, that already fills every view. You play its beat,
 add to it in code and in a step grid, change its melody in a piano roll, play along on a keyboard, hear the whole
 song in the arrangement, and mix it. Every view edits the same code, and the code is always the truth. The agent
-chat is not in the studio yet, so the agent is not shown (see "Left out" at the end).
+chat is not in the studio yet: the Assistant rail on the far right says what it will do (see "Left out" at the end).
 
 `e2e/demo-path.pw.ts` walks every step below, one test step each, from a cold load (empty storage) on the demo
 screen, 1800x1040 at devicePixelRatio 2, muted, in Chromium, Firefox and WebKit, and checks what the audience sees
@@ -19,31 +20,34 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 2. Open the studio in a fresh window with empty storage (a new Chrome profile, or DevTools > Application > Clear
    site data), so it opens exactly as below: the song **First Groove** in the project **My songs**, with the tabs
    **Beat**, **Bass**, **Melody**, **Chords** and **Arrangement**, Beat open, 120 BPM.
-3. Pick the theme now, from **Theme** at the top right: Light, Dark or Stage, the dark performance look. Step 10
-   switches to Stage live instead.
+3. Pick the theme now, with the three icons at the top right: Light (sun), Dark (moon) or Stage (screen), the dark
+   performance look. Step 10 switches to Stage live instead.
 4. Turn the speakers up and test them with Play and Stop once; then clear site data again for a true cold open.
    Any edit is stored, so a reload after an edit opens the edited song, not a fresh one.
-5. Close the library column if it is open (Cmd+B), and open no panels.
+5. Keep the sidebar open (Cmd+B folds it and back), and open no panels: every rail on the right closed.
 
 ## The demo
 
 ### 1. Cold open (30 s)
 
 - **Do:** show the studio as it loaded.
-- **Audience sees:** Creamymusic at the top; the **Code** view in the middle with the Beat tab:
+- **Audience sees:** Creamymusic at the top left, with **+ New song**, **Projects**, the views (Code, Arrange, Step
+  grid, Piano roll, Arpeggiator, Keyboard) and First Groove under Recent; the song's name at the top, "120 BPM ·
+  5 parts"; the **Code** view in the middle with the Beat tab:
   `"bd bd bd bd, ~ hh ~ hh ~ hh ~ hh, ~ sd ~ sd"`; the tabs Beat, Bass, Melody, Chords and Arrangement above it;
-  Play, Stop, the status "Stopped · Samples loaded", and the tempo, 120 BPM; the view switcher (Code, Arrange,
-  Step grid, Piano roll, Arpeggiator, Keyboard) at the top right of the canvas.
+  Play, Stop, the status "Stopped · Samples loaded", and the tempo, 120 BPM; the rails on the right (Step grid,
+  Piano roll, Arpeggiator, Keyboard, Mixer, Assistant); "Audio stopped" in the status bar.
 - **Say:** one line of code is a bar of music. The commas stack three layers that play together: four bass drums,
   a hi-hat between them, a snare on beats 2 and 4. The other tabs hold the rest of the song.
-- **Note:** there is no Agent column until the agent chat is built (B-210); say the agent comes later if asked.
+- **Note:** the Assistant rail opens a panel that says what the assistant will do; the chat itself is not in the
+  studio yet. Say the agent comes later if asked.
 
 ### 2. First sound (20 s)
 
 - **Do:** click **Play**.
 - **Audience hears:** the beat, at once: the first sound comes about 0.15 s after the click (the median of 5 cold
   loads of the production build in Chrome was 134 to 168 ms over six runs; `e2e/demo-path.pw.ts`, B-219).
-- **Audience sees:** Play looks pressed and the status says "Playing"; the tokens that sound are underlined in the
+- **Audience sees:** Play looks pressed, the status says "Playing" and the status bar "Audio running"; the tokens that sound are underlined in the
   code as they play.
 
 ### 3. Live coding: add a layer (45 s)
@@ -58,7 +62,7 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 
 ### 4. Code to grid (40 s)
 
-- **Do:** click **Step grid** in the view switcher. Click the empty cell of row **hh**, step **7**.
+- **Do:** click **Step grid** in the sidebar. Click the empty cell of row **hh**, step **7**.
 - **Audience hears:** a quick run of three hi-hats at the end of the bar.
 - **Audience sees:** rows bd, hh, sd and oh over eight steps; the bd, sd and oh rows have four wider steps each,
   the hh row eight. The cell turns dark.
@@ -76,7 +80,7 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 
 ### 6. The melody in the piano roll (60 s)
 
-- **Do:** click the **Melody** tab above the grid, then **Piano roll** in the view switcher. Click **Play** (Play
+- **Do:** click the **Melody** tab above the grid, then **Piano roll** in the sidebar. Click **Play** (Play
   plays the open tab; beside Stop, "Another tab is playing" says so until then). Click the empty cell of **d5** at
   step **16** (top right, where the melody rests).
 - **Audience hears:** the melody alone; then it gains a last note that leads back to the first.
@@ -87,7 +91,7 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 
 ### 7. Play it on the keyboard (40 s)
 
-- **Do:** click **Keyboard** in the view switcher. Under Instrument choose **Bass guitar (flbass)**. Click **C4**, then type
+- **Do:** click **Keyboard** in the sidebar. Under Instrument choose **Bass guitar (flbass)**. Click **C4**, then type
   **A E F G** on the computer keyboard.
 - **Audience hears:** a bass note for the click, then one per key, an octave lower (C, E-flat, F, G: the song's
   key), over the playing melody.
@@ -97,7 +101,7 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 
 ### 8. The whole song (60 s)
 
-- **Do:** click **Arrange** in the view switcher. It shows the Melody tab, a pattern, as read only: click
+- **Do:** click **Arrange** in the sidebar. It shows the Melody tab, a pattern, as read only: click
   **Open Arrangement** beside New arrangement (or the **Arrangement** tab above it). Click **Play**.
 - **Audience hears:** the beat alone for two bars, the bass and the chords join at bar 3, the melody at bar 5; it
   loops after bar 8. Every edit made so far, the open hi-hat, the clap and the new melody note, is in it.
@@ -110,7 +114,7 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 
 ### 9. Mix it (50 s)
 
-- **Do:** click **Mixer** in the Panels group at the top. Click **Mute** on **Track 2**. Drag Track 4's **Level**
+- **Do:** click the **Mixer** rail on the right; the panel opens beside the canvas. Click **Mute** on **Track 2**. Drag Track 4's **Level**
   fader down and up.
 - **Audience hears:** the bass drops out; the melody gets quieter and louder.
 - **Audience sees:** one channel strip per track, each with Level, Pan and live meters; in Code the arrangement
@@ -120,20 +124,22 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 
 ### 10. Stage theme (15 s)
 
-- **Do:** while it plays, choose **Stage** under Theme (skip if you started in Stage).
+- **Do:** while it plays, click the Stage icon (the screen) in the theme switch at the top right (skip if you
+  started in Stage).
 - **Audience sees:** the whole studio goes dark charcoal, same layout: the performance look.
 
 ### 11. Close (20 s)
 
-- **Do:** click **Stop**. Click **About** in the footer, then **Close**.
-- **Audience sees:** "An agent-first algorithmic music workstation", MIT, free and open source, with the GitHub
+- **Do:** click **Stop**. Click **Settings** at the bottom of the sidebar, then **Close**.
+- **Audience sees:** Settings, with About Creamymusic: "An agent-first algorithmic music workstation", MIT, free and open source, with the GitHub
   link; under "This browser", what this browser can do (MIDI, saving, offline, audio) in plain words.
-- **Note:** About opens centred (B-215). For a moment "This browser" reads "Checking what this browser can do…".
+- **Note:** Settings opens centred (B-215). For a moment "This browser" reads "Checking what this browser can do…".
 
 ## Left out, and why
 
-- **The agent.** The studio's agent chat is not built, so the studio hides its column (B-210). Do not demo it.
-- **Show MIDI outputs**, in About under "This browser". Without a MIDI permission it says "MIDI could not start."
+- **The agent.** The studio's agent chat is not built (B-210): the Assistant panel only says what it will do. Do
+  not demo it.
+- **Show MIDI outputs**, in Settings under "This browser". Without a MIDI permission it says "MIDI could not start."
   (F-25).
 - **Opening every panel at once.** It works (B-215 keeps Play and Stop in view), but on the demo screen each
   panel gets small and the story is lost.
