@@ -217,6 +217,103 @@ test('Stop lets go of every held note, and a key still held sounds again only wh
   await stopButton.dispatchEvent('click')
 })
 
+/** A fake MIDIAccess with one input, connected; returns send(bytes), a message from that input. */
+async function connectFakeMidi(page: Page) {
+  await page.addInitScript(() => {
+    const input = Object.assign(new EventTarget(), { id: 'fake-1', name: 'Fake keys', manufacturer: 'Test', type: 'input' })
+    const access = Object.assign(new EventTarget(), { inputs: new Map([['fake-1', input]]), outputs: new Map(), sysexEnabled: false })
+    Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { configurable: true, value: async () => access })
+    ;(window as unknown as { fakeMidi: (b: number[]) => void }).fakeMidi = (bytes) => {
+      const e = new Event('midimessage')
+      Object.defineProperty(e, 'data', { value: new Uint8Array(bytes) })
+      input.dispatchEvent(e)
+    }
+  })
+  await open(page)
+  await panel(page).getByRole('button', { name: 'Connect MIDI input' }).click()
+  await expect(page.getByTestId('keys-midi')).toContainText('MIDI input: Fake keys')
+  return (bytes: number[]) => page.evaluate((b) => (window as unknown as { fakeMidi: (b: number[]) => void }).fakeMidi(b), bytes)
+}
+
+/** Waits `seconds` of audio time. */
+async function audioWait(page: Page, seconds: number) {
+  const t = await page.evaluate(() => window.__creamDebug!.audioTime)
+  await page.waitForFunction(([t, s]) => window.__creamDebug!.audioTime > t + s, [t, seconds] as const)
+}
+
+test('a MIDI note plays at its velocity: 32 sounds well under half as loud as 127', async ({ page }) => {
+  // B-125: the worklet's peak since the last Stop, for the same note at each velocity, with a Stop between.
+  const send = await connectFakeMidi(page)
+  const stopButton = page.getByRole('button', { name: 'Stop', exact: true })
+  const loudness = async (velocity: number) => {
+    await send([0x90, 60, velocity])
+    await page.waitForFunction(() => window.__creamDebug!.audioReady)
+    await expect.poll(() => peak(page)).toBeGreaterThan(0)
+    await audioWait(page, 0.3)
+    const p = await peak(page)
+    await send([0x80, 60, 0])
+    await stopButton.click()
+    await expect.poll(() => peak(page)).toBe(0)
+    return p
+  }
+  const loud = await loudness(127)
+  const soft = await loudness(32)
+  expect(soft).toBeGreaterThan(0)
+  expect(soft / loud).toBeLessThan(0.5)
+})
+
+test('the sustain pedal holds a released MIDI note until it lifts, but not one still held', async ({ page }) => {
+  // B-125: CC64 at 64 or more holds the pedal down. A note let go of under it is shown released but keeps sounding
+  // (no note-off reaches the transport) until the pedal lifts; a note still held then sounds until let go of.
+  const send = await connectFakeMidi(page)
+  const level = () => page.evaluate(() => window.__creamDebug!.level())
+  const log = async () => (await notes(page)).map((n) => `${n.type} ${n.note}`)
+
+  await send([0xb0, 64, 127])
+  await send([0x90, 60, 100])
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'true')
+  await send([0x80, 60, 0])
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'false')
+  await page.waitForFunction(() => window.__creamDebug!.audioReady)
+  await audioWait(page, 0.4)
+  expect(await log()).toEqual(['on 60'])
+  expect(await level()).toBeGreaterThan(0.01)
+
+  // E4 is pressed and still held when the pedal lifts: C4 stops, E4 sounds on.
+  await send([0x90, 64, 100])
+  await send([0xb0, 64, 63])
+  await expect.poll(log).toEqual(['on 60', 'on 64', 'off 60'])
+  await audioWait(page, 0.4)
+  expect(await level()).toBeGreaterThan(0.01)
+  await expect(key(page, 'E4')).toHaveAttribute('aria-pressed', 'true')
+  await send([0x80, 64, 0])
+  await expect(key(page, 'E4')).toHaveAttribute('aria-pressed', 'false')
+  expect(await log()).toEqual(['on 60', 'on 64', 'off 60', 'off 64'])
+  await audioWait(page, 0.4)
+  expect(await level()).toBe(0)
+})
+
+test('Stop lets go of sustained notes too', async ({ page }) => {
+  // B-125 with B-121: a note sustained by the pedal is silenced by Stop and not restarted when the pedal lifts.
+  const send = await connectFakeMidi(page)
+  await send([0xb0, 64, 127])
+  await send([0x90, 67, 100])
+  await send([0x80, 67, 0])
+  await page.waitForFunction(() => window.__creamDebug!.audioReady)
+  await expect.poll(() => peak(page)).toBeGreaterThan(0)
+  expect((await notes(page)).map((n) => `${n.type} ${n.note}`)).toEqual(['on 67'])
+
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  expect(await notes(page)).toEqual([])
+  await audioWait(page, 0.5)
+  expect(await peak(page)).toBe(0)
+  await send([0xb0, 64, 0])
+  await audioWait(page, 0.3)
+  expect(await notes(page)).toEqual([])
+  expect(await peak(page)).toBe(0)
+  await expect(panel(page).locator('.cm-key[aria-pressed="true"]')).toHaveCount(0)
+})
+
 test('a MIDI input plugged in after Connect plays without Refresh, and one removed lets go of its notes', async ({ page }) => {
   // B-122: a fake MIDIAccess that starts with one input. window.plugMidi(id, name, connected) adds or removes an
   // input and dispatches `statechange` on the access, as a browser does (an unplugged port stays in the map as
