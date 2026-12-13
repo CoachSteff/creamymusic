@@ -5,7 +5,7 @@ import { apply, makeDocument, onsets, query, r, toggleCell, treeToGrid, type Gri
 import { describe, expect, it, vi } from 'vitest'
 import { runStudioAgent, studioHost } from '../agent/host.ts'
 import { runOutOfHistory, writeSpec } from '../tabs/write.ts'
-import { LiveCode } from './live.ts'
+import { LiveCode, type LiveSnapshot } from './live.ts'
 
 const ok = (live: LiveCode) => {
   const { evaluation } = live.snapshot()
@@ -503,6 +503,46 @@ describe('an agent run stays in the tab it started in (B-135)', () => {
       expect(r.content).toMatch(/^Error: .*the tab this agent run started in was closed$/)
     })
     expect(fresh.text('b')).toBe('"cp ~ cp ~"')
+  })
+})
+
+describe('the play tool plays the run\'s own tab (B-141)', () => {
+  it('with tab B shown mid-run, play is handed tab A\'s snapshot; with A shown, the shown one', async () => {
+    const { runTool } = await import('@creamymusic/agent-brain')
+    const t = tabbed({ a: '"bd hh sd hh"', b: '"cp ~ cp ~"' })
+    const played: LiveSnapshot[] = []
+    t.live.controls = {
+      play: (snap) => void played.push(snap!), stop: () => {}, getTempo: () => 0.5, setTempo: () => {},
+      listSamples: async () => [{ name: 'cp', variants: 1 }],
+    }
+    const host = studioHost(t.live)
+    await t.live.group(async () => {
+      runEdit(t.live, setParam('n2', 'cp'))
+      expect(await runTool('play', {}, host)).toEqual({ isError: false, content: '{"playing":true}' })
+      expect(played[0]).toBe(t.live.snapshot())
+      t.show('b')
+      expect(await runTool('play', {}, host)).toEqual({ isError: false, content: '{"playing":true}' })
+      expect(played[1]).not.toBe(t.live.snapshot())
+      expect(played[1]).toMatchObject({ code: '"bd cp sd hh"', source: 'agent' })
+      expect(t.live.snapshot().code).toBe('"cp ~ cp ~"')
+    })
+    // Outside a run, the shown tab's snapshot.
+    expect(await runTool('play', {}, host)).toEqual({ isError: false, content: '{"playing":true}' })
+    expect(played[2]).toBe(t.live.snapshot())
+  })
+
+  it('once the run\'s tab is closed, play answers with an "Error: ..." result and plays nothing', async () => {
+    const { runTool } = await import('@creamymusic/agent-brain')
+    const t = tabbed({ a: '"bd hh sd hh"', b: '"cp ~ cp ~"' })
+    const played: (LiveSnapshot | undefined)[] = []
+    t.live.controls = { play: (snap) => void played.push(snap), stop: () => {}, getTempo: () => 0.5, setTempo: () => {}, listSamples: async () => [] }
+    await t.live.group(async () => {
+      t.close('a')
+      const r = await runTool('play', {}, studioHost(t.live))
+      expect(r.isError).toBe(true)
+      expect(r.content).toMatch(/^Error: .*the tab this agent run started in was closed$/)
+    })
+    expect(played).toEqual([])
   })
 })
 

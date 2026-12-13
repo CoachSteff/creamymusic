@@ -7,7 +7,7 @@
 import type { EditorState } from '@codemirror/state'
 import { query, r, type PatternNode } from '@creamymusic/core'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { evaluate } from '../transport/evaluate.ts'
+import { evaluate, type Evaluation } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
 import { TempoControl } from '../transport/TempoControl.tsx'
 import { EditorTabs } from '../tabs/EditorTabs.tsx'
@@ -17,7 +17,7 @@ import type { TabsState } from '../tabs/model.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 import { runStudioAgent } from '../agent/host.ts'
-import { runOutOfHistory } from '../tabs/write.ts'
+import { runOutOfHistory, songWrite } from '../tabs/write.ts'
 
 export const INITIAL = '"bd hh sd hh"'
 
@@ -136,6 +136,17 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
     }
   }, [live])
 
+  const start = useCallback((text: string, result: Extract<Evaluation, { ok: true }>) => {
+    setError(null)
+    playingCode.current = { text, spans: spanIndex(result.node, result.offset) }
+    setPlaying(true)
+    playedNode.current = result.node
+    transport.current!.play(result.node).catch((e: unknown) => {
+      setPlaying(false)
+      setError(`Audio could not start: ${e instanceof Error ? e.message : String(e)}`)
+    })
+  }, [])
+
   const run = useCallback((text: string) => {
     code.current = text
     // The grid's tree keeps its node ids from edit to edit; it is used when the code is still what it printed.
@@ -145,15 +156,8 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
       setError(`Line ${result.line}, column ${result.column}: ${result.reason}`)
       return
     }
-    setError(null)
-    playingCode.current = { text, spans: spanIndex(result.node, result.offset) }
-    setPlaying(true)
-    playedNode.current = result.node
-    transport.current!.play(result.node).catch((e: unknown) => {
-      setPlaying(false)
-      setError(`Audio could not start: ${e instanceof Error ? e.message : String(e)}`)
-    })
-  }, [live])
+    start(text, result)
+  }, [live, start])
 
   const stop = useCallback(() => {
     transport.current!.stop()
@@ -164,10 +168,13 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
   useEffect(() => {
     const t = transport.current!
     live.controls = {
-      play: () => {
-        const { evaluation } = live.snapshot()
+      play: (snap = live.snapshot()) => {
+        const { evaluation } = snap
         if (!evaluation.ok) throw new Error(`the code does not evaluate (line ${evaluation.line}, column ${evaluation.column}: ${evaluation.reason})`)
-        run(code.current)
+        if (snap === live.snapshot()) run(code.current)
+        // An agent run's own tab while another is shown (B-141): its code plays, and the shown tab, its Play
+        // button included, stays as it is. Its highlight shows when that tab is shown again.
+        else start(snap.code, evaluation)
       },
       stop,
       getTempo: () => t.tempo,
@@ -184,7 +191,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
       live.controls = undefined
       live.keys = undefined
     }
-  }, [live, run, stop])
+  }, [live, run, start, stop])
 
   return (
     <section aria-label="Live code" className="my-6 flex max-w-3xl flex-col gap-3">
@@ -228,12 +235,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
         }}
         onClose={(tab) => live.closeTab(`${song.id}/${tab}`)}
         onEditor={(write) => {
-          // LiveCode names a tab by its song too, since tab ids repeat from song to song.
-          const prefix = `${song.id}/`
-          live.write = (text, history, tab) => {
-            if (tab !== undefined && !tab.startsWith(prefix)) throw new Error('the song this agent run started in is not open')
-            write(text, history, tab?.slice(prefix.length))
-          }
+          live.write = songWrite(song.id, write)
         }}
         extensions={[highlight.current, runOutOfHistory(live)]}
       />

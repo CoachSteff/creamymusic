@@ -1,0 +1,51 @@
+{
+  "$comment": "B-141: a model that only plays the pattern, then says so. Shape as in the OpenAI doc below; ids, text and token counts are invented.",
+  "docs": [
+    "https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create"
+  ],
+  "provider": "openai",
+  "model": "gpt-5.5",
+  "prompt": "Play it.",
+  "replies": [
+    {
+      "id": "chatcmpl-b141-1",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_1_0",
+                "type": "function",
+                "function": { "name": "play", "arguments": "{}" }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": { "prompt_tokens": 120, "completion_tokens": 10, "total_tokens": 130 }
+    },
+    {
+      "id": "chatcmpl-b141-2",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": { "role": "assistant", "content": "Playing.", "refusal": null },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": { "prompt_tokens": 140, "completion_tokens": 5, "total_tokens": 145 }
+    }
+  ]
+}

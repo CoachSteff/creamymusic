@@ -173,6 +173,46 @@ test('a run started in tab 1 keeps editing tab 1 while tab 2 is shown, and one u
   await expect(code).toHaveText('"bd cp sd cp"')
 })
 
+test('the play tool plays the tab the run started in, also while another tab is shown (B-141)', async ({ page }) => {
+  await openStudio(page)
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+      active: 't1',
+      tabs: [{ id: 't1', name: 'Tab 1', code: '"bd hh sd hh"' }, { id: 't2', name: 'Tab 2', code: '"cp ~ cp ~"' }],
+    }))
+  })
+  await reloadStudio(page)
+  const code = page.locator('.cm-content')
+  const tab = (name: string) => page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab', { name, exact: true })
+  await expect(code).toHaveText('"bd hh sd hh"')
+
+  // The run waits on its first model request; meanwhile Tab 2 is shown. Then the model calls play.
+  const f = fixture('openai-play.json')
+  await page.evaluate(({ provider, model, prompt, replies }) => {
+    const w = window as unknown as { run: Promise<unknown> }
+    w.run = window.__creamDebug!.runAgent!({ provider, model, prompt, replies, hold: 0 })
+  }, f)
+  await expect.poll(() => page.evaluate(() => typeof window.__creamDebug!.releaseAgent)).toBe('function')
+  await tab('Tab 2').click()
+  await expect(code).toHaveText('"cp ~ cp ~"')
+  const run = await page.evaluate(() => {
+    window.__creamDebug!.releaseAgent!()
+    return (window as unknown as { run: Promise<{ status: string; results: unknown[] }> }).run
+  })
+  expect(run).toMatchObject({ status: 'done', results: [{ name: 'play', isError: false, content: '{"playing":true}' }] })
+  await expect(page.getByTestId('transport-status')).toContainText('Playing')
+  // Tab 1's pattern plays, not Tab 2's, and Tab 2 is shown as it was.
+  expect(await page.evaluate(() => window.__creamDebug!.playedEvents!(1))).toEqual(['0-1/4 bd', '1/4-1/2 hh', '1/2-3/4 sd', '3/4-1 hh'])
+  await expect(code).toHaveText('"cp ~ cp ~"')
+  await page.getByRole('button', { name: 'Stop' }).click()
+  // Play there plays the shown tab.
+  await page.getByRole('button', { name: 'Play' }).click()
+  await expect(page.getByTestId('transport-status')).toContainText('Playing')
+  expect(await page.evaluate(() => window.__creamDebug!.playedEvents!(1))).toEqual(['0-1/4 cp', '1/2-3/4 cp'])
+  await page.getByRole('button', { name: 'Stop' }).click()
+})
+
 test('opening another song mid-run ends the run at once; reopened, its song has the run\'s edit as one undo step (B-139)', async ({ page }) => {
   await open(page, '"bd hh sd hh"')
   const code = page.locator('.cm-content')

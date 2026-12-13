@@ -60,7 +60,11 @@ function rebase(revert: ChangeSet, user: ChangeSet): ChangeSet {
 
 /** The transport, as the live panel lends it to the agent's StudioHost (B-102). */
 export type LiveControls = {
-  play(): void | Promise<void>
+  /**
+   * Plays `snap` (an agent run's own tab, B-141), or the shown tab's code when it is left out or is the shown
+   * snapshot. A run's tab out of sight plays without changing the shown tab.
+   */
+  play(snap?: LiveSnapshot): void | Promise<void>
   stop(): void
   getTempo(): number
   setTempo(cps: number): void

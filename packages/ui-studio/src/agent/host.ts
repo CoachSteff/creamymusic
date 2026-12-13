@@ -31,7 +31,8 @@ export function studioHost(live: LiveCode): StudioHost {
         throw e
       }
     },
-    play: () => controls(live).play(),
+    // The run's own tab plays, also while the user has another tab open (B-141).
+    play: () => controls(live).play(live.runSnapshot()),
     stop: () => controls(live).stop(),
     getTempo: () => controls(live).getTempo(),
     setTempo: (cps) => controls(live).setTempo(cps),
