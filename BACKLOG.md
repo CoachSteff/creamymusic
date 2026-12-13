@@ -12,16 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-209 Audit the studio for Monday's demo and write the demo script  `P1`
-- Added: 2026-12-13 · source: Steff via orchestrator 261213-mild-ravine (demo Mon 14 Dec; focus UI/UX, not the engine)
-- Done when:
-  1. `docs/demo.md` holds a 5-8 minute demo script in numbered steps (cold open, first sound, code and grid/roll two-way edit, keyboard, mixer, arrange, agent if it works), each step naming the exact clicks or keys and what the audience should see and hear.
-  2. Screenshots of every screen and canvas view in light, dark and stage at 1280x720, 1440x900 and 1920x1080, taken with muted chromium from a cold load (cleared storage), are in the sprint lead's data folder with an index.
-  3. A findings list (Nielsen's 10 heuristics plus a cognitive walkthrough of every demo step) where each finding names the screen, the screenshot, the heuristic, severity 0-4, and a proposed Done-when line; every visible match of /placeholder|not built yet|B-\d{3}|TODO|lorem/i and every console or page error on the demo path is listed.
-- Notes: the lead turns the findings into items. docs/design/*.png is old; judge the running studio only.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-ivory-oak · attempt: 1
-
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
 - Done when:
@@ -543,6 +533,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-209 Audit the studio for Monday's demo and write the demo script  `P1`
+- Added: 2026-12-13 · source: Steff via orchestrator 261213-mild-ravine (demo Mon 14 Dec; focus UI/UX, not the engine)
+- Done when:
+  1. `docs/demo.md` holds a 5-8 minute demo script in numbered steps (cold open, first sound, code and grid/roll two-way edit, keyboard, mixer, arrange, agent if it works), each step naming the exact clicks or keys and what the audience should see and hear.
+  2. Screenshots of every screen and canvas view in light, dark and stage at 1280x720, 1440x900 and 1920x1080, taken with muted chromium from a cold load (cleared storage), are in the sprint lead's data folder with an index.
+  3. A findings list (Nielsen's 10 heuristics plus a cognitive walkthrough of every demo step) where each finding names the screen, the screenshot, the heuristic, severity 0-4, and a proposed Done-when line; every visible match of /placeholder|not built yet|B-\d{3}|TODO|lorem/i and every console or page error on the demo path is listed.
+- Notes: the lead turns the findings into items. docs/design/*.png is old; judge the running studio only.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: docs/demo.md, 11 steps, about 6 min, walked in muted chromium at 1920x1080 Light and 1280x720 Stage, 12/12 steps, 0 console or page errors; 216 PNGs (24 screens x 3 themes x 3 sizes, ls count 216) with INDEX.md and findings.md (34 findings F-01 to F-34, Nielsen heuristic, severity, Done-when; regex matches, 0 console errors, time to first sound median 219 ms over 5 cold runs) in the lead's data folder sessions/261213-fleet-trail/data/audit/; lead read all three · commit 29e66ee, merge 7d5c808
+
 ### B-204 Keep playback when New arrangement opens a tab  `P2`
 - Added: 2026-12-13 · source: B-194 worker 261213-mild-ocean (the live.edit swaps the playing pattern to the new, silent arrangement)
 - Done when:
