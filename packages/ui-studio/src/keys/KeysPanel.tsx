@@ -1,6 +1,7 @@
 // The on-screen keyboard (B-078): two octaves and a C that play the chosen instrument by pointer or touch, by the
 // computer keyboard's A row (only while the panel has the focus, so typing code never sounds a note) and by MIDI
-// input where the platform has Web MIDI, following inputs plugged in or removed after Connect (B-122). Notes the playing pattern sounds light up, following the audible time
+// input where the platform has Web MIDI, following inputs plugged in or removed after Connect (B-122; with no Refresh
+// button since B-138). Notes the playing pattern sounds light up, following the audible time
 // (B-019). Live notes go to the transport through `live.keys`, beside the scheduler. It is a tool panel with
 // layout key `keys` and a canvas view (B-076) with the same id. The 25 keys are one Tab stop with a roving tabindex
 // (B-123, the WAI-ARIA APG pattern): Tab lands on the last focused key, or middle C, the arrows move by a
@@ -135,6 +136,15 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   // that goes away stops listening and lets go of the notes it held (B-122).
   const stopMidi = useRef<(() => void)[]>([])
   const listening = useRef(new Map<string, () => void>())
+  // Connected, the input list follows itself and the Connect button goes (B-138), so the focus moves to the status.
+  const midiStatus = useRef<HTMLParagraphElement>(null)
+  const focusStatus = useRef(false)
+  useEffect(() => {
+    if (midi.state === 'connected' && focusStatus.current) {
+      focusStatus.current = false
+      midiStatus.current?.focus()
+    }
+  }, [midi])
   const stopAllMidi = () => {
     stopMidi.current.forEach((f) => f())
     stopMidi.current = []
@@ -175,6 +185,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
       }
       setMidi({ state: 'connected', inputs: inputs.map((i) => i.name || i.id) })
     }
+    focusStatus.current = true
     follow(connection.inputs())
     stopMidi.current.push(connection.onInputsChange(follow))
   }
@@ -301,17 +312,17 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
             Octave up
           </button>
         </div>
-        <p data-testid="keys-midi" className="cm-soft cm-keys-midi">
+        <p ref={midiStatus} tabIndex={-1} data-testid="keys-midi" className="cm-soft cm-keys-midi">
           {midi.state === 'checking' && 'Checking for MIDI…'}
           {midi.state === 'unavailable' && 'MIDI is unavailable in this browser; the keys and the computer keyboard still play.'}
           {midi.state === 'connected' &&
             (midi.inputs.length ? `MIDI input: ${midi.inputs.join(', ')}` : 'No MIDI inputs found.')}
           {midi.state === 'error' && `MIDI did not connect: ${midi.message}`}
-          {(midi.state === 'ready' || midi.state === 'connected' || midi.state === 'error') && (
+          {(midi.state === 'ready' || midi.state === 'error') && (
             <>
               {' '}
               <button type="button" tabIndex={0} className="cm-button" onClick={() => void connectMidi()}>
-                {midi.state === 'connected' ? 'Refresh MIDI inputs' : 'Connect MIDI input'}
+                Connect MIDI input
               </button>
             </>
           )}

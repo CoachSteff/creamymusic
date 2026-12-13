@@ -172,6 +172,9 @@ test('a MIDI input plugged in after Connect plays without Refresh, and one remov
   await panel(page).getByRole('button', { name: 'Connect MIDI input' }).click()
   const status = page.getByTestId('keys-midi')
   await expect(status).toContainText('MIDI input: Fake keys')
+  // B-138: the list follows itself, so there is no Refresh; the focus moves from the gone button to the status.
+  await expect(panel(page).getByRole('button', { name: /MIDI/ })).toHaveCount(0)
+  await expect(status).toBeFocused()
 
   await plug('fake-2', 'Fake pads', true)
   await expect(status).toContainText('MIDI input: Fake keys, Fake pads')

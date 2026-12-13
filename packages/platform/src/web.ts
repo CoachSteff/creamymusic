@@ -66,9 +66,15 @@ const present = (p: MIDIPort) => p.state !== 'disconnected'
 
 function wrapMidiAccess(access: MIDIAccess): MidiConnection {
   const inputs = () => [...access.inputs.values()].filter(present).map((p) => portInfo(p, 'input'))
+  const outputs = () => [...access.outputs.values()].filter(present).map((p) => portInfo(p, 'output'))
+  const follow = <T>(list: () => T, listener: (ports: T) => void) => {
+    const handler = () => listener(list())
+    access.addEventListener('statechange', handler)
+    return () => access.removeEventListener('statechange', handler)
+  }
   return {
     inputs,
-    outputs: () => [...access.outputs.values()].map((p) => portInfo(p, 'output')),
+    outputs,
     send(outputId, data, timestamp) {
       const output = access.outputs.get(outputId)
       if (!output) throw new Error(`No MIDI output with id ${outputId}`)
@@ -84,11 +90,8 @@ function wrapMidiAccess(access: MIDIAccess): MidiConnection {
       input.addEventListener('midimessage', handler)
       return () => input.removeEventListener('midimessage', handler)
     },
-    onInputsChange(listener) {
-      const handler = () => listener(inputs())
-      access.addEventListener('statechange', handler)
-      return () => access.removeEventListener('statechange', handler)
-    },
+    onInputsChange: (listener) => follow(inputs, listener),
+    onOutputsChange: (listener) => follow(outputs, listener),
   }
 }
 

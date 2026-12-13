@@ -54,8 +54,17 @@ export function fakeMidiAccess(inputs: FakeMidiPort[], outputs: FakeMidiPort[]) 
 
 /** Plugs `port` into the fake access's inputs, or unplugs it, and dispatches `statechange` as a browser does. */
 export function plugInput(access: MIDIAccess, port: FakeMidiPort, connected: boolean) {
+  plug(access, 'inputs', port, connected)
+}
+
+/** The same for an output. */
+export function plugOutput(access: MIDIAccess, port: FakeMidiPort, connected: boolean) {
+  plug(access, 'outputs', port, connected)
+}
+
+function plug(access: MIDIAccess, map: 'inputs' | 'outputs', port: FakeMidiPort, connected: boolean) {
   port.state = connected ? 'connected' : 'disconnected'
-  ;(access.inputs as unknown as Map<string, FakeMidiPort>).set(port.id, port)
+  ;(access[map] as unknown as Map<string, FakeMidiPort>).set(port.id, port)
   const e = new Event('statechange')
   Object.defineProperty(e, 'port', { value: port })
   access.dispatchEvent(e)

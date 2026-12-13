@@ -43,6 +43,8 @@ export interface MidiConnection {
   onMessage(inputId: string, listener: (data: Uint8Array, timestamp: number) => void): () => void
   /** Calls `listener` with the inputs present whenever a port is plugged in or removed. Returns a function that stops listening. */
   onInputsChange(listener: (inputs: MidiPortInfo[]) => void): () => void
+  /** The same for outputs: called with the outputs present whenever a port is plugged in or removed. */
+  onOutputsChange(listener: (outputs: MidiPortInfo[]) => void): () => void
 }
 
 export interface Midi {
