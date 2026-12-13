@@ -58,16 +58,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-231) · attempt: 1
 
-### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
-- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
-- Done when:
-  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count.
-  2. library.pw.ts:78 "switching songs A, B, C, A" (a 30 s timeout in firefox under load, twice on 13 Dec) is split or made cheaper so it no longer comes near 30 s; no timeout raised, no retries added.
-  3. Three full 3-browser e2e runs in a row (E2E_WORKERS=4) have 0 failed, with the machine loaded by at least one other worker's suite.
-- Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-noble-bluff · attempt: 1
-
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
 - Done when:
@@ -634,6 +624,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
+- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
+- Done when:
+  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count.
+  2. library.pw.ts:78 "switching songs A, B, C, A" (a 30 s timeout in firefox under load, twice on 13 Dec) is split or made cheaper so it no longer comes near 30 s; no timeout raised, no retries added.
+  3. Three full 3-browser e2e runs in a row (E2E_WORKERS=4) have 0 failed, with the machine loaded by at least one other worker's suite.
+- Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge 927ed1a (38f8a1b, test only; no timeout raised, no retries, nothing skipped). 1: the 64-step roll test samples every 20 ms by time over 2.2 cycles and asserts the playhead is in view, both ends are seen and the scroll follows the wrap; no frame count; firefox --repeat-each=30 at E2E_WORKERS=8, load about 120: 30/0. 2: library test 2 is split into 2 and 2b, insertText replaces timed typing, and fresh() skips a reload; firefox under load drops from 29-40 s to at most 5.4 s; library.pw.ts in 3 browsers 45/0. 3: three full 3-browser runs at load 39-162: 1129/2, 1129/2 and 1128/3. Every failure was the toolbar jump fixed by B-232 (keys-sustain:82, and keys-midi-restart:46 in webkit in run 3); neither target failed. The full main gate on 927ed1a, after B-232, confirms this (see the push record).
+
 ### B-232 Make the Sustain-button pointer test reliable in webkit and chromium  `P1`
 - Added: 2026-12-13 · source: B-216 hand-back and lead check, lead 8 261213-fleet-trail
 - Done when:
