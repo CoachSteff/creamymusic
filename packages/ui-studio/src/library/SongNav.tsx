@@ -66,8 +66,12 @@ export function SongLists({ lib, onChange }: { lib: Library; onChange: (lib: Lib
   const opener = useRef<HTMLButtonElement | null>(null)
   const menuEl = useRef<HTMLDivElement>(null)
 
-  // The open song goes to the front of Recent.
+  // The open song goes to the front of Recent. Opening the studio writes nothing (songLists puts the open song first
+  // anyway); only opening another song does.
+  const first = useRef(lib.active)
   useEffect(() => {
+    if (lib.active === first.current) return
+    first.current = ''
     setNav((n) => {
       if (n.recent[0] === lib.active) return n
       const next = { ...n, recent: [lib.active, ...n.recent.filter((id) => id !== lib.active)].slice(0, 20) }

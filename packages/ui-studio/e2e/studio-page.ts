@@ -14,10 +14,11 @@ export async function openStudio(page: Page, url = '/') {
   return response
 }
 
-/** B-210: the MIDI outputs and what this browser can do live in the About dialog. */
+/** B-210: the MIDI outputs and what this browser can do live in the About dialog; since B-249 it is Settings, in
+ * the sidebar's foot. */
 export async function openAbout(page: Page) {
-  await page.getByRole('contentinfo').getByRole('button', { name: 'About' }).click()
-  return page.getByRole('dialog', { name: 'About Creamymusic' })
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
+  return page.getByRole('dialog', { name: 'Settings' })
 }
 
 export async function reloadStudio(page: Page) {

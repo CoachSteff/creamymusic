@@ -78,7 +78,10 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
   await test.step('1. Cold open', async () => {
     await openStudio(page)
     expect(await page.evaluate(() => localStorage.length)).toBe(0)
-    await expect(page.getByRole('banner')).toContainText('Creamymusic')
+    // B-249: the template's shell. The product in the sidebar; the open song and what it is in the top bar.
+    await expect(page.getByRole('navigation', { name: 'Main' })).toContainText('Creamymusic')
+    await expect(page.getByRole('banner').getByRole('heading', { level: 1 })).toHaveText('First Groove')
+    await expect(page.getByRole('banner')).toContainText('120 BPM · 5 parts')
     await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
     await expect(tabs(page).getByRole('tab')).toHaveText(['Beat', 'Bass', 'Melody', 'Chords', 'Arrangement'])
     await expect(tab(page, 'Beat')).toHaveAttribute('aria-selected', 'true')
@@ -91,8 +94,10 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
     await expect(page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio')).toHaveText(
       ['Code', 'Arrange', 'Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard'],
     )
-    // No Agent column until the agent chat is built (B-210).
-    await expect(page.getByRole('complementary', { name: /agent/i })).toHaveCount(0)
+    // The Assistant is the rightmost rail; its panel stays closed on a cold open.
+    await expect(page.locator('.rails > .rail').last()).toHaveText('Assistant')
+    await expect(page.getByRole('complementary', { name: 'Assistant' })).toHaveCount(0)
+    await expect(page.getByRole('contentinfo')).toContainText('Audio stopped')
     // Nothing is cut off: no page scrollbar on the demo screen.
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
@@ -103,6 +108,7 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
     await expect.poll(() => peak(page)).toBeGreaterThan(0.01)
     await expect(play(page)).toHaveAttribute('aria-pressed', 'true')
     await expect(status(page)).toContainText('Playing')
+    await expect(page.getByRole('contentinfo')).toContainText('Audio running')
     expect((await playedValues(page)).sort()).toEqual(['bd', 'bd', 'bd', 'bd', 'hh', 'hh', 'hh', 'hh', 'sd', 'sd'])
     // The tokens that sound are underlined as they play.
     await expect(page.locator('.cm-content .cm-sounding').first()).toBeAttached()
@@ -202,7 +208,9 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
 
   const mixer = page.getByTestId('mixer-panel')
   await test.step('9. Mix it', async () => {
-    await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Mixer' }).click()
+    // B-249: the Mixer opens from its rail on the right.
+    await page.locator('.rails').getByRole('button', { name: 'Mixer' }).click()
+    await expect(page.getByRole('complementary', { name: 'Mixer' })).toBeVisible()
     await expect(mixer.getByRole('region')).toHaveCount(4)
     for (const n of [1, 2, 3, 4]) {
       await expect(mixer.getByRole('slider', { name: `Track ${n} level` })).toBeVisible()
@@ -224,8 +232,9 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
   })
 
   await test.step('10. Stage theme', async () => {
-    const theme = page.getByRole('combobox', { name: 'Theme' })
-    await theme.selectOption({ label: 'Stage' })
+    // B-249: the top bar's three-icon theme switch: Light, Dark, Stage.
+    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Stage' }).click()
+    await expect(page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Stage' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('html')).toHaveClass(/\btheme-stage\b/)
     expect(await page.evaluate(() => window.__creamDebug!.playing)).toBe(true)
   })
@@ -234,8 +243,10 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
     await canvas(page).getByRole('button', { name: 'Stop', exact: true }).click()
     await expect(play(page)).toHaveAttribute('aria-pressed', 'false')
     await expect(status(page)).toContainText('Stopped')
-    await page.getByRole('contentinfo').getByRole('button', { name: 'About' }).click()
-    const about = page.getByRole('dialog', { name: 'About Creamymusic' })
+    // B-249: Settings, in the sidebar's foot, holds About.
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
+    const about = page.getByRole('dialog', { name: 'Settings' })
+    await expect(about).toContainText('About Creamymusic')
     await expect(about).toContainText('An agent-first algorithmic music workstation')
     await expect(about).toContainText('MIT')
     await expect(about.getByRole('link', { name: /github/i }).first()).toBeVisible()
