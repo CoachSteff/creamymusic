@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 151
+next_id: 153
 last_groomed: 2026-12-12
 ---
 
@@ -43,17 +43,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 - Started: 2026-12-13
 - Sprint: 261213-steady-swan · worker: 261213-azure-boulder · attempt: 1
-
-### B-147 Refuse to send to an unplugged MIDI output  `P3`
-- Added: 2026-12-13 · source: B-138 worker 261213-wise-diamond and gemini probe of B-138 (confirmed: platform/src/web.ts `send` looks the id up in `access.outputs` without the `present` filter, so a port that is unplugged but still in Chromium's map is sent to)
-- Done when:
-  1. platform/src/web.ts `send()` to an output whose state is 'disconnected' throws the same error as an unknown id and never calls that port's send (vitest with the fake MIDIAccess, both a never-known id and a known-then-unplugged port).
-  2. The agent's MIDI send tool returns an "Error: ..." tool result for that port instead of throwing out of the run (vitest).
-  3. A port that is plugged back in (state 'connected' again) is sent to again (vitest).
-- Notes: sharpened in sprint 261213-steady-swan. Reuse the existing `present` filter at platform/src/web.ts:65; the desktop path (packages/desktop) has its own MIDI code, check whether it has the same hole and file it if so. No new dependency.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-airy-woods · attempt: 1
 
 ### B-143 Sample in step with the app's paint in every e2e spec that times the DOM  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (keys and highlight flaked because a 25 ms setInterval paired a fresh audibleTime with the previous frame's paint; 12 setInterval calls remain in e2e/) and B-132 worker 261213-slim-maple (Firefox stalls short main-thread tasks for 40-200 ms at load 100+)
@@ -406,6 +395,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. desktop/e2e/play.pw.ts waits for the first event and reads `worklet().peak` as the web specs do since B-133, and `npm run test:desktop` passes 9/9 (built and run in the item's own worktree).
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
+### B-151 Give the agent a MIDI send tool  `P4`
+- Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (agent-brain has no MIDI or OSC tool, so B-147's tool criterion had no target)
+- Done when:
+  1. The agent can list MIDI outputs and send a note to an output id through tools in packages/agent-brain/src/tools.ts; an unknown or unplugged id returns an "Error: ..." tool result (vitest with the fake MIDIAccess).
+  2. A Playwright test drives it with a scripted LLM stub (no paid model) and the fake MIDI output receives the note.
+
+### B-152 Skip unplugged MIDI inputs when listening  `P4`
+- Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (platform/src/web.ts onMessage(inputId) looks the input up without the `present` filter, so listening on an unplugged input succeeds silently)
+- Done when:
+  1. `onMessage()` on an input whose state is 'disconnected' throws the same error as an unknown id, and listening works again once it is plugged back in (vitest with the fake).
+
 ## Open
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
@@ -576,6 +576,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-147 Refuse to send to an unplugged MIDI output  `P3`
+- Added: 2026-12-13 · source: B-138 worker 261213-wise-diamond and gemini probe of B-138 (confirmed: platform/src/web.ts `send` looks the id up in `access.outputs` without the `present` filter, so a port that is unplugged but still in Chromium's map is sent to)
+- Done when:
+  1. platform/src/web.ts `send()` to an output whose state is 'disconnected' throws the same error as an unknown id and never calls that port's send (vitest with the fake MIDIAccess, both a never-known id and a known-then-unplugged port).
+  2. The agent's MIDI send tool returns an "Error: ..." tool result for that port instead of throwing out of the run (vitest).
+  3. A port that is plugged back in (state 'connected' again) is sent to again (vitest).
+- Notes: sharpened in sprint 261213-steady-swan. Reuse the existing `present` filter at platform/src/web.ts:65; the desktop path (packages/desktop) has its own MIDI code, check whether it has the same hole and file it if so. No new dependency.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: re-run `npx vitest run packages/platform` 28/28 on b147 and on main after merge; criterion 1 and 3 met (web.test.ts, fails without the fix); criterion 2 not applicable, since agent-brain has no MIDI or OSC tool (tools.ts lists get_tree, apply_operation, render, play, stop, set_tempo, list_samples, explain_events), any future tool inherits runTool's Error: result, filed as B-151; desktop shares webMidi so it is fixed too. Gemini 3.1 Pro: FAIL, 1 finding (0 confirmed, 1 refuted: the missing tool does not exist), probes 5/5 passed, deleted. Follow-ups B-151, B-152 · commit 47f61cf, merge 92fc9c6
+
 ### B-133 Read the worklet peak instead of the analyser level in the web e2e specs  `P3`
 - Added: 2026-12-13 · source: B-110 worker 261213-active-rose (the analyser's `level()` is the peak of the last 2048 frames, about 43 ms; a poll between drum hits reads a decay tail. B-110 added `__creamDebug.worklet().peak`, kept on the audio thread)
 - Done when:
