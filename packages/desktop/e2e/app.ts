@@ -10,7 +10,10 @@ declare global {
       scheduled: number
       playing: boolean
       level(): number
-      worklet(): Promise<{ frames: Record<string, number>; played: Record<string, number> }>
+      worklet(): Promise<{ frames: Record<string, number>; played: Record<string, number>; peak: number }>
+      audioReady: boolean
+      audioTime: number
+      eventTimes: number[]
       sampleFailures: string[]
       samples: 'loading' | 'ready' | 'failed'
     }
