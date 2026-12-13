@@ -194,7 +194,8 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
   }, [live, run, start, stop])
 
   return (
-    <section aria-label="Live code" className="my-6 flex max-w-3xl flex-col gap-3">
+    // Code keeps a reading width; the other canvas views take the canvas's full width (B-119).
+    <section aria-label="Live code" className={`my-6 flex flex-col gap-3${view ? '' : ' max-w-3xl'}`}>
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -220,7 +221,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
           <TempoControl cps={tempo} onCps={(cps) => transport.current!.setTempo(cps)} />
         </div>
       </div>
-      {view}
+      {view && <div data-testid="canvas-view" className="min-w-0">{view}</div>}
       <div hidden={!!view} className="flex flex-col gap-3">
       <EditorTabs
         key={song.id}
