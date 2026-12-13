@@ -3,6 +3,7 @@
 // One EditorView shows the active tab; every tab keeps its own EditorState, so its own undo history.
 // B-073: the close button or Delete closes a tab, "Undo close" or Ctrl/Cmd+Shift+T brings it back with its
 // EditorState, and dragging or Alt+Shift+Arrow moves one.
+// B-088: Alt+Shift+R reopens too, because browsers keep Ctrl/Cmd+Shift+T for themselves, and tabs drag by touch.
 // B-075: the tabs belong to a song of the library, which stores them. The owner remounts this component (a React
 // key) when another song opens and hands in that song's EditorStates, so each song keeps its undo histories.
 // B-112: the owner also keeps the closed tabs, one stack per song, so reopening brings back the open song's tab.
@@ -48,7 +49,7 @@ const look = (active: boolean) =>
   active
     ? 'border-[var(--cm-border)] bg-[var(--cm-surface)] text-[var(--cm-fg)]'
     : 'border-transparent text-[var(--cm-fg-soft)]'
-/** How long "Undo close" stays after the last close. Ctrl/Cmd+Shift+T keeps working after that. */
+/** How long "Undo close" stays after the last close. The reopen shortcuts keep working after that. */
 const UNDO_CLOSE_MS = 15_000
 
 export type ClosedTab = { tab: Tab; index: number; editorState?: EditorState }
@@ -191,7 +192,12 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 't') {
+      // Chrome, Firefox and Safari reopen their own closed tab on Ctrl/Cmd+Shift+T and never pass it to the page.
+      // None of them binds Alt+Shift+R (Option+Shift+R), and Chrome's Alt+Shift+T focuses its toolbar. e.code, because
+      // on macOS Option+Shift+R types a character, so e.key is not 'R'.
+      const browser = (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 't'
+      const own = e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR'
+      if (browser || own) {
         e.preventDefault()
         reopenRef.current()
       }
@@ -294,7 +300,8 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
       <div className="flex items-end gap-1 border-b border-[var(--cm-border)]">
         {/* The tablist holds only tabs (ARIA), so the close buttons live in a sibling and CSS order puts each
             one right after its tab. Both containers are display: contents, so they share one flex row. */}
-        <div className="flex min-w-0 flex-wrap">
+        {/* touch-action: a finger on a tab drags it instead of panning the page, which would cancel the pointer. */}
+        <div className="flex min-w-0 touch-none flex-wrap">
           <div role="tablist" aria-label="Code tabs" className="contents" onKeyDown={onKeyDown}>
             {state.tabs.map((t, i) =>
               editing === t.id ? (
@@ -358,7 +365,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
             <button
               type="button"
               onClick={reopen}
-              title="Ctrl+Shift+T, or Cmd+Shift+T on macOS"
+              title="Alt+Shift+R, or Option+Shift+R on macOS; Ctrl/Cmd+Shift+T where the browser passes it on"
               className="rounded-md px-2 py-0.5 text-[var(--cm-fg)] underline underline-offset-2"
             >
               Undo close
