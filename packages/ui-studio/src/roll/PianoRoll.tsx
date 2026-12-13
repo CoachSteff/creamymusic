@@ -8,22 +8,28 @@
 // of the least common multiple of their counts, so a note of a coarser layer moves and grows by its layer's step.
 // A roll wider than its panel scrolls sideways, and while the shown code plays a playhead marks the step heard now
 // and the roll scrolls to keep it in view. Since B-218 a tab without notes leads with "Try a melody", which writes a
-// short tune into a new tab (or into this one, when it is empty) through one replace operation.
+// short tune into a new tab (or into this one, when it is empty) through one replace operation. Since B-235 a
+// black-key row is named as the code writes its notes (eb5, not d#5), and since B-222 each layer's notes carry its
+// track colour, as the layer's strip does in the mixer.
 
 import {
-  addNote, deleteNote, mixerWords, moveNote, noteName, resizeNote, treeToRoll, type RollMove, type RollNote, type RollView, type Value,
+  addNote, deleteNote, mixerWords, moveNote, resizeNote, treeToRoll, type RollMove, type RollNote, type RollView, type Value,
 } from '@creamymusic/core'
 import type { PatternNode } from '@creamymusic/core'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { chanceMark, chanceWords } from '../grid/chance.ts'
 import type { LiveCode, LiveSnapshot } from '../grid/live.ts'
 import { hasNotes, melodyOp } from './melody.ts'
+import { rowNamer } from './names.ts'
 import './roll.css'
 
 type Spot = { pitch: number; step: number }
 const label = (value: Value) => String(value)
 const BLACK = new Set([1, 3, 6, 8, 10])
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+/** Layer `i`'s track colour, the one its strip has in the mixer (docs/design.md, Track colours). */
+const TRACK_COLOURS = 8
+const colour = (i: number) => ({ '--cm-note-colour': `var(--cm-track-${(i % TRACK_COLOURS) + 1})` }) as CSSProperties
 
 /** The pitches to show: the notes with some room around them, at least an octave, inside MIDI 0 to 127. */
 function rangeOf(pitches: number[]): { lo: number; hi: number } {
@@ -168,6 +174,7 @@ export function PianoRoll({ live }: { live: LiveCode }) {
   /** How many steps one step of the note's layer lasts: more than 1 in a coarser layer of a polymeter. */
   const unit = (n: RollNote) => count / view.lanes[n.lane].cells.length
   const ordered = [...notes].sort((a, b) => a.step - b.step || b.pitch - a.pitch)
+  const name = rowNamer(notes)
 
   /**
    * Applies one edit, made on the tree as it is now (with `n`, the note `n` stands for there), and says what it did
@@ -289,7 +296,7 @@ export function PianoRoll({ live }: { live: LiveCode }) {
         <div
           ref={plane}
           role="group"
-          aria-label={`Piano roll, ${steps(count)}, ${noteName(lo)} to ${noteName(hi)}`}
+          aria-label={`Piano roll, ${steps(count)}, ${name(lo)} to ${name(hi)}`}
           aria-describedby={help}
           data-testid="piano-roll"
           className="cm-roll"
@@ -300,13 +307,13 @@ export function PianoRoll({ live }: { live: LiveCode }) {
           }}
         >
           {Array.from({ length: count }, (_, s) => (
-            <span key={`h${s}`} aria-hidden="true" className={`cm-grid-head${s % 4 === 0 ? ' cm-beat' : ''}`} style={{ gridRow: 1, gridColumn: s + 2 }}>
+            <span key={`h${s}`} aria-hidden="true" data-head={s} className={`cm-roll-head${s % 4 === 0 ? ' cm-beat' : ''}`} style={{ gridRow: 1, gridColumn: s + 2 }}>
               {s + 1}
             </span>
           ))}
           {pitches.map((p) => (
             <span key={`k${p}`} aria-hidden="true" className={`cm-roll-key${BLACK.has(p % 12) ? ' cm-black' : ''}`} style={{ gridRow: row(p), gridColumn: 1 }}>
-              {noteName(p)}
+              {name(p)}
             </span>
           ))}
           {pitches.flatMap((p) =>
@@ -335,11 +342,12 @@ export function PianoRoll({ live }: { live: LiveCode }) {
                 data-selected={isSelected || undefined}
                 data-dragging={(ghost && dragged === n) || undefined}
                 data-random={random || undefined}
+                data-lane={n.lane}
                 aria-label={`${label(n.value)}, step ${n.step + 1}${n.length > 1 ? `, ${steps(n.length)}` : ''}${random ? ', plays at random' : ''}`}
                 // Explicit, because WebKit leaves buttons out of the Tab order otherwise.
                 tabIndex={0}
                 data-length={n.length}
-                style={{ gridRow: row(at.pitch), gridColumn: `${at.step + 2} / span ${at.length}` }}
+                style={{ ...colour(n.lane), gridRow: row(at.pitch), gridColumn: `${at.step + 2} / span ${at.length}` }}
                 onFocus={() => !isSelected && setSelected({ pitch: n.pitch, step: n.step })}
                 onKeyDown={(e) => onKeyDown(e, n)}
                 onPointerDown={(e) => onPointerDown(e, n)}
