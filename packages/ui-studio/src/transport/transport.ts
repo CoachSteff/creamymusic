@@ -58,7 +58,7 @@ export type CreamDebug = {
    */
   mounted: boolean
   /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
-  worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
+  worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number>; peak: number }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */
   sampleFailures: string[]
   /** sampleHash of each decoded sample by key, taken before the buffers go to the worklet (B-117). */
@@ -148,9 +148,9 @@ export class Transport {
         marks: () => t.sounding.marks(),
         worklet: async () => {
           await t.ready
-          if (!t.node) return { frames: {}, played: {} }
+          if (!t.node) return { frames: {}, played: {}, peak: 0 }
           const r = await t.ask({ type: 'report' })
-          return r.type === 'report' ? { frames: r.frames, played: r.played } : { frames: {}, played: {} }
+          return r.type === 'report' ? { frames: r.frames, played: r.played, peak: r.peak } : { frames: {}, played: {}, peak: 0 }
         },
         get sampleFailures() { return [...t.failures] },
         get sampleHashes() { return { ...t.hashes } },

@@ -3,22 +3,24 @@ import { expect, test } from '@playwright/test'
 import { decodeOscMessage, encodeOscMessage } from '../src/osc.ts'
 import { launch } from './app.ts'
 
-// Criterion 3: the main process sends /creamymusic/test to UDP 127.0.0.1:57120 (SuperCollider's default port),
-// and a listener here receives and decodes it byte for byte.
-test('the OSC bridge sends /creamymusic/test to 127.0.0.1:57120', async () => {
+// Criterion 3: the main process sends /creamymusic/test over UDP to 127.0.0.1, and a listener here receives and
+// decodes it byte for byte. B-110: the listener takes a free port from the OS rather than SuperCollider's 57120,
+// so two desktop runs on one machine never compete for it; the target is whatever the caller passes.
+test('the OSC bridge sends /creamymusic/test to a UDP listener on 127.0.0.1', async () => {
   const listener = createSocket('udp4')
   const received = new Promise<Buffer>((resolve) => listener.once('message', resolve))
   await new Promise<void>((resolve, reject) => {
     listener.once('error', reject)
-    listener.bind(57120, '127.0.0.1', resolve)
+    listener.bind(0, '127.0.0.1', resolve)
   })
-  const { app, page } = await launch()
+  const { port } = listener.address()
+  const { page, close } = await launch()
   try {
     const message = { address: '/creamymusic/test', args: [440, 0.5, 'bd', true] }
     await page.evaluate(
-      (m) => (window as unknown as { creamymusicDesktop: { osc: { send(t: unknown, m: unknown): Promise<void> } } })
-        .creamymusicDesktop.osc.send({ host: '127.0.0.1', port: 57120 }, m),
-      message,
+      ([p, m]) => (window as unknown as { creamymusicDesktop: { osc: { send(t: unknown, m: unknown): Promise<void> } } })
+        .creamymusicDesktop.osc.send({ host: '127.0.0.1', port: p }, m),
+      [port, message] as const,
     )
     const packet = new Uint8Array(await received)
     // Written out by hand from the OSC 1.0 rules: padded address, ",ifsT", int32 440, float32 0.5, "bd".
@@ -33,13 +35,13 @@ test('the OSC bridge sends /creamymusic/test to 127.0.0.1:57120', async () => {
     expect([...packet]).toEqual([...encodeOscMessage(message)])
     expect(decodeOscMessage(packet)).toEqual(message)
   } finally {
-    await app.close()
+    await close()
     listener.close()
   }
 })
 
 test('the OSC bridge rejects a malformed target or address', async () => {
-  const { app, page } = await launch()
+  const { page, close } = await launch()
   try {
     const send = (target: unknown, message: unknown) =>
       page.evaluate(
@@ -51,6 +53,6 @@ test('the OSC bridge rejects a malformed target or address', async () => {
     expect(await send({ host: '127.0.0.1', port: 0 }, { address: '/a', args: [] })).toContain('port')
     expect(await send({ host: '127.0.0.1', port: 57121 }, { address: 'no-slash', args: [] })).toContain('Invalid OSC address')
   } finally {
-    await app.close()
+    await close()
   }
 })

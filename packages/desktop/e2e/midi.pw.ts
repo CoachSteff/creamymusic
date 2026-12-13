@@ -4,7 +4,7 @@ import { launch } from './app.ts'
 // Criterion 2: the MIDI output list in the app comes from the desktop platform layer.
 
 test('lists every CoreMIDI output the app can see, without a permission prompt', async () => {
-  const { app, page } = await launch()
+  const { page, close } = await launch()
   try {
     // B-105: CoreMIDI is a live, external list. Under load, Chromium's first MIDI session can start before
     // CoreMIDI has published every endpoint (the page saw [] and the app a moment later saw a port), or its
@@ -36,12 +36,12 @@ test('lists every CoreMIDI output the app can see, without a permission prompt',
     if (misses.length) test.info().annotations.push({ type: 'midi reads that disagreed', description: misses.join(' | ') })
     if (process.env.EXPECT_IAC === '1') expect(shown.some((n) => n.includes('IAC Driver'))).toBe(true)
   } finally {
-    await app.close()
+    await close()
   }
 })
 
 test('the list is wired to requestMIDIAccess (stubbed)', async () => {
-  const { app, page } = await launch()
+  const { page, close } = await launch()
   try {
     await page.evaluate(() => {
       const outputs = new Map([
@@ -56,17 +56,17 @@ test('the list is wired to requestMIDIAccess (stubbed)', async () => {
     await page.getByRole('button', { name: 'Show MIDI outputs' }).click()
     await expect(page.getByTestId('midi-outputs').locator('li')).toHaveText(['IAC Driver Bus 1', 'Stub Synth'])
   } finally {
-    await app.close()
+    await close()
   }
 })
 
 test('the capability report says MIDI is available in the desktop app', async () => {
-  const { app, page } = await launch()
+  const { page, close } = await launch()
   try {
     await expect(page.getByTestId('capability-midi')).toHaveAttribute('data-status', 'available')
     await expect(page.getByTestId('capability-osc')).toHaveAttribute('data-status', 'available')
     await expect(page.getByTestId('capability-llm')).toHaveAttribute('data-status', 'available')
   } finally {
-    await app.close()
+    await close()
   }
 })
