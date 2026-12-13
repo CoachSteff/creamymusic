@@ -96,6 +96,30 @@ describe('midi', () => {
     expect(seen).toHaveLength(3)
     expect(midi.outputs()).toHaveLength(2)
   })
+  it('refuses to send to an unplugged output, as to an unknown id, and sends again once it is back', async () => {
+    const iac = new FakeMidiPort('out-1', 'IAC Driver Bus 1')
+    const access = fakeMidiAccess([], [iac])
+    const p = createWebPlatform({ navigator: { requestMIDIAccess: vi.fn(async () => access) } })
+    const midi = await p.midi.connect()
+    const unknown = (() => {
+      try {
+        midi.send('never-known', [0x90, 60, 100])
+      } catch (e) {
+        return (e as Error).message
+      }
+    })()
+    expect(unknown).toBe('No MIDI output with id never-known')
+
+    // Chromium keeps the unplugged port in access.outputs, with state 'disconnected'.
+    plugOutput(access, iac, false)
+    expect(access.outputs.get('out-1')).toBe(iac)
+    expect(() => midi.send('out-1', [0x90, 60, 100])).toThrow('No MIDI output with id out-1')
+    expect(iac.sent).toEqual([])
+
+    plugOutput(access, iac, true)
+    midi.send('out-1', [0x90, 60, 100], 7)
+    expect(iac.sent).toEqual([{ data: [0x90, 60, 100], timestamp: 7 }])
+  })
 })
 
 describe('serial', () => {
