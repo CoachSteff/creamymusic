@@ -34,28 +34,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: attempt 2 (b100b 71ec9e1): stall cause found, the service worker re-fetched every page URL on each load (reproduced 9x in firefox library.pw.ts:77 at load 224; reload median 3.5 s vs 1.9 s with the worker blocked); fixed, plus traces kept per run under e2e-report/runs/. Counted runs b01-b09 at load 90-209: 8 green, 0 reload stalls; b08 webkit keys.pw.ts:156 (sampling between frames; fix uncommitted). Interrupted by a machine reboot at about 01:43 before b10.
 - Sprint: 261213-ready-lagoon (adopted from 261212-jade-heath) · worker: 261212-windy-zinc · attempt: 3 (last: merge main, commit keys fix, ten fresh counted runs)
 
-### B-130 Let Stop win when it comes while Play is still starting  `P3`
-- Added: 2026-12-13 · source: gemini probe of B-116 (reproduced by the lead with a mocked AudioContext: `t.play(p); t.stop(); await` leaves `t.playing` true)
-- Done when:
-  1. A Stop issued while `Transport.play` (packages/ui-studio/src/transport/transport.ts:211) awaits audio start-up leaves the transport stopped: vitest with a mocked AudioContext, for a Stop before and after the worklet is ready, and for Play, Stop, Play in quick succession (the last Play wins, one scheduler only).
-  2. An e2e test on a cold page clicks Play and then Stop before `__creamDebug.audioReady`, and finds `__creamDebug.playing` false and no new `eventTimes` 0.5 s of audio time later; a following Play starts normally. Open the page with `openStudio` (e2e/studio-page.ts). `npx playwright test e2e/<spec> --repeat-each=20` passes 20/20 per browser.
-  3. `npm test` and `npm run typecheck` pass.
-- Notes: sharpened in sprint 261213-ready-lagoon. Method: a play generation counter (or an abort token) checked after every await in play; never a timeout.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Started: 2026-12-13
-- Sprint: 261213-ready-lagoon · worker: 261213-apt-sparrow · attempt: 1
-
-### B-129 Bound the tempo to a playable range in the scheduler  `P3`
-- Added: 2026-12-13 · source: gemini probe of B-106 (confirmed by the lead: `setCps(Number.MIN_VALUE)` while playing returns true, then origin is -Infinity and `seam` is NaN)
-- Done when:
-  1. `validCps` (packages/ui-studio/src/transport/scheduler.ts) accepts exactly MIN_CPS..MAX_CPS from packages/core/src/tempo.ts (0.05..4), and Scheduler.setCps, Transport.setTempo and the stored song cps (library load) refuse the rest; vitest at both bounds, just outside them (by 1e-9), Number.MIN_VALUE and 1e308, with state unchanged.
-  2. The scheduler, the transport, the tempo control (TempoControl.tsx) and the library read the bounds only from core/src/tempo.ts (`grep -rn "0\.05\|MIN_CPS\s*=" packages/*/src` shows one definition).
-  3. A song stored with an out-of-range cps (hand-written localStorage) opens at the default tempo, without an error (e2e or vitest on the library model).
-- Notes: sharpened in sprint 261213-ready-lagoon. B-130 also edits transport.ts (play/stop); keep this diff to validCps and setTempo.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Started: 2026-12-13
-- Sprint: 261213-ready-lagoon · worker: 261213-coral-reef · attempt: 1
-
 ### B-114 Let printMini write every node the parser reads  `P3`
 - Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (panels go read-only on trees with rev, every or `?`)
 - Done when:
@@ -612,6 +590,28 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-129 Bound the tempo to a playable range in the scheduler  `P3`
+- Added: 2026-12-13 · source: gemini probe of B-106 (confirmed by the lead: `setCps(Number.MIN_VALUE)` while playing returns true, then origin is -Infinity and `seam` is NaN)
+- Done when:
+  1. `validCps` (packages/ui-studio/src/transport/scheduler.ts) accepts exactly MIN_CPS..MAX_CPS from packages/core/src/tempo.ts (0.05..4), and Scheduler.setCps, Transport.setTempo and the stored song cps (library load) refuse the rest; vitest at both bounds, just outside them (by 1e-9), Number.MIN_VALUE and 1e308, with state unchanged.
+  2. The scheduler, the transport, the tempo control (TempoControl.tsx) and the library read the bounds only from core/src/tempo.ts (`grep -rn "0\.05\|MIN_CPS\s*=" packages/*/src` shows one definition).
+  3. A song stored with an out-of-range cps (hand-written localStorage) opens at the default tempo, without an error (e2e or vitest on the library model).
+- Notes: sharpened in sprint 261213-ready-lagoon. B-130 also edits transport.ts (play/stop); keep this diff to validCps and setTempo.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: lead re-run on b129 423b756: (1) tempo.test.ts bounds, 1e-9 outside, MIN_VALUE, 1e308 refused with state unchanged (transport+library vitest 80/80); (2) MIN_CPS/MAX_CPS defined only in core/src/tempo.ts (grep); (3) model.test.ts out-of-range stored cps opens at 0.5; (4) typecheck 0, tempo.pw.ts + tempo-change.pw.ts 33/33 at load 149. Gemini 3.1 Pro: PASS, 0 findings, probes 14/14. Follow-up B-134 (CLI and renderer). Merged 91f8784; main gate on b6d2915 green as for B-130.
+
+### B-130 Let Stop win when it comes while Play is still starting  `P3`
+- Added: 2026-12-13 · source: gemini probe of B-116 (reproduced by the lead with a mocked AudioContext: `t.play(p); t.stop(); await` leaves `t.playing` true)
+- Done when:
+  1. A Stop issued while `Transport.play` (packages/ui-studio/src/transport/transport.ts:211) awaits audio start-up leaves the transport stopped: vitest with a mocked AudioContext, for a Stop before and after the worklet is ready, and for Play, Stop, Play in quick succession (the last Play wins, one scheduler only).
+  2. An e2e test on a cold page clicks Play and then Stop before `__creamDebug.audioReady`, and finds `__creamDebug.playing` false and no new `eventTimes` 0.5 s of audio time later; a following Play starts normally. Open the page with `openStudio` (e2e/studio-page.ts). `npx playwright test e2e/<spec> --repeat-each=20` passes 20/20 per browser.
+  3. `npm test` and `npm run typecheck` pass.
+- Notes: sharpened in sprint 261213-ready-lagoon. Method: a play generation counter (or an abort token) checked after every await in play; never a timeout.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: lead re-run on b130 cd46a03: (1) play-stop.test.ts 5/5 (Stop before and after worklet ready, Play-Stop-Play one scheduler; 3 fail without the fix per worker); (2) play-stop-race.pw.ts --repeat-each=20 60/60 (20 per browser) at load 129; (3) npm test 893/893, typecheck 0. Gemini 3.1 Pro: PASS, 0 findings, probes 5/5. Merged dee944c; main gate on b6d2915: 914 unit, typecheck 0, licences 311/0, e2e 435/0/33 (a first full run had 1 failure, firefox keys.pw.ts:157, the known B-100 sampling flake; 30/30 alone on main).
+
 ### B-110 Give each desktop e2e launch its own user-data folder  `P3`
 - Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (launches share ~/Library/Application Support/Creamymusic)
 - Done when:
