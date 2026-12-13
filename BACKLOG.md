@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 240
+next_id: 241
 last_groomed: 2026-12-12
 ---
 
@@ -49,6 +49,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-240 Take the studio's design tokens from designed-by-coachsteff v2.0.0  `P1`
+- Added: 2026-12-13 · source: Steff (16:05, "we have updated the design system; next up is implementing it in Creamymusic"), orchestrator 261213-mild-ravine
+- Done when:
+  1. packages/ui-studio depends on the pinned tag `github:CoachSteff/designed-by-coachsteff#v2.0.0` (never the moving branch), `npm ci` works with no GitHub login, and `npm run licences` and `npm run third-party -- --check` pass (MIT, with its notice in docs/third-party.md).
+  2. Every design-system value the studio copied today (docs/design/tokens.json, theme/*.css, index.css, layout.css) comes from the package import instead; the copies are deleted, and `node scripts/design-check.mjs` reads the package, not a sibling checkout.
+  3. Creamymusic's own decided colours win, per the design system's rule 12: the accent #0088FF light and #0091FF dark/stage (B-066), track colours and the stage theme are unchanged. A before/after dump of every computed `--*` property on :root in light, dark and stage lists each difference, and each one is either intended (a v2.0.0 change, named) or fixed.
+  4. Before/after screenshots of every studio screen at 1800x1040 (devicePixelRatio 2) in 3 themes: every visible difference is listed in docs/design.md with its reason, and the demo-path spec (e2e/demo-path.pw.ts), axe 0 and the full main gate pass.
+- Notes: follow the design system's README, "An existing app that carries a copy of the tokens" (capture before, install the pinned tag, diff the copy against the package, replace it with the import, keep the app's own tokens after it). Its CHANGELOG 2.0.0 changed the active nav item to a raised card without the left blue bar. The CoachSteff logos stay out; the signature in the status bar stays. Astryx (@astryxdesign/core) stays unless the design system replaces it; say so if it overlaps. Demo on 14 Dec: this merges only when the demo path is unchanged or better, otherwise it waits for after the demo.
+
 ### B-238 Give each tab one track colour across the roll, mixer and Arrange  `P3`
 - Added: 2026-12-13 · source: B-222 worker 261213-plain-quartz; needs Steff's call
 - Done when:
@@ -412,7 +421,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. `[^arrange()]` and `"a, ^arrange()"` fail validateDocument with "an arrangement must be the root" (or the documented rule), and apply refuses the same insert; vitest in core and mini.
 
-### B-079 Check every studio screen against Designed by CoachSteff  `P2`
+### B-079 Check every studio screen against Designed by CoachSteff  `P1`
 - Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
 - Done when:
   1. `docs/design.md` gains a section that maps the studio onto `ai-context/APP_FRAMEWORK.md` and
@@ -432,6 +441,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
     (TRADEMARKS.md); the studio keeps the signature it already shows, because it is Steff's own app.
   - Its accent is #00BFFF. Creamymusic keeps #0088FF light and #0091FF dark (B-066, Steff's app-specific decision).
   - Its framework was distilled from Future Thinking Studio and Marisou, so those are the reference apps.
+  - Restated 2026-12-13 (orchestrator 261213-mild-ravine, on Steff's request to implement the updated design system): P2 -> P1; check against release v2.0.0 (0ae066a) rather than cebe484; do it after B-240, and take the shell CSS from the package's components/html/app.css where it fits instead of rebuilding it.
 - Promoted: 2026-12-13 · by: session 261212-zesty-hazel
 
 ## Open
