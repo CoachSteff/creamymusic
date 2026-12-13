@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 249
+next_id: 250
 last_groomed: 2026-12-12
 ---
 
@@ -11,6 +11,18 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
+
+### B-249 Build the studio shell from the template's markup (designed-by-coachsteff v3.0.0)  `P1`
+- Added: 2026-12-13 · source: Steff via designed-by-coachsteff session 261213-wise-moor (18:00): the studio after B-248 is "far from her other CoachSteff apps"; B-248's criteria could not catch missing elements or the studio's own shell standing in for the template
+- Done when:
+  1. The pin is github:CoachSteff/designed-by-coachsteff#v3.0.0; npm ci, licences and third-party --check pass.
+  2. The shell map of APP_FRAMEWORK.md section 0 is filled in docs/design.md with the studio's nouns; every audit option used (for example --no-account) is listed with its reason.
+  3. `node node_modules/@coachsteff/designed-by-coachsteff/scripts/audit-shell.mjs <built studio url>` says "Shell audit PASS" in light and dark, and an e2e spec loads components/html/shell-audit.js and asserts CoachSteffShellAudit().failures is empty (3 browsers).
+  4. Screenshots of the studio at 1440x900, light and dark, sit beside docs/reference/canvas-studio-*.png, and the lead has looked at them.
+  5. docs/demo.md and e2e/demo-path.pw.ts follow the new shell's route; demo-path green in 3 browsers; design-screens (clipped text, CLS < 0.1, axe 0) green; full gate and full muted 3-browser e2e 0 failed.
+- Notes: folds in most of B-241, B-242, B-243 and B-245. The computed-style comparison (ds-parity.pw.ts) may stay but is not proof on its own. Demo rule (lead 9): enters a demo build only if criterion 5 holds; Steff then rehearses the new route.
+- Started: 2026-12-13
+- Sprint: 261213-pure-blossom · worker: 261213-rapid-mesa (worktree cream-b249, branch b249) · attempt: 1
 
 ### B-248 Make the studio follow designed-by-coachsteff exactly, overriding earlier studio styling  `P1`
 - Added: 2026-12-13 · source: Steff (17:14, "implement the updated design system exactly and with highest priority, overriding previous work"), session 261213-slim-poplar
