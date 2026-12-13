@@ -12,16 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-182 Announce the transport status, and keep its full text reachable by keyboard  `P3`
-- Added: 2026-12-13 · source: B-170 worker 261213-keen-obsidian and the Gemini review of B-170 (no live region on the status line; since B-170 its truncated text is only in a mouse tooltip)
-- Done when:
-  1. Play, Stop and sample-loading changes are announced politely by a screen reader (a role=status or aria-live region that the test sees update), and at 900x360 a keyboard-only user can read the full status text (for example a focusable status with the text in an accessible description, or no truncation of the part that matters); Playwright in 3 browsers, axe zero violations, and status-line.pw.ts still passes.
-- Notes: sharpened in sprint 261213-lively-glass (sprint 18). The status span is in packages/ui-studio/src/editor/LivePanel.tsx (B-170 truncates it). A polite live region must not announce every playhead tick: only state changes (playing, stopped, samples loading/loaded/failed). Prefer showing the full text on focus or in a visible expanded form over a tabIndex on a non-interactive span if axe objects. Brand colours as in docs/design.md.
-- Started: 2026-12-13
-- Sprint: 261213-light-coast · worker: 261213-true-crow · attempt: 2
-- Gate pending: Gemini 402 since 08:09 (review done: FAIL on 1 finding, refuted by the lead because status-line.pw.ts passes 12/12 in 3 browsers; probes not run). Lead re-run of the criterion: status-line.pw.ts 12/12 in 3 browsers on b182 (c237869); worker: axe incl. 'status focused' zero violations. Needs: Gemini probes, then merge.
-- Review gpt-6.2-astra (261213-quick-sunset, c237869): FAIL, 1 finding (1 confirmed: a loading -> ready change is announced only as "Stopped", nothing says the samples are available), probes 2/3. Sent back, attempt 2.
-
 ### B-035 Add the arrangement timeline  `P3`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when:
@@ -541,6 +531,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-182 Announce the transport status, and keep its full text reachable by keyboard  `P3`
+- Added: 2026-12-13 · source: B-170 worker 261213-keen-obsidian and the Gemini review of B-170 (no live region on the status line; since B-170 its truncated text is only in a mouse tooltip)
+- Done when:
+  1. Play, Stop and sample-loading changes are announced politely by a screen reader (a role=status or aria-live region that the test sees update), and at 900x360 a keyboard-only user can read the full status text (for example a focusable status with the text in an accessible description, or no truncation of the part that matters); Playwright in 3 browsers, axe zero violations, and status-line.pw.ts still passes.
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). The status span is in packages/ui-studio/src/editor/LivePanel.tsx (B-170 truncates it). A polite live region must not announce every playhead tick: only state changes (playing, stopped, samples loading/loaded/failed). Prefer showing the full text on focus or in a visible expanded form over a tabIndex on a non-interactive span if axe objects. Brand colours as in docs/design.md.
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-true-crow · attempt: 2
+- Review gpt-6.2-astra (261213-quick-sunset, c237869): FAIL, 1 finding (1 confirmed: a loading -> ready change is announced only as "Stopped", nothing says the samples are available), probes 2/3. Sent back, attempt 2.
+- Done: 2026-12-13 · evidence: attempt 3 (8c8756b), merge eb5c79b plus e2e fix dea5a6f (tabs.pw.ts: the transport status is now a second role=status and a tab stop). Review gpt-6.2-astra: attempt 1 FAIL, 1 finding (confirmed, fixed: loading -> ready not announced); attempt 2 FAIL, 1 finding (confirmed, fixed: an all-404 bank said Samples loaded); attempt 3 PASS, 1 minor out-of-scope note (an empty manifest says Samples loaded; not the shipped bank), probes 4/5. Lead re-run: ui-studio unit 231/231, status-line.pw.ts 12/12 and axe default+status focused 18/18 in 3 browsers. Main gate on dea5a6f: 1260 unit, typecheck 0, licences 311/0, third-party check 0, design PASS, e2e 746/0/40.
+
 ### B-032 Prepare the open-source release files  `P3`
 - Added: 2026-12-12 · source: Steff (free open-source repo)
 - Done when:
