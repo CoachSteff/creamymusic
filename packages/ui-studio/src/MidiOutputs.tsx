@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { MidiPortInfo, Platform } from '@creamymusic/platform'
+import { UnavailableError, type MidiPortInfo, type Platform } from '@creamymusic/platform'
 
 const names = (outputs: MidiPortInfo[]) => outputs.map((o) => o.name)
 
@@ -9,13 +9,20 @@ export async function listMidiOutputs(platform: Platform): Promise<string[]> {
   return names(midi.outputs())
 }
 
+export const MIDI_FAILED = 'MIDI could not start.'
+
 /**
  * Once shown, the list follows outputs plugged in or removed (B-138), so there is nothing to refresh and the
  * button goes; the focus moves to the list it revealed.
+ *
+ * B-111: when requestMIDIAccess itself fails (CoreMIDI's InvalidStateError, say), the panel says MIDI could not
+ * start and offers Restart MIDI. That tries a fresh access first. Chromium can keep a failed MIDI session for the
+ * page's lifetime, so if the fresh attempt fails too, it reloads the page, which starts a new session; the
+ * library is already saved, only undo history is lost.
  */
-export function MidiOutputs({ platform }: { platform: Platform }) {
+export function MidiOutputs({ platform, reload = () => location.reload() }: { platform: Platform; reload?: () => void }) {
   const [outputs, setOutputs] = useState<string[]>()
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<{ message: string; restart: boolean }>()
   const stop = useRef<() => void>(undefined)
   const list = useRef<HTMLUListElement>(null)
   const focusList = useRef(false)
@@ -27,7 +34,7 @@ export function MidiOutputs({ platform }: { platform: Platform }) {
     }
   }, [outputs])
 
-  const load = async () => {
+  const load = async (restart = false) => {
     setError(undefined)
     try {
       const midi = await platform.midi.connect()
@@ -36,19 +43,26 @@ export function MidiOutputs({ platform }: { platform: Platform }) {
       focusList.current = true
       setOutputs(names(midi.outputs()))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      if (e instanceof UnavailableError) return setError({ message: e.message, restart: false })
+      if (restart) return reload()
+      setError({ message: MIDI_FAILED, restart: true })
     }
   }
 
   return (
     <section aria-label="MIDI outputs" className="mt-6">
       <h2 className="text-lg font-semibold">MIDI outputs</h2>
-      {!outputs && (
+      {!outputs && !error?.restart && (
         <button type="button" className="mt-2 underline" onClick={() => void load()}>
           Show MIDI outputs
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error.message}</p>}
+      {error?.restart && (
+        <button type="button" className="mt-2 underline" onClick={() => void load(true)}>
+          Restart MIDI
+        </button>
+      )}
       {outputs && (
         <ul ref={list} tabIndex={-1} className="mt-2 space-y-1" data-testid="midi-outputs">
           {outputs.length === 0 ? <li>No MIDI outputs found</li> : outputs.map((name, i) => <li key={i}>{name}</li>)}
