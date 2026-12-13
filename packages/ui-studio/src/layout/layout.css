@@ -3,20 +3,20 @@
    Density tokens follow docs/design.md, "Dense mode": the chrome is comfort, tool panels carry `.dense`. */
 
 .cm-studio {
-  --cm-font-display: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
-  --cm-font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* B-240: from the design-system package. Where Tailwind defines a token of the same name (and would shadow the
-     package's), tokens.css re-exports the package's value as --cm-ds-<name>. */
-  --cm-text: var(--cm-ds-text-sm);
+  /* B-248: every token the package has a rule for is var() to it (the package wins). The fonts are the self-hosted
+     variable builds in front of the package's stacks, as its tokens/theme.css writes them. */
+  --cm-font-display: "Fraunces Variable", var(--font-display);
+  --cm-font-body: "Inter Variable", var(--font-body);
+  --cm-text: var(--text-sm);
   --cm-leading: var(--leading-body);
   --cm-row: var(--space-8);
   --cm-control: var(--space-8);
   --cm-pad: var(--space-4);
   --cm-gap: var(--space-3);
-  --cm-radius: var(--cm-ds-radius-md);
-  --cm-radius-lg: var(--cm-ds-radius-lg);
+  --cm-radius: var(--radius-md);
+  --cm-radius-lg: var(--radius-lg);
   --cm-touch: var(--touch-min);
-  --cm-ease: cubic-bezier(0.2, 0, 0, 1);
+  --cm-ease: var(--ease);
   /* B-215: what squeezed panels keep, the canvas its header and Play row, a docked panel its header. */
   --cm-canvas-min: 176px;
   --cm-docked-min: 72px;
@@ -34,13 +34,13 @@
 }
 
 .dense {
-  --cm-text: var(--cm-ds-text-xs);
-  --cm-leading: var(--cm-ds-leading-snug);
+  --cm-text: var(--text-xs);
+  --cm-leading: var(--leading-snug);
   --cm-row: var(--space-6);
   --cm-control: var(--space-6);
   --cm-pad: var(--space-2);
   --cm-gap: var(--space-1);
-  --cm-radius: var(--cm-ds-radius-sm);
+  --cm-radius: var(--radius-sm);
   font-size: var(--cm-text);
   line-height: var(--cm-leading);
 }
