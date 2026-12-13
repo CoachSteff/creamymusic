@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 241
+next_id: 246
 last_groomed: 2026-12-12
 ---
 
@@ -49,7 +49,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Slices: 1 = criteria 1 and 2 (mapping section, shell regions with a measuring test, demo path green, CLS < 0.1 at 1800x1040); 2 = criteria 3 and 4 after B-240 merges.
 - Started: 2026-12-13
 - Slice 1: 2026-12-13 · criteria 1 and 2 met, merged (b079 f1b065f, c428a94): docs/design.md "The app framework" section cites v2.0.0/0ae066a, maps 6 regions, lists 9 kept differences; e2e/shell-regions.pw.ts measures top bar 3.25rem, status bar 2rem, rail 3.5rem, sidebar 15rem, signature bottom right, light/dark/stage at 1800x1040 and 1440x900, 3 browsers, CLS < 0.1 (chromium); worker full e2e 1339/0/44; lead re-run of shell-regions, demo-path, layout, tabs, axe, canvas-width, canvas-scale 408/0 in 3 browsers; before/after screenshot viewed by lead. Review: lead review only.
-- Sprint: 261213-pure-blossom · slice 2 (criteria 3, 4) waits on B-240
+- Sprint: 261213-pure-blossom · slice 2 (criteria 3, 4) waits on B-240; slice 2 also swaps the literal shell sizes in layout.css (3.25rem, 2rem, 3.5rem) and the tree-item shadow for the package's --topbar-height, --statusbar-height, --sidebar-width-compact and --shadow-sm
 
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
@@ -426,6 +426,36 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. `[^arrange()]` and `"a, ^arrange()"` fail validateDocument with "an arrangement must be the root" (or the documented rule), and apply refuses the same insert; vitest in core and mini.
 
 ## Open
+
+### B-241 Show the app's state on the left of the status bar  `P3`
+- Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa (framework differences recorded in docs/design.md); after the 14 Dec demo
+- Done when:
+  1. the status bar's left side shows audio state and samples as the app framework's dot-plus-word items, and About and Source move elsewhere or stay right of them (Playwright, 3 browsers, axe 0).
+- Checked: 2026-12-13
+
+### B-242 End the About dialog with the Designed by CoachSteff card  `P4`
+- Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa (framework differences recorded in docs/design.md); after the 14 Dec demo
+- Done when:
+  1. the About dialog ends with the framework's signature card, without a logo (Playwright, axe 0).
+- Checked: 2026-12-13
+
+### B-243 Give closed docked panels a rail so the Panels toggles can leave the top bar  `P4`
+- Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa (framework differences recorded in docs/design.md); after the 14 Dec demo
+- Done when:
+  1. each closed tool panel has a rail button that opens it, and the top bar no longer holds the Panels group (Playwright, 3 browsers, axe 0).
+- Checked: 2026-12-13
+
+### B-244 Add View > Status Bar to the desktop app menu  `P4`
+- Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa (framework differences recorded in docs/design.md); after the 14 Dec demo
+- Done when:
+  1. the desktop menu has View > Status Bar, which hides and shows the footer and survives a restart (desktop e2e).
+- Checked: 2026-12-13
+
+### B-245 Add small-screen sheets for panels and the sidebar  `P4`
+- Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa (framework differences recorded in docs/design.md); after the 14 Dec demo
+- Done when:
+  1. below 1024 px panels open as sheets and below 768 px the sidebar does (Playwright at 1000x700 and 700x900, axe 0).
+- Checked: 2026-12-13
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
 - Added: 2026-12-13 · source: B-138 worker 261213-wise-diamond (the MIDI outputs list is display-only; nothing chooses an output)
