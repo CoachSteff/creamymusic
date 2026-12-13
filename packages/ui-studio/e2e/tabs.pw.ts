@@ -342,3 +342,93 @@ test('closing a tab that is not playing does not stop playback', async ({ page }
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.scheduled)).toBeGreaterThan(scheduled)
   expect(await page.evaluate(() => window.__creamDebug!.playing)).toBe(true)
 })
+
+// B-088: browsers keep Ctrl/Cmd+Shift+T for themselves, so Alt+Shift+R reopens too, and tabs drag by touch.
+
+test('Alt+Shift+R reopens the last closed tab, also from inside the editor', async ({ page }) => {
+  await seeded(page, 't1', ['A', 'B', 'C'])
+  await close(page, 'B').click()
+  await expect(page.getByRole('button', { name: 'Undo close' })).toHaveAttribute(
+    'title',
+    'Alt+Shift+R, or Option+Shift+R on macOS; Ctrl/Cmd+Shift+T where the browser passes it on',
+  )
+  await close(page, 'C').click()
+  await editor(page).click()
+  await page.keyboard.press('Alt+Shift+R')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'C'])
+  await expect(tab(page, 'C')).toHaveAttribute('aria-selected', 'true')
+  // The key typed nothing into the editor it was pressed in (Option+Shift+R types a character on macOS).
+  await tab(page, 'A').click()
+  await expect.poll(() => text(page)).toBe('"A"')
+  await tab(page, 'A').focus()
+  await page.keyboard.press('Alt+Shift+R')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'B', 'C'])
+  await expect(tab(page, 'B')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"B"')
+})
+
+test.describe('by touch', () => {
+  // A short window, so the code canvas scrolls: a finger that pans it would cancel the drag.
+  test.use({ hasTouch: true, viewport: { width: 900, height: 360 } })
+  test.skip(({ browserName }) => browserName === 'firefox', 'Playwright has no touch in Firefox')
+
+  const centre = async (page: Page, name: string, closer = false) => {
+    const b = (await (closer ? close(page, name) : tab(page, name)).boundingBox())!
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+
+  test('a tab drags by touch without scrolling the page', async ({ page, browserName }) => {
+    await seeded(page, 't1', ['A', 'B', 'C'])
+    // The window does not scroll; the code canvas's panel body does, so both are checked.
+    const scrolled = () =>
+      tablist(page).evaluate((el) => {
+        const body = el.closest('.cm-panel-body')!
+        return { window: window.scrollY, panel: body.scrollTop }
+      })
+    // The sample bank's note above the strip wraps on several lines in this narrow window; once it is gone, the
+    // strip stops moving.
+    await expect(page.getByTestId('transport-status')).not.toContainText('Loading samples')
+    // The strip in the middle of the canvas, which can still scroll back up.
+    await tablist(page).evaluate((el) => el.parentElement!.scrollIntoView({ block: 'center' }))
+    const strip = tablist(page).locator('..')
+    await expect(strip).toHaveCSS('touch-action', 'none')
+    const from = await centre(page, 'A')
+    const to = await centre(page, 'C', true)
+    const before = await scrolled()
+    expect(before.panel).toBeGreaterThan(30)
+    // Down first, as a finger that pans the canvas would, then along the strip past C's middle.
+    const path = [from, { x: from.x, y: from.y + 40 }, { x: from.x + 30, y: from.y + 40 }, to]
+
+    if (browserName === 'chromium') {
+      // A real touch, through the DevTools protocol: the browser itself decides whether the finger pans.
+      const cdp = await page.context().newCDPSession(page)
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: { x: number; y: number }) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] })
+      await touch('touchStart', from)
+      for (let i = 1; i < path.length; i++) {
+        for (let s = 1; s <= 8; s++) {
+          const a = path[i - 1]
+          const b = path[i]
+          await touch('touchMove', { x: a.x + ((b.x - a.x) * s) / 8, y: a.y + ((b.y - a.y) * s) / 8 })
+        }
+      }
+      await touch('touchEnd')
+    } else {
+      // Playwright's WebKit can only tap, so the touch pointer events are dispatched; the touch-action above
+      // is what keeps the browser from panning.
+      await page.evaluate((path) => {
+        const fire = (type: string, p: { x: number; y: number }) =>
+          (document.elementFromPoint(p.x, p.y) ?? document.body).dispatchEvent(
+            new PointerEvent(type, { bubbles: true, pointerId: 2, pointerType: 'touch', isPrimary: true, button: type === 'pointermove' ? -1 : 0, clientX: p.x, clientY: p.y }),
+          )
+        fire('pointerdown', path[0])
+        for (const p of path.slice(1)) fire('pointermove', p)
+        fire('pointerup', path[path.length - 1])
+      }, path)
+    }
+
+    await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'C', 'A'])
+    await expect(page.getByRole('status')).toHaveText('A moved to position 3 of 3')
+    expect(await scrolled()).toEqual(before)
+  })
+})
