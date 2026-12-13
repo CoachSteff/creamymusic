@@ -6,6 +6,9 @@ import { openStudio, waitForFirstEvent } from './studio-page.ts'
 
 test.use({ viewport: { width: 900, height: 360 } })
 
+// B-212: the hint names Cmd on macOS, Ctrl elsewhere; the browsers run on this machine.
+const MOD = process.platform === 'darwin' ? 'Cmd' : 'Ctrl'
+
 test('at 900x360 the tab strip does not move when the samples finish loading', async ({ page }) => {
   let release!: () => void
   const held = new Promise<void>((r) => (release = r))
@@ -53,7 +56,7 @@ test('the status line is a polite live region that changes with Play, Stop and t
     await route.continue()
   })
   await openStudio(page)
-  const status = page.getByRole('status').filter({ has: page.getByText('Ctrl+Enter to play') })
+  const status = page.getByRole('status').filter({ has: page.getByText(`${MOD}+Enter to play`) })
   await expect(status).toHaveCount(1)
   await expect(status).toHaveAttribute('data-testid', 'transport-status')
   // role=status is polite by its definition; no attribute may make it assertive or switch it off.
@@ -105,5 +108,5 @@ test('at 900x360 a keyboard user reaches the status line and reads its whole tex
   expect(shown.right).toBeLessThanOrEqual(900)
   await expect(status).toBeInViewport({ ratio: 1 })
   expect(Math.abs((await gap()) - before)).toBeLessThanOrEqual(2)
-  expect(await status.innerText()).toContain('Ctrl+Enter to play, Ctrl+. to stop')
+  expect(await status.innerText()).toContain(`${MOD}+Enter to play, ${MOD}+. to stop`)
 })
