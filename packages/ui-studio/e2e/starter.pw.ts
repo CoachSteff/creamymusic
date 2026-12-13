@@ -134,10 +134,10 @@ test('3. a saved library is kept as it is: the starter only fills an empty one',
   })
   await reloadStudio(page)
   await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveText(['Old'])
+})
 
-  // An edit to the starter is stored, and a reload opens the edited song, not a fresh starter.
-  await page.evaluate(() => localStorage.clear())
-  await reloadStudio(page)
+test('3b. an edit to the starter is stored, and a reload opens the edited song, not a fresh starter', async ({ page }) => {
+  await openStudio(page)
   await tab(page, 'Bass').dblclick()
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('Low end')
