@@ -20,6 +20,9 @@ export type SchedulerOptions = {
 
 const RES = 1000n
 
+/** A tempo the scheduler can run at: a positive, finite number of cycles per second. */
+export const validCps = (cps: number) => Number.isFinite(cps) && cps > 0
+
 export class Scheduler {
   private readonly opts: Required<SchedulerOptions>
   private pattern: PatternNode | undefined
@@ -31,6 +34,7 @@ export class Scheduler {
 
   constructor(opts: SchedulerOptions) {
     this.opts = { cps: 0.5, lookahead: 0.1, tick: 0.025, mark: () => {}, ...opts }
+    if (!validCps(this.opts.cps)) throw new RangeError(`Not a tempo: ${this.opts.cps} cps`)
   }
 
   get playing() {
@@ -51,11 +55,26 @@ export class Scheduler {
     this.timer = setInterval(() => this.poll(), this.opts.tick * 1000)
   }
 
-  /** Changes the tempo. While playing, the clock is re-anchored at the cursor, so the next slice follows on in time. */
+  /** The clock time where the next slice starts, at the cursor: where a tempo change takes effect. */
+  get seam() {
+    return this.origin + this.cursor.toNumber() / this.opts.cps
+  }
+
+  /** The cycle position at clock time `time` on the current tempo, from the cursor on (tests). */
+  cycleAt(time: number) {
+    return (time - this.origin) * this.opts.cps
+  }
+
+  /**
+   * Changes the tempo; refuses (returns false, changes nothing) anything but a positive finite number. While
+   * playing, the clock is re-anchored at the cursor, so the next slice follows on in time.
+   */
   setCps(cps: number) {
+    if (!validCps(cps)) return false
     const old = this.opts.cps
     if (this.playing) this.origin += this.cursor.toNumber() / old - this.cursor.toNumber() / cps
     this.opts.cps = cps
+    return true
   }
 
   stop() {
