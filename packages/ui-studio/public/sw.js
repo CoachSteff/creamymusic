@@ -8,7 +8,7 @@
 // The cache name carries a hash of samples/manifest.json (B-086), written by scripts/gen-sw-cache.ts; a new
 // bank gets a new cache, and activating drops every older creamymusic-* cache.
 
-const CACHE = 'creamymusic-488868003717695d'
+const CACHE = 'creamymusic-b906c6b68e8d3bbe'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil((async () => {

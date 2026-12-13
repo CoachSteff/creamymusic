@@ -14,7 +14,8 @@ export type ManifestFile = { file: string; sha256: string; bytes: number; origin
 export type ManifestSound = { name: string; licence: string; pack: string; gain?: number; root?: number; files: ManifestFile[] };
 export type Manifest = {
   version: 1;
-  packs: Record<string, { name: string; licence: string; source: string; licenceUrl: string }>;
+  // rendered: for a pack Creamymusic's own code made, what made it; its source and licenceUrl are then repository paths.
+  packs: Record<string, { name: string; licence: string; source: string; licenceUrl: string; rendered?: string }>;
   sounds: ManifestSound[];
 };
 
