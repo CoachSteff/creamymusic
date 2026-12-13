@@ -11,3 +11,10 @@
 - Verified: main da41e70 has 848 unit tests and a full web e2e run of 414 passed, 0 failed; licences clean; desktop 5/5 runs at load 52-95.
 - Next: B-100 attempt 2 (Firefox page.reload stall), then sprint 6 from the P3 quality items (B-106, B-116, B-127, B-110, B-117).
 - Risk: load from parallel workers (150-280 on 18 CPUs) makes Firefox tests time out; B-127 addresses it.
+
+## 2026-12-13 03:40 — Sprints 6 to 9 (lead 261213-ready-lagoon)
+- Done: B-106, B-116, B-117, B-127, B-110 (sprint 6); B-130, B-129, B-114, B-123, B-107 (sprint 7); B-108, B-134, B-122, B-135, B-132, B-100, B-131 (sprint 8); B-137, B-145, B-138, B-139, B-133 (sprint 9).
+- Verified: main 32bf301 has 957 unit tests, a full web e2e run of 501 passed, 0 failed, 33 skipped, licences clean, design check PASS, desktop 9/9 built from main in a throwaway worktree.
+- Fixed on the way: the Firefox reload stall (the service worker re-fetched every page URL on each load) and a data-loss bug (typing in a reopened song was never stored, B-139).
+- Next: sprint 10 with B-143, B-147, B-149, B-141 and B-142.
+- Risk: Steff's desktop app still runs a build from before B-139 until the orchestrator relaunches it.
