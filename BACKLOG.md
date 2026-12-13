@@ -69,12 +69,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
-### B-237 Make the grid hot-swap test independent of machine load  `P2`
-- Added: 2026-12-13 · source: main gate on 927ed1a (lead 8 261213-fleet-trail)
-- Done when:
-  1. grid.pw.ts "a playing pattern hot-swaps without stopping" waits for the transport to be playing (a state) before it counts scheduled events, rather than expecting more than 4 events within the default 5 s poll; it keeps what it proves (no stop during the swap). In the 927ed1a gate firefox scheduled only 1 event in 5 s at load about 137; alone the test passed 10 of 10.
-  2. --repeat-each=10 in firefox while a full suite runs: 0 failed; no timeout raised, no retries.
-
 ### B-236 Give the link button one base rule with explicit variants  `P4`
 - Added: 2026-12-13 · source: B-230 worker 261213-gentle-cloud
 - Done when:
@@ -621,6 +615,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-237 Make the grid hot-swap test independent of machine load  `P2`
+- Added: 2026-12-13 · source: main gate on 927ed1a (lead 8 261213-fleet-trail)
+- Done when:
+  1. grid.pw.ts "a playing pattern hot-swaps without stopping" waits for the transport to be playing (a state) before it counts scheduled events, rather than expecting more than 4 events within the default 5 s poll; it keeps what it proves (no stop during the swap). In the 927ed1a gate firefox scheduled only 1 event in 5 s at load about 137; alone the test passed 10 of 10.
+  2. --repeat-each=10 in firefox while a full suite runs: 0 failed; no timeout raised, no retries.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: the test now polls __creamDebug.playing and then scheduled > 0 before the swap, and all its later asserts are unchanged; --repeat-each=10 in 3 browsers at load 108 to 126 with the firefox gate rerun going at the same time: 30 passed, 0 failed; no timeout raised, no retries. A test-only change, made by the lead.
+
 ### B-224 Keep Cmd/Ctrl+Enter from playing behind an open dialog  `P3`
 - Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
 - Done when:
