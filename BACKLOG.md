@@ -27,16 +27,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Review gpt-6.2-astra (261213-calm-cove, 51922e1): FAIL on Done-when 2 only (two parallel full runs 766/4 and 769/1, all WebKit mixer.pw.ts:64 and solo-move.pw.ts flakes, not the build folder; confirmed by the lead), 0 defects in the diff, probes 3/3. Done-when 1 met. Waiting on B-192, then the parallel pair is re-run on b094 rebased on it.
 - Status 13 Dec 10:59: b094 has main merged in (d85dc6d, so B-192 is included). The lead's parallel pair on 4155/4156 was aborted on Steff's stop order (random sounds on her Mac); not re-run. Next: re-run Done-when 2 only when Steff allows test runs again.
 
-### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
-- Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
-- Done when:
-  - `gh repo view CoachSteff/creamymusic` shows the repo as public.
-  - This repo has it as `origin`, and `main` is pushed.
-  - Tabletop can read `BACKLOG.md` from it.
-- Notes: Steff chose the owner and the name (Creamymusic, 12 Dec 2026). Push only after B-006, B-054 and B-062, so the first public commit carries the
-  licence and the clean-room rule.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
 ### B-002 License and open the design system  `P2`
 - Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
 - Done when:
@@ -559,6 +549,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
+- Added: 2026-12-12 · source: Steff (CoachSteff, 12 Dec 2026)
+- Done when:
+  - `gh repo view CoachSteff/creamymusic` shows the repo as public.
+  - This repo has it as `origin`, and `main` is pushed.
+  - Tabletop can read `BACKLOG.md` from it.
+- Notes: Steff chose the owner and the name (Creamymusic, 12 Dec 2026). Push only after B-006, B-054 and B-062, so the first public commit carries the
+  licence and the clean-room rule.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Done: 2026-12-13 · evidence: `gh repo create CoachSteff/creamymusic --public --source=. --push` on Steff's request; `gh repo view` shows visibility PUBLIC, default branch main; `origin` tracks it and main (5e56709) is pushed; `gh api repos/CoachSteff/creamymusic/contents/BACKLOG.md` returns the file. Pre-push checks: no tokens or keys in tracked files, HANDOVER.md and handover/ git-ignored, samples CC0-1.0 or MIT (docs/samples.md).
+
 ### B-194 Add a "new arrangement" action to the Arrange view  `P3`
 - Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a tab holding a pattern opens read-only in Arrange with a hint; there is no way to start an arrangement from the view)
 - Done when:
