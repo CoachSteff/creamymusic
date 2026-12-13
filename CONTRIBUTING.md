@@ -25,3 +25,12 @@ on a loaded machine (B-127). Set `E2E_WORKERS` to choose another count, for exam
 `E2E_WORKERS=2 npx playwright test` inside `packages/ui-studio`. It takes a whole number of 1 or more; any
 other value stops the run with an error. Set `STUDIO_PORT` to a free port in 4150-4159 when two worktrees
 run the suite at once.
+
+To run one spec, or repeat it to hunt a flaky test, call Playwright from `packages/ui-studio`, not through
+`npm run test:e2e` from the repo root, because npm does not pass flags such as `--repeat-each` or `--project`
+on to Playwright from there (B-128):
+
+```sh
+cd packages/ui-studio
+STUDIO_PORT=4152 npx playwright test e2e/keys.pw.ts --repeat-each=5 --project=chromium
+```
