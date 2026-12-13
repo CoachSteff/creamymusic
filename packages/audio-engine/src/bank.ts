@@ -168,11 +168,12 @@ export function bankVoice(event: SoundEvent, bank: BankIndex): SoundEvent {
   if (s === undefined) return event;
   const colon = s.indexOf(':');
   const name = colon < 0 ? s : s.slice(0, colon);
-  const count = bank.counts[name];
+  // Own properties only: "constructor" is not in the bank, and must not become "constructor:NaN" (B-098).
+  const count = Object.hasOwn(bank.counts, name) ? bank.counts[name] : 0;
   if (!count) return event;
   const n = colon < 0 ? 0 : Math.floor(Number(s.slice(colon + 1))) || 0;
   const params = { ...event.params, s: sampleKey(name, ((n % count) + count) % count) };
-  if (params.gain === undefined && bank.gains[name] !== undefined) params.gain = bank.gains[name];
+  if (params.gain === undefined && Object.hasOwn(bank.gains, name)) params.gain = bank.gains[name];
   return { ...event, params };
 }
 

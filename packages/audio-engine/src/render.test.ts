@@ -22,6 +22,19 @@ describe('render', () => {
     expect(out.channels[1]).toEqual(right);
   });
 
+  it('renders Object.prototype member names as silence, with no bank, an empty one or a loaded one (B-098)', async () => {
+    const bank = { samples: { 'bd:0': { sampleRate: 3000, channels: [new Float32Array(300).fill(0.5)] } }, bank: { counts: { bd: 1 }, gains: {} } };
+    for (const s of ['constructor', 'valueOf', '__proto__', 'toString', 'hasOwnProperty']) {
+      const doc = { version: 1, root: { id: 'root', type: 'atom', value: s } };
+      for (const opts of [{}, { samples: {}, bank: { counts: {}, gains: {} } }, bank]) {
+        const out = await render(doc, { cycles: 1, sampleRate: 3000, ...opts });
+        expect(out.channels.every((c) => c.every((v) => v === 0))).toBe(true);
+      }
+    }
+    const bd = await render({ version: 1, root: { id: 'root', type: 'atom', value: 'bd' } }, { cycles: 1, sampleRate: 3000, ...bank });
+    expect(bd.channels[0].some((v) => v !== 0)).toBe(true);
+  });
+
   it('rounds the frame count for tempos that do not divide the sample rate', () => {
     expect(frameCount(4, 0.75, 22050)).toBe(117600);
     expect(frameCount(1, 3, 44100)).toBe(14700);

@@ -115,6 +115,15 @@ describe('voice', () => {
     expect(voice({ time: 0, duration: 0.25, params: { s: 'sd', gain: 0.123 } }, empty).params).toMatchObject({ gain: 0.123, attack: 0.001, decay: 0.15 })
   })
 
+  it('plays nothing for Object.prototype member names, with an empty or a loaded bank (B-098)', () => {
+    for (const s of ['constructor', 'valueOf', '__proto__', 'toString', 'hasOwnProperty']) {
+      for (const b of [{ counts: {}, gains: {} }, bank]) {
+        expect(voice(e(s), b).params).toEqual({ s, note: undefined })
+        expect(voice(e(`${s}:1`), b).params.s).toBe(`${s}:1`)
+      }
+    }
+  })
+
   it('keeps the note defaults when the pattern passes an undefined parameter (B-097)', () => {
     const params = voice({ time: 0, duration: 0.25, params: { note: 64, gain: undefined, attack: undefined } }, bank).params
     expect(params).toMatchObject({ s: 'triangle', note: 64, gain: 0.4, attack: 0.005, decay: 0.2, sustain: 0.5, release: 0.1 })

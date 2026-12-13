@@ -25,9 +25,10 @@ export function voice(event: SoundEvent, bank: BankIndex): SoundEvent {
   if (s === undefined) return { ...event, params: { ...NOTE, ...defined(event.params), s: NOTE.s } }
   const colon = s.indexOf(':')
   const name = colon < 0 ? s : s.slice(0, colon)
-  const count = bank.counts[name]
+  // Own properties only, so "constructor" or "toString" plays nothing (B-098).
+  const count = Object.hasOwn(bank.counts, name) ? bank.counts[name] : 0
   if (!count) {
-    const drum = DRUMS[name]
+    const drum = Object.hasOwn(DRUMS, name) ? DRUMS[name] : undefined
     if (!drum) return event
     // Keep what the pattern set (gain, attack, ...) over the stand-in's defaults; it keeps its own synth.
     return { ...event, params: { ...drum, ...defined(event.params), s: drum.s } }

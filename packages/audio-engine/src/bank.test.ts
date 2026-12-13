@@ -132,4 +132,12 @@ describe('bankVoice', () => {
     expect(bankVoice(ev('sine'), bank).params.s).toBe('sine');
     expect(bankVoice(ev(undefined), bank).params.s).toBeUndefined();
   });
+
+  it('finds only names the bank itself holds, so Object.prototype members stay as they are (B-098)', () => {
+    for (const s of ['constructor', 'valueOf', '__proto__', 'toString', 'hasOwnProperty']) {
+      for (const b of [{ counts: {}, gains: {} }, bank]) {
+        expect(bankVoice({ time: 0, duration: 1, params: { s } }, b).params).toEqual({ s });
+      }
+    }
+  });
 });

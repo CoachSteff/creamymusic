@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -54,6 +54,18 @@ describe('cream render', () => {
     const wav = decodeWav(readFileSync(out));
     expect(wav.channels[0].length).toBe((8 / 0.5) * 44100);
     expect(stats(wav.channels).peak).toBeLessThan(1); // 1.06 before the master soft clipper, so 16-bit clipped
+  });
+
+  it('renders s("constructor") and other Object.prototype names as silence with the default bank (B-098)', async () => {
+    for (const s of ['constructor', 'valueOf', '__proto__', 'toString', 'hasOwnProperty']) {
+      const src = join(dir, `${s}.mini`);
+      const out = join(dir, `${s}.wav`);
+      writeFileSync(src, s);
+      const { code, stderr } = await run('render', src, '--cycles', '1', '-o', out);
+      expect(stderr).toBe('');
+      expect(code).toBe(0);
+      expect(stats(decodeWav(readFileSync(out)).channels).peak).toBe(0);
+    }
   });
 
   it('--cps and --sample-rate change the length', async () => {
