@@ -145,7 +145,8 @@
   position: absolute;
   left: 0;
   transform: translateY(50%);
-  line-height: 1;
+  /* Inter's ascenders and descenders overflow a line box of 1 in Firefox (B-248). */
+  line-height: 1.25;
 }
 .cm-clip-lamp {
   font: inherit;
