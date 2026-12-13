@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 157
+next_id: 159
 last_groomed: 2026-12-12
 ---
 
@@ -341,6 +341,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-098 worker 261213-agile-boulder (worklet.ts `Object.assign(this.bank, data.samples)` and audio-engine bank.ts decodeBank `index.counts[sound.name] = ...` set the prototype for a sound named `__proto__`, so that name is dropped silently)
 - Done when:
   1. A manifest or sample set with a sound named `__proto__` either loads it as an ordinary own key or refuses it with a named error, and no object's prototype changes (vitest on decodeBank and on the worklet's bank merge, via a null-prototype object, defineProperty or a Map).
+
+### B-157 Keep grid, roll and agent edits within the 4096-step limit  `P4`
+- Added: 2026-12-13 · source: B-099 worker 261213-coral-falcon (printMini and the grid/roll editors can build a sequence of more than MAX_STEPS steps; it prints but fails to parse back)
+- Done when:
+  1. An edit (grid, roll or agent apply_operation) that would give one sequence more than `MAX_STEPS` steps is refused with a readable reason and the code stays as it was (vitest in core or ui-studio), so every printed tree parses back.
+
+### B-158 Bound euclid step counts and speed factors in the mini parser  `P4`
+- Added: 2026-12-13 · source: B-099 worker 261213-coral-falcon (`a(1,100000000)` and `a*1e9` have no maximum; not yet checked whether a query then hangs or runs out of memory)
+- Done when:
+  1. Measured first: the time and memory of one cycle's query for `a(1,100000000)` and `a*1e9` are recorded in the item. If either exceeds 50 ms or 50 MB, a named maximum throws MiniSyntaxError with line and column (vitest), and the B-053 suite passes unchanged.
 
 ## Open
 
