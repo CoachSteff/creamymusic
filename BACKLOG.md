@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 133
+next_id: 134
 last_groomed: 2026-12-12
 ---
 
@@ -413,6 +413,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-117 worker 261213-silver-cascade (the bank now decodes in pure TypeScript on the main thread, synchronously; cost not measured)
 - Done when:
   1. An e2e test records the longest main-thread task during bank decoding (PerformanceObserver `longtask`) in all three browsers, and it stays under 50 ms, or decoding moves off the main thread (a worker, or chunks yielding between files) until it does.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-133 Read the worklet peak instead of the analyser level in the web e2e specs  `P3`
+- Added: 2026-12-13 · source: B-110 worker 261213-active-rose (the analyser's `level()` is the peak of the last 2048 frames, about 43 ms; a poll between drum hits reads a decay tail. B-110 added `__creamDebug.worklet().peak`, kept on the audio thread)
+- Done when:
+  1. No web spec waits for sound through `level() > x`; each that asserts "it sounds" waits for audioReady and for the audio clock to pass the first event, then reads `worklet().peak` (grep shows no `level()` threshold left, or each remaining use is named with why).
+  2. The changed specs pass `--repeat-each=10` per browser at a load of 100 or more, with no timeout raised and no retries.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ## Open
