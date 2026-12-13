@@ -83,7 +83,7 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 - **Audience sees:** notes by pitch and step, long notes as longer bars; the new note appears; under the roll
   "Added d5, step 16.". Back in Code the Melody tab ends `bb4 d5"`.
 - **Fragile:** the tab strip is only in the Code view: to open another tab, click **Code** first. The roll names
-  the black keys with sharps (d#5, a#4) where the code says `eb5` and `bb4`: the same notes.
+  the black keys as the code writes them, so the Melody's rows read `eb5` and `bb4` (B-235).
 
 ### 7. Play it on the keyboard (40 s)
 
