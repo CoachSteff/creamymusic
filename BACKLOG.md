@@ -89,7 +89,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-ready-lagoon. Code: packages/ui-studio/src/keys/KeysPanel.tsx (role="group" at :201). WAI-ARIA APG roving tabindex pattern; brand colours as in docs/design.md.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
-- Sprint: 261213-ready-lagoon · worker: 261213-lively-nickel · attempt: 1
+- Notes: attempt 1 (3d02296): keys-focus/keys/axe 141/0 on the lead re-run. Line 3 as written contradicted B-078 ("typing code never sounds a note"); the lead accepts the worker's reading (the computer-key mapping still plays once focus is on the keyboard; editor typing stays silent). Line 1 failed: Space/Enter holds are keyed by the focused key's note, so an octave shift, a pointer click on another key or leaving the panel mid-hold leaves a stuck note (found by Gemini probes, confirmed in code by the lead). Gemini review returned empty.
+- Sprint: 261213-ready-lagoon · worker: 261213-lively-nickel · attempt: 2
 
 ## Ready
 
