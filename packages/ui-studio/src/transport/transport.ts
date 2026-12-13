@@ -289,6 +289,11 @@ export class Transport {
     return this.scheduler?.playing ?? false
   }
 
+  /** True while a play() is still starting the audio, before its pattern plays (B-202). */
+  get starting() {
+    return this.pending !== undefined
+  }
+
   /**
    * An edit to what plays (B-192): swapped in while playing, and kept for the start while Play is still starting
    * the audio, so it is what the first cycle plays. Returns false, and does nothing, when neither is the case.
