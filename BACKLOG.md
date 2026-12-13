@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 130
+next_id: 133
 last_groomed: 2026-12-12
 ---
 
@@ -438,6 +438,25 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. `validCps` refuses cps outside one shared range (the tempo control's BPM bounds divided by 240) in Scheduler.setCps, Transport.setTempo and a stored song cps; vitest at the bounds, just outside them, and Number.MIN_VALUE and 1e308.
   2. The tempo control and the scheduler read the bounds from one constant (grep shows one definition).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-130 Let Stop win when it comes while Play is still starting  `P3`
+- Added: 2026-12-13 · source: gemini probe of B-116 (reproduced by the lead with a mocked AudioContext: `t.play(p); t.stop(); await` leaves `t.playing` true)
+- Done when:
+  1. A Stop issued while `Transport.play` awaits audio start-up leaves the transport stopped: vitest with a mocked AudioContext, and an e2e test that clicks Play then Stop within one frame on a cold page and finds `__creamDebug.playing` false and no events scheduled after the Stop, 20/20 per browser.
+  2. A Play after that Stop starts normally (same e2e).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-131 Make the token highlight e2e test hold under load in Firefox  `P3`
+- Added: 2026-12-13 · source: B-127 worker 261213-grand-lark (run 1, load 222: highlight.pw.ts:42 "each token is marked while it sounds, on audio time" expected at least 10 marks, got 7)
+- Done when:
+  1. The cause is named in the item (sampling on wall time versus audio time, or marks dropped by the page), fixed without raising a timeout or adding retries, and `npx playwright test e2e/highlight.pw.ts --project=firefox --repeat-each=20` passes 20/20 at a load of 100 or more.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-132 Measure and bound the main-thread cost of decoding the sample bank  `P3`
+- Added: 2026-12-13 · source: B-117 worker 261213-silver-cascade (the bank now decodes in pure TypeScript on the main thread, synchronously; cost not measured)
+- Done when:
+  1. An e2e test records the longest main-thread task during bank decoding (PerformanceObserver `longtask`) in all three browsers, and it stays under 50 ms, or decoding moves off the main thread (a worker, or chunks yielding between files) until it does.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ## Open
