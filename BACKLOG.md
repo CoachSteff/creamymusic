@@ -357,6 +357,27 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. A clip's length changes by whole bars by dragging its end or Shift+Alt+Left/Right, and a clip moves to another track by drag or Alt+Up/Down, each as one operation with overlaps refused (vitest and Playwright in 3 browsers, axe zero violations).
 
+### B-079 Check every studio screen against Designed by CoachSteff  `P2`
+- Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
+- Done when:
+  1. `docs/design.md` gains a section that maps the studio onto `ai-context/APP_FRAMEWORK.md` and
+     `ai-context/DESIGN_RULES.md` of CoachSteff/designed-by-coachsteff (cite the commit it was checked against,
+     cebe484 or later): sidebar, top bar, view, panel, drawer and status bar each named with the studio part that
+     fills it, and every difference listed with its reason.
+  2. The studio shell uses those regions and sizes (sidebar 15rem with a 3.5rem rail, top bar 3.25rem, panel 20rem,
+     status bar 2rem with the "Designed by CoachSteff" signature bottom right), checked by a Playwright test that
+     measures each region in light, dark and stage.
+  3. Every studio screen and canvas view (B-075 to B-078, B-035) passes `node scripts/design-check.mjs` and axe with
+     zero violations, except the brand pairs the design check accepts.
+  4. Screenshots of the studio next to the matching templates in `templates/` are committed in `docs/design/`, and
+     each visible difference is either fixed or recorded in the section from criterion 1.
+- Notes:
+  - The reference repo is private and `UNLICENSED`, and Cream is public MIT. Cite and measure it; copy no tokens,
+    CSS or components into this repo until Steff licenses it (same question as B-002 for ui-design-system).
+  - Its accent is #00BFFF. Creamymusic keeps #0088FF light and #0091FF dark (B-066, Steff's app-specific decision).
+  - Its framework was distilled from Future Thinking Studio and Marisou, so those are the reference apps.
+- Promoted: 2026-12-13 · by: session 261212-zesty-hazel
+
 ## Open
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
@@ -381,18 +402,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - essentia.js is out unless it runs as a separate program (B-055), and its models are CC BY-NC-ND.
   - Builds on B-025 (analysis) and B-051 (renderer). The user is responsible for the rights to a track they analyse;
     nothing uploaded leaves the device unless a hosted model is chosen on purpose.
-- Checked: 2026-12-12.
-
-### B-079 Check every studio screen against CoachSteff's design rules and her other apps  `P2`
-- Added: 2026-12-12 · source: Steff
-- Done when: (not yet defined) draft: docs/design.md gains a short checklist of the CS-Workx rules that apply
-  (CS-Workx/ui-design-system plus B-064 and B-067), and every studio screen and new canvas view (B-075 to B-078,
-  B-035) passes `node scripts/design-check.mjs`, axe with zero violations, and a side-by-side screenshot review
-  against the reference apps, with each difference either fixed or recorded with its reason.
-- Notes:
-  - Which apps count as the reference is not settled. Candidates on this Mac: future-thinking-studio,
-    coachsteff-live-studio, brand-studio, cs-workx-dashboard. Confirm with Steff when sharpening.
-  - Brand colours stay as written; contrast options are not re-raised (B-067).
 - Checked: 2026-12-12.
 
 ### B-074 Persist desktop LLM keys with safeStorage  `P3`
