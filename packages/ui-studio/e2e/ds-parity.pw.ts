@@ -20,6 +20,8 @@ const PROPS = [
   'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
   'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
 ] as const
+// The colour that shows behind an element: its own background, or the first opaque one above it.
+const KEYS = [...PROPS, 'effective-background'] as const
 
 type Pair = { name: string; file: string; template: string; studio: string; open?: 'library' | 'about' }
 const PAIRS: Pair[] = [
@@ -27,27 +29,40 @@ const PAIRS: Pair[] = [
   { name: 'sidebar', file: 'canvas-studio', template: '.sidebar', studio: '[data-testid="panel-library"]', open: 'library' },
   { name: 'rail', file: 'canvas-studio', template: '.sidebar', studio: '[data-testid="library-rail"]' },
   { name: 'rail button', file: 'canvas-studio', template: '.rail:not([hidden])', studio: '[data-testid="library-rail"] button' },
+  { name: 'rail icon', file: 'canvas-studio', template: '.rail:not([hidden]) .i', studio: '[data-testid="library-rail"] button svg' },
   { name: 'active nav item', file: 'canvas-studio', template: '.nav-item[aria-current="page"]', studio: '.cm-tree-item[aria-current="true"]', open: 'library' },
   { name: 'primary button', file: 'workspace', template: '.btn--primary.btn--md', studio: '[data-testid="transport-row"] > button:first-child' },
   { name: 'secondary button', file: 'canvas-studio', template: '.btn--quiet.btn--sm', studio: '.cm-library-head button', open: 'library' },
   { name: 'input', file: 'canvas-studio', template: 'input.input', studio: '[data-testid="tempo"] input' },
   { name: 'select', file: 'canvas-studio', template: 'select.select', studio: 'header select' },
+  { name: 'panel', file: 'canvas-studio', template: '.panel:not([hidden])', studio: '[data-testid="panel-code"]' },
   { name: 'panel head', file: 'canvas-studio', template: '.panel:not([hidden]) .panel__head', studio: '[data-testid="panel-code"] > .cm-panel-head' },
   { name: 'panel title', file: 'canvas-studio', template: '.panel:not([hidden]) .panel__head h2', studio: '[data-testid="panel-code"] > .cm-panel-head h2' },
   { name: 'dialog', file: 'library', template: 'dialog.dialog', studio: 'dialog.cm-about', open: 'about' },
+  { name: 'dialog heading', file: 'library', template: 'dialog.dialog h2', studio: 'dialog.cm-about h2', open: 'about' },
   { name: 'status bar', file: 'canvas-studio', template: '.statusbar', studio: 'footer.cm-footer' },
   { name: 'signature', file: 'canvas-studio', template: '.statusbar .designed-by', studio: 'footer .cm-signature' },
 ]
 
 /** Differences the package has no rule for, or that demo safety keeps; each is named in docs/design.md. */
 const EXCEPTIONS: Record<string, readonly string[]> = {
+  // The package's .panel is a sheet at the window's edge and draws only its inner (left) edge; the studio's panels
+  // are cards in the workspace, with the hairline on all four sides and the large radius. Ground and hairline colour
+  // are the package's.
+  panel: [
+    'border-top-width', 'border-right-width', 'border-bottom-width', 'border-top-color', 'border-right-color', 'border-bottom-color',
+    'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius',
+  ],
   // The template's .rail sets only its top padding; the other three are the browser's own button padding, which
   // Tailwind's reset zeroes in the studio. The package has no rule for them.
-  'rail button': ['padding-right', 'padding-bottom', 'padding-left'],
-  // .designed-by is --color-ink-faint, 3.2:1 on the status bar's ground in light: axe fails it for 12 px text, so
-  // the studio's signature keeps the status bar's own ink (--color-ink-soft).
-  signature: ['color'],
+  // Ground: the template's rail button stands in the right-hand .rails, on the paper; the studio's stands in the
+  // collapsed library column, the package's .sidebar, on the alternate paper ('rail' above matches that ground).
+  'rail button': ['padding-right', 'padding-bottom', 'padding-left', 'effective-background'],
+  'rail icon': ['effective-background'],
 }
+/** Light only: .designed-by is --color-ink-faint, 3.2:1 on the status bar's ground, which axe fails for 12 px text,
+ *  so light takes the approved soft ink (--color-ink-soft, #524C42, 7.2:1). Dark matches the template (4.9:1). */
+const LIGHT_SIGNATURE = 'rgb(82, 76, 66)'
 
 function fontFaces() {
   return ['fraunces', 'inter']
@@ -63,7 +78,12 @@ function fontFaces() {
 const styleOf = (page: Page, selector: string) =>
   page.locator(selector).first().evaluate((el, props) => {
     const s = getComputedStyle(el)
-    return Object.fromEntries(props.map((p) => [p, s.getPropertyValue(p)]))
+    let bg: Element | null = el
+    while (bg && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(getComputedStyle(bg).backgroundColor)) bg = bg.parentElement
+    return {
+      ...Object.fromEntries(props.map((p) => [p, s.getPropertyValue(p)])),
+      'effective-background': bg ? getComputedStyle(bg).backgroundColor : 'none',
+    } as Record<string, string>
   }, [...PROPS])
 
 /**
@@ -78,7 +98,7 @@ function compare(t: Record<string, string>, s: Record<string, string>) {
   const own = first && new RegExp(`^"?${first} Variable"?, `)
   if (own && !own.test(s['font-family']!)) out.push(`font-family: studio does not name "${first} Variable" first: ${s['font-family']}`)
   s = { ...s, 'font-family': own ? s['font-family']!.replace(own, '') : s['font-family']! }
-  for (const p of PROPS) {
+  for (const p of KEYS) {
     const side = p.match(/^border-(top|right|bottom|left)-color$/)?.[1]
     if (side && t[`border-${side}-width`] === '0px' && s[`border-${side}-width`] === '0px') continue
     if (t[p] !== s[p]) out.push(`${p}: template ${t[p]} | studio ${s[p]}`)
@@ -120,7 +140,14 @@ for (const theme of ['light', 'dark'] as const) {
       if (open === 'about') await page.getByRole('contentinfo').getByRole('button', { name: 'About' }).click()
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       for (const pair of PAIRS.filter((p) => p.open === open)) {
-        const diff = compare(expected[pair.name]!, await styleOf(page, pair.studio)).filter((d) => !(EXCEPTIONS[pair.name] ?? []).includes(d.split(':')[0]!))
+        const studio = await styleOf(page, pair.studio)
+        let skip = EXCEPTIONS[pair.name] ?? []
+        if (pair.name === 'signature' && theme === 'light') {
+          expect(studio.color, 'the light signature is the soft ink').toBe(LIGHT_SIGNATURE)
+          expect(expected[pair.name]!.color, "the template's light signature is the faint ink").toBe('rgb(138, 131, 120)')
+          skip = ['color']
+        }
+        const diff = compare(expected[pair.name]!, studio).filter((d) => !skip.includes(d.split(':')[0]!))
         if (diff.length) found[pair.name] = diff
       }
       if (open === 'library') await page.getByRole('button', { name: 'Hide library' }).click()

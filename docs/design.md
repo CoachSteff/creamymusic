@@ -352,8 +352,10 @@ imports the pinned package's `components/html/base.css` and `app.css` (MIT) into
 | selects (`.cm-select`) | `.select` |
 | tempo field | `.input`, at the package's panel field size (`.panel .input`) |
 | panel head | `.panel__head`, its title in Inter |
-| About | `.dialog` |
-| status bar, signature | `.statusbar`; the signature in its corner (text only, no mark) |
+| a panel (canvas and docked) | `.panel`'s ground, the alternate paper, and its hairline colour |
+| About, its heading | `.dialog`, `.dialog h2` (it wraps: the status bar's `nowrap` stops at the dialog) |
+| status bar, signature | `.statusbar`; the signature is `.designed-by`, in its corner (text only, no mark) |
+| the rail's icon | `.i` |
 
 The package's element rules (page-size headings, paragraphs with a measure, links, a focus ring on every element)
 are for its pages; inside a panel's body they are reverted (`revert-layer`), so the canvas views (grid, roll,
@@ -364,15 +366,27 @@ keyboard, arpeggiator, arrange, mixer) keep their own type and focus. The packag
 `templates/canvas-studio.html`, `workspace.html` and `library.html` (as files, no network, Fraunces and Inter from the
 repo's `@fontsource-variable` packages) and the studio, light and dark at 1800x1040 DPR 2, and compares background,
 colour, every border width and colour, every corner radius, padding, font family, size and weight and box shadow
-of 14 pairs: top bar, sidebar, rail, rail button, active nav item, primary button, secondary button, input, select,
-panel head, panel title, dialog, status bar and signature. Any difference fails it unless it is listed here.
+and the ground that shows behind it (its own background or the first opaque one above it) of 17 pairs: top bar,
+sidebar, rail, rail button, rail icon, active nav item, primary button, secondary button, input, select, panel,
+panel head, panel title, dialog, dialog heading, status bar and signature. Any difference fails it unless it is
+listed here.
 
 Exceptions, each with its reason:
 
-1. **Rail button padding (right, bottom, left).** The template's `.rail` sets only its top padding; the other three
-   are the browser's own button padding, which Tailwind's reset zeroes. The package has no rule for them.
-2. **The signature's colour.** `.designed-by` is `--color-ink-faint`, 3.2:1 on the status bar's ground in light;
-   axe fails that for 12 px text, so the studio's signature keeps the status bar's own ink (`--color-ink-soft`).
+1. **Rail button padding (right, bottom, left), and its ground.** The template's `.rail` sets only its top padding;
+   the other three are the browser's own button padding, which Tailwind's reset zeroes. The package has no rule for
+   them. The template's rail stands in the right-hand `.rails`, on the paper; the studio's stands in the collapsed
+   library column, the package's `.sidebar`, on the alternate paper, as the rail pair checks.
+2. **The signature's colour, in light only.** `.designed-by` is `--color-ink-faint`, 3.2:1 (`#8A8378` on
+   `#F0EBE2`) on the status bar's ground in light; axe fails that for 12 px text, so in light the signature takes the
+   approved soft ink (`--color-ink-soft`, `#524C42`, 7.2:1). The spec asserts both values exactly. In dark it is the
+   package's `--color-ink-faint` (`#9E978D` on `#2B2B2B`, 4.9:1) and matches the template.
+8. **A panel's borders and corners.** The package's `.panel` is a sheet at the window's edge and draws only its
+   inner (left) edge; the studio's panels stand in the workspace as cards, with the hairline on all four sides and
+   the large radius. The ground (`--color-paper-alt`) and the hairline colour are the package's.
+9. **Below 768 px** the package turns `.sidebar` into an off-canvas sheet that `.shell[data-nav="open"]` slides in.
+   The studio has no such shell or menu button, so its library column and rail stay in the row, as above 768 px:
+   Show library and Cmd/Ctrl+B show it (`e2e/library-narrow.pw.ts`, 600 px wide).
 3. **A docked tool panel's head stays compact** (6 px above and below its content, not the top bar's height): at
    3.25rem it takes 15 px from the panel, and the mixer's strips no longer show whole at their default height
    (`e2e/mixer-fit.pw.ts`). The canvas's head, the one the spec compares, has the package's height.
