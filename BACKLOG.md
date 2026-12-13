@@ -12,6 +12,54 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-133 Read the worklet peak instead of the analyser level in the web e2e specs  `P3`
+- Added: 2026-12-13 · source: B-110 worker 261213-active-rose (the analyser's `level()` is the peak of the last 2048 frames, about 43 ms; a poll between drum hits reads a decay tail. B-110 added `__creamDebug.worklet().peak`, kept on the audio thread)
+- Done when:
+  1. No web spec waits for sound through `level() > x`; each that asserts "it sounds" waits for audioReady and for the audio clock to pass the first event, then reads `worklet().peak` (grep shows no `level()` threshold left, or each remaining use is named with why).
+  2. The changed specs pass `--repeat-each=10` per browser at a load of 100 or more, with no timeout raised and no retries.
+- Notes: sharpened in sprint 261213-ready-lagoon. `level()` thresholds are in e2e/csp.pw.ts, keys.pw.ts, play-latency.pw.ts, samples.pw.ts and live.pw.ts. `worklet().peak` resets on stop (B-110). Do not change setInterval sampling here; that is B-143, next sprint. Open pages with openStudio.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-still-cobalt · attempt: 1
+
+### B-145 Fall back when the sample decode Worker hangs  `P3`
+- Added: 2026-12-13 · source: B-132 worker 261213-slim-maple (if the decode Worker never answers and never errors, samples stay on 'loading')
+- Done when:
+  1. If the decode Worker has not answered within a bound derived from the bank size, the page terminates it and decodes with the chunked fallback, and the samples reach 'ready' with the same hashes (vitest with a Worker stub that never answers; Playwright in 3 browsers).
+  2. `npm run desktop:build` and `npm run test:desktop` pass (the Worker path also runs under app://).
+- Notes: sharpened in sprint 261213-ready-lagoon. The Worker is created at ui-studio/src/transport/samples.ts:110 (B-132); the chunked fallback is already there. Never a fixed wall-clock timeout alone: derive the bound from bank bytes, with a floor, and name it. Desktop build/test inside your own worktree only; never touch the app running from the main checkout.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-neat-whale · attempt: 1
+
+### B-138 Make the MIDI output list follow plugging and unplugging  `P3`
+- Added: 2026-12-13 · source: B-122 worker 261213-eager-bluff, and gemini probe of B-122 (confirmed by the lead: platform/src/web.ts `outputs()` has no `present` filter, so an unplugged output is still listed)
+- Done when:
+  1. `outputs()` leaves out ports whose state is 'disconnected', and MidiOutputs updates from `statechange` the way the inputs do since B-122 (vitest on platform/src/web.ts with the fake, Playwright with a fake output added and removed after Connect).
+  2. The "Refresh MIDI inputs" button is either removed or renamed to what it now does, with the choice and reason in the hand-back; axe stays at zero violations on the keyboard panel.
+- Notes: sharpened in sprint 261213-ready-lagoon. platform/src/web.ts `present` filter and `onInputsChange` (B-122) are the model; outputs are listed by ui-studio/src/MidiOutputs.tsx ("Refresh MIDI outputs" at :23) and the input button text is KeysPanel.tsx:314. Brand colours as in docs/design.md.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-wise-diamond · attempt: 1
+
+### B-139 Stop an agent run cleanly when its song is closed  `P3`
+- Added: 2026-12-13 · source: B-135 worker 261213-windy-opal (opening another song mid-run makes later writes fail with "the song this agent run started in is not open"; the run is not stopped and its partial edits stay outside that tab's undo history)
+- Done when:
+  1. Opening another song during a run ends the run with an "Error: ..." result at once, and the run's partial edits in its own song are one undo step there when the song is reopened, or are not kept; vitest on LiveCode plus a Playwright test with a held scripted run.
+- Notes: sharpened in sprint 261213-ready-lagoon. The error is thrown at ui-studio/src/editor/LivePanel.tsx:234 ('the song this agent run started in is not open'); the B-135 close-tab path (LiveCode `closeTab`, grid/live.ts) is the model for ending a run. Scripted LLM stub only, no spend.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-steady-horizon · attempt: 1
+
+### B-137 Give a clear message for a negative number after a CLI option  `P4`
+- Added: 2026-12-13 · source: B-134 worker 261213-active-field (`cream render --cps -1` says "Option '--cps' argument is ambiguous"; `--cps=-1` gives the range message)
+- Done when:
+  1. `cream render f.mini --cps -1 -o x.wav` and `cream mcp --cps -1` exit 2 with the same range message as `--cps=-1`, and the same holds for every numeric option (`--cycles`, `--sample-rate`, `--seed`); vitest in cli/test/render.test.ts.
+- Notes: sharpened in sprint 261213-ready-lagoon. `parseArgs` from node:util at cli/src/main.ts:78 treats `-1` as an option; options with numeric values can be pre-joined (`--cps -1` to `--cps=-1`) or read with `tokens: true`. No new dependency.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-alert-ripple · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -322,40 +370,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      with horizontal scrolling).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
-### B-133 Read the worklet peak instead of the analyser level in the web e2e specs  `P3`
-- Added: 2026-12-13 · source: B-110 worker 261213-active-rose (the analyser's `level()` is the peak of the last 2048 frames, about 43 ms; a poll between drum hits reads a decay tail. B-110 added `__creamDebug.worklet().peak`, kept on the audio thread)
-- Done when:
-  1. No web spec waits for sound through `level() > x`; each that asserts "it sounds" waits for audioReady and for the audio clock to pass the first event, then reads `worklet().peak` (grep shows no `level()` threshold left, or each remaining use is named with why).
-  2. The changed specs pass `--repeat-each=10` per browser at a load of 100 or more, with no timeout raised and no retries.
-- Notes: sharpened in sprint 261213-ready-lagoon. `level()` thresholds are in e2e/csp.pw.ts, keys.pw.ts, play-latency.pw.ts, samples.pw.ts and live.pw.ts. `worklet().peak` resets on stop (B-110). Do not change setInterval sampling here; that is B-143, next sprint. Open pages with openStudio.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
 ### B-136 Edit a `?` on a whole row or group in the grid and roll  `P3`
 - Added: 2026-12-13 · source: B-114 worker 261213-airy-coyote (`bd*4?` or `[bd sd]?` stay read-only; only single-step `?` is editable)
 - Done when:
   1. The grid and roll show a row- or group-level `?` (its probability visible on the row header) and keep it through cell edits, so `"bd*4?"` and `"[bd sd]?"` are editable and print back with the `?` and amount kept (vitest round-trip, Playwright in 3 browsers).
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
-### B-137 Give a clear message for a negative number after a CLI option  `P4`
-- Added: 2026-12-13 · source: B-134 worker 261213-active-field (`cream render --cps -1` says "Option '--cps' argument is ambiguous"; `--cps=-1` gives the range message)
-- Done when:
-  1. `cream render f.mini --cps -1 -o x.wav` and `cream mcp --cps -1` exit 2 with the same range message as `--cps=-1`, and the same holds for every numeric option (`--cycles`, `--sample-rate`, `--seed`); vitest in cli/test/render.test.ts.
-- Notes: sharpened in sprint 261213-ready-lagoon. `parseArgs` from node:util at cli/src/main.ts:78 treats `-1` as an option; options with numeric values can be pre-joined (`--cps -1` to `--cps=-1`) or read with `tokens: true`. No new dependency.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
-### B-138 Make the MIDI output list follow plugging and unplugging  `P3`
-- Added: 2026-12-13 · source: B-122 worker 261213-eager-bluff, and gemini probe of B-122 (confirmed by the lead: platform/src/web.ts `outputs()` has no `present` filter, so an unplugged output is still listed)
-- Done when:
-  1. `outputs()` leaves out ports whose state is 'disconnected', and MidiOutputs updates from `statechange` the way the inputs do since B-122 (vitest on platform/src/web.ts with the fake, Playwright with a fake output added and removed after Connect).
-  2. The "Refresh MIDI inputs" button is either removed or renamed to what it now does, with the choice and reason in the hand-back; axe stays at zero violations on the keyboard panel.
-- Notes: sharpened in sprint 261213-ready-lagoon. platform/src/web.ts `present` filter and `onInputsChange` (B-122) are the model; outputs are listed by ui-studio/src/MidiOutputs.tsx ("Refresh MIDI outputs" at :23) and the input button text is KeysPanel.tsx:314. Brand colours as in docs/design.md.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
-### B-139 Stop an agent run cleanly when its song is closed  `P3`
-- Added: 2026-12-13 · source: B-135 worker 261213-windy-opal (opening another song mid-run makes later writes fail with "the song this agent run started in is not open"; the run is not stopped and its partial edits stay outside that tab's undo history)
-- Done when:
-  1. Opening another song during a run ends the run with an "Error: ..." result at once, and the run's partial edits in its own song are one undo step there when the song is reopened, or are not kept; vitest on LiveCode plus a Playwright test with a held scripted run.
-- Notes: sharpened in sprint 261213-ready-lagoon. The error is thrown at ui-studio/src/editor/LivePanel.tsx:234 ('the song this agent run started in is not open'); the B-135 close-tab path (LiveCode `closeTab`, grid/live.ts) is the model for ending a run. Scripted LLM stub only, no spend.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-140 Keep a run's partial edits undoable after "Undo close" of its tab  `P4`
@@ -387,14 +405,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (packages/ui-studio/e2e-report/runs/ grows by one folder per run; 40 after one night)
 - Done when:
   1. Starting a web e2e run leaves at most 20 folders in e2e-report/runs/, deleting the oldest first, and never deletes the folder of a run in progress (vitest on the pruning function, or a check in globalSetup).
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
-### B-145 Fall back when the sample decode Worker hangs  `P3`
-- Added: 2026-12-13 · source: B-132 worker 261213-slim-maple (if the decode Worker never answers and never errors, samples stay on 'loading')
-- Done when:
-  1. If the decode Worker has not answered within a bound derived from the bank size, the page terminates it and decodes with the chunked fallback, and the samples reach 'ready' with the same hashes (vitest with a Worker stub that never answers; Playwright in 3 browsers).
-  2. `npm run desktop:build` and `npm run test:desktop` pass (the Worker path also runs under app://).
-- Notes: sharpened in sprint 261213-ready-lagoon. The Worker is created at ui-studio/src/transport/samples.ts:110 (B-132); the chunked fallback is already there. Never a fixed wall-clock timeout alone: derive the bound from bank bytes, with a floor, and name it. Desktop build/test inside your own worktree only; never touch the app running from the main checkout.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ## Open
