@@ -281,7 +281,7 @@ export class Transport {
   /**
    * Sets the tempo; a playing pattern changes speed from the next slice on, without stopping. The change is
    * reported through onCps so the open song keeps it (B-075), unless `quiet`: loading a song's stored tempo.
-   * Anything but a positive finite number is refused: it returns false and nothing changes (B-106).
+   * Anything outside MIN_CPS..MAX_CPS is refused: it returns false and nothing changes (B-106, B-129).
    */
   setTempo(cps: number, quiet = false) {
     if (!validCps(cps)) return false

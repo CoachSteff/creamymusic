@@ -2,7 +2,7 @@
 // `lookahead` seconds past the clock, and hands the events on with their start times on the same clock.
 // Cycle positions are exact Rationals at millisecond-of-cycle resolution, so slices abut without gaps.
 
-import { onsets, query, r, type PatternNode, type Rational } from '@creamymusic/core'
+import { isValidCps, onsets, query, r, type PatternNode, type Rational } from '@creamymusic/core'
 import { soundEvents, type SoundEvent } from '@creamymusic/audio-engine'
 import type { Mark } from './sounding.ts'
 
@@ -20,8 +20,8 @@ export type SchedulerOptions = {
 
 const RES = 1000n
 
-/** A tempo the scheduler can run at: a positive, finite number of cycles per second. */
-export const validCps = (cps: number) => Number.isFinite(cps) && cps > 0
+/** A tempo the scheduler can run at: a finite cps within MIN_CPS..MAX_CPS from core/src/tempo.ts (B-129). */
+export const validCps = (cps: number) => isValidCps(cps)
 
 export class Scheduler {
   private readonly opts: Required<SchedulerOptions>
@@ -66,7 +66,7 @@ export class Scheduler {
   }
 
   /**
-   * Changes the tempo; refuses (returns false, changes nothing) anything but a positive finite number. While
+   * Changes the tempo; refuses (returns false, changes nothing) anything outside MIN_CPS..MAX_CPS. While
    * playing, the clock is re-anchored at the cursor, so the next slice follows on in time.
    */
   setCps(cps: number) {

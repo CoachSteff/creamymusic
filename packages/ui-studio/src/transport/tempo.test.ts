@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import { parseMini } from '@creamymusic/mini'
 import type { SoundEvent } from '@creamymusic/audio-engine'
-import { Scheduler } from './scheduler.ts'
+import { MAX_CPS, MIN_CPS } from '@creamymusic/core'
+import { Scheduler, validCps } from './scheduler.ts'
 import { Transport } from './transport.ts'
 
 // B-106: the transport refuses tempos that are not a positive finite number, and a change while playing
 // carries on from the exact cycle position where the next slice starts.
 
-const BAD = [0, -1, NaN, Infinity, -Infinity]
+// B-129: only MIN_CPS..MAX_CPS (0.05..4) is playable; Number.MIN_VALUE once gave origin -Infinity and seam NaN.
+const BAD = [0, -1, NaN, Infinity, -Infinity, MIN_CPS - 1e-9, MAX_CPS + 1e-9, Number.MIN_VALUE, 1e308]
+
+describe('validCps is exactly MIN_CPS..MAX_CPS', () => {
+  it('reads the bounds from core', () => {
+    expect([MIN_CPS, MAX_CPS]).toEqual([0.05, 4])
+  })
+  it('accepts both bounds and refuses just outside them', () => {
+    expect(validCps(MIN_CPS)).toBe(true)
+    expect(validCps(MAX_CPS)).toBe(true)
+    for (const bad of BAD) expect(validCps(bad)).toBe(false)
+  })
+})
 
 function setup(cps = 1) {
   let now = 0
@@ -43,6 +56,20 @@ describe('Scheduler.setCps refuses invalid tempos', () => {
     const { s } = setup(1)
     expect(s.setCps(0.75)).toBe(true)
     expect(s.cps).toBe(0.75)
+  })
+
+  it('accepts both bounds while playing, with a finite seam', () => {
+    for (const cps of [MIN_CPS, MAX_CPS]) {
+      const { s, sent, at } = setup(1)
+      s.play(parseMini('bd*4'))
+      at(0.45)
+      expect(s.setCps(cps)).toBe(true)
+      expect(s.cps).toBe(cps)
+      expect(Number.isFinite(s.seam)).toBe(true)
+      at(0.75)
+      s.stop()
+      expect(sent.every((e) => Number.isFinite(e.time))).toBe(true)
+    }
   })
 
   it('refuses an invalid tempo in the constructor', () => {
@@ -131,5 +158,13 @@ describe('Transport.setTempo refuses invalid tempos', () => {
     expect(t.setTempo(0.75)).toBe(true)
     expect(t.tempo).toBe(0.75)
     expect(reported).toEqual([0.75])
+  })
+
+  it('accepts both bounds', () => {
+    const t = new Transport()
+    for (const cps of [MIN_CPS, MAX_CPS]) {
+      expect(t.setTempo(cps)).toBe(true)
+      expect(t.tempo).toBe(cps)
+    }
   })
 })
