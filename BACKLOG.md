@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 229
+next_id: 236
 last_groomed: 2026-12-12
 ---
 
@@ -12,29 +12,33 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-215 Tidy the studio shell for a first-time audience  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
+### B-231 Let the Code view use the canvas width on the demo screen  `P2`
+- Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
 - Done when:
-  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
-  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
-  3. The tempo value shows once (one label shared by the knob and the field).
-  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
-  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
-  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the Code view's editor and transport row span the canvas width within 24 px, and the status line shows untruncated; at 1440x900 too (Playwright measure, 3 browsers).
+  2. The code font is at least 16 px at 1800 wide in all 3 themes; design-check PASS, axe 0.
+- Notes: this restates B-119's choice (Code kept a reading width) for the demo screen; a long line still wraps or scrolls inside the editor.
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-ready-coral-2 · attempt: 1
+- Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-227) · attempt: 1
 
-### B-214 Scale the canvas views for the demo screen  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
+### B-227 Show the song's tabs in every canvas view, not only in Code  `P2`
+- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
 - Done when:
-  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
-  2. At 1440x900 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
-  3. The Play row starts within 16 px of the canvas header.
-  4. A Playwright spec measures these at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
+  2. In the Arrange view on a pattern tab of a song that already has an arrangement tab, a button opens that arrangement tab (named), beside New arrangement (Playwright, 3 browsers).
+- Restated: 2026-12-13 · P3 -> P2 and criterion 2 added, because with the starter song the demo reaches its Arrangement tab only through Code (lead 8 review of B-214 on main 365ae6a).
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-gentle-eddy · attempt: 1
+- Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-231) · attempt: 1
+
+### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
+- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
+- Done when:
+  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count.
+  2. library.pw.ts:78 "switching songs A, B, C, A" (a 30 s timeout in firefox under load, twice on 13 Dec) is split or made cheaper so it no longer comes near 30 s; no timeout raised, no retries added.
+  3. Three full 3-browser e2e runs in a row (E2E_WORKERS=4) have 0 failed, with the machine loaded by at least one other worker's suite.
+- Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-noble-bluff · attempt: 1
 
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
@@ -61,6 +65,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-234 Give a clicked arrangement clip the keys in Safari  `P3`
+- Added: 2026-12-13 · source: B-219 hand-back (candidate D), lead 8 261213-fleet-trail
+- Done when:
+  1. In webkit, a click on a clip in the Arrange view focuses it, so Alt+Left/Right then moves it, as in chromium (Playwright, 3 browsers, with no explicit focus call in the spec).
+
+### B-235 Name black keys in the piano roll as the code writes them  `P3`
+- Added: 2026-12-13 · source: B-219 hand-back (candidate E), lead 8 261213-fleet-trail
+- Done when:
+  1. With the starter song's Melody (eb5, bb4), the roll's row labels read eb5 and bb4, not d#5 and a#4; a pattern written with sharps keeps sharps (vitest on the label choice plus Playwright).
+
 ### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
 - Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
 - Done when:
@@ -70,23 +84,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   4. `CHANGELOG.md` follows Keep a Changelog, package.json carries the version, and a first annotated tag with a GitHub release exists (`release` skill); `AGENTS.md` points to the release process.
 - Notes: Cream is the exception to the educational-example rule (Steff, 13 Dec 2026): CONTRIBUTING.md with DCO stays and issues stay on. From now on, a sprint ends with a release cut by the sprint lead (sprint skill, step 6). Lead 8: remote tags and GitHub releases were still Steff's call at 12:57 (orchestrator 261213-mild-ravine); confirm before the first one.
 
-### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
-- Done when:
-  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
-
 ### B-217 Put a clicked piano-roll note into the layer the user means  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-10), lead 8 261213-fleet-trail
 - Done when:
   1. A note added by click goes into the layer of the nearest note at that step (or a layer the user picked), and the notice under the roll names the layer; with `"c3 e3 g3 b3, c2 ~ g2 ~"` a click at g3 step 2 lands in the first layer (vitest plus Playwright, 3 browsers).
-
-### B-219 Walk the demo script end to end in a Playwright spec  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
-- Done when:
-  1. `e2e/demo-path.pw.ts` walks every step of docs/demo.md from a cold load at 1800x1040, devicePixelRatio 2 (muted, 3 browsers) with zero console errors and zero page errors.
-  2. It records the time from the Play click to the first non-zero worklet peak on the production build (vite preview of dist), median of 5 cold runs under 3000 ms, and docs/demo.md states the measured value.
-  3. It runs after B-210 to B-215 have merged; docs/demo.md is updated to match the studio as merged.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 
 ### B-220 Replace the docs/design screenshots with the current studio  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criterion 5; supersedes B-180), lead 8 261213-fleet-trail
@@ -101,22 +102,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
 
-### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
-- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
-- Done when:
-  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count.
-  2. library.pw.ts:78 "switching songs A, B, C, A" (a 30 s timeout in firefox under load, twice on 13 Dec) is split or made cheaper so it no longer comes near 30 s; no timeout raised, no retries added.
-  3. Three full 3-browser e2e runs in a row (E2E_WORKERS=4) have 0 failed, with the machine loaded by at least one other worker's suite.
-- Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
 ### B-226 Tell the visitor how to allow MIDI when the browser refuses it  `P3`
 - Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
 - Done when:
   1. When MIDI access is denied, About's MIDI outputs and the keyboard's MIDI input say in one plain sentence how to allow MIDI for this site in the browser, next to Restart MIDI (Playwright with a stubbed denial, 3 browsers, axe 0).
 
-### B-227 Show the song's tabs in every canvas view, not only in Code  `P3`
-- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
+### B-229 Share the space fairly when every panel is open  `P3`
+- Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
 - Done when:
-  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
+  1. With every panel open at 1440x900, no docked panel is below 120 px while the mixer keeps 272 px; the mixer shrinks first or the total is capped (Playwright measure, 3 browsers).
+
+### B-230 Give the About dialog the raised surface and one link style  `P3`
+- Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
+- Done when:
+  1. The About dialog uses --cm-raised as docs/design.md says for dialogs, and Show MIDI outputs uses the same link style as the other links in it; design-check PASS, axe 0.
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
@@ -627,6 +626,64 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-232 Make the Sustain-button pointer test reliable in webkit and chromium  `P1`
+- Added: 2026-12-13 · source: B-216 hand-back and lead check, lead 8 261213-fleet-trail
+- Done when:
+  1. The cause of keys-sustain.pw.ts:82 "the Sustain button held by a pointer sustains as Shift does" failing intermittently on main (webkit 2 of 4 and 3 of 4 at 9bf7e34, 4 of 4 at 818e638; chromium 6 of 6 for the B-216 worker under load; 4 of 4 passing at 400268e and e5f6ca9) is named: an app bug in KeysPanel's pointer sustain, or a test race.
+  2. If it is an app bug, a held pointer on Sustain keeps a played note sounding until the pointer lifts, in all 3 browsers; if it is a test race, the test waits on state rather than time and keeps what it proves. No timeout raised, no retries.
+  3. keys-sustain.pw.ts --repeat-each=10 in all 3 browsers has 0 failed under load, and the full chromium e2e has 0 failed.
+- Started: 2026-12-13
+- Cause (B-225 worker, measured): 100-300 ms after mount the Keyboard toolbar's instrument select gets B-218's sample names and grows, pushing Sustain about 94 px right, so the test's hover lands on the old spot. A visible layout jump in the demo's Keyboard view. Scope widened: a stable toolbar layout, plus a test that waits for a settled layout and asserts Sustain does not move.
+- Done: 2026-12-13 · evidence: merge of b232 (f635b5a). Cause: B-218's sample names widened the instrument select 100 to 300 ms after mount, which pushed Sustain 94 px under a still pointer; onPointerLeave then lifted the hold (diagnostic: pointerdown at 500 then pointerleave at 594; 5 of 12 failing before the fix). Fix: the select has a fixed 20em width (the longest name, 207 px, shows whole in a 280 px select in 3 browsers at 1800x1040), and Sustain takes pointer capture, so it lifts only on pointerup, cancel or lost capture. A new test moves the bar and slides the pointer off while it holds; it failed in 3 of 3 browsers on the old KeysPanel. keys-sustain --repeat-each=10 in 3 browsers: 180 passed, 0 failed (load 75 to 96). Worker full chromium: 402 passed, 1 failed (tabs.pw.ts:389, fixed separately as B-233). The lead's run on merged main of keys-sustain, keys, canvas-scale and axe keyboard in 3 browsers: 153 passed. Keyboard screenshot at 1800x1040 checked. Found jointly with the B-225 worker. Lead review only (deadline).
+
+### B-219 Walk the demo script end to end in a Playwright spec  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
+- Done when:
+  1. `e2e/demo-path.pw.ts` walks every step of docs/demo.md from a cold load at 1800x1040, devicePixelRatio 2 (muted, 3 browsers) with zero console errors and zero page errors.
+  2. It records the time from the Play click to the first non-zero worklet peak on the production build (vite preview of dist), median of 5 cold runs under 3000 ms, and docs/demo.md states the measured value.
+  3. It runs after B-210 to B-215 have merged; docs/demo.md is updated to match the studio as merged.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge of b219 (6393ef1, 9d0fe4c, bb5c32e, 3450a8b) plus the lead's free-port fix for the preview. Criterion 1: demo-path.pw.ts walks docs/demo.md from a cold load at 1800x1040 DPR 2 with 0 console and page errors; the worker's runs passed 9 of 9 (3 browsers x 3), the lead's run on merged main passed in 3 browsers. Criterion 2: the median from Play to first sound on the vite preview of the production build in chromium was 124 ms (110 to 145, lead run), 134 to 168 ms over six worker runs, against a limit of 3000 ms. Criterion 3: B-210 to B-216 and B-218 are merged and docs/demo.md is updated. The worker's full chromium run had 402 passed, 2 failed, 10 skipped; the two failures are now B-233 (fixed) and B-232. Lead review only (deadline).
+
+### B-233 Keep the touch tab-drag test's scrollable window after B-214  `P1`
+- Added: 2026-12-13 · source: B-219 hand-back (candidate A), lead 8 261213-fleet-trail
+- Done when:
+  1. tabs.pw.ts "a tab drags by touch without scrolling the page" passes in chromium and webkit on main, and still starts from a scrolled code canvas (its own precondition, panel scrollTop > 30).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: the cause was B-214 moving the Play row up 24 px, so the 320 px window scrolled only 18 to 30 px (0 of 5 passing for the B-219 worker, 0 of 2 for the lead). The window is now 280 px. `--repeat-each=3` in chromium and webkit: 6 passed (firefox skips, as before). A test-only change, made by the lead.
+
+### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
+- Done when:
+  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge 9bf7e34 (f656204; grid.css conflict with B-214 kept both); view.test.ts 6/6, grid unit 32/32; lead run on merged main of polymeter 'two step counts', axe 'read-only rows' x3 themes and canvas-scale in 3 browsers all passed (125 passed; the 1 failure was keys-sustain, now B-232); worker full chromium 392/1/10 (the 1 is B-232); screenshot 1800x1040 checked by the lead; lead review only (deadline)
+
+### B-214 Scale the canvas views for the demo screen  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
+- Done when:
+  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
+  2. At 1440x900 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
+  3. The Play row starts within 16 px of the canvas header.
+  4. A Playwright spec measures these at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: canvas-scale.pw.ts at 1800x1169@2, 1800x1040@2, 1440x900 in 3 browsers: 4-step grid and roll fill at least half the canvas (cells up to 240 px), keyboard keys span at least half the canvas, Arrange ruler within 24 px of the canvas edge, editor at least half the canvas height (727/883 px at 1800x1040, was 46); roll of c3 e3 g3 b3, c2 ~ g2 ~ fully in view at 1440x900 and both 1800 sizes, docked keys whole with scrollTop 0; Play row 16 px below the canvas header in all six views (was 40); no page scrollbar; worker full e2e 3 browsers 1104/0/42 (E2E_WORKERS=3), after the last merge 414/0 on the affected specs, unit 1316, typecheck 0, design PASS, licences 0 failing; lead merged as 365ae6a with no conflicts and viewed code, grid, keyboard and arrange at 1800x1040 on main (0 console errors); follow-ups B-231 and B-227; lead review only · commit e5f6ca9, merge 365ae6a
+
+### B-215 Tidy the studio shell for a first-time audience  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
+- Done when:
+  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
+  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
+  3. The tempo value shows once (one label shared by the knob and the field).
+  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
+  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
+  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: shell.pw.ts at 1800x1169@2, 1800x1040@2, 1440x900 in 3 browsers: About centred within 2 px over a backdrop and inside the window; library plus all 5 panels open: Play and Stop in the viewport and hit-testable, no overlap among 7 panel boxes, each at least 40 px; one Tempo label for field and knob; Panels toggles with a dock icon and tooltip, the canvas view's toggle aria-disabled with the reason; footer links share one computed style; the library rail shows Library and an icon; worker full e2e chromium 372/0/10, firefox+webkit 732/0/32, axe 0, design 272/0 PASS, typecheck 0, licences 0 failing; lead run on main 7b9043e of shell, views, axe, plain-words, tabs, no-tells, starter: 522 passed / 0 failed in 3 browsers, ui-studio unit 272; lead viewed About at 1800x1040 and all panels at 1440x900; lead review only · commit 53796d8, merge 7b9043e
+
 ### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
 - Done when:

@@ -24,6 +24,12 @@
   flex-direction: column;
   gap: var(--cm-gap);
 }
+/* The instrument list keeps one width, so the bank's sounds arriving after the synths do not push the Octave and
+   Sustain controls across under a held pointer (B-232). 20em holds the longest name, "Analogue hi-hat, closed". */
+.cm-keys-field .cm-select {
+  width: 20em;
+  max-width: 100%;
+}
 .cm-keys-octave {
   display: inline-flex;
   align-items: center;
@@ -44,12 +50,18 @@
   gap: var(--cm-gap);
 }
 
+/* Docked, the keys take the panel's height left under the controls (B-214): 112 px tall when there is room, less
+   rather than cut off when the controls wrap or a note is added, more when the panel is made taller. */
+.cm-keys {
+  height: 100%;
+}
 .cm-keys-bed {
   --cm-key-w: 28px;
   position: relative;
-  flex: none;
+  flex: 1 1 112px;
+  min-height: 64px;
+  max-height: 240px;
   width: calc(var(--cm-key-w) * var(--cm-keys-whites));
-  height: 112px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -57,7 +69,7 @@
 @media (pointer: coarse) {
   .cm-keys-bed {
     --cm-key-w: var(--cm-touch);
-    height: 160px;
+    flex-basis: 160px;
   }
 }
 
@@ -114,4 +126,12 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+/* In the canvas (B-214) the keys grow with its width, up to 96 px each, and their height with them, up to under
+   half the view's height. */
+.cm-canvas-view .cm-keys-bed {
+  --cm-key-w: clamp(28px, calc((100cqi - 8px) / var(--cm-keys-whites)), 96px);
+  flex: none;
+  max-height: none;
+  height: clamp(112px, calc(var(--cm-key-w) * 4), 45cqh);
 }

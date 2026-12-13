@@ -158,3 +158,51 @@ test('a 64-step roll scrolls sideways and keeps the playhead in view while it pl
   expect(lefts.some((l, i) => i > 0 && l < lefts[i - 1])).toBe(true)
   await expect(page.getByTestId('roll-playhead')).toHaveCount(0)
 })
+
+// B-216: a sound at two step counts (hh in a layer of 4 and one of 8) keeps the grid drawn in the canvas. The other
+// rows stay editable; hh's rows are drawn read only under them, with the reason above.
+test('one sound at two step counts keeps every row drawn, only its rows read only with the reason above', async ({ page }) => {
+  await open(page, '"bd hh sd hh, ~ cp bd cp"', 'grid')
+  await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: 'Step grid' }).click()
+  const canvas = page.getByTestId('panel-code')
+  await expect(canvas.getByRole('heading', { name: 'Step grid' })).toBeVisible()
+  await expect(canvas.getByRole('grid', { name: 'Step grid, 4 steps' }).getByRole('rowheader')).toHaveText(['bd', 'hh', 'sd', 'cp'])
+
+  // Live coding: a layer of hh at 8 steps is added in the code view, then the grid is shown again.
+  await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: 'Code' }).click()
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.type(', hh*8')
+  await expect.poll(() => editorText(page)).toBe('"bd hh sd hh, ~ cp bd cp, hh*8"')
+  await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: 'Step grid' }).click()
+
+  const grid = canvas.getByRole('grid', { name: 'Step grid, 8 steps, polymeter' })
+  await expect(grid.getByRole('rowheader')).toHaveText(['bd', 'sd', 'cp'])
+  await expect(canvas.getByTestId('grid-readonly')).toHaveCount(0)
+  const fixed = canvas.getByTestId('grid-readonly-rows')
+  const reason = fixed.locator('.cm-grid-readonly')
+  await expect(reason).toHaveText(/^Read only hh plays in layers of 4 and 8 steps \(polymeter\)/)
+  const table = fixed.getByRole('table', { name: 'Read-only rows' })
+  await expect(table.getByRole('rowheader')).toHaveText(['hh', 'hh'])
+  await expect(table.getByRole('row').nth(0).getByRole('cell')).toHaveCount(4)
+  await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveCount(8)
+  await expect(table.getByRole('cell', { name: 'hh, step 2 of 4, plays', exact: true })).toBeVisible()
+  await expect(table.getByRole('cell', { name: 'hh, step 1 of 4, rests', exact: true })).toBeVisible()
+  await expect(table.getByRole('button')).toHaveCount(0)
+  // The reason sits above the read-only rows, and those sit under the editable grid.
+  const [g, r, t] = [await grid.boundingBox(), await reason.boundingBox(), await table.boundingBox()]
+  expect(r!.y).toBeGreaterThanOrEqual(g!.y + g!.height)
+  expect(t!.y).toBeGreaterThanOrEqual(r!.y + r!.height)
+  // A read-only hh cell lines up with the editable column it covers.
+  const hh8 = (await table.getByRole('cell', { name: 'hh, step 3 of 8, plays', exact: true }).boundingBox())!
+  const bd2 = (await button(page, 'bd, step 2 of 4').boundingBox())!
+  expect(Math.abs(hh8.x - bd2.x)).toBeLessThan(1)
+
+  // An editable row still takes a click, as one operation, and leaves hh as written.
+  await button(page, 'sd, step 1 of 4').click()
+  await expect.poll(() => editorText(page)).toBe('"bd hh sd hh, sd cp bd cp, hh*8"')
+  expect((await gridOps(page)).map((o) => o.op)).toEqual(['replace'])
+  await expect(button(page, 'sd, step 1 of 4')).toHaveAttribute('aria-pressed', 'true')
+  await expect(table.getByRole('rowheader')).toHaveText(['hh', 'hh'])
+})

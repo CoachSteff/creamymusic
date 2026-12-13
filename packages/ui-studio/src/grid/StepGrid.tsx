@@ -3,13 +3,15 @@
 // follow the WAI-ARIA APG grid pattern: arrows move, Home and End go to the start and end of a row, Ctrl+Home
 // and Ctrl+End to the first and last cell. A tree the grid cannot show opens read-only with the reason. Layers of
 // different step counts (polymeter, B-104) share the columns of the least common multiple of their counts; a
-// coarser row has wider cells, one per step of its own.
+// coarser row has wider cells, one per step of its own. A sound the grid cannot edit at one place (at two step
+// counts, or twice on a step) keeps its rows, drawn read only under the others with the reason (B-216).
 
-import { toggleCell, treeToGrid, type GridView, type Value } from '@creamymusic/core'
+import { toggleCell, type Value } from '@creamymusic/core'
 import { printMini } from '@creamymusic/mini'
 import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
 import { chanceMark, chanceWords } from './chance.ts'
 import type { LiveCode, LiveSnapshot } from './live.ts'
+import { stepGridView, type StepGridView } from './view.ts'
 import './grid.css'
 
 const NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
@@ -30,8 +32,8 @@ function soundOf(text: string): { sound: Value } | { error: string } {
 
 export function StepGrid({ live }: { live: LiveCode }) {
   const snap = useSyncExternalStore(live.subscribe, live.snapshot)
-  const view: GridView = useMemo(
-    () => (snap.evaluation.ok ? treeToGrid(snap.evaluation.node) : { ok: false, reason: 'The code has an error; fix it to edit the grid.' }),
+  const view: StepGridView = useMemo(
+    () => (snap.evaluation.ok ? stepGridView(snap.evaluation.node) : { ok: false, reason: 'The code has an error; fix it to edit the grid.' }),
     [snap],
   )
   const [focus, setFocus] = useState<[row: number, col: number]>([0, 0])
@@ -46,7 +48,7 @@ export function StepGrid({ live }: { live: LiveCode }) {
   if (rows.current.snap !== snap) {
     const present = view.ok ? view.grid.rows.map((r) => r.sound) : []
     const keep = snap.source === 'grid'
-    const kept = keep ? rows.current.sounds : []
+    const kept = keep ? rows.current.sounds.filter((s) => !view.ok || !view.fixed.some((f) => f.sound === s)) : []
     const spans = new Map(keep ? rows.current.spans : [])
     if (view.ok) for (const r of view.grid.rows) spans.set(r.sound, r.span ?? 1)
     rows.current = { snap, sounds: [...kept, ...present.filter((s) => !kept.includes(s))], spans }
@@ -62,6 +64,7 @@ export function StepGrid({ live }: { live: LiveCode }) {
   }
 
   const { steps } = view.grid
+  const { fixed, reasons } = view
   // A row's cells are `span` columns wide: its sound plays in a layer of steps / span steps (polymeter).
   const spanOf = (sound: Value) => {
     const span = rows.current.spans.get(sound) ?? 1
@@ -117,18 +120,18 @@ export function StepGrid({ live }: { live: LiveCode }) {
     if ('error' in read) return setNote(read.error)
     const { sound } = read
     setName('')
-    if (sounds.includes(sound)) return setNote(`${label(sound)} already has a row.`)
+    if (sounds.includes(sound) || fixed.some((f) => f.sound === sound)) return setNote(`${label(sound)} already has a row.`)
     rows.current.sounds = [...sounds, sound]
     setNote(`Added a row for ${label(sound)}.`)
     rerender((n) => n + 1)
   }
 
-  const columns = { gridTemplateColumns: `minmax(3.5rem, max-content) repeat(${steps}, minmax(1.25rem, 2.75rem))` }
+  const columns = { gridTemplateColumns: `minmax(3.5rem, max-content) repeat(${steps}, minmax(1.25rem, var(--cm-step-max, 2.75rem)))` }
 
   return (
     <div className="cm-grid-wrap">
       {sounds.length === 0 ? (
-        <p className="cm-soft">No sounds yet. Add a row to start.</p>
+        fixed.length === 0 && <p className="cm-soft">No sounds yet. Add a row to start.</p>
       ) : (
         <div
           ref={grid}
@@ -203,6 +206,44 @@ export function StepGrid({ live }: { live: LiveCode }) {
               </div>
             )
           })}
+        </div>
+      )}
+      {fixed.length > 0 && (
+        <div className="cm-grid-fixed" data-testid="grid-readonly-rows">
+          <p className="cm-grid-readonly">
+            <span className="cm-section-label">Read only</span> {reasons.join(' ')}
+          </p>
+          <div role="table" aria-label="Read-only rows" className="cm-grid">
+            {sounds.length === 0 && (
+              <div role="row" className="cm-grid-row" style={columns}>
+                <span role="columnheader" className="cm-grid-head">
+                  Sound
+                </span>
+                {Array.from({ length: steps }, (_, c) => (
+                  <span key={c} role="columnheader" className="cm-grid-head cm-grid-step">
+                    {c + 1}
+                  </span>
+                ))}
+              </div>
+            )}
+            {fixed.map(({ sound, span, cells }) => (
+              <div key={`${typeof sound}:${label(sound)}:${span}`} role="row" className="cm-grid-row" style={columns}>
+                <span role="rowheader" className="cm-grid-sound">
+                  {label(sound)}
+                </span>
+                {cells.map((played, i) => (
+                  <span
+                    key={i}
+                    role="cell"
+                    className="cm-cell cm-cell-fixed"
+                    data-on={played || undefined}
+                    aria-label={`${label(sound)}, step ${i + 1} of ${cells.length}, ${played ? 'plays' : 'rests'}`}
+                    style={{ gridColumn: `${i * span + 2} / span ${span}` }}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
       <form className="cm-grid-add" onSubmit={add}>

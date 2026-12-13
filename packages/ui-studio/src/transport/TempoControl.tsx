@@ -1,4 +1,5 @@
-// The tempo in the transport bar (B-109): a BPM number field and the B-016 knob, both on the same value.
+// The tempo in the transport bar (B-109): a BPM number field and the B-016 knob, both on the same value. One
+// "Tempo" label names both and the field alone shows the number (B-215), so the value is on screen once.
 // BPM is cps × 240 (four beats per cycle). The range is the agent's set_tempo range, MIN_CPS..MAX_CPS; a typed
 // value outside it, zero, negative or not a number is refused and the field says so, and the tempo stays.
 
@@ -27,11 +28,12 @@ export function TempoControl({ cps, onCps }: { cps: number; onCps: (cps: number)
 
   return (
     <div role="group" aria-label="Tempo" className="flex items-center gap-2" data-testid="tempo">
-      <label htmlFor={id} className="text-sm text-[var(--cm-fg-soft)]">
-        BPM
+      <label id={`${id}-label`} htmlFor={id} className="cm-control-label">
+        Tempo
       </label>
       <input
         id={id}
+        aria-labelledby={`${id}-label ${id}-unit`}
         type="number"
         inputMode="decimal"
         min={MIN_BPM}
@@ -55,9 +57,13 @@ export function TempoControl({ cps, onCps }: { cps: number; onCps: (cps: number)
         onBlur={() => setDraft(null)}
         className="min-h-8 w-20 rounded-md border border-[var(--cm-fg-faint)] bg-[var(--cm-surface)] px-2 text-sm tabular-nums text-[var(--cm-fg)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cm-playhead)]"
       />
+      <span id={`${id}-unit`} className="text-sm text-[var(--cm-fg-soft)]">
+        BPM
+      </span>
       <Knob
         dense
         label="Tempo"
+        labelledBy={`${id}-label`}
         min={MIN_BPM}
         max={MAX_BPM}
         step={1}

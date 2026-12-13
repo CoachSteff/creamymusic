@@ -164,3 +164,7 @@
 .cm-arrange-playhead[hidden] {
   display: none;
 }
+/* In the canvas (B-214) the bars share the view's width, so the timeline spans it; never under 40 px a bar. */
+.cm-canvas-view .cm-arrange-rows {
+  --cm-bar: max(40px, calc((100cqi - var(--cm-arrange-head) - 8px) / var(--cm-bars)));
+}

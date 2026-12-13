@@ -319,7 +319,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
 
   return (
     // Hidden, the root and the strip leave the layout (contents, sr-only), so the notice is the only thing left of it.
-    <div className={hidden ? 'contents' : 'flex flex-col gap-2'}>
+    <div className={hidden ? 'contents' : 'flex min-h-0 flex-1 flex-col gap-2'}>
       <div className={hidden ? 'sr-only' : 'flex items-end gap-1 border-b border-[var(--cm-border)]'}>
         {/* The tablist holds only tabs (ARIA), so the close buttons live in a sibling and CSS order puts each
             one right after its tab. Both containers are display: contents, so they share one flex row. */}
@@ -401,7 +401,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
           )}
         </div>
       </div>
-      <div hidden={hidden} role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(state.active)}>
+      <div hidden={hidden} role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(state.active)} className="min-h-0 flex-1">
         <CodeEditor
           initial={activeTab.code}
           onRun={onRun}

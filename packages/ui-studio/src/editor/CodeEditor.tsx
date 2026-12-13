@@ -24,7 +24,8 @@ export type EditorApi = { view: EditorView; createState: (doc: string) => Editor
 export const MONO = 'var(--cm-font-mono, ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace)'
 
 const theme = EditorView.theme({
-  '&': { backgroundColor: 'var(--cm-surface)', color: 'var(--cm-fg)', fontSize: '14px' },
+  // The editor fills its host, which takes the canvas's height (B-214); a longer text scrolls inside it.
+  '&': { height: '100%', backgroundColor: 'var(--cm-surface)', color: 'var(--cm-fg)', fontSize: '14px' },
   '.cm-content': { fontFamily: MONO, caretColor: 'var(--cm-fg)', padding: '12px 0' },
   '.cm-gutters': { backgroundColor: 'var(--cm-surface)', color: 'var(--cm-fg-soft)', border: 'none' },
   '.cm-placeholder': { color: 'var(--cm-fg-soft)', fontStyle: 'italic' },
@@ -75,5 +76,5 @@ export function CodeEditor({ initial, onRun, onStop, onChange, onReady, extensio
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return <div ref={host} data-testid="code-editor" className="overflow-hidden rounded-md border border-[var(--cm-border)]" />
+  return <div ref={host} data-testid="code-editor" className="h-full overflow-hidden rounded-md border border-[var(--cm-border)]" />
 }

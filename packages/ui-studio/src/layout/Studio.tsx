@@ -83,20 +83,20 @@ export function Studio({
       onChange={(px) => setSize(k, px)}
     />
   )
+  // A view the canvas shows is not docked as well (B-215): its panel stays put away until the canvas shows
+  // another view, and its toggle says why it is off.
+  const inCanvas = (p: ToolPanel) => canvas?.active === p && !!tools[p]
+  const docked = (p: ToolPanel) => layout.open[p] && !inCanvas(p)
   const tool = (p: ToolPanel) =>
-    layout.open[p] && (
+    docked(p) && (
       <>
         {splitter(p, 'horizontal')}
-        <Panel id={panelIds[p]} title={panelTitles[p]} dense style={{ height: layout.sizes[p] }} onHide={() => setOpen(p, false)}>
-          {/* The same view as the canvas would be the same controls twice, so the panel points up instead. */}
-          {canvas?.active === p && tools[p] ? (
-            <p className="cm-soft">The {panelTitles[p].toLowerCase()} is the main view in the canvas.</p>
-          ) : (
-            tools[p]
-          )}
+        <Panel id={panelIds[p]} title={panelTitles[p]} dense style={{ flexBasis: layout.sizes[p] }} onHide={() => setOpen(p, false)}>
+          {tools[p]}
         </Panel>
       </>
     )
+  const dockedInMain = (['grid', 'pianoRoll', 'arp', 'keys'] as const).filter(docked).length
 
   return (
     <div className="cm-studio">
@@ -104,18 +104,31 @@ export function Studio({
         <h1 className="cm-display cm-brand">{title}</h1>
         <div role="group" aria-label="Panels" className="cm-view">
           <span className="cm-soft" aria-hidden="true">Panels</span>
-          {(Object.keys(panelTitles) as ToolPanel[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              className="cm-toggle"
-              aria-pressed={layout.open[p]}
-              aria-controls={layout.open[p] ? panelIds[p] : undefined}
-              onClick={() => setOpen(p, !layout.open[p])}
-            >
-              {panelTitles[p]}
-            </button>
-          ))}
+          {(Object.keys(panelTitles) as ToolPanel[]).map((p) => {
+            const name = panelTitles[p].toLowerCase()
+            const off = inCanvas(p)
+            return (
+              <button
+                key={p}
+                type="button"
+                className="cm-toggle cm-dock-toggle"
+                aria-pressed={docked(p)}
+                aria-disabled={off || undefined}
+                aria-controls={docked(p) ? panelIds[p] : undefined}
+                title={
+                  off
+                    ? `The ${name} is the main view in the canvas, so it cannot dock below it`
+                    : docked(p)
+                      ? `Hide the ${name} docked below the canvas`
+                      : `Dock the ${name} below the canvas`
+                }
+                onClick={() => !off && setOpen(p, !layout.open[p])}
+              >
+                <DockBelowIcon />
+                {panelTitles[p]}
+              </button>
+            )
+          })}
         </div>
         <ThemeControl />
       </header>
@@ -149,18 +162,23 @@ export function Studio({
         <aside data-testid="library-rail" aria-label="Library" className="cm-library-rail">
           <button
             type="button"
-            className="cm-button"
+            className="cm-button cm-rail-button"
             aria-expanded="false"
             aria-label="Show library"
             title="Show library: Ctrl+B, or Cmd+B on macOS"
             onClick={toggleLibrary}
           >
-            »
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="cm-icon">
+              <path d="m13 17 5-5-5-5M6 17l5-5-5-5" />
+            </svg>
+            <span className="cm-rail-label">Library</span>
           </button>
         </aside>
       )}
       <main className="cm-body">
-        <div className="cm-workspace">
+        {/* The canvas keeps room for its header and the Play row, and every docked panel for its header; past that
+            the docked panels shrink, so none is pushed over another or off the screen (B-215). */}
+        <div className="cm-workspace" style={{ minHeight: `calc(var(--cm-canvas-min) + ${dockedInMain} * (var(--cm-docked-min) + 8px))` }}>
           <div className="cm-main">
             <Panel
               id={panelIds.code}
@@ -200,6 +218,16 @@ export function Studio({
         </span>
       </footer>
     </div>
+  )
+}
+
+/** A frame with its lower part marked off: the panel docks below the canvas. */
+function DockBelowIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="cm-icon">
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 15h18" />
+    </svg>
   )
 }
 
