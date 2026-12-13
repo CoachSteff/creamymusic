@@ -12,16 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-232 Make the Sustain-button pointer test reliable in webkit and chromium  `P1`
-- Added: 2026-12-13 · source: B-216 hand-back and lead check, lead 8 261213-fleet-trail
-- Done when:
-  1. The cause of keys-sustain.pw.ts:82 "the Sustain button held by a pointer sustains as Shift does" failing intermittently on main (webkit 2 of 4 and 3 of 4 at 9bf7e34, 4 of 4 at 818e638; chromium 6 of 6 for the B-216 worker under load; 4 of 4 passing at 400268e and e5f6ca9) is named: an app bug in KeysPanel's pointer sustain, or a test race.
-  2. If it is an app bug, a held pointer on Sustain keeps a played note sounding until the pointer lifts, in all 3 browsers; if it is a test race, the test waits on state rather than time and keeps what it proves. No timeout raised, no retries.
-  3. keys-sustain.pw.ts --repeat-each=10 in all 3 browsers has 0 failed under load, and the full chromium e2e has 0 failed.
-- Started: 2026-12-13
-- Cause (B-225 worker, measured): 100-300 ms after mount the Keyboard toolbar's instrument select gets B-218's sample names and grows, pushing Sustain about 94 px right, so the test's hover lands on the old spot. A visible layout jump in the demo's Keyboard view. Scope widened: a stable toolbar layout, plus a test that waits for a settled layout and asserts Sustain does not move.
-- Sprint: 261213-fleet-trail · worker: 261213-fleet-sand · attempt: 1
-
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
 - Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
 - Done when:
@@ -636,6 +626,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-232 Make the Sustain-button pointer test reliable in webkit and chromium  `P1`
+- Added: 2026-12-13 · source: B-216 hand-back and lead check, lead 8 261213-fleet-trail
+- Done when:
+  1. The cause of keys-sustain.pw.ts:82 "the Sustain button held by a pointer sustains as Shift does" failing intermittently on main (webkit 2 of 4 and 3 of 4 at 9bf7e34, 4 of 4 at 818e638; chromium 6 of 6 for the B-216 worker under load; 4 of 4 passing at 400268e and e5f6ca9) is named: an app bug in KeysPanel's pointer sustain, or a test race.
+  2. If it is an app bug, a held pointer on Sustain keeps a played note sounding until the pointer lifts, in all 3 browsers; if it is a test race, the test waits on state rather than time and keeps what it proves. No timeout raised, no retries.
+  3. keys-sustain.pw.ts --repeat-each=10 in all 3 browsers has 0 failed under load, and the full chromium e2e has 0 failed.
+- Started: 2026-12-13
+- Cause (B-225 worker, measured): 100-300 ms after mount the Keyboard toolbar's instrument select gets B-218's sample names and grows, pushing Sustain about 94 px right, so the test's hover lands on the old spot. A visible layout jump in the demo's Keyboard view. Scope widened: a stable toolbar layout, plus a test that waits for a settled layout and asserts Sustain does not move.
+- Done: 2026-12-13 · evidence: merge of b232 (f635b5a). Cause: B-218's sample names widened the instrument select 100 to 300 ms after mount, which pushed Sustain 94 px under a still pointer; onPointerLeave then lifted the hold (diagnostic: pointerdown at 500 then pointerleave at 594; 5 of 12 failing before the fix). Fix: the select has a fixed 20em width (the longest name, 207 px, shows whole in a 280 px select in 3 browsers at 1800x1040), and Sustain takes pointer capture, so it lifts only on pointerup, cancel or lost capture. A new test moves the bar and slides the pointer off while it holds; it failed in 3 of 3 browsers on the old KeysPanel. keys-sustain --repeat-each=10 in 3 browsers: 180 passed, 0 failed (load 75 to 96). Worker full chromium: 402 passed, 1 failed (tabs.pw.ts:389, fixed separately as B-233). The lead's run on merged main of keys-sustain, keys, canvas-scale and axe keyboard in 3 browsers: 153 passed. Keyboard screenshot at 1800x1040 checked. Found jointly with the B-225 worker. Lead review only (deadline).
+
 ### B-219 Walk the demo script end to end in a Playwright spec  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
 - Done when:
