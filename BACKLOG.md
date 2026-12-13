@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 210
+next_id: 224
 last_groomed: 2026-12-12
 ---
 
@@ -24,6 +24,107 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-210 Remove the unfinished tells from the studio  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
+- Done when:
+  1. A new `e2e/no-tells.pw.ts` opens every screen of the audit capture list (each canvas view, each panel, About, the library open, every panel open) in light, dark and stage and scans the visible text plus every title, aria-label and placeholder attribute for /placeholder|not built yet|B-\d{3}|TODO|lorem/i: 0 matches, in 3 browsers.
+  2. While the agent chat is not built, no Agent column shows. The capability list moves into the About dialog under a "This browser" heading, in plain words: no visible "cross-origin", "UDP", "buffers" or "AI model available". "Show MIDI outputs" moves with it.
+  3. The Panels group has no Timeline toggle, because Arrange is the timeline, and the Timeline placeholder panel is gone from the code.
+  4. Full e2e in 3 browsers 0 failed (specs that used the Agent column, the capabilities or MIDI outputs follow them to their new place), axe 0 violations, design-check PASS.
+- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay.
+
+### B-211 Show each mixer strip whole at the panel's default height  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-04, F-13, F-14), lead 8 261213-fleet-trail
+- Done when:
+  1. Opening Mixer from a cold load at 1280x720, 1440x900 and 1920x1080 shows every strip whole (name, meter, fader, pan, Mute, Solo all inside the panel's box, no scrolling), and still does after a click on Mute (the panel body's scrollTop stays 0); Playwright, 3 browsers.
+  2. Each strip shows its name once, and its controls read "Level" and "Pan" on screen (accessible names may still name the track).
+  3. A 40 px fader drag from 0 dB moves the level by at most 6 dB (Playwright measures the gain after the drag).
+  4. Full e2e 0 failed, axe 0 violations, design-check PASS.
+
+### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
+- Done when:
+  1. While playing, Play shows an active state that differs visibly from stopped in light, dark and stage, and exposes it (aria-pressed true while playing, false when stopped); Playwright, 3 browsers.
+  2. In every canvas view, with the focus outside a text field (a grid cell, a roll note, a keyboard key), Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops; an e2e presses them with a grid cell focused, 3 browsers.
+  3. On macOS the status hint says Cmd (or the command symbol) for both shortcuts, elsewhere Ctrl (a vitest case for both platforms).
+  4. While the editor text differs from what is playing, a note beside the transport says so (for example "Edited: Cmd+Enter to hear it"), and it goes away on Cmd+Enter (e2e).
+  5. Full e2e 0 failed, axe 0 violations, design-check PASS.
+
+### B-213 Open a cold first load on a starter song that fills every view  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
+- Done when:
+  1. With empty storage the studio opens on a named starter song whose named tabs include a beat, a melody with notes, a bass line and an arrangement that places them over at least 8 bars; on that cold load the step grid, piano roll, mixer and Arrange view each show content (Playwright cold-load spec, 3 browsers).
+  2. Play on the cold load sounds at once, uses only bundled samples and built-in voices, and has no parse error and no sample failure (`__creamDebug.sampleFailures` empty); the arrangement tab plays events from every clip (playedEvents).
+  3. A visitor with a saved library keeps it unchanged: the starter only seeds an empty library (e2e with seeded storage).
+  4. The rest of the e2e suite keeps its known start state (for example the config seeds a storage flag that the starter spec clears), and the full e2e in 3 browsers has 0 failed.
+  5. docs/demo.md is updated to the starter song's names and walked once in muted chromium with 0 console or page errors.
+- Notes: The song must sound good to Steff; her rehearsal is the last check. Content only: no engine or notation change.
+
+### B-214 Scale the canvas views for a projector  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
+- Done when:
+  1. At 1920x1080 the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
+  2. At 1280x720 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
+  3. The Play row starts within 16 px of the canvas header.
+  4. A Playwright spec measures these at 1280x720, 1440x900 and 1920x1080 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
+
+### B-215 Tidy the studio shell for a first-time audience  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
+- Done when:
+  1. About opens centred over a backdrop at 1280x720, 1440x900 and 1920x1080.
+  2. With every panel open at 1280x720, Play and Stop stay visible and no two panels' boxes overlap.
+  3. The tempo value shows once (one label shared by the knob and the field).
+  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
+  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
+  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
+
+### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
+- Done when:
+  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
+
+### B-217 Put a clicked piano-roll note into the layer the user means  `P3`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-10), lead 8 261213-fleet-trail
+- Done when:
+  1. A note added by click goes into the layer of the nearest note at that step (or a layer the user picked), and the notice under the roll names the layer; with `"c3 e3 g3 b3, c2 ~ g2 ~"` a click at g3 step 2 lands in the first layer (vitest plus Playwright, 3 browsers).
+
+### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
+- Done when:
+  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
+  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
+  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
+  4. Playwright in 3 browsers, axe 0 violations.
+
+### B-219 Walk the demo script end to end in a Playwright spec  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
+- Done when:
+  1. `e2e/demo-path.pw.ts` walks every step of docs/demo.md from a cold load (muted, 3 browsers) with zero console errors and zero page errors.
+  2. It records the time from the Play click to the first non-zero worklet peak on the production build (vite preview of dist), median of 5 cold runs under 3000 ms, and docs/demo.md states the measured value.
+  3. It runs after B-210 to B-215 have merged; docs/demo.md is updated to match the studio as merged.
+
+### B-220 Replace the docs/design screenshots with the current studio  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criterion 5; supersedes B-180), lead 8 261213-fleet-trail
+- Done when:
+  1. The docs/design/*.png are regenerated from the current studio by the repo's screenshot spec, covering every screen docs/design.md shows in light, dark and stage at 1280x720, 1440x900 and 1920x1080; the old ones are replaced.
+  2. A Playwright check on those screens finds no clipped text (no text element with scrollWidth > clientWidth unless it is meant to truncate) and a cumulative layout shift under 0.1 from cold load to Play.
+  3. design-check PASS.
+
+### B-221 Mark a parse error at its place in the code  `P3`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
+- Done when:
+  1. A parse error marks its line and column in the editor, and while it stands the status says the last good code plays on (Playwright, 3 browsers, axe 0).
+
+### B-222 Colour piano-roll notes by track and centre the step numbers  `P3`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-24), lead 8 261213-fleet-trail
+- Done when:
+  1. Each layer's notes in the roll carry their track colour (docs/design.md, Track colours), and every step number is centred over its column (Playwright measure, 3 browsers, design-check PASS).
+
+### B-223 Set New arrangement apart from the clip form  `P3`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-28), lead 8 261213-fleet-trail
+- Done when:
+  1. Inside an arrangement, New arrangement sits apart from the clip form (its own row or a menu), and Place clip and New arrangement are never adjacent (Playwright, axe 0).
+
 - Review gpt-6.2-astra (261213-calm-cove, 51922e1): FAIL on Done-when 2 only (two parallel full runs 766/4 and 769/1, all WebKit mixer.pw.ts:64 and solo-move.pw.ts flakes, not the build folder; confirmed by the lead), 0 defects in the diff, probes 3/3. Done-when 1 met. Waiting on B-192, then the parallel pair is re-run on b094 rebased on it.
 - Status 13 Dec 10:59: b094 has main merged in (d85dc6d, so B-192 is included). The lead's parallel pair on 4155/4156 was aborted on Steff's stop order (random sounds on her Mac); not re-run. Next: re-run Done-when 2 only when Steff allows test runs again.
 
@@ -44,6 +145,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. In a real Chrome and Safari (not Playwright's), the view shortcuts work on the hosted build: either Cmd/Ctrl+1..9 reaches the page or an Alt+1..9 fallback is added and shown in the control's tooltip; the result per browser is recorded in the item.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
+- Checked: 2026-12-13 · B-209 audit F-33 confirms it; docs/demo.md tells Steff to click the view switcher instead.
 ### B-028 Build the agent eval set  `P3`
 - Added: 2026-12-12 · source: session 261212-light-elm
 - Done when:
@@ -244,12 +346,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-160 worker 261213-proud-plateau (the button is out of the Tab order, but a screen reader in browse mode can still reach it, and Space/Enter do nothing)
 - Done when:
   1. Space or Enter held on the focused Sustain button sustains like Shift until released, and its aria-pressed follows (Playwright in 3 browsers, axe zero violations).
-
-### B-180 Regenerate the keys-panel screenshots in docs/design with the Sustain button  `P4`
-- Notes (2026-12-13, B-032 worker): the footer also gains an About button once B-032 merges; regenerate those PNGs too.
-- Added: 2026-12-13 · source: B-160 worker 261213-proud-plateau
-- Done when:
-  1. The docs/design PNGs that show the keyboard panel show the Sustain button, regenerated by the repo's screenshot script, and `node scripts/design-check.mjs` passes.
 
 ### B-181 Report a sample root of exactly C4 when the manifest states one  `P4`
 - Added: 2026-12-13 · source: B-163 worker 261213-agile-iron (BankIndex stores only roots other than 60, so an explicit `root: 60` is not shown or reported)
@@ -1664,6 +1760,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   B-032 are updated, and B-021 and B-024 are merged.
 
 ## Dropped
+
+### B-180 Regenerate the keys-panel screenshots in docs/design with the Sustain button  `P4`
+- Notes (2026-12-13, B-032 worker): the footer also gains an About button once B-032 merges; regenerate those PNGs too.
+- Added: 2026-12-13 · source: B-160 worker 261213-proud-plateau
+- Done when:
+  1. The docs/design PNGs that show the keyboard panel show the Sustain button, regenerated by the repo's screenshot script, and `node scripts/design-check.mjs` passes.
+- Dropped: 2026-12-13 · why: merged into B-220 (all docs/design screenshots are regenerated there)
 
 ### B-065 Choose the brand options for the design spec  `P2`
 - Dropped: 2026-12-12 · why: Steff restored the CS-Workx colour scheme as written (B-067); no options to choose.
