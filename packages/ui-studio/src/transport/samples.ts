@@ -14,12 +14,12 @@ const base = () => new URL('samples/', document.baseURI)
 
 /**
  * The cache the service worker serves samples from, when this page is not yet under its control (a first
- * visit): the page puts what it fetched there, so the worker need not download the bank a second time (B-086).
+ * visit): the page puts what it fetched there, manifest included, so the worker need not download the bank a
+ * second time (B-086, B-126).
  */
 async function workerCache(manifest: ArrayBuffer): Promise<Cache | undefined> {
   try {
     if (!/^https?:$/.test(location.protocol) || !('caches' in globalThis) || !('serviceWorker' in navigator)) return undefined
-    if (navigator.serviceWorker.controller) return undefined // the worker caches what it serves
     return await caches.open(await sampleCacheName(manifest))
   } catch {
     return undefined
@@ -55,12 +55,21 @@ export async function fetchSamples() {
 }
 
 async function fetchBank() {
-  const res = await fetch(new URL('manifest.json', base()))
+  const url = new URL('manifest.json', base())
+  // Asked before the fetch: the worker can take control while the manifest is on its way, and then it has not
+  // seen this response (B-126).
+  const uncontrolled = !globalThis.navigator?.serviceWorker?.controller
+  const res = await fetch(url)
   if (!res.ok) throw new Error(`samples/manifest.json answered ${res.status}`)
+  const copy = res.clone()
   const raw = await res.arrayBuffer()
   const manifest = JSON.parse(new TextDecoder().decode(raw)) as Manifest
-  const cache = await workerCache(raw)
-  const bytes = await Promise.all(manifest.sounds.map((s) => Promise.all(s.files.map((f) => fetchFile(new URL(f.file, base()), cache)))))
+  const cache = uncontrolled ? await workerCache(raw) : undefined
+  // The worker reads the bank's file list from this copy instead of fetching the manifest again (B-126).
+  await cache?.put(url, copy).catch(() => {})
+  // A file asked for once the worker controls the page goes through it, and the worker caches what it serves.
+  const files = globalThis.navigator?.serviceWorker?.controller ? undefined : cache
+  const bytes = await Promise.all(manifest.sounds.map((s) => Promise.all(s.files.map((f) => fetchFile(new URL(f.file, base()), files)))))
   return { manifest, bytes }
 }
 
