@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 238
+next_id: 240
 last_groomed: 2026-12-12
 ---
 
@@ -11,20 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-235 Name black keys in the piano roll as the code writes them  `P3`
-- Added: 2026-12-13 · source: B-219 hand-back (candidate E), lead 8 261213-fleet-trail
-- Done when:
-  1. With the starter song's Melody (eb5, bb4), the roll's row labels read eb5 and bb4, not d#5 and a#4; a pattern written with sharps keeps sharps (vitest on the label choice plus Playwright).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-plain-quartz · attempt: 1
-
-### B-222 Colour piano-roll notes by track and centre the step numbers  `P3`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-24), lead 8 261213-fleet-trail
-- Done when:
-  1. Each layer's notes in the roll carry their track colour (docs/design.md, Track colours), and every step number is centred over its column (Playwright measure, 3 browsers, design-check PASS).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-plain-quartz · attempt: 1
 
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
 - Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
@@ -69,6 +55,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-238 Give each tab one track colour across the roll, mixer and Arrange  `P3`
+- Added: 2026-12-13 · source: B-222 worker 261213-plain-quartz; needs Steff's call
+- Done when:
+  1. Steff has chosen what a track colour belongs to (a layer within a tab, as the mixer and roll do now, or a tab, as Arrange's clips suggest), and the roll, mixer and Arrange follow that one rule: the starter song's Bass notes in the roll match its Arrange clip colour (Playwright, 3 browsers).
+
+### B-239 Name the layer in the roll's note labels when a pattern has several  `P4`
+- Added: 2026-12-13 · source: B-222 worker 261213-plain-quartz
+- Done when:
+  1. In a pattern of two or more layers, a roll note's accessible name says which layer it is in, beside its track colour (design principle 4); one-layer patterns keep today's names, and the polymeter specs still pass.
+
 ### B-236 Give the link button one base rule with explicit variants  `P4`
 - Added: 2026-12-13 · source: B-230 worker 261213-gentle-cloud
 - Done when:
@@ -615,6 +611,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-222 Colour piano-roll notes by track and centre the step numbers  `P3`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-24), lead 8 261213-fleet-trail
+- Done when:
+  1. Each layer's notes in the roll carry their track colour (docs/design.md, Track colours), and every step number is centred over its column (Playwright measure, 3 browsers, design-check PASS).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge of b235 (4090ca8): each roll note takes --cm-track-(layer % 8 + 1), the same index as the mixer strips; step numbers use their own centred .cm-roll-head (the old .cm-grid-head:first-child rule pushed '1' to the start). roll-names.pw.ts measures every step number within 1 px of its column centre (the old code was off by 47.6 px in the canvas and 18.2 px docked) and gives each layer its own colour. Worker: 94 passed in 3 browsers, axe roll and polymeter 45/0, design-check PASS, full chromium 413/0/10. Lead: screenshots in light and dark checked. Lead review only (deadline).
+
+### B-235 Name black keys in the piano roll as the code writes them  `P3`
+- Added: 2026-12-13 · source: B-219 hand-back (candidate E), lead 8 261213-fleet-trail
+- Done when:
+  1. With the starter song's Melody (eb5, bb4), the roll's row labels read eb5 and bb4, not d#5 and a#4; a pattern written with sharps keeps sharps (vitest on the label choice plus Playwright).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge of b235 (4090ca8, 5eaec93): src/roll/names.ts rowNamer. Each row takes the spelling its own notes use; a black-key row that no note names takes the pattern's majority spelling, and a tie or no black keys keeps sharps. vitest names.test.ts 6/6. The starter Melody rows read eb5 bb4 db5 ab4 gb4 and the Bass rows bb2 ab2 gb2 eb2 db2; sharps patterns keep sharps. roll-names.pw.ts in 3 browsers. The lead's run on merged main of roll-names, starter, demo-path and axe roll in 3 browsers: 77 passed, 4 skipped. Screenshots v2 of Melody and Bass at 1800x1040 checked; docs/demo.md updated. Lead review only (deadline).
+
 ### B-237 Make the grid hot-swap test independent of machine load  `P2`
 - Added: 2026-12-13 · source: main gate on 927ed1a (lead 8 261213-fleet-trail)
 - Done when:
