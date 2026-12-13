@@ -90,7 +90,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-123 Make the keyboard one Tab stop with a roving tabindex  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (25 keys are 25 Tab stops)
 - Done when:
-  1. Tab enters the keyboard once, arrow keys move between keys, Space/Enter plays the focused key; axe zero violations (Playwright, 3 browsers).
+  1. Tab enters the piano keys once (the last focused key, or middle C first), Tab again leaves them; ArrowLeft/Right move by a semitone, Home/End go to the ends, and Space/Enter plays the focused key while it is held (`__creamDebug.liveNotes()` shows note-on and note-off). The octave and MIDI buttons stay their own Tab stops. Playwright in 3 browsers.
+  2. Keys carry an explicit `tabIndex` (0 on the roving key, -1 on the rest), so WebKit includes them in the Tab order (project gotcha). Axe reports zero violations on the keyboard panel; a screen-reader name per key ("C4", "C#4") is kept.
+  3. The computer-keyboard mapping (B-078) still plays notes while focus is in the editor (e2e).
+- Notes: sharpened in sprint 261213-ready-lagoon. Code: packages/ui-studio/src/keys/KeysPanel.tsx (role="group" at :201). WAI-ARIA APG roving tabindex pattern; brand colours as in docs/design.md.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-124 Keep sharps darker than naturals on the keyboard in every theme  `P3`
@@ -121,9 +124,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-107 Keep user edits during an agent run out of the agent's undo step  `P3`
 - Added: 2026-12-12 · source: B-102 worker 261212-long-spring and gemini probe of B-102 (both confirmed in `LiveCode.group`)
 - Done when:
-  1. A user edit (typing or a grid click) during `runStudioAgent` is its own undo step: one undo after the run reverts only the agent's change (vitest on LiveCode, and e2e).
+  1. A user edit (typing or a grid click) during `runStudioAgent` is its own undo step: one undo after the run reverts only the agent's change and the user's edit stays (vitest on LiveCode in packages/ui-studio/src/grid/live.ts, and an e2e test with a scripted agent, no live model).
   2. If the agent run throws midway, its partial edits are still one undo step and the error is returned (vitest).
   3. The agent's undo step carries userEvent `input.agent` (vitest).
+  4. `npm test`, `npm run typecheck` and the agent and tabs e2e specs pass.
+- Notes: sharpened in sprint 261213-ready-lagoon. The agent edits arrive through agent/host.ts; use a scripted LLM stub for the run (no spend).
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-108 Prove the lazy agent chunk runs under the production CSP  `P3`
@@ -153,8 +158,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-114 Let printMini write every node the parser reads  `P3`
 - Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (panels go read-only on trees with rev, every or `?`)
 - Done when:
-  1. printMini prints every node type the mini parser produces, and a property test parses, prints and re-parses 500 generated sources to identical trees and spans.
-  2. The grid, roll and arp panels edit a pattern containing rev, every and `?` without going read-only (Playwright).
+  1. printMini (packages/mini/src/print.ts) prints every node type packages/mini/src/parse.ts produces, `degrade` (`?`, with amount and seed) included; a property test generates 500 sources over all of them (seeded, reproducible) and parse, print, re-parse gives identical trees; spans of the re-parse match the printed text.
+  2. The grid, roll and arp panels edit a pattern containing `?` without going read-only (Playwright, 3 browsers, opened with `openStudio`).
+  3. For `rev` and `every`, which exist in the tree (core) but have no mini syntax: the hand-back names every path by which such a node reaches a panel (agent operation, document JSON, other). Each path either stays editable, or is read-only with a reason the user sees, and a test pins that behaviour. No new mini syntax is invented in this item.
+- Notes: sharpened in sprint 261213-ready-lagoon. Clean-room: no Strudel or Tidal source for syntax. New syntax for rev/every, if wanted, is a separate item.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-115 Let the arp rate knob reach fractional rates  `P3`
@@ -380,15 +387,19 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-129 Bound the tempo to a playable range in the scheduler  `P3`
 - Added: 2026-12-13 · source: gemini probe of B-106 (confirmed by the lead: `setCps(Number.MIN_VALUE)` while playing returns true, then origin is -Infinity and `seam` is NaN)
 - Done when:
-  1. `validCps` refuses cps outside one shared range (the tempo control's BPM bounds divided by 240) in Scheduler.setCps, Transport.setTempo and a stored song cps; vitest at the bounds, just outside them, and Number.MIN_VALUE and 1e308.
-  2. The tempo control and the scheduler read the bounds from one constant (grep shows one definition).
+  1. `validCps` (packages/ui-studio/src/transport/scheduler.ts) accepts exactly MIN_CPS..MAX_CPS from packages/core/src/tempo.ts (0.05..4), and Scheduler.setCps, Transport.setTempo and the stored song cps (library load) refuse the rest; vitest at both bounds, just outside them (by 1e-9), Number.MIN_VALUE and 1e308, with state unchanged.
+  2. The scheduler, the transport, the tempo control (TempoControl.tsx) and the library read the bounds only from core/src/tempo.ts (`grep -rn "0\.05\|MIN_CPS\s*=" packages/*/src` shows one definition).
+  3. A song stored with an out-of-range cps (hand-written localStorage) opens at the default tempo, without an error (e2e or vitest on the library model).
+- Notes: sharpened in sprint 261213-ready-lagoon. B-130 also edits transport.ts (play/stop); keep this diff to validCps and setTempo.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-130 Let Stop win when it comes while Play is still starting  `P3`
 - Added: 2026-12-13 · source: gemini probe of B-116 (reproduced by the lead with a mocked AudioContext: `t.play(p); t.stop(); await` leaves `t.playing` true)
 - Done when:
-  1. A Stop issued while `Transport.play` awaits audio start-up leaves the transport stopped: vitest with a mocked AudioContext, and an e2e test that clicks Play then Stop within one frame on a cold page and finds `__creamDebug.playing` false and no events scheduled after the Stop, 20/20 per browser.
-  2. A Play after that Stop starts normally (same e2e).
+  1. A Stop issued while `Transport.play` (packages/ui-studio/src/transport/transport.ts:211) awaits audio start-up leaves the transport stopped: vitest with a mocked AudioContext, for a Stop before and after the worklet is ready, and for Play, Stop, Play in quick succession (the last Play wins, one scheduler only).
+  2. An e2e test on a cold page clicks Play and then Stop before `__creamDebug.audioReady`, and finds `__creamDebug.playing` false and no new `eventTimes` 0.5 s of audio time later; a following Play starts normally. Open the page with `openStudio` (e2e/studio-page.ts). `npx playwright test e2e/<spec> --repeat-each=20` passes 20/20 per browser.
+  3. `npm test` and `npm run typecheck` pass.
+- Notes: sharpened in sprint 261213-ready-lagoon. Method: a play generation counter (or an abort token) checked after every await in play; never a timeout.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-131 Make the token highlight e2e test hold under load in Firefox  `P3`
