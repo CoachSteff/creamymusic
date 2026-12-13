@@ -34,6 +34,52 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: attempt 2 (b100b 71ec9e1): stall cause found, the service worker re-fetched every page URL on each load (reproduced 9x in firefox library.pw.ts:77 at load 224; reload median 3.5 s vs 1.9 s with the worker blocked); fixed, plus traces kept per run under e2e-report/runs/. Counted runs b01-b09 at load 90-209: 8 green, 0 reload stalls; b08 webkit keys.pw.ts:156 (sampling between frames; fix uncommitted). Interrupted by a machine reboot at about 01:43 before b10.
 - Sprint: 261213-ready-lagoon (adopted from 261212-jade-heath) · worker: 261212-windy-zinc · attempt: 3 (last: merge main, commit keys fix, ten fresh counted runs)
 
+### B-134 Bound the tempo in the CLI and the headless renderer too  `P3`
+- Added: 2026-12-13 · source: B-129 worker 261213-coral-reef (`cream render --cps` at cli/src/main.ts:94 and audio-engine render.ts:45 accept any positive cps)
+- Done when:
+  1. `cream render --cps`, `cream mcp --cps`, the MCP `set_tempo` tool and audio-engine's render refuse cps outside core's MIN_CPS..MAX_CPS through `isValidCps`, with a usage error (exit 2) on the CLI and an "Error: ..." tool result over MCP (vitest per entry point, at both bounds and just outside).
+- Notes: sharpened in sprint 261213-ready-lagoon. Entry points: cli/src/main.ts:94 (`--cps`), cli/src/mcp.ts (HeadlessHost constructor :30, setTempo, render spec :44), audio-engine/src/render.ts:45. `isValidCps` and the bounds live in core/src/tempo.ts. The MCP check uses a scripted JSON-RPC client over stdio (cli/test/mcp.test.ts pattern); no live model.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-active-field · attempt: 1
+
+### B-135 Keep an agent run's edits in the tab it started in  `P3`
+- Added: 2026-12-13 · source: B-107 worker 261213-rapid-beaver (switching editor tabs during `runStudioAgent` makes the rest of the run write into the newly opened tab; predates B-107)
+- Done when:
+  1. An agent run started in tab A writes only to tab A even if the user switches to tab B mid-run; tab B's code and undo history are unchanged, and one undo in tab A reverts the whole run (vitest on LiveCode, and e2e with a held scripted run, 3 browsers).
+  2. Closing tab A mid-run stops the run with an "Error: ..." result and leaves the other tabs untouched (vitest).
+- Notes: sharpened in sprint 261213-ready-lagoon. LiveCode.group and `runOutOfHistory` (B-107) are in ui-studio/src/grid/live.ts and src/tabs/write.ts; tabs live in src/tabs/EditorTabs.tsx; `__creamDebug.runAgent({hold})` and `releaseAgent()` hold a scripted run open for the e2e. Bind the run to the EditorView/LiveCode it started in, not to 'the active tab'.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-windy-opal · attempt: 1
+
+### B-132 Measure and bound the main-thread cost of decoding the sample bank  `P3`
+- Added: 2026-12-13 · source: B-117 worker 261213-silver-cascade (the bank now decodes in pure TypeScript on the main thread, synchronously; cost not measured)
+- Done when:
+  1. An e2e test records the longest main-thread task during bank decoding (PerformanceObserver `longtask`) in all three browsers, and it stays under 50 ms, or decoding moves off the main thread (a worker, or chunks yielding between files) until it does.
+- Notes: sharpened in sprint 261213-ready-lagoon. Decoding is `decodeBank` in audio-engine/src/bank.ts (B-117), called from ui-studio/src/transport/samples.ts `loadBank`. Measure first: a PerformanceObserver for `longtask` is Chromium-only, so in Firefox and WebKit time each file's decode with performance.now() inside the page, and assert the longest single block under 50 ms. If it fails, yield between files (await a macrotask), then a Worker only if that is not enough.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-slim-maple · attempt: 1
+
+### B-108 Prove the lazy agent chunk runs under the production CSP  `P3`
+- Added: 2026-12-12 · source: B-102 worker 261212-long-spring
+- Done when:
+  1. e2e/csp.pw.ts runs a recorded agent run in the vite build served with the production CSP and sees the code change with zero `securitypolicyviolation` events, in chromium, firefox and webkit.
+- Notes: sharpened in sprint 261213-ready-lagoon. The agent chunk is `import('@creamymusic/agent-brain')` in ui-studio/src/agent/host.ts:43; csp.pw.ts:49 already serves dist-e2e under the production CSP. Drive the run with the scripted LLM stub through `__creamDebug.runAgent` (no live model, no spend); count violations with a `securitypolicyviolation` listener added by an init script, and run it in all three browsers.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-fair-flint · attempt: 1
+
+### B-122 Pick up MIDI inputs plugged in after Connect  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
+- Done when:
+  1. The platform MIDI layer listens for `statechange`, and a fake MIDIAccess that adds an input after Connect shows it in the keyboard panel without "Refresh", and a removed input disappears with its held notes released (Playwright, chromium; firefox and webkit run the same fake).
+- Notes: sharpened in sprint 261213-ready-lagoon. MIDI access is in platform/src/web.ts:33-54 (requestMIDIAccess); the keyboard panel lists inputs in ui-studio/src/keys/KeysPanel.tsx. The fake MIDIAccess in e2e (B-078 gotcha) is an addInitScript on Navigator.prototype.requestMIDIAccess returning {inputs: Map of EventTargets}; it must also dispatch `statechange` on access for an added and a removed port. A removed input also disappears and its held notes are released.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Sprint: 261213-ready-lagoon · worker: 261213-eager-bluff · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -81,13 +127,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. A key held on the on-screen or computer keyboard keeps sounding through Stop and Play, or Stop releases it and the key shows as released; Playwright checks `__creamDebug.liveNotes()` and aria-pressed agree.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
-### B-122 Pick up MIDI inputs plugged in after Connect  `P3`
-- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
-- Done when:
-  1. The platform MIDI layer listens for `statechange`, and a fake MIDIAccess that adds an input after Connect shows it in the keyboard panel without "Refresh", and a removed input disappears with its held notes released (Playwright, chromium; firefox and webkit run the same fake).
-- Notes: sharpened in sprint 261213-ready-lagoon. MIDI access is in platform/src/web.ts:33-54 (requestMIDIAccess); the keyboard panel lists inputs in ui-studio/src/keys/KeysPanel.tsx. The fake MIDIAccess in e2e (B-078 gotcha) is an addInitScript on Navigator.prototype.requestMIDIAccess returning {inputs: Map of EventTargets}; it must also dispatch `statechange` on access for an added and a removed port. A removed input also disappears and its held notes are released.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-
 ### B-124 Keep sharps darker than naturals on the keyboard in every theme  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (in dark and stage the "black" keys use --cm-fg and read light)
 - Done when:
@@ -112,13 +151,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. CONTRIBUTING.md (or packages/ui-studio/README) shows `npx playwright test e2e/<spec> --repeat-each=N` from packages/ui-studio, and the command as written runs (lead runs it once).
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-
-### B-108 Prove the lazy agent chunk runs under the production CSP  `P3`
-- Added: 2026-12-12 · source: B-102 worker 261212-long-spring
-- Done when:
-  1. e2e/csp.pw.ts runs a recorded agent run in the vite build served with the production CSP and sees the code change with zero `securitypolicyviolation` events, in chromium, firefox and webkit.
-- Notes: sharpened in sprint 261213-ready-lagoon. The agent chunk is `import('@creamymusic/agent-brain')` in ui-studio/src/agent/host.ts:43; csp.pw.ts:49 already serves dist-e2e under the production CSP. Drive the run with the scripted LLM stub through `__creamDebug.runAgent` (no live model, no spend); count violations with a `securitypolicyviolation` listener added by an init script, and run it in all three browsers.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
 - Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (InvalidStateError from Web MIDI persists for the process lifetime)
@@ -364,33 +396,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. The cause is named in the item (sampling on wall time versus audio time, or marks dropped by the page), fixed without raising a timeout or adding retries, and `npx playwright test e2e/highlight.pw.ts --project=firefox --repeat-each=20` passes 20/20 at a load of 100 or more.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
-### B-132 Measure and bound the main-thread cost of decoding the sample bank  `P3`
-- Added: 2026-12-13 · source: B-117 worker 261213-silver-cascade (the bank now decodes in pure TypeScript on the main thread, synchronously; cost not measured)
-- Done when:
-  1. An e2e test records the longest main-thread task during bank decoding (PerformanceObserver `longtask`) in all three browsers, and it stays under 50 ms, or decoding moves off the main thread (a worker, or chunks yielding between files) until it does.
-- Notes: sharpened in sprint 261213-ready-lagoon. Decoding is `decodeBank` in audio-engine/src/bank.ts (B-117), called from ui-studio/src/transport/samples.ts `loadBank`. Measure first: a PerformanceObserver for `longtask` is Chromium-only, so in Firefox and WebKit time each file's decode with performance.now() inside the page, and assert the longest single block under 50 ms. If it fails, yield between files (await a macrotask), then a Worker only if that is not enough.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
 ### B-133 Read the worklet peak instead of the analyser level in the web e2e specs  `P3`
 - Added: 2026-12-13 · source: B-110 worker 261213-active-rose (the analyser's `level()` is the peak of the last 2048 frames, about 43 ms; a poll between drum hits reads a decay tail. B-110 added `__creamDebug.worklet().peak`, kept on the audio thread)
 - Done when:
   1. No web spec waits for sound through `level() > x`; each that asserts "it sounds" waits for audioReady and for the audio clock to pass the first event, then reads `worklet().peak` (grep shows no `level()` threshold left, or each remaining use is named with why).
   2. The changed specs pass `--repeat-each=10` per browser at a load of 100 or more, with no timeout raised and no retries.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
-### B-134 Bound the tempo in the CLI and the headless renderer too  `P3`
-- Added: 2026-12-13 · source: B-129 worker 261213-coral-reef (`cream render --cps` at cli/src/main.ts:94 and audio-engine render.ts:45 accept any positive cps)
-- Done when:
-  1. `cream render --cps`, `cream mcp --cps`, the MCP `set_tempo` tool and audio-engine's render refuse cps outside core's MIN_CPS..MAX_CPS through `isValidCps`, with a usage error (exit 2) on the CLI and an "Error: ..." tool result over MCP (vitest per entry point, at both bounds and just outside).
-- Notes: sharpened in sprint 261213-ready-lagoon. Entry points: cli/src/main.ts:94 (`--cps`), cli/src/mcp.ts (HeadlessHost constructor :30, setTempo, render spec :44), audio-engine/src/render.ts:45. `isValidCps` and the bounds live in core/src/tempo.ts. The MCP check uses a scripted JSON-RPC client over stdio (cli/test/mcp.test.ts pattern); no live model.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
-### B-135 Keep an agent run's edits in the tab it started in  `P3`
-- Added: 2026-12-13 · source: B-107 worker 261213-rapid-beaver (switching editor tabs during `runStudioAgent` makes the rest of the run write into the newly opened tab; predates B-107)
-- Done when:
-  1. An agent run started in tab A writes only to tab A even if the user switches to tab B mid-run; tab B's code and undo history are unchanged, and one undo in tab A reverts the whole run (vitest on LiveCode, and e2e with a held scripted run, 3 browsers).
-  2. Closing tab A mid-run stops the run with an "Error: ..." result and leaves the other tabs untouched (vitest).
-- Notes: sharpened in sprint 261213-ready-lagoon. LiveCode.group and `runOutOfHistory` (B-107) are in ui-studio/src/grid/live.ts and src/tabs/write.ts; tabs live in src/tabs/EditorTabs.tsx; `__creamDebug.runAgent({hold})` and `releaseAgent()` hold a scripted run open for the e2e. Bind the run to the EditorView/LiveCode it started in, not to 'the active tab'.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-136 Edit a `?` on a whole row or group in the grid and roll  `P3`
