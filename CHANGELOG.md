@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to Creamymusic are recorded here. The format follows
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning 2.0.0](https://semver.org). Every line names its backlog item in [BACKLOG.md](BACKLOG.md).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-13
+
+The first tagged release: the studio as it stands for its first public demo. It summarises the work done
+before releases began; each item's evidence is in BACKLOG.md.
+
+### Added
+
+- An original, clean-room pattern engine: a pattern tree with a JSON schema, a mini-notation parser with source
+  spans, rational-time queries and a function allow-list (B-046, B-047, B-048, B-049, B-053, B-054, B-027).
+- An audio engine with synths, a sampler, effects and master headroom, and licensed sample banks with an offline
+  cache (B-050, B-081, B-013, B-089, B-090).
+- The studio: a docked layout, a multi-tab editor with persistence and undo, active-token highlighting, a tempo
+  control and a transport that shows its state and obeys its shortcuts from every view (B-017, B-018, B-019,
+  B-073, B-109, B-212, B-182).
+- Two-way views on the code: a step sequencer, a piano roll that adds, deletes and lengthens notes, an
+  arpeggiator and an on-screen keyboard with velocity, sustain and MIDI input (B-022, B-023, B-103, B-104, B-077,
+  B-078, B-125, B-160).
+- A mixer with channel strips and meters, and an arrangement timeline with a New arrangement action (B-016,
+  B-033, B-035, B-194).
+- A library column for projects and songs, with reordering and moves between projects (B-075, B-113, B-168).
+- A cold first load opens on a starter song that fills every view (B-213).
+- The agent tool harness, its tools wired into the studio, MIDI tools, and an MCP server for outside agents
+  (B-026, B-102, B-151, B-164, B-052).
+- The headless renderer, the `cream` CLI, the analysis layer and a benchmark harness (B-051, B-084, B-025, B-020).
+- An Electron desktop shell (B-012).
+- The demo script in docs/demo.md and a Playwright spec that walks it on a cold load (B-209, B-219).
+- TRADEMARKS.md, this changelog and versioned releases (B-228).
+
+### Changed
+
+- The Code view uses the canvas width on the demo screen, with a 16 px code font (B-231).
+- The song's tabs show in every canvas view, and the Arrange view opens the song's arrangement tab by name (B-227).
+- Canvas views scale with the canvas, and the studio shell is tidied for a first-time audience (B-214, B-215,
+  B-218, B-210).
+- The studio uses the CS-Workx colours as written, accent #00BFFF in every theme (B-067).
+
+### Fixed
+
+- Playback, transport and e2e reliability fixes up to this release; see the Done section of BACKLOG.md
+  (B-095, B-130, B-192, B-202, B-204, B-208, B-216, B-224, B-237).
+
+[Unreleased]: https://github.com/CoachSteff/creamymusic/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/CoachSteff/creamymusic/releases/tag/v0.1.0

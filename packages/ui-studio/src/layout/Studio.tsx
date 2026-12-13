@@ -210,12 +210,13 @@ export function Studio({
       </main>
       </div>
 
+      {/* The status bar (B-079): the signature is its last item, bottom right, as the app framework places it. */}
       <footer className="cm-footer">
-        <span>Designed by CoachSteff</span>
         <span className="cm-footer-links">
           <About title={title}>{about}</About>
           <a href={SOURCE_URL}>Source on GitHub</a>
         </span>
+        <span className="cm-signature">Designed by CoachSteff</span>
       </footer>
     </div>
   )

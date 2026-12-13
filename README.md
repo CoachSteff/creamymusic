@@ -6,6 +6,8 @@ them with you. The engine is original, clean-room work (see [docs/clean-room.md]
 - Hosted app: https://creamymusic.coachsteff.live
 - Repository: https://github.com/CoachSteff/creamymusic
 - Licence: MIT ([LICENSE](LICENSE)); contributions need a DCO sign-off ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- Brand: the CoachSteff name and the "Designed by CoachSteff" signature are reserved ([TRADEMARKS.md](TRADEMARKS.md)).
+- Changes: [CHANGELOG.md](CHANGELOG.md); every change ships as a tagged release.
 - Third-party licences: [docs/third-party.md](docs/third-party.md), regenerated with `npm run third-party`.
 - Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Security reports: [SECURITY.md](SECURITY.md).
 

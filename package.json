@@ -1,6 +1,6 @@
 {
   "name": "creamymusic",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Creamymusic: an agent-first algorithmic music workstation.",
