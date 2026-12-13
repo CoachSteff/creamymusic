@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isMac, modKey, transportKey } from './shortcuts.ts'
+import { isMac, modalOpen, modKey, transportKey } from './shortcuts.ts'
 import { editedText, statusText } from './status.ts'
 
 // B-212: the hints name Cmd on macOS and Ctrl elsewhere; the shortcuts work from every view.
@@ -49,5 +49,28 @@ describe('transportKey', () => {
     expect(press('Enter', { ctrlKey: true, shiftKey: true })).toBeUndefined()
     expect(press('.', { metaKey: true, altKey: true })).toBeUndefined()
     expect(press('b', { metaKey: true })).toBeUndefined()
+  })
+})
+
+// B-224: with a modal open, the page behind it is inert, so the transport shortcuts do nothing.
+describe('modalOpen', () => {
+  const doc = (match: (sel: string) => boolean, noModalPseudo = false) => ({
+    querySelector: (sel: string) => {
+      if (noModalPseudo && sel.includes(':modal')) throw new SyntaxError(sel)
+      return (match(sel) ? {} : null) as Element | null
+    },
+  })
+  it('is true for a dialog opened with showModal()', () => {
+    expect(modalOpen(doc((s) => s === 'dialog:modal'))).toBe(true)
+  })
+  it('is true for an aria-modal element', () => {
+    expect(modalOpen(doc((s) => s === '[aria-modal="true"]'))).toBe(true)
+  })
+  it('falls back to any open dialog where :modal is unknown', () => {
+    expect(modalOpen(doc((s) => s === 'dialog[open]', true))).toBe(true)
+  })
+  it('is false with no modal, or no document', () => {
+    expect(modalOpen(doc(() => false))).toBe(false)
+    expect(modalOpen(undefined)).toBe(false)
   })
 })

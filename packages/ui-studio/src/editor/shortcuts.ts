@@ -33,3 +33,18 @@ export function isTextField(el: EventTarget | null): boolean {
   if (tag === 'TEXTAREA' || tag === 'SELECT') return true
   return tag === 'INPUT' && TEXT_INPUTS.has(((el as HTMLInputElement).getAttribute('type') ?? '').toLowerCase())
 }
+
+/**
+ * True while a modal is open (B-224): the page behind it is inert, so the transport shortcuts leave it alone.
+ * `:modal` matches a dialog opened with showModal(); an engine without it falls back to any open dialog.
+ */
+export function modalOpen(doc: Pick<Document, 'querySelector'> | undefined = globalThis.document): boolean {
+  if (!doc) return false
+  let modal: Element | null
+  try {
+    modal = doc.querySelector('dialog:modal')
+  } catch {
+    modal = doc.querySelector('dialog[open]')
+  }
+  return modal !== null || doc.querySelector('[aria-modal="true"]') !== null
+}

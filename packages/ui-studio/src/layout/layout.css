@@ -102,7 +102,8 @@
 .cm-footer .cm-link-button {
   color: var(--cm-link);
 }
-/* Tailwind's reset zeroes the margin that centres a modal dialog, so it is set back (B-215). */
+/* Tailwind's reset zeroes the margin that centres a modal dialog, so it is set back (B-215). Dialogs sit on the
+   raised surface, and every link in About, the link buttons too, reads blue (B-230). */
 .cm-about {
   margin: auto;
   max-width: min(32rem, calc(100vw - 2 * var(--cm-pad)));
@@ -111,7 +112,7 @@
   padding: var(--cm-pad);
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-lg);
-  background: var(--cm-surface);
+  background: var(--cm-raised);
   color: var(--cm-fg);
 }
 .cm-about::backdrop {
@@ -145,7 +146,8 @@
   font-weight: inherit;
   color: var(--cm-fg-soft);
 }
-.cm-about a {
+.cm-about a,
+.cm-about .cm-link-button {
   color: var(--cm-link);
   text-decoration: underline;
   text-underline-offset: 2px;
