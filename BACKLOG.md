@@ -12,6 +12,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
+- Done when:
+  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
+  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
+  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
+  4. Playwright in 3 browsers, axe 0 violations.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-slim-swamp · attempt: 1
+
 ### B-214 Scale the canvas views for the demo screen  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
 - Done when:
@@ -78,14 +88,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-10), lead 8 261213-fleet-trail
 - Done when:
   1. A note added by click goes into the layer of the nearest note at that step (or a layer the user picked), and the notice under the roll names the layer; with `"c3 e3 g3 b3, c2 ~ g2 ~"` a click at g3 step 2 lands in the first layer (vitest plus Playwright, 3 browsers).
-
-### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
-- Done when:
-  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
-  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
-  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
-  4. Playwright in 3 browsers, axe 0 violations.
 
 ### B-219 Walk the demo script end to end in a Playwright spec  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
