@@ -6,6 +6,7 @@
 // B-212: Play looks pressed while playing; Cmd/Ctrl+Enter and Cmd/Ctrl+. work from every view; a note beside the
 // transport says when the code on screen is not what plays.
 // B-218: an empty tab shows an example pattern as a placeholder, which is not code and is never saved.
+// B-231: Code takes the canvas's full width too.
 
 import type { EditorState } from '@codemirror/state'
 import { placeholder } from '@codemirror/view'
@@ -309,10 +310,9 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   const status = statusText(playing, samples, samplesLoaded, MOD)
 
   return (
-    // Code keeps a reading width; the other canvas views take the canvas's full width (B-119). Both take the
-    // canvas's full height, the Play row at its top (B-214).
-    <section aria-label="Live code" className={`cm-live flex flex-col gap-3${view ? '' : ' max-w-3xl'}`}>
-      <div className="relative flex items-center gap-3">
+    // Every canvas view takes the canvas's full width (B-119, B-231) and height, the Play row at its top (B-214).
+    <section aria-label="Live code" className="cm-live flex flex-col gap-3">
+      <div data-testid="transport-row" className="relative flex items-center gap-3">
         {/* While playing, Play takes the pressed-toggle look of the studio, ink on the page colour (B-212). */}
         <button
           type="button"
