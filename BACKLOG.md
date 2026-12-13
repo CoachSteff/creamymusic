@@ -12,6 +12,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-221 Mark a parse error at its place in the code  `P3`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
+- Done when:
+  1. A parse error marks its line and column in the editor, and while it stands the status says the last good code plays on (Playwright, 3 browsers, axe 0).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-vast-gorge · attempt: 1
+
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
 - Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
 - Done when:
@@ -106,11 +113,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
 - Done when:
   1. With every panel open at 1440x900, no docked panel is below 120 px while the mixer keeps 272 px; the mixer shrinks first or the total is capped (Playwright measure, 3 browsers).
-
-### B-221 Mark a parse error at its place in the code  `P3`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
-- Done when:
-  1. A parse error marks its line and column in the editor, and while it stands the status says the last good code plays on (Playwright, 3 browsers, axe 0).
 
 ### B-223 Set New arrangement apart from the clip form  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-28), lead 8 261213-fleet-trail
