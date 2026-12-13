@@ -122,6 +122,11 @@ export class Transport {
   private playStarted: number | undefined
   /** Bumped by every play() and stop(); a play() that finds it moved on after an await gives way (B-130). */
   private generation = 0
+  /**
+   * The pattern a play() still starting the audio will play: the latest one handed over, by play() or by an edit
+   * that came in meanwhile (B-192), so no edit is lost to the start-up. Undefined once it plays, and after Stop.
+   */
+  private pending: { pattern: PatternNode; options?: QueryOptions } | undefined
   private playLatency: number | undefined
   private readonly replies: ((r: Reply) => void)[] = []
   private readonly live: LiveNote[] = []
@@ -234,12 +239,20 @@ export class Transport {
   /** Plays `pattern`, or swaps it in while playing; `options` resolve its clips (B-035). */
   async play(pattern: PatternNode, options?: QueryOptions) {
     const generation = ++this.generation
+    this.pending = { pattern, options }
     if (!this.scheduler?.playing) this.playStarted ??= performance.now()
     const startup = this.start()
     if (this.ctx?.state === 'suspended') void this.ctx.resume()
-    await startup
+    try {
+      await startup
+    } catch (e) {
+      if (generation === this.generation) this.pending = undefined
+      throw e
+    }
     // A Stop, or a later Play, came in while the audio was starting: that one wins, so this one does nothing.
     if (generation !== this.generation) return
+    const latest = this.pending!
+    this.pending = undefined
     if (!this.scheduler || (!this.scheduler.playing && this.scheduler.cps !== this.cps)) {
       this.total += this.scheduler?.scheduled ?? 0
       this.scheduler = new Scheduler({
@@ -253,7 +266,7 @@ export class Transport {
         mark: (marks) => this.sounding.add(marks),
       })
     }
-    this.scheduler.play(pattern, options) // its first slice is scheduled right here, synchronously
+    this.scheduler.play(latest.pattern, latest.options) // its first slice is scheduled right here, synchronously
     if (this.playStarted !== undefined) {
       this.playLatency = performance.now() - this.playStarted
       this.playStarted = undefined
@@ -262,6 +275,20 @@ export class Transport {
 
   get playing() {
     return this.scheduler?.playing ?? false
+  }
+
+  /**
+   * An edit to what plays (B-192): swapped in while playing, and kept for the start while Play is still starting
+   * the audio, so it is what the first cycle plays. Returns false, and does nothing, when neither is the case.
+   */
+  edit(pattern: PatternNode, options?: QueryOptions) {
+    if (this.pending) {
+      this.pending = { pattern, options }
+      return true
+    }
+    if (!this.playing) return false
+    void this.play(pattern, options)
+    return true
   }
 
   /**
@@ -329,6 +356,7 @@ export class Transport {
 
   stop() {
     this.generation++
+    this.pending = undefined
     this.playStarted = undefined
     this.scheduler?.stop()
     this.post({ type: 'stop' })
