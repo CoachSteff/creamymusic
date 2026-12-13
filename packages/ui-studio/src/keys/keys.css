@@ -24,6 +24,12 @@
   flex-direction: column;
   gap: var(--cm-gap);
 }
+/* The instrument list keeps one width, so the bank's sounds arriving after the synths do not push the Octave and
+   Sustain controls across under a held pointer (B-232). 20em holds the longest name, "Analogue hi-hat, closed". */
+.cm-keys-field .cm-select {
+  width: 20em;
+  max-width: 100%;
+}
 .cm-keys-octave {
   display: inline-flex;
   align-items: center;
