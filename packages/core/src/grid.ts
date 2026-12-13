@@ -63,6 +63,10 @@ function reasonFor(node: PatternNode): string {
     case 'every': return 'every changes some cycles only; the grid shows one repeating cycle.';
     case 'degrade': return 'Random drops (?) on a group inside a row or on layers together do not fit the grid; put ? on a step or a row.';
     case 'arp': return 'An arpeggiator (^arp) plays its notes one after another; edit it in the arpeggiator panel.';
+    case 'gain':
+    case 'pan':
+    case 'mute':
+    case 'solo': return 'Mixer settings (^gain, ^pan, ^mute, ^solo) do not fit the grid yet; change them in the mixer.';
     case 'stack': return 'Layers inside a step (a, b) do not fit the grid.';
     case 'seq': return 'A subdivided step ([a b]) does not fit the grid; use 8 or 16 steps instead.';
     case 'fast': return 'A sped-up group or a fractional step count (*n) does not fit the grid.';

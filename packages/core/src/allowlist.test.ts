@@ -15,7 +15,9 @@ describe('allowlist.json', () => {
 
   it('lists every node type, operation and param', () => {
     const a = buildAllowlist(schema, PARAMS);
-    expect(a.nodeTypes).toHaveLength(12);
+    expect(a.nodeTypes).toHaveLength(16);
+    expect(a.params.gain).toEqual(['span', 'amount']);
+    expect(a.params.solo).toEqual(['span']);
     expect(a.params.arp).toEqual(['span', 'mode', 'octaves', 'rate', 'gate', 'seed']);
     expect(a.operations).toEqual(['insert', 'replace', 'set-param', 'move', 'delete']);
     expect(a.params.euclid).toEqual(['span', 'pulses', 'steps', 'rotation']);

@@ -1,5 +1,5 @@
 // B-114: a seeded property test of printMini against parseMini. A small hand-written generator writes 500 sources
-// over everything the grammar in parse.ts reads (atoms, rests, [] <> , . _ @ ! * / (k,n,r) ^arp ?); each must parse,
+// over everything the grammar in parse.ts reads (atoms, rests, [] <> , . _ @ ! * / (k,n,r) ^arp ^gain ^pan ^mute ^solo ?); each must parse,
 // print, and parse again to the same tree, and the printed tree must carry the spans the parser gives the printed text.
 
 import { describe, expect, it } from 'vitest';
@@ -48,6 +48,7 @@ function source(seed: number): string {
         s += `(${g.int(0, n)},${n}${g.chance(0.5) ? `,${g.int(-4, 4)}` : ''})`;
       } else if (m < 0.75) s += `@${g.pick(['2', '3', '0.5', '1.5'])}`;
       else if (m < 0.85) s += g.chance(0.5) ? '!' : `!${g.int(1, 3)}`;
+      else if (m < 0.93) s += g.pick(['^gain(0.5)', '^gain(1/3)', '^gain(0)', '^gain(1.25)', '^pan(0)', '^pan(0.25)', '^pan(1)', '^mute', '^solo']);
       else {
         const seedPart = g.chance(0.4) ? `,${g.int(0, 9)}` : '';
         s += `^arp(${g.pick(MODES)},${g.int(1, 4)},${g.pick(['8', '4', '3/2', '16'])},${g.pick(['1/2', '1', '0.25'])}${seedPart})`;

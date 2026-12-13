@@ -29,7 +29,7 @@ function browserStorage(): Storage | undefined {
 }
 
 // The docked studio (B-017). `editor` and `chat` are the slots for the code editor (B-008) and the agent chat;
-// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077; the keyboard, B-078), and a tool
+// `tools` fills tool panels (the step grid, B-022; the piano roll, B-023; the arpeggiator, B-077; the keyboard, B-078; the mixer, B-033), and a tool
 // panel without content shows its placeholder. `library` fills the library column (B-075), which collapses to a rail.
 // `canvas` puts the view control (B-076) in the canvas header; `editor` then holds whichever view is active.
 export function Studio({
@@ -187,7 +187,7 @@ export function Studio({
             </div>
           </Panel>
         </div>
-        {tool('mixer', 'Channel strips and meters come with B-033 and B-016.')}
+        {tool('mixer', 'The mixer has a channel strip per track: level, pan, mute, solo and a meter.')}
       </main>
       </div>
 

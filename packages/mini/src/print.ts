@@ -1,6 +1,6 @@
 // Prints a pattern tree back as mini-notation (B-022), so an edit made on the tree (the step grid, later an agent)
 // reaches the code view. It covers what the grid writes: atoms, silences, sequences (with weights), stacks,
-// alternations, fast, slow, euclid, arp (B-077) and degrade (B-114), so every tree parse.ts makes prints back to the
+// alternations, fast, slow, euclid, arp (B-077), degrade (B-114) and the mixer strip nodes (B-033), so every tree parse.ts makes prints back to the
 // same tree. Every printed node gets the source span the parser would give it, so the printed tree can play and
 // highlight without parsing the text again. Trees it cannot print (rev and every have no mini-notation) throw PrintError.
 //
@@ -9,7 +9,7 @@
 // renumbers the other `?` seeds in text order, so the printed tree always is what the printed text parses to. After an
 // edit that adds or removes a `?`, the later `?` seeds shift, exactly as they would when the code is read again.
 
-import { parseRational, walk, type PatternNode, type RationalString } from '@creamymusic/core';
+import { parseRational, walk, type GainNode, type MuteNode, type PanNode, type PatternNode, type RationalString, type SoloNode } from '@creamymusic/core';
 
 export class PrintError extends Error {
   readonly nodeId: string;
@@ -65,6 +65,22 @@ function decimal(nodeId: string, value: RationalString): string {
   return `${sign}${abs.slice(0, -digits)}.${abs.slice(-digits)}`;
 }
 
+/** An exact rational as the parser reads it: a decimal when it has one, else a fraction such as 1/3. */
+function amountText(value: RationalString): string {
+  const q = parseRational(value);
+  try {
+    return decimal('', value);
+  } catch {
+    return q.toString();
+  }
+}
+
+/** The modifier a mixer strip node (B-033) adds after its step: ^gain(0.5), ^pan(0.25), ^mute or ^solo. */
+export function stripSuffix(node: GainNode | PanNode | MuteNode | SoloNode): string {
+  if (node.type === 'mute' || node.type === 'solo') return `^${node.type}`;
+  return `^${node.type}(${amountText(node.amount)})`;
+}
+
 /** The text of `root` and a copy of it whose nodes carry their spans in that text. */
 export function printMini(root: PatternNode, options: PrintOptions = {}): { text: string; root: PatternNode } {
   const separator = options.layerSeparator ?? ', ';
@@ -99,6 +115,14 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
       case 'arp': {
         const child = step(node.child);
         out += `^arp(${node.mode},${node.octaves},${node.rate},${node.gate}${node.seed ? `,${node.seed}` : ''})`;
+        return { ...node, child, span: { start, end: out.length } };
+      }
+      case 'gain':
+      case 'pan':
+      case 'mute':
+      case 'solo': {
+        const child = step(node.child);
+        out += stripSuffix(node);
         return { ...node, child, span: { start, end: out.length } };
       }
       case 'degrade': {

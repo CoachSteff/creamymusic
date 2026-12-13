@@ -2,7 +2,7 @@
 // `lookahead` seconds past the clock, and hands the events on with their start times on the same clock.
 // Cycle positions are exact Rationals at millisecond-of-cycle resolution, so slices abut without gaps.
 
-import { isValidCps, onsets, query, r, type PatternNode, type Rational } from '@creamymusic/core'
+import { isValidCps, onsets, query, r, trackIndex, type PatternNode, type Rational } from '@creamymusic/core'
 import { soundEvents, type SoundEvent } from '@creamymusic/audio-engine'
 import type { Mark } from './sounding.ts'
 
@@ -26,6 +26,8 @@ export const validCps = (cps: number) => isValidCps(cps)
 export class Scheduler {
   private readonly opts: Required<SchedulerOptions>
   private pattern: PatternNode | undefined
+  /** The mixer track of each node of the pattern (B-033), so every event carries its strip's index. */
+  private tracks = new Map<string, number>()
   private origin = 0
   private cursor: Rational = r(0)
   private timer: ReturnType<typeof setInterval> | undefined
@@ -48,6 +50,7 @@ export class Scheduler {
   /** Swaps the pattern; when stopped, starts from cycle 0 a short moment from now. */
   play(pattern: PatternNode) {
     this.pattern = pattern
+    this.tracks = trackIndex(pattern)
     if (this.playing) return
     this.origin = this.opts.now() + 0.05
     this.cursor = r(0)
@@ -94,7 +97,10 @@ export class Scheduler {
     this.cursor = end
     if (events.length === 0) return
     this.scheduled += events.length
-    const timed = events.map((e) => ({ ...e, time: this.origin + e.time }))
+    const timed = events.map((e, i) => {
+      const track = this.tracks.get(heard[i].nodeId)
+      return { ...e, time: this.origin + e.time, params: track === undefined ? e.params : { ...e.params, track } }
+    })
     this.opts.send(timed)
     this.opts.mark(timed.map((e, i) => ({ time: e.time, duration: e.duration, nodeId: heard[i].nodeId, ...(e.params.note === undefined ? {} : { note: e.params.note }) })))
   }

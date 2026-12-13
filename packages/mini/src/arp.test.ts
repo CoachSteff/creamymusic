@@ -45,7 +45,7 @@ describe('^arp in mini-notation', () => {
     expect(reason('c^arp(up,1,4,2)')).toBe('the arp gate must be above 0 and at most 1');
     expect(reason('c^arp(up,1,4,1/0)')).toBe('the arp gate cannot divide by 0');
     expect(reason('c^arp(up,1,4)')).toBe('expected "," but found ")"');
-    expect(reason('c^up(1)')).toBe('expected "^arp(" (the arpeggiator)');
+    expect(reason('c^up(1)')).toBe('expected "^arp(", "^gain(", "^pan(", "^mute" or "^solo"');
   });
 
   for (const src of [

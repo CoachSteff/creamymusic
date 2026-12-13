@@ -19,7 +19,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -74,6 +74,15 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
           }))
           localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { grid: true, pianoRoll: true } }))
         })
+      // B-033: the mixer with three strips, one muted (a pressed toggle), one soloed and one level focused.
+      if (panels === 'mixer')
+        await page.evaluate(() => {
+          localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+            active: 't2',
+            tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"bd*4^gain(0.5), hh*8^pan(0.25)^mute, [c3 e3]^solo"' : `"bd*${n}"` })),
+          }))
+          localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { mixer: true }, sizes: { mixer: 420 } }))
+        })
       // B-075: the library column open with two projects, the second song open and a project focused.
       if (panels === 'library' || panels === 'library move menu')
         await page.evaluate(() => {
@@ -119,6 +128,11 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await expect(page.getByTestId('row-chance')).toHaveCount(2)
         await expect(page.getByTestId('roll-chance')).toBeVisible()
         await page.getByRole('button', { name: 'c3, step 1, plays at random', exact: true }).first().focus()
+      }
+      if (panels === 'mixer') {
+        await expect(page.getByTestId('mixer-panel').getByRole('region')).toHaveCount(3)
+        await expect(page.getByRole('button', { name: 'Mute Track 2' })).toHaveAttribute('aria-pressed', 'true')
+        await page.getByRole('slider', { name: 'Track 1 level' }).focus()
       }
       // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
       if (panels === 'keyboard') {

@@ -38,6 +38,16 @@ export type ArpNode = Base<'arp'> & {
   mode: ArpMode; octaves: number; rate: RationalString; gate: RationalString; seed: number; child: PatternNode;
 };
 
+/** Mixer strip nodes (B-033), one per control, so each control change is one operation. mixer.ts has the strips. */
+/** Multiplies the gain of every event of `child` by `amount`, a linear factor (0 or more). */
+export type GainNode = Base<'gain'> & { amount: RationalString; child: PatternNode };
+/** Pans the events of `child` that have no pan of their own to `amount`: 0 left, 1/2 centre, 1 right. */
+export type PanNode = Base<'pan'> & { amount: RationalString; child: PatternNode };
+/** `child` plays no events. */
+export type MuteNode = Base<'mute'> & { child: PatternNode };
+/** In the stack that holds it, directly or under other strip nodes, only soloed layers play. */
+export type SoloNode = Base<'solo'> & { child: PatternNode };
+
 export type Transform =
   | { op: 'fast'; factor: RationalString }
   | { op: 'slow'; factor: RationalString }
@@ -45,7 +55,8 @@ export type Transform =
 
 export type PatternNode =
   | AtomNode | SilenceNode | SeqNode | StackNode | AlternateNode
-  | EuclidNode | FastNode | SlowNode | RevNode | EveryNode | DegradeNode | ArpNode;
+  | EuclidNode | FastNode | SlowNode | RevNode | EveryNode | DegradeNode | ArpNode
+  | GainNode | PanNode | MuteNode | SoloNode;
 
 export type NodeType = PatternNode['type'];
 export type ListNode = SeqNode | StackNode | AlternateNode;
@@ -54,7 +65,7 @@ export type ListNode = SeqNode | StackNode | AlternateNode;
 export type PatternDocument = { $schema?: typeof SCHEMA_ID; version: typeof SCHEMA_VERSION; root: PatternNode };
 
 export const NODE_TYPES = [
-  'atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every', 'degrade', 'arp',
+  'atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every', 'degrade', 'arp', 'gain', 'pan', 'mute', 'solo',
 ] as const satisfies readonly NodeType[];
 
 export const isListNode = (node: PatternNode): node is ListNode => 'children' in node;

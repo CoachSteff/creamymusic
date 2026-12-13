@@ -1,0 +1,51 @@
+/* The mixer (B-033), inside a dense tool panel: one strip per track side by side, scrolling sideways when there
+   are many. A strip starts with its track colour as a 4 px stripe beside its code (docs/design.md, track colours);
+   everything else uses the controls and the --cm-* theme tokens only. Mute and Solo are labelled toggles. */
+
+.cm-mixer {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--cm-gap) * 2);
+  overflow-x: auto;
+  padding: 3px;
+  margin: -3px;
+}
+.cm-strip {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cm-gap);
+  min-width: 128px;
+  padding: var(--cm-gap);
+  border: 1px solid var(--cm-border);
+  border-top: 4px solid var(--cm-strip-colour);
+  border-radius: var(--cm-radius);
+  background: var(--cm-surface);
+}
+.cm-strip .cm-control-label {
+  white-space: nowrap;
+}
+.cm-strip-head {
+  align-self: stretch;
+  width: 0;
+  min-width: 100%;
+}
+.cm-strip-code {
+  display: block;
+  overflow: hidden;
+  font-family: var(--cm-font-mono, ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace);
+  font-size: 12px;
+  color: var(--cm-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-strip-levels {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cm-gap);
+}
+.cm-strip-buttons {
+  display: flex;
+  gap: var(--cm-gap);
+}

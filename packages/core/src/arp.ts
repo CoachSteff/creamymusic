@@ -30,7 +30,7 @@ import type { Event, Span } from './query.ts';
 import { parseRational, Rational } from './rational.ts';
 import type { ArpMode, ArpNode, Value } from './tree.ts';
 
-type Held = { value: Value; nodeId: string; begin: Rational; end: Rational; pitch: number | undefined };
+type Held = { value: Value; nodeId: string; begin: Rational; end: Rational; pitch: number | undefined; gain?: number; pan?: number };
 
 const pitchOf = (v: Value): number | undefined => (typeof v === 'number' ? v : noteNumber(v));
 const ceil = (x: Rational): bigint => -new Rational(-x.n, x.d).floor();
@@ -70,7 +70,8 @@ function heldAt(events: Event[], t: Rational): Held[] {
     const key = `${e.nodeId}|${typeof e.value}:${e.value}|${e.whole.begin}|${e.whole.end}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ value: e.value, nodeId: e.nodeId, begin: e.whole.begin, end: e.whole.end, pitch: pitchOf(e.value) });
+    const mix = { ...(e.gain === undefined ? {} : { gain: e.gain }), ...(e.pan === undefined ? {} : { pan: e.pan }) };
+    out.push({ value: e.value, nodeId: e.nodeId, begin: e.whole.begin, end: e.whole.end, pitch: pitchOf(e.value), ...mix });
   }
   // A stable sort: notes that start together keep the order they came in, which is the order of the code.
   return out.sort((a, b) => a.begin.cmp(b.begin));
@@ -128,7 +129,8 @@ export function queryArp(node: ArpNode, span: Span, queryChild: (span: Span) => 
     const whole = { begin: t, end: t.add(sound).min(note.source.end) };
     const part = { begin: whole.begin.max(span.begin), end: whole.end.min(span.end) };
     if (!part.begin.lt(part.end)) continue;
-    out.push({ whole, part, value: note.value, nodeId: note.source.nodeId });
+    const { gain, pan } = note.source;
+    out.push({ whole, part, value: note.value, nodeId: note.source.nodeId, ...(gain === undefined ? {} : { gain }), ...(pan === undefined ? {} : { pan }) });
   }
   return out;
 }
