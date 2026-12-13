@@ -9,6 +9,7 @@ import {
 } from '@creamymusic/core';
 import { render as renderDocument, type RenderResult } from '@creamymusic/audio-engine';
 import { analyseBuffer, analyseTree } from '@creamymusic/mir-analyzer';
+import type { MidiConnection } from '@creamymusic/platform';
 
 /** A JSON Schema (draft 2020-12) object. */
 export type JsonSchema = Record<string, unknown>;
@@ -28,6 +29,8 @@ export interface StudioHost {
   listSamples(): SampleInfo[] | Promise<SampleInfo[]>;
   /** Renders offline. The browser passes its worklet and sample bank here; without it, audio-engine's render runs in-process. */
   render?(doc: PatternDocument, spec: { cycles: number; cps: number }): Promise<RenderResult>;
+  /** The platform's MIDI connection (platform.midi.connect()). Without it the MIDI tools answer that there is no MIDI here. */
+  midi?(): MidiConnection | Promise<MidiConnection>;
 }
 
 /** A tool's outcome as the model sees it: `content` is JSON on success and a plain sentence on error. */
@@ -77,6 +80,21 @@ export const applyOperationSchema: JsonSchema = {
   // Derived, not copied: the very object the core validators are generated from, so the two cannot drift.
   $defs: treeSchema.$defs,
 };
+
+const MAX_NOTE_SECONDS = 10;
+
+async function midiOf(host: StudioHost): Promise<MidiConnection> {
+  if (!host.midi) throw new ToolInputError('there is no MIDI here, so no MIDI output can be listed or played');
+  return host.midi();
+}
+
+function intArg(input: Record<string, unknown>, name: string, min: number, max: number, fallback?: number): number {
+  const v = input[name] ?? fallback;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) {
+    throw new ToolInputError(`${name} must be a whole number from ${min} to ${max}, got ${JSON.stringify(v)}`);
+  }
+  return v;
+}
 
 function finite(x: number): number | null {
   return Number.isFinite(x) ? Math.round(x * 100) / 100 : null;
@@ -222,6 +240,55 @@ export const tools: AgentTool[] = [
           register: a.register,
         },
       });
+    },
+  },
+  {
+    name: 'list_midi_outputs',
+    description: 'Lists the connected MIDI outputs, each with the id send_midi_note takes.',
+    inputSchema: noArgs,
+    async run(_input, host) {
+      const midi = await midiOf(host);
+      return ok({ outputs: midi.outputs().map(({ id, name, manufacturer }) => ({ id, name, manufacturer })) });
+    },
+  },
+  {
+    name: 'send_midi_note',
+    description: 'Plays one note on a MIDI output (channel 1): a note-on now and the matching note-off after the duration.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        output: { type: 'string', description: 'The output id, from list_midi_outputs.' },
+        note: { type: 'integer', minimum: 0, maximum: 127, description: 'MIDI note number; 60 is middle C.' },
+        velocity: { type: 'integer', minimum: 1, maximum: 127, default: 100, description: 'How hard the note is struck.' },
+        duration: { type: 'number', exclusiveMinimum: 0, maximum: MAX_NOTE_SECONDS, default: 0.5, description: 'Seconds until the note-off.' },
+      },
+      required: ['output', 'note'],
+      additionalProperties: false,
+    },
+    async run(input, host) {
+      const { output } = input;
+      // No output chosen is an error, not a guess at one (B-148 picks an output in the studio).
+      if (typeof output !== 'string' || output === '') {
+        return fail(`send_midi_note needs an "output" id from list_midi_outputs, got ${JSON.stringify(output)}`);
+      }
+      const note = intArg(input, 'note', 0, 127);
+      const velocity = intArg(input, 'velocity', 1, 127, 100);
+      const duration = input.duration ?? 0.5;
+      if (typeof duration !== 'number' || !(duration > 0) || duration > MAX_NOTE_SECONDS) {
+        return fail(`duration must be a number of seconds above 0 and at most ${MAX_NOTE_SECONDS}, got ${JSON.stringify(duration)}`);
+      }
+      const midi = await midiOf(host);
+      // An unplugged port is not among the outputs (the platform drops 'disconnected' ones), so both read the same.
+      const outputs = midi.outputs();
+      if (!outputs.some((o) => o.id === output)) {
+        const known = outputs.length ? `the outputs are: ${outputs.map((o) => `"${o.id}" (${o.name})`).join(', ')}` : 'there are no MIDI outputs';
+        return fail(`there is no connected MIDI output with id "${output}"; ${known}`);
+      }
+      // The note-off goes out at once with a timestamp, so the browser schedules it and no note is left hanging.
+      const now = performance.now();
+      midi.send(output, [0x90, note, velocity], now);
+      midi.send(output, [0x80, note, 0], now + duration * 1000);
+      return ok({ output, note, velocity, duration });
     },
   },
 ];

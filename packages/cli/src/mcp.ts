@@ -61,9 +61,12 @@ const noStudio = (name: string): AgentTool => {
   };
 };
 
-/** agent-brain's tools as the server offers them: render can also write the WAV, and the studio actions refuse. */
+/**
+ * agent-brain's tools as the server offers them: render can also write the WAV, and the studio actions refuse.
+ * The MIDI tools are left out, since this server has no MIDI connection to lend them.
+ */
 export function mcpTools(): AgentTool[] {
-  return brainTools.map((t): AgentTool => {
+  return brainTools.filter((t) => !t.name.includes('midi')).map((t): AgentTool => {
     if (t.name === 'play' || t.name === 'stop' || t.name === 'set_tempo') return noStudio(t.name);
     if (t.name === 'list_samples') {
       return {

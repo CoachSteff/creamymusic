@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { makeDocument, operationIssues, schema as treeSchema, validateDocument } from '@creamymusic/core';
 import { applyOperationSchema, runTool, tools } from './index.ts';
+import { createWebPlatform } from '@creamymusic/platform';
 import { beat, fakeHost } from './fake-host.test-util.ts';
+import { FakeMidiPort, fakeMidiAccess, plugOutput } from '../../platform/src/fakes.test-util.ts';
 
-const TOOL_NAMES = ['get_tree', 'apply_operation', 'render', 'play', 'stop', 'set_tempo', 'list_samples', 'explain_events'];
+const TOOL_NAMES = [
+  'get_tree', 'apply_operation', 'render', 'play', 'stop', 'set_tempo', 'list_samples', 'explain_events', 'list_midi_outputs', 'send_midi_note',
+];
 
 describe('tool schemas', () => {
-  it('exports the eight tools, each with a name, a description and an object schema', () => {
+  it('exports the ten tools, each with a name, a description and an object schema', () => {
     expect(tools.map((t) => t.name)).toEqual(TOOL_NAMES);
     for (const t of tools) {
       expect(t.name).toMatch(/^[a-z_]{1,64}$/);
@@ -131,5 +135,63 @@ describe('tool calls', () => {
     expect(result).toMatchObject({ cycles: 1, cps: 1, seconds: 1, silent: false });
     expect(result.peakDb).toBeLessThanOrEqual(0);
     expect(result.rmsDb).toBeLessThan(result.peakDb);
+  });
+});
+
+describe('MIDI tools (B-151)', () => {
+  // The platform's own web MIDI layer over a fake MIDIAccess, as the studio host wires it.
+  function midiHost() {
+    const synth = new FakeMidiPort('out-1', 'Fake synth');
+    const drums = new FakeMidiPort('out-2', 'Fake drums', 'Test');
+    const access = fakeMidiAccess([], [synth, drums]);
+    const platform = createWebPlatform({ navigator: { requestMIDIAccess: async () => access } });
+    return { host: { ...fakeHost(), midi: () => platform.midi.connect() }, access, synth, drums };
+  }
+
+  it('lists the connected outputs by id', async () => {
+    const { host, access, drums } = midiHost();
+    expect(JSON.parse((await runTool('list_midi_outputs', {}, host)).content)).toEqual({
+      outputs: [{ id: 'out-1', name: 'Fake synth', manufacturer: 'Fake' }, { id: 'out-2', name: 'Fake drums', manufacturer: 'Test' }],
+    });
+    plugOutput(access, drums, false);
+    expect(JSON.parse((await runTool('list_midi_outputs', {}, host)).content).outputs.map((o: { id: string }) => o.id)).toEqual(['out-1']);
+  });
+
+  it('sends a note-on and the matching note-off a duration later to the chosen output only', async () => {
+    const { host, synth, drums } = midiHost();
+    const result = await runTool('send_midi_note', { output: 'out-1', note: 64, velocity: 90, duration: 0.25 }, host);
+    expect(result).toEqual({ isError: false, content: '{"output":"out-1","note":64,"velocity":90,"duration":0.25}' });
+    expect(synth.sent.map((s) => s.data)).toEqual([[0x90, 64, 90], [0x80, 64, 0]]);
+    expect(synth.sent[1].timestamp! - synth.sent[0].timestamp!).toBeCloseTo(250, 6);
+    expect(drums.sent).toEqual([]);
+    await runTool('send_midi_note', { output: 'out-2', note: 36 }, host);
+    expect(drums.sent.map((s) => s.data)).toEqual([[0x90, 36, 100], [0x80, 36, 0]]);
+    expect(drums.sent[1].timestamp! - drums.sent[0].timestamp!).toBeCloseTo(500, 6);
+  });
+
+  it('answers an unknown or unplugged output id, no output, bad values and no MIDI with an error naming the problem', async () => {
+    const { host, access, synth, drums } = midiHost();
+    expect(await runTool('send_midi_note', { output: 'out-9', note: 60 }, host)).toEqual({
+      isError: true,
+      content: 'Error: there is no connected MIDI output with id "out-9"; the outputs are: "out-1" (Fake synth), "out-2" (Fake drums)',
+    });
+    plugOutput(access, drums, false);
+    expect((await runTool('send_midi_note', { output: 'out-2', note: 60 }, host)).content)
+      .toBe('Error: there is no connected MIDI output with id "out-2"; the outputs are: "out-1" (Fake synth)');
+    plugOutput(access, synth, false);
+    expect((await runTool('send_midi_note', { output: 'out-1', note: 60 }, host)).content)
+      .toBe('Error: there is no connected MIDI output with id "out-1"; there are no MIDI outputs');
+    expect((await runTool('send_midi_note', { note: 60 }, host)).content).toMatch(/^Error: send_midi_note needs an "output" id from list_midi_outputs/);
+    expect((await runTool('send_midi_note', { output: 'out-1', note: 128 }, host)).content).toMatch(/note must be a whole number from 0 to 127, got 128/);
+    expect((await runTool('send_midi_note', { output: 'out-1', note: 60, velocity: 0 }, host)).content).toMatch(/velocity must be a whole number from 1 to 127/);
+    expect((await runTool('send_midi_note', { output: 'out-1', note: 60, duration: 0 }, host)).content).toMatch(/duration must be a number of seconds above 0/);
+    expect((await runTool('send_midi_note', { output: 'out-1', note: 60, channel: 2 }, host)).content).toMatch(/has no argument "channel"/);
+    expect(synth.sent).toEqual([]);
+    expect(drums.sent).toEqual([]);
+    expect(await runTool('list_midi_outputs', {}, fakeHost())).toEqual({
+      isError: true, content: 'Error: there is no MIDI here, so no MIDI output can be listed or played',
+    });
+    const blocked = { ...fakeHost(), midi: () => createWebPlatform({ navigator: {} }).midi.connect() };
+    expect((await runTool('list_midi_outputs', {}, blocked)).content).toBe('Error: list_midi_outputs failed: MIDI unavailable in this browser');
   });
 });

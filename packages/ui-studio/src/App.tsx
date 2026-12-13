@@ -77,7 +77,7 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
       canvas={{ views: shownViews(views), active: view.id, onSelect: onView }}
       editor={
         editor ?? (
-          <LivePanel live={live} song={song} states={songStates} closed={closed.current} onTabs={onTabs} onCps={onCps} view={View && <View live={live} />} />
+          <LivePanel live={live} song={song} states={songStates} closed={closed.current} onTabs={onTabs} onCps={onCps} view={View && <View live={live} />} midi={platform.midi} />
         )
       }
       tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} />, arp: <ArpPanel live={live} />, keys: <KeysPanel live={live} platform={platform} /> }}
