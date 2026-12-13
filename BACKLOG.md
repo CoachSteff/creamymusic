@@ -31,20 +31,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   library.pw.ts:77 `page.reload` never reached "load"; also seen once in tabs.pw.ts:281); cause unknown, no trace.
   Gemini 3.1 Pro (attempt 1): FAIL, 1 finding (refuted: CodeMirror updates the DOM synchronously per dispatch, so the
   MutationObserver sees every undo; 60/60), probes 3/3 passed. Main da41e70 full web e2e 414 passed, 0 failed.
-- Sprint: 261213-ready-lagoon (adopted from 261212-jade-heath) · worker: 261212-windy-zinc · attempt: 2 (find the Firefox page.reload stall)
-
-### B-110 Give each desktop e2e launch its own user-data folder  `P3`
-- Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (launches share ~/Library/Application Support/Creamymusic)
-- Done when:
-  1. Every `_electron.launch` in packages/desktop/e2e (app.ts:26) passes a fresh `mkdtemp` `--user-data-dir`; each test asserts through `app.evaluate(({ app }) => app.getPath('userData'))` that it is that temp folder, and the folder is gone after close.
-  2. The real profile folder ~/Library/Application Support/Creamymusic has the same names and mtimes before and after a `npm run test:desktop` run (the lead diffs `ls -lTR`; a Creamymusic.app left running is quit or named first).
-  3. Two `npm run test:desktop` runs started at once both pass 9/9 (or more, with the new assertions), from two checkouts if they share build output; `npm run desktop:build` passes.
-- Notes: sharpened in sprint 261213-ready-lagoon. Keep B-105's CoreMIDI global-setup as it is; failure reports stay in packages/desktop/e2e-reports.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Notes: attempt 1 (76050d1): lines 1-2 met on the lead re-run (9 passed, profile ls -lTR diff empty); line 3 failed, two concurrent runs at load 105-213 each 7/9 (midi capability test timed out in both; osc EADDRINUSE 57120 or timeout).
-- Notes: attempt 2 (612fc8b, cause of the hang: graceful quit fsyncs the temp profile on a busy disk; now SIGKILL plus a run-folder backstop; OSC on port 0): lines 1-2 met; line 3 failed on the lead re-run at load 86-106, 3 of 4 concurrent runs 8/9 (play.pw.ts level 0.0005-0.003, needs > 0.01). Gemini 3.1 Pro on 76050d1: PASS, 0 findings, probes 7/7.
-- Sprint: 261213-ready-lagoon · worker: 261213-active-rose · attempt: 3 (last)
+- Notes: attempt 2 (b100b 71ec9e1): stall cause found, the service worker re-fetched every page URL on each load (reproduced 9x in firefox library.pw.ts:77 at load 224; reload median 3.5 s vs 1.9 s with the worker blocked); fixed, plus traces kept per run under e2e-report/runs/. Counted runs b01-b09 at load 90-209: 8 green, 0 reload stalls; b08 webkit keys.pw.ts:156 (sampling between frames; fix uncommitted). Interrupted by a machine reboot at about 01:43 before b10.
+- Sprint: 261213-ready-lagoon (adopted from 261212-jade-heath) · worker: 261212-windy-zinc · attempt: 3 (last: merge main, commit keys fix, ten fresh counted runs)
 
 ## Ready
 
@@ -588,6 +576,19 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-110 Give each desktop e2e launch its own user-data folder  `P3`
+- Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (launches share ~/Library/Application Support/Creamymusic)
+- Done when:
+  1. Every `_electron.launch` in packages/desktop/e2e (app.ts:26) passes a fresh `mkdtemp` `--user-data-dir`; each test asserts through `app.evaluate(({ app }) => app.getPath('userData'))` that it is that temp folder, and the folder is gone after close.
+  2. The real profile folder ~/Library/Application Support/Creamymusic has the same names and mtimes before and after a `npm run test:desktop` run (the lead diffs `ls -lTR`; a Creamymusic.app left running is quit or named first).
+  3. Two `npm run test:desktop` runs started at once both pass 9/9 (or more, with the new assertions), from two checkouts if they share build output; `npm run desktop:build` passes.
+- Notes: sharpened in sprint 261213-ready-lagoon. Keep B-105's CoreMIDI global-setup as it is; failure reports stay in packages/desktop/e2e-reports.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Notes: attempt 1 (76050d1): lines 1-2 met on the lead re-run (9 passed, profile ls -lTR diff empty); line 3 failed, two concurrent runs at load 105-213 each 7/9 (midi capability test timed out in both; osc EADDRINUSE 57120 or timeout).
+- Notes: attempt 2 (612fc8b, cause of the hang: graceful quit fsyncs the temp profile on a busy disk; now SIGKILL plus a run-folder backstop; OSC on port 0): lines 1-2 met; line 3 failed on the lead re-run at load 86-106, 3 of 4 concurrent runs 8/9 (play.pw.ts level 0.0005-0.003, needs > 0.01). Gemini 3.1 Pro on 76050d1: PASS, 0 findings, probes 7/7.
+- Done: 2026-12-13 · evidence: lead re-run on b110 fbf4f89: (1) every launch mkdtemp --user-data-dir, userData asserted per launch, folder gone after close, 0 run folders left; (2) real profile ls -lTR identical before and after three concurrent rounds (earlier rounds diffed only the orphaned main-checkout app's GPU-cache tick); (3) cream-b110 and cream-b110-twin at once, three rounds at load 122-141, all 9/9 exit 0. Causes fixed over three attempts: graceful quit fsyncs the temp profile on a busy disk (now SIGKILL plus a per-run folder backstop), OSC fixed port 57120 (now port 0), play.pw.ts sampled the analyser between drum hits (now worklet().peak after the audio clock passes the first event). Gemini 3.1 Pro: PASS, 0 findings on 76050d1 and fbf4f89; probes 7/7 and 9/11 (2 refuted: empty outputs[0] cannot happen on the connected node, pre-existing code). Follow-up B-133. Merged 0f78c9d; main gate after reboot: 888 unit, typecheck 0, licences 311/0, e2e 432/0/33 at load 3-66, desktop:build ok, test:desktop 9/9.
+
 ### B-127 Cap Playwright workers so the e2e suite does not starve itself under load  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (load 150-205 on 18 CPUs; Firefox runs 2-3x slower)
 - Done when:
