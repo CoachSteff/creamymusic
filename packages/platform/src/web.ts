@@ -82,7 +82,7 @@ function wrapMidiAccess(access: MIDIAccess): MidiConnection {
     },
     onMessage(inputId, listener) {
       const input = access.inputs.get(inputId)
-      if (!input) throw new Error(`No MIDI input with id ${inputId}`)
+      if (!input || !present(input)) throw new Error(`No MIDI input with id ${inputId}`)
       const handler = (e: Event) => {
         const m = e as MIDIMessageEvent
         if (m.data) listener(m.data, m.timeStamp)

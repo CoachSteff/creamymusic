@@ -120,6 +120,62 @@ describe('midi', () => {
     midi.send('out-1', [0x90, 60, 100], 7)
     expect(iac.sent).toEqual([{ data: [0x90, 60, 100], timestamp: 7 }])
   })
+
+  it('refuses to listen on an unplugged input, as on an unknown id, and listens again once it is back', async () => {
+    const keys = new FakeMidiPort('in-1', 'Keys')
+    const access = fakeMidiAccess([keys], [])
+    const p = createWebPlatform({ navigator: { requestMIDIAccess: vi.fn(async () => access) } })
+    const midi = await p.midi.connect()
+    expect(() => midi.onMessage('never-known', () => {})).toThrow('No MIDI input with id never-known')
+
+    // Chromium keeps the unplugged port in access.inputs, with state 'disconnected'.
+    plugInput(access, keys, false)
+    expect(access.inputs.get('in-1')).toBe(keys)
+    expect(() => midi.onMessage('in-1', () => {})).toThrow('No MIDI input with id in-1')
+
+    plugInput(access, keys, true)
+    const got: number[][] = []
+    const stop = midi.onMessage('in-1', (d) => got.push([...d]))
+    keys.receive([0x90, 60, 100])
+    stop()
+    expect(got).toEqual([[0x90, 60, 100]])
+  })
+
+  it('fires a listener once per message after its input unplugs and replugs', async () => {
+    const keys = new FakeMidiPort('in-1', 'Keys')
+    const access = fakeMidiAccess([keys], [])
+    const p = createWebPlatform({ navigator: { requestMIDIAccess: vi.fn(async () => access) } })
+    const midi = await p.midi.connect()
+
+    // A listener kept across the unplug stays attached to the same port, once.
+    const kept: number[][] = []
+    const stopKept = midi.onMessage('in-1', (d) => kept.push([...d]))
+    plugInput(access, keys, false)
+    plugInput(access, keys, true)
+    keys.receive([0x90, 60, 100])
+    expect(kept).toEqual([[0x90, 60, 100]])
+    stopKept()
+
+    // The studio's pattern: stop on unplug, listen again on replug, driven by statechange.
+    const got: number[][] = []
+    let stop: (() => void) | undefined = midi.onMessage('in-1', (d) => got.push([...d]))
+    const unfollow = midi.onInputsChange((inputs) => {
+      const there = inputs.some((i) => i.id === 'in-1')
+      if (!there && stop) {
+        stop()
+        stop = undefined
+      } else if (there && !stop) {
+        stop = midi.onMessage('in-1', (d) => got.push([...d]))
+      }
+    })
+    plugInput(access, keys, false)
+    plugInput(access, keys, true)
+    keys.receive([0x90, 62, 100])
+    expect(got).toEqual([[0x90, 62, 100]])
+    expect(kept).toHaveLength(1)
+    unfollow()
+    stop?.()
+  })
 })
 
 describe('serial', () => {
