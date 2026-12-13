@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
+import { createServer } from 'node:net'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
@@ -249,17 +250,24 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
 
 // Criterion 2: on the production build, served by `vite preview` (dist-e2e/, built by the config's global setup with
 // VITE_CREAM_SILENT=1, so it stays silent), the time from the Play click to the first non-zero worklet peak on five
-// cold contexts. The demo runs in desktop Chrome, so this is measured in chromium; one copy under --repeat-each,
-// because the preview takes one fixed port (PREVIEW_PORT, 4157 by default, in the 4150-4159 block).
+// cold contexts. The demo runs in desktop Chrome, so this is measured in chromium, one copy under --repeat-each. The
+// preview takes a port the OS hands out, so suites in two worktrees never collide (PREVIEW_PORT overrides it).
+const freePort = () =>
+  new Promise<number>((resolve) => {
+    const server = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as { port: number }
+      server.close(() => resolve(port))
+    })
+  })
+
 test.describe('first sound on the production build', () => {
-  const port = Number(process.env.PREVIEW_PORT ?? 4157)
   const RUNS = 5
   const LIMIT_MS = 3000
   let preview: ChildProcess | undefined
 
   test.beforeEach(({ browserName }, info) => {
     test.skip(browserName !== 'chromium', 'the demo runs in desktop Chrome')
-    test.skip(info.repeatEachIndex > 0, 'the preview takes one fixed port')
+    test.skip(info.repeatEachIndex > 0, 'one measurement per run')
   })
 
   test.afterAll(() => {
@@ -269,6 +277,7 @@ test.describe('first sound on the production build', () => {
   test(`Play to first sound, median of ${RUNS} cold loads, under ${LIMIT_MS} ms`, async ({ browser }, info) => {
     test.slow()
     const root = fileURLToPath(new URL('..', import.meta.url))
+    const port = Number(process.env.PREVIEW_PORT ?? (await freePort()))
     preview = spawn('npx', ['vite', 'preview', '--outDir', CSP_DIST, '--port', String(port), '--strictPort'], { cwd: root, stdio: 'pipe' })
     let log = ''
     preview.stdout!.on('data', (d) => (log += d))
