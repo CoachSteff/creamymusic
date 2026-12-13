@@ -250,6 +250,8 @@ the tree schema (B-026):
 | set tempo | Sets cps |
 | list samples | Lists the sample banks and sounds that are loaded |
 | explain events | Lists the events in a span with the node ID that produced each one |
+| list MIDI outputs | Lists the connected MIDI outputs, each with the id send MIDI note takes |
+| send MIDI note | Plays one note on a MIDI output (channel 1): a note-on now and the matching note-off after the duration (B-151) |
 
 An example call:
 
@@ -258,8 +260,8 @@ An example call:
 ```
 
 The invented-function problem of open-loop agents disappears by construction: a name that is not in the
-generated allow-list fails validation with a readable error (B-027). The same tools are offered to outside
-agents over MCP (`npx creamymusic mcp`, B-052).
+generated allow-list fails validation with a readable error (B-027). The same tools, except the two MIDI tools,
+are offered to outside agents over MCP (`npx creamymusic mcp`, B-052).
 
 **Providers.** OpenAI, Azure OpenAI, Anthropic and OpenAI-compatible endpoints such as LM Studio and Ollama,
 each with contract tests on recorded fixtures (B-026). The user brings their own key, which stays on the

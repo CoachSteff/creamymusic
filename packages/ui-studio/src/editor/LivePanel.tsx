@@ -6,6 +6,7 @@
 
 import type { EditorState } from '@codemirror/state'
 import { query, r, type PatternNode } from '@creamymusic/core'
+import type { Midi } from '@creamymusic/platform'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { evaluate, type Evaluation } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
@@ -35,9 +36,11 @@ export type LivePanelProps = {
    * but hidden, so its undo history, the grid's writes into it and the playing pattern are untouched.
    */
   view?: ReactNode
+  /** The platform's MIDI layer, lent to the agent's MIDI tools (B-151). */
+  midi?: Midi
 }
 
-export function LivePanel({ live, song, states, closed, onTabs, onCps, view }: LivePanelProps) {
+export function LivePanel({ live, song, states, closed, onTabs, onCps, view, midi }: LivePanelProps) {
   const latest = useRef({ song, onCps })
   latest.current = { song, onCps }
   const transport = useRef<Transport>(null)
@@ -111,6 +114,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view }: L
         const queue = [...replies]
         let requests = 0
         const run = await runStudioAgent(live, {
+          midi,
           provider: { id: provider, model },
           prompt,
           llm: {
@@ -136,7 +140,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view }: L
         delete debug.releaseAgent
       }
     }
-  }, [live])
+  }, [live, midi])
 
   const start = useCallback((text: string, result: Extract<Evaluation, { ok: true }>) => {
     setError(null)

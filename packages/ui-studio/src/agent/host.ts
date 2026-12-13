@@ -6,6 +6,7 @@
 import { makeDocument } from '@creamymusic/core'
 import { PrintError } from '@creamymusic/mini'
 import type { AgentRun, RunAgentOptions, StudioHost } from '@creamymusic/agent-brain'
+import type { Midi } from '@creamymusic/platform'
 import type { LiveCode, LiveControls } from '../grid/live.ts'
 
 function controls(live: LiveCode): LiveControls {
@@ -13,7 +14,8 @@ function controls(live: LiveCode): LiveControls {
   return live.controls
 }
 
-export function studioHost(live: LiveCode): StudioHost {
+/** `midi`: the platform's MIDI layer for the MIDI tools (B-151); connecting is where a browser may ask permission. */
+export function studioHost(live: LiveCode, midi?: Midi): StudioHost {
   return {
     getDocument() {
       // The tab the run started in, also while the user has another tab open (B-135).
@@ -37,6 +39,7 @@ export function studioHost(live: LiveCode): StudioHost {
     getTempo: () => controls(live).getTempo(),
     setTempo: (cps) => controls(live).setTempo(cps),
     listSamples: () => controls(live).listSamples(),
+    ...(midi && { midi: () => midi.connect() }),
   }
 }
 
@@ -44,7 +47,8 @@ export function studioHost(live: LiveCode): StudioHost {
  * Runs the agent on the live code of the shown tab; everything it changes in that tab is one undo step. Once that
  * tab or its song is closed, the run stops: its tool calls answer with an error and its model request fails.
  */
-export async function runStudioAgent(live: LiveCode, options: Omit<RunAgentOptions, 'host'>): Promise<AgentRun> {
+export async function runStudioAgent(live: LiveCode, options: Omit<RunAgentOptions, 'host'> & { midi?: Midi }): Promise<AgentRun> {
+  const { midi, ...rest } = options
   const { runAgent } = await import('@creamymusic/agent-brain')
   const check = () => {
     if (live.stopped) throw new Error(live.stopped)
@@ -55,10 +59,10 @@ export async function runStudioAgent(live: LiveCode, options: Omit<RunAgentOptio
       // Once the run's tab or song is closed, a pending request is given up at once (B-139).
       const signal = live.stopSignal
       const stopped = new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(new Error(live.stopped)), { once: true }))
-      const reply = await Promise.race([options.llm.call(request), stopped])
+      const reply = await Promise.race([rest.llm.call(request), stopped])
       check()
       return reply
     },
   }
-  return live.group(() => runAgent({ ...options, llm, host: studioHost(live) }))
+  return live.group(() => runAgent({ ...rest, llm, host: studioHost(live, midi) }))
 }

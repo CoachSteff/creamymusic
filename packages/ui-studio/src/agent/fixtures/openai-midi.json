@@ -1,0 +1,129 @@
+{
+  "$comment": "B-151: a model that lists the MIDI outputs, tries an id that is not there, then plays middle C on the synth. Shape as in the OpenAI doc below; ids, text and token counts are invented.",
+  "docs": [
+    "https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create"
+  ],
+  "provider": "openai",
+  "model": "gpt-5.5",
+  "prompt": "Play a middle C on the synth.",
+  "replies": [
+    {
+      "id": "chatcmpl-b151-1",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_1_0",
+                "type": "function",
+                "function": {
+                  "name": "list_midi_outputs",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 150,
+        "completion_tokens": 20,
+        "total_tokens": 170
+      }
+    },
+    {
+      "id": "chatcmpl-b151-2",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_2_0",
+                "type": "function",
+                "function": {
+                  "name": "send_midi_note",
+                  "arguments": "{\"output\": \"out-9\", \"note\": 60}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 150,
+        "completion_tokens": 20,
+        "total_tokens": 170
+      }
+    },
+    {
+      "id": "chatcmpl-b151-3",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_3_0",
+                "type": "function",
+                "function": {
+                  "name": "send_midi_note",
+                  "arguments": "{\"output\": \"out-1\", \"note\": 60, \"velocity\": 96, \"duration\": 0.2}"
+                }
+              }
+            ]
+          },
+          "logprobs": null,
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 150,
+        "completion_tokens": 20,
+        "total_tokens": 170
+      }
+    },
+    {
+      "id": "chatcmpl-b151-4",
+      "object": "chat.completion",
+      "created": 1765574400,
+      "model": "gpt-5.5",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Played middle C on Fake synth."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 200,
+        "completion_tokens": 8,
+        "total_tokens": 208
+      }
+    }
+  ]
+}
