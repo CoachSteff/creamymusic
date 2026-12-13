@@ -8,16 +8,26 @@
 import type { SoundEvent } from './params.ts';
 import type { Sample, SampleBank } from './voice.ts';
 
-export type ManifestFile = { file: string; sha256: string; bytes: number; origin: string };
-export type ManifestSound = { name: string; licence: string; pack: string; gain?: number; files: ManifestFile[] };
+// root: the MIDI note a file was recorded at, so `note` transposes from it (B-087). A file's own root wins over its
+// sound's; with neither, a sample is taken to be at C4 (60).
+export type ManifestFile = { file: string; sha256: string; bytes: number; origin: string; root?: number };
+export type ManifestSound = { name: string; licence: string; pack: string; gain?: number; root?: number; files: ManifestFile[] };
 export type Manifest = {
   version: 1;
   packs: Record<string, { name: string; licence: string; source: string; licenceUrl: string }>;
   sounds: ManifestSound[];
 };
 
-/** What a player knows about a loaded bank: how many files each name has, and its default gain. */
-export type BankIndex = { counts: Record<string, number>; gains: Record<string, number> };
+/**
+ * What a player knows about a loaded bank: how many files each name has, its default gain, and the root note of
+ * each file (by sampleKey) that is not at C4. A bank without `roots` plays every sample from C4.
+ */
+export type BankIndex = { counts: Record<string, number>; gains: Record<string, number>; roots?: Record<string, number> };
+
+/** The note a sample is taken to be at when the manifest gives no root. */
+export const DEFAULT_ROOT = 60;
+
+const isRoot = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 127;
 export type LoadedBank = { index: BankIndex; samples: SampleBank; failed: string[] };
 
 /** The engine's key for file `index` of `name`. */
@@ -131,11 +141,18 @@ export function decodeBank(manifest: Manifest, bytes: (Uint8Array | ArrayBuffer 
  */
 export function* decodeSteps(manifest: Manifest, bytes: (Uint8Array | ArrayBuffer | undefined)[][], rate: number,
   warn: (message: string) => void = () => {}, chunk = Infinity): Generator<void, LoadedBank, void> {
-  const index: BankIndex = { counts: {}, gains: {} };
+  const index: BankIndex = { counts: {}, gains: {}, roots: {} };
+  const roots: Record<string, number> = index.roots!;
   const samples: SampleBank = {};
   const failed: string[] = [];
   for (const [i, sound] of manifest.sounds.entries()) {
     const ok: Sample[] = [];
+    const okRoots: number[] = [];
+    let soundRoot = DEFAULT_ROOT;
+    if (sound.root !== undefined) {
+      if (isRoot(sound.root)) soundRoot = sound.root;
+      else warn(`sound ${sound.name} has root ${JSON.stringify(sound.root)}, not a MIDI note 0..127; it plays from C4 (60)`);
+    }
     for (const [j, f] of sound.files.entries()) {
       const data = bytes[i]?.[j];
       if (!data) {
@@ -144,6 +161,12 @@ export function* decodeSteps(manifest: Manifest, bytes: (Uint8Array | ArrayBuffe
       } else {
         try {
           ok.push(yield* resampleSteps(yield* readPcmWavSteps(data, chunk), rate, chunk));
+          let root = soundRoot;
+          if (f.root !== undefined) {
+            if (isRoot(f.root)) root = f.root;
+            else warn(`sample ${f.file} has root ${JSON.stringify(f.root)}, not a MIDI note 0..127; it plays from ${soundRoot}`);
+          }
+          okRoots.push(root);
         } catch (e) {
           failed.push(f.file);
           warn(`sample ${f.file} could not be decoded (${e instanceof Error ? e.message : String(e)}); skipped`);
@@ -154,14 +177,19 @@ export function* decodeSteps(manifest: Manifest, bytes: (Uint8Array | ArrayBuffe
     if (ok.length === 0) continue;
     index.counts[sound.name] = ok.length;
     if (sound.gain !== undefined) index.gains[sound.name] = sound.gain;
-    ok.forEach((s, j) => { samples[sampleKey(sound.name, j)] = s; });
+    ok.forEach((s, j) => {
+      samples[sampleKey(sound.name, j)] = s;
+      if (okRoots[j] !== DEFAULT_ROOT) roots[sampleKey(sound.name, j)] = okRoots[j];
+    });
   }
   return { index, samples, failed };
 }
 
 /**
  * Points an event whose sound is in the bank at its sample: "bd" is bd:0, "bd:3" the fourth file, wrapping
- * around, with the bank's gain unless the pattern set one. Other events come back as they are.
+ * around, with the bank's gain unless the pattern set one. The engine transposes a sample's `note` from C4, so a
+ * note on a file recorded at another root is shifted by the difference: note c3 on a C2 file plays it an octave
+ * up (B-087). Other events come back as they are.
  */
 export function bankVoice(event: SoundEvent, bank: BankIndex): SoundEvent {
   const s = event.params.s;
@@ -172,7 +200,10 @@ export function bankVoice(event: SoundEvent, bank: BankIndex): SoundEvent {
   const count = Object.hasOwn(bank.counts, name) ? bank.counts[name] : 0;
   if (!count) return event;
   const n = colon < 0 ? 0 : Math.floor(Number(s.slice(colon + 1))) || 0;
-  const params = { ...event.params, s: sampleKey(name, ((n % count) + count) % count) };
+  const key = sampleKey(name, ((n % count) + count) % count);
+  const params = { ...event.params, s: key };
+  const root = bank.roots && Object.hasOwn(bank.roots, key) ? bank.roots[key] : DEFAULT_ROOT;
+  if (params.note !== undefined && root !== DEFAULT_ROOT) params.note = params.note + DEFAULT_ROOT - root;
   if (params.gain === undefined && Object.hasOwn(bank.gains, name)) params.gain = bank.gains[name];
   return { ...event, params };
 }
