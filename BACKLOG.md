@@ -32,7 +32,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-plain-comet. A moved song keeps its id, so its tabs and closed-tab stack (B-112, keyed by song id) follow it.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-dynamic-fox · attempt: 1
+- Sprint: 261213-plain-comet · worker: 261213-dynamic-fox · attempt: 2
 
 ### B-088 Add a browser-safe reopen shortcut and touch dragging for tabs  `P3`
 - Added: 2026-12-12 · source: B-073 worker 261212-eager-salmon
