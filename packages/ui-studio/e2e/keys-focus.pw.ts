@@ -154,6 +154,17 @@ test('axe: the keyboard panel with a roving key focused has no violations', asyn
   expect(violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(' ')) }))).toEqual([])
 })
 
+test('axe: the keyboard panel once MIDI is connected has no violations', async ({ page }) => {
+  // B-138: connected, the Connect button goes and the focus rests on the MIDI status.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  await panel(page).getByRole('button', { name: 'Connect MIDI input' }).click()
+  await expect(page.getByTestId('keys-midi')).toHaveText('MIDI input: Fake keys')
+  await expect(page.getByTestId('keys-midi')).toBeFocused()
+  const { violations } = await new AxeBuilder({ page }).include('[data-testid="keys-panel"]').analyze()
+  expect(violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(' ')) }))).toEqual([])
+})
+
 // Attempt 2: a note held by Space or Enter is let go however the hold ends, so none is left sounding.
 /** Every note-on in the log has a later note-off for the same note. */
 const balanced = (log: string[]) => {

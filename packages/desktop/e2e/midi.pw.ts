@@ -9,8 +9,10 @@ test('lists every CoreMIDI output the app can see, without a permission prompt',
     // B-105: CoreMIDI is a live, external list. Under load, Chromium's first MIDI session can start before
     // CoreMIDI has published every endpoint (the page saw [] and the app a moment later saw a port), or its
     // initialisation can fail outright (InvalidStateError). So compare a Web MIDI snapshot and the app's list
-    // taken back to back, and read both again until they agree; the test timeout still bounds the wait.
-    const button = page.getByRole('button', { name: /(Show|Refresh) MIDI outputs/ })
+    // taken back to back, and read both again until they agree; the test timeout still bounds the wait. Since
+    // B-138 the shown list follows statechange and the Show button goes, so a later attempt only re-reads the
+    // list; Show is clicked again only while it is still there (the first connect failed).
+    const button = page.getByRole('button', { name: 'Show MIDI outputs' })
     const list = page.getByTestId('midi-outputs')
     let fromWebMidi: string[] = []
     let shown: string[] = []
@@ -21,9 +23,9 @@ test('lists every CoreMIDI output the app can see, without a permission prompt',
       try {
         fromWebMidi = await page.evaluate(async () => {
           const access = await navigator.requestMIDIAccess()
-          return [...access.outputs.values()].map((o) => o.name ?? '')
+          return [...access.outputs.values()].filter((o) => o.state !== 'disconnected').map((o) => o.name ?? '')
         })
-        await button.click()
+        if (await button.isVisible()) await button.click()
         await expect(list).toBeVisible({ timeout: 1000 })
         shown = await list.locator('li').allTextContents()
         expect(shown).toEqual(fromWebMidi.length ? fromWebMidi : ['No MIDI outputs found'])
@@ -50,7 +52,7 @@ test('the list is wired to requestMIDIAccess (stubbed)', async () => {
       ])
       Object.defineProperty(navigator, 'requestMIDIAccess', {
         configurable: true,
-        value: async () => ({ inputs: new Map(), outputs }),
+        value: async () => Object.assign(new EventTarget(), { inputs: new Map(), outputs }),
       })
     })
     await page.getByRole('button', { name: 'Show MIDI outputs' }).click()

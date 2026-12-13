@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createWebPlatform, UnavailableError, type WebEnv } from './index.ts'
-import { FakeLocalStorage, FakeMidiPort, fakeMidiAccess, fakeSerialPort, plugInput } from './fakes.test-util.ts'
+import { FakeLocalStorage, FakeMidiPort, fakeMidiAccess, fakeSerialPort, plugInput, plugOutput } from './fakes.test-util.ts'
 
 const permissions = (state: string) => ({ query: vi.fn(async () => ({ state })) })
 
@@ -70,6 +70,31 @@ describe('midi', () => {
     plugInput(access, keys, true)
     expect(seen).toHaveLength(2)
     expect(midi.inputs()).toHaveLength(2)
+  })
+
+  it('reports outputs plugged in or removed after connect, and leaves out a disconnected one', async () => {
+    const iac = new FakeMidiPort('out-1', 'IAC Driver Bus 1')
+    const access = fakeMidiAccess([], [iac])
+    const p = createWebPlatform({ navigator: { requestMIDIAccess: vi.fn(async () => access) } })
+    const midi = await p.midi.connect()
+    const seen: string[][] = []
+    const stop = midi.onOutputsChange((outputs) => seen.push(outputs.map((o) => o.id)))
+
+    const synth = new FakeMidiPort('out-2', 'Synth')
+    plugOutput(access, synth, true)
+    expect(midi.outputs().map((o) => o.name)).toEqual(['IAC Driver Bus 1', 'Synth'])
+    plugOutput(access, iac, false)
+    expect(midi.outputs().map((o) => o.name)).toEqual(['Synth'])
+    expect(seen).toEqual([['out-1', 'out-2'], ['out-2']])
+    // An input changing fires the same statechange; the outputs listener reports the outputs, unchanged.
+    plugInput(access, new FakeMidiPort('in-1', 'Keys'), true)
+    expect(seen.at(-1)).toEqual(['out-2'])
+    expect(midi.inputs().map((i) => i.name)).toEqual(['Keys'])
+
+    stop()
+    plugOutput(access, iac, true)
+    expect(seen).toHaveLength(3)
+    expect(midi.outputs()).toHaveLength(2)
   })
 })
 
