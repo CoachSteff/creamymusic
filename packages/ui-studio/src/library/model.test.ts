@@ -8,6 +8,7 @@ import {
   defaultLibrary,
   LIBRARY_KEY,
   loadLibrary,
+  moveSong,
   remove,
   rename,
   saveLibrary,
@@ -153,5 +154,52 @@ describe('changing the library', () => {
     expect(select(lib, 's4').active).toBe('s4')
     expect(select(lib, 'p1')).toBe(lib)
     expect(select(lib, 's1')).toBe(lib)
+  })
+})
+
+describe('moving songs (B-113)', () => {
+  const song = (id: string) => ({ id, name: id, cps: 0.5, tabs: tabs(`"${id}"`) })
+  const lib: Library = {
+    active: 'b',
+    seq: 9,
+    projects: [
+      { id: 'p1', name: 'P1', songs: [song('a'), song('b'), song('c')] },
+      { id: 'p2', name: 'P2', songs: [song('d')] },
+    ],
+  }
+  const order = (l: Library) => l.projects.map((p) => p.songs.map((s) => s.id).join(''))
+
+  it('reorders within a project, to the top and to the bottom, and clamps past either end', () => {
+    expect(order(moveSong(lib, 'c', 'p1', 0))).toEqual(['cab', 'd'])
+    expect(order(moveSong(lib, 'a', 'p1', 2))).toEqual(['bca', 'd'])
+    expect(order(moveSong(lib, 'b', 'p1', -1))).toEqual(['bac', 'd'])
+    expect(order(moveSong(lib, 'b', 'p1', 99))).toEqual(['acb', 'd'])
+    expect(order(moveSong(lib, 'a', 'p1', 1))).toEqual(['bac', 'd'])
+  })
+
+  it('returns the same library for a move that changes nothing', () => {
+    expect(moveSong(lib, 'a', 'p1', 0)).toBe(lib)
+    expect(moveSong(lib, 'a', 'p1', -5)).toBe(lib)
+    expect(moveSong(lib, 'c', 'p1', 2)).toBe(lib)
+    expect(moveSong(lib, 'c', 'p1', 7)).toBe(lib)
+    expect(moveSong(lib, 'nope', 'p1', 0)).toBe(lib)
+    expect(moveSong(lib, 'a', 'nope', 0)).toBe(lib)
+  })
+
+  it('moves a song into another project, keeping its id, its tabs and the open song', () => {
+    const next = moveSong(lib, 'b', 'p2', Infinity)
+    expect(order(next)).toEqual(['ac', 'db'])
+    expect(next.active).toBe('b')
+    expect(activeSong(next)).toEqual(song('b'))
+    expect(order(moveSong(lib, 'b', 'p2', 0))).toEqual(['ac', 'bd'])
+    // The last song may leave a project; the project stays, empty.
+    expect(order(moveSong(lib, 'd', 'p1', 1))).toEqual(['adbc', ''])
+    expect(lib.projects[0].songs.map((s) => s.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('keeps the order and project through a save and a load', () => {
+    const store = memory()
+    saveLibrary(store, moveSong(moveSong(lib, 'c', 'p1', 0), 'a', 'p2', 0))
+    expect(order(loadLibrary(store, ''))).toEqual(['cb', 'ad'])
   })
 })

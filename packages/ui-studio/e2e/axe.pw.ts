@@ -19,7 +19,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -57,7 +57,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
           }))
         })
       // B-075: the library column open with two projects, the second song open and a project focused.
-      if (panels === 'library')
+      if (panels === 'library' || panels === 'library move menu')
         await page.evaluate(() => {
           const tabs = JSON.parse(localStorage.getItem('creamymusic.tabs.v1')!)
           const song = (n: number) => ({ id: `s${n}`, name: `Song ${n}`, cps: 0.5, tabs })
@@ -72,6 +72,11 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       if (panels === 'library') {
         await page.getByRole('treeitem', { name: 'Sketches' }).click()
         await expect(page.getByRole('treeitem', { name: 'Sketches' })).toBeFocused()
+      }
+      // B-113: the "Move to project" menu open on the open song.
+      if (panels === 'library move menu') {
+        await page.getByRole('button', { name: 'Move Song 2 to project' }).click()
+        await expect(page.getByRole('menuitem', { name: 'Sketches' })).toBeFocused()
       }
       if (panels === 'all panels')
         for (const name of ['Step grid', 'Piano roll', 'Keyboard', 'Mixer', 'Timeline'])

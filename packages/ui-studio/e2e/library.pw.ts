@@ -344,3 +344,140 @@ test('7. Ctrl/Cmd+Shift+T reopens the last tab closed in the open song, not in a
   await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2', 'Tab 3'])
   await expect.poll(() => text(page)).toBe('"b2"')
 })
+
+// B-113: songs reorder and move between projects.
+const order = (page: Page) => tree(page).getByRole('treeitem')
+const status = (page: Page) => page.locator('.cm-library-notice[role="status"]')
+
+async function drag(page: Page, from: string, to: string, half: 'top' | 'bottom') {
+  const a = (await item(page, from).boundingBox())!
+  const b = (await item(page, to).boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + 10, { steps: 3 })
+  const y = half === 'top' ? b.y + b.height * 0.25 : b.y + b.height * 0.75
+  await page.mouse.move(b.x + b.width / 2, y, { steps: 5 })
+  await expect(item(page, to)).toHaveClass(half === 'top' ? /cm-drop-before/ : /cm-drop-after/)
+  await page.mouse.up()
+}
+
+test('8. songs reorder by Alt+Shift+Up/Down and by drag, announced, and the order survives a reload (B-113)', async ({ page }) => {
+  await fresh(page)
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'New song in My project' }).click()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', 'Song 3'])
+
+  // Song 3 is open and focused: up twice to the top, then once more does nothing.
+  await expect(item(page, 'Song 3')).toBeFocused()
+  await page.keyboard.press('Alt+Shift+ArrowUp')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 3', 'Song 2'])
+  await expect(status(page)).toHaveText('Moved Song 3, 2 of 3 in My project')
+  await page.keyboard.press('Alt+Shift+ArrowUp')
+  await page.keyboard.press('Alt+Shift+ArrowUp')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 3', 'Song 1', 'Song 2'])
+  await expect(status(page)).toHaveText('Moved Song 3, 1 of 3 in My project')
+  await expect(item(page, 'Song 3')).toBeFocused()
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-posinset', '1')
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-current', 'true')
+  // A song that is not open moves too, and stays not open.
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Alt+Shift+ArrowDown')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 3', 'Song 2', 'Song 1'])
+  await expect(item(page, 'Song 1')).toBeFocused()
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-current', 'true')
+
+  // Drag Song 1 onto the top half of Song 3: it lands first, and the drop does not open it.
+  await drag(page, 'Song 1', 'Song 3', 'top')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 3', 'Song 2'])
+  await expect(status(page)).toHaveText('Moved Song 1, 1 of 3 in My project')
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-current', 'true')
+  // Drag Song 3 onto the bottom half of Song 2: it lands last.
+  await drag(page, 'Song 3', 'Song 2', 'bottom')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', 'Song 3'])
+  await expect(page.locator('.cm-drop-before, .cm-drop-after, .cm-drop-end')).toHaveCount(0)
+
+  await reloadStudio(page)
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', 'Song 3'])
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-current', 'true')
+})
+
+test('9. "Move to project" moves a song to another project, keeps it open with its tabs, and survives a reload (B-113)', async ({ page }) => {
+  await fresh(page)
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  await page.getByRole('button', { name: 'New project' }).click()
+  await page.getByRole('button', { name: 'New project' }).click()
+  // Now: My project (Song 1, Song 2), Project 1 (Song 1), Project 2 (Song 1, open). Open Song 2 and give it a second tab.
+  await item(page, 'Song 2').click()
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await editor(page).click()
+  await page.keyboard.type('"cp"')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2'])
+
+  // From the keyboard: the button opens the menu on the first other project; Down, Enter moves.
+  await item(page, 'Song 2').focus()
+  const button = page.getByRole('button', { name: 'Move Song 2 to project' })
+  await expect(button).toHaveAttribute('aria-haspopup', 'menu')
+  await button.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByRole('menu', { name: 'Move Song 2 to' })
+  await expect(menu.getByRole('menuitem')).toHaveText(['Project 1', 'Project 2'])
+  await expect(menu.getByRole('menuitem', { name: 'Project 1' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 1', 'Song 1', '▾Project 2', 'Song 1', 'Song 2'])
+  await expect(status(page)).toHaveText('Moved Song 2 to Project 2, 2 of 2 in Project 2')
+  await expect(item(page, 'Song 2')).toBeFocused()
+  await expect(item(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2'])
+  await expect.poll(() => text(page)).toBe('"cp"')
+
+  // By pointer: drag it onto Project 1, which puts it at that project's end.
+  const a = (await item(page, 'Song 2').boundingBox())!
+  const b = (await item(page, 'Project 1').boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 })
+  await expect(item(page, 'Project 1')).toHaveClass(/cm-drop-end/)
+  await page.mouse.up()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 1', 'Song 1', 'Song 2', '▾Project 2', 'Song 1'])
+  await expect(status(page)).toHaveText('Moved Song 2 to Project 1, 2 of 2 in Project 1')
+  await expect(item(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
+
+  // By menu with the pointer, back to My project.
+  await page.getByRole('button', { name: 'Move Song 2 to project' }).click()
+  await page.getByRole('menuitem', { name: 'My project' }).click()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', '▾Project 1', 'Song 1', '▾Project 2', 'Song 1'])
+  await page.getByRole('button', { name: 'Move Song 2 to project' }).click()
+  await page.getByRole('menuitem', { name: 'Project 2' }).click()
+
+  await reloadStudio(page)
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 1', 'Song 1', '▾Project 2', 'Song 1', 'Song 2'])
+  await expect(item(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2'])
+  const stored = await library(page)
+  expect(stored.projects[2].songs[1]).toMatchObject({ id: 's2', name: 'Song 2' })
+})
+
+test('10. a drag cancelled with Escape moves nothing, and the next click on a song opens it (B-113)', async ({ page }) => {
+  await fresh(page)
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'New song in My project' }).click()
+  const a = (await item(page, 'Song 3').boundingBox())!
+  const b = (await item(page, 'Song 1').boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.25, { steps: 5 })
+  await expect(item(page, 'Song 1')).toHaveClass(/cm-drop-before/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cm-drop-before, .cm-drop-after, .cm-drop-end')).toHaveCount(0)
+  await page.mouse.up()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', 'Song 3'])
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-current', 'true')
+
+  await item(page, 'Song 2').click()
+  await expect(item(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
+  await item(page, 'Song 1').click()
+  await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
+})
