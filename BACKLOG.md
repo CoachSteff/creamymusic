@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 229
+next_id: 231
 last_groomed: 2026-12-12
 ---
 
@@ -28,19 +28,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-clear-moor · attempt: 1
-
-### B-215 Tidy the studio shell for a first-time audience  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
-- Done when:
-  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
-  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
-  3. The tempo value shows once (one label shared by the knob and the field).
-  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
-  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
-  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-ready-coral-2 · attempt: 1
 
 ### B-214 Scale the canvas views for the demo screen  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
@@ -122,6 +109,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
 - Done when:
   1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
+
+### B-229 Share the space fairly when every panel is open  `P3`
+- Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
+- Done when:
+  1. With every panel open at 1440x900, no docked panel is below 120 px while the mixer keeps 272 px; the mixer shrinks first or the total is capped (Playwright measure, 3 browsers).
+
+### B-230 Give the About dialog the raised surface and one link style  `P3`
+- Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
+- Done when:
+  1. The About dialog uses --cm-raised as docs/design.md says for dialogs, and Show MIDI outputs uses the same link style as the other links in it; design-check PASS, axe 0.
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
@@ -632,6 +629,19 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-215 Tidy the studio shell for a first-time audience  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
+- Done when:
+  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
+  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
+  3. The tempo value shows once (one label shared by the knob and the field).
+  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
+  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
+  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: shell.pw.ts at 1800x1169@2, 1800x1040@2, 1440x900 in 3 browsers: About centred within 2 px over a backdrop and inside the window; library plus all 5 panels open: Play and Stop in the viewport and hit-testable, no overlap among 7 panel boxes, each at least 40 px; one Tempo label for field and knob; Panels toggles with a dock icon and tooltip, the canvas view's toggle aria-disabled with the reason; footer links share one computed style; the library rail shows Library and an icon; worker full e2e chromium 372/0/10, firefox+webkit 732/0/32, axe 0, design 272/0 PASS, typecheck 0, licences 0 failing; lead run on main 7b9043e of shell, views, axe, plain-words, tabs, no-tells, starter: 522 passed / 0 failed in 3 browsers, ui-studio unit 272; lead viewed About at 1800x1040 and all panels at 1440x900; lead review only · commit 53796d8, merge 7b9043e
+
 ### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
 - Done when:
