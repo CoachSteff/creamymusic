@@ -3,14 +3,16 @@
 // opens and closes a project), F2 renames, Delete deletes. The arrow before a project opens and closes it. A delete can be undone until the next change.
 // B-113: a song moves by pointer drag (onto a song: to its place; onto a project: to its end), by Alt+Shift+Up/Down
 // within its project, and to another project through the "Move to project" menu. Every move is announced in the status line.
+// B-168: a project moves the same way among the projects, by drag (onto a project: before or after it by which half;
+// onto a song: after that song's project) and by Alt+Shift+Up/Down. The last move can be undone, like a delete.
 // The items are one flat list with aria-level, so the focus ring never wraps a whole project.
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { createProject, createSong, findSong, moveSong, projectOf, remove, rename, select, type Library } from './model.ts'
+import { createProject, createSong, findSong, moveProject, moveSong, projectOf, remove, rename, select, type Library } from './model.ts'
 
 type Item = { id: string; kind: 'project' | 'song'; name: string; project: string }
-type Undo = { before: Library; after: Library; id: string }
-/** Where a dragged song would land: before or after a song, or at the end of a project. */
+type Undo = { before: Library; after: Library; id: string; kind: 'delete' | 'move' }
+/** Where a dragged song would land: before or after a song, or at the end of a project; a dragged project, before or after one. */
 type Drop = { id: string; place: 'before' | 'after' | 'end' }
 /** `cancelled`: Escape ended it; the press still runs to its pointerup, which then drops nothing. */
 type Drag = { id: string; pointer: number; x: number; y: number; moving: boolean; cancelled?: boolean }
@@ -86,12 +88,14 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
   const del = (item: Item) => {
     const next = remove(lib, item.id)
     change(next, `Deleted ${item.name}`)
-    setUndo({ before: lib, after: next, id: item.id })
+    setUndo({ before: lib, after: next, id: item.id, kind: 'delete' })
     focusItem(next.active)
   }
   const restore = () => {
     if (!undo) return
-    change(undo.before, 'Delete undone')
+    change(undo.before, undo.kind === 'delete' ? 'Delete undone' : 'Move undone')
+    const project = projectOf(undo.before, undo.id)
+    if (project) setOpen(project.id, true)
     focusItem(undo.id)
   }
   const move = (songId: string, projectId: string, index: number) => {
@@ -102,22 +106,41 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
     const at = project.songs.indexOf(song) + 1
     const where = projectOf(lib, songId) === lib.projects.find((p) => p.id === projectId) ? '' : ` to ${project.name}`
     change(next, `Moved ${song.name}${where}, ${at} of ${project.songs.length} in ${project.name}`)
+    setUndo({ before: lib, after: next, id: songId, kind: 'move' })
     setOpen(projectId, true)
     focusItem(songId)
   }
-  /** The song one step up (-1) or down (+1) within its project. */
+  const moveProj = (projectId: string, index: number) => {
+    const next = moveProject(lib, projectId, index)
+    if (next === lib) return
+    const at = next.projects.findIndex((p) => p.id === projectId)
+    change(next, `Moved ${next.projects[at].name}, ${at + 1} of ${next.projects.length} projects`)
+    setUndo({ before: lib, after: next, id: projectId, kind: 'move' })
+    focusItem(projectId)
+  }
+  /** The song (or project) one step up (-1) or down (+1) within its project. */
   const step = (songId: string, by: number) => {
+    const index = lib.projects.findIndex((p) => p.id === songId)
+    if (index >= 0) return moveProj(songId, index + by)
     const project = projectOf(lib, songId)!
     move(songId, project.id, project.songs.findIndex((s) => s.id === songId) + by)
   }
 
   // Where the pointer would drop the song it drags: onto a song, before or after it by which half the pointer is in;
-  // onto a project, at its end. Nothing when it is over the dragged song itself or outside the tree.
+  // onto a project, at its end. A dragged project lands before or after a project, or after the project of a song.
+  // Nothing when it is over the dragged item itself (or a song of the dragged project) or outside the tree.
   const dropAt = (x: number, y: number): Drop | null => {
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[role="treeitem"]')
     const id = el && [...items.current].find(([, li]) => li === el)?.[0]
-    if (!el || !id || id === drag.current?.id) return null
-    if (lib.projects.some((p) => p.id === id)) return { id, place: 'end' }
+    const dragging = drag.current?.id
+    if (!el || !id || id === dragging) return null
+    const isProject = lib.projects.some((p) => p.id === id)
+    if (lib.projects.some((p) => p.id === dragging)) {
+      if (!isProject) {
+        const owner = projectOf(lib, id)!.id
+        return owner === dragging ? null : { id: owner, place: 'after' }
+      }
+    } else if (isProject) return { id, place: 'end' }
     const box = el.getBoundingClientRect()
     return { id, place: y < box.top + box.height / 2 ? 'before' : 'after' }
   }
@@ -126,6 +149,11 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
     drag.current = null
     setDrop(null)
     if (!id || !to) return
+    if (lib.projects.some((p) => p.id === id)) {
+      // The index among the projects once the dragged one has left them.
+      const rest = lib.projects.filter((p) => p.id !== id)
+      return moveProj(id, rest.findIndex((p) => p.id === to.id) + (to.place === 'after' ? 1 : 0))
+    }
     const project = lib.projects.find((p) => p.id === to.id)
     if (project) return move(id, project.id, project.songs.length)
     const target = projectOf(lib, to.id)!
@@ -192,7 +220,7 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
     if (editing || !current) return
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault()
-      if (current.kind === 'song') step(current.id, e.key === 'ArrowUp' ? -1 : 1)
+      step(current.id, e.key === 'ArrowUp' ? -1 : 1)
       return
     }
     if (e.altKey || e.ctrlKey || e.metaKey) return
@@ -241,6 +269,9 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
 
   const valid = undo && undo.after === lib
   const openSong = findSong(lib, lib.active)
+  // A drop after an open project with songs is marked under its last song, where the project would end.
+  const lastSong = drop?.place === 'after' && !closed.has(drop.id) ? lib.projects.find((p) => p.id === drop.id)?.songs.at(-1) : undefined
+  const mark = drop && (lastSong ? { id: lastSong.id, place: drop.place } : drop)
   return (
     <>
       <div className="cm-library-actions">
@@ -286,9 +317,13 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
               aria-current={item.id === lib.active ? 'true' : undefined}
               aria-label={editing === item.id ? undefined : item.name}
               tabIndex={item.id === current?.id ? 0 : -1}
-              className={`cm-tree-item${drop?.id === item.id ? ` cm-drop-${drop.place}` : ''}`}
-              title={item.kind === 'song' ? 'Enter to open, F2 to rename, Delete to delete, Alt+Shift+Up/Down or drag to move' : undefined}
-              onPointerDown={item.kind === 'song' ? (e) => onPointerDown(e, item.id) : undefined}
+              className={`cm-tree-item${mark?.id === item.id ? ` cm-drop-${mark.place}` : ''}`}
+              title={
+                item.kind === 'song'
+                  ? 'Enter to open, F2 to rename, Delete to delete, Alt+Shift+Up/Down or drag to move'
+                  : 'Enter to open or close, F2 to rename, Delete to delete, Alt+Shift+Up/Down or drag to move'
+              }
+              onPointerDown={(e) => onPointerDown(e, item.id)}
               onFocus={(e) => e.target === e.currentTarget && setFocus(item.id)}
               onClick={() => {
                 if (editing === item.id || dragged.current) return
@@ -304,6 +339,7 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
                   className="cm-twisty"
                   onClick={(e) => {
                     e.stopPropagation()
+                    if (dragged.current) return
                     focusItem(item.id)
                     setOpen(item.id, closed.has(item.id))
                   }}
@@ -324,7 +360,7 @@ export function LibraryColumn({ lib, onChange }: { lib: Library; onChange: (lib:
         <span>{notice || (openSong && `Open: ${openSong.name}`)}</span>
         {valid && (
           <button type="button" className="cm-link-button" tabIndex={0} onClick={restore}>
-            Undo delete
+            {undo.kind === 'delete' ? 'Undo delete' : 'Undo move'}
           </button>
         )}
       </p>
