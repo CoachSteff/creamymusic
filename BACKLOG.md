@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 162
+next_id: 167
 last_groomed: 2026-12-12
 ---
 
@@ -11,50 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-103 Add, delete and lengthen notes in the piano roll  `P3`
-- Added: 2026-12-12 · source: B-023 worker 261212-wild-pulsar
-- Done when:
-  1. In the piano roll (packages/ui-studio/src/roll/PianoRoll.tsx), a click on an empty cell adds a note and Delete (or Backspace) removes the selected note, each as exactly one B-048 operation and one undo step (Playwright, chromium, firefox, webkit, counting ops via the studio's op log or the code change).
-  2. Dragging a note's right edge lengthens it, and a keyboard equivalent (for example Shift+Right/Left on the selected note) does the same; the result is written as `@` or `_` and parses back to the same roll (vitest round trip on at least 10 patterns with lengths; Playwright for the pointer drag in 3 browsers).
-  3. The B-023 round trip (existing roll tests) still passes and axe reports zero violations on the roll.
-- Notes: sharpened in sprint 261213-plain-comet. Use the existing roll cell model and core `cellNode` (B-114); a `?` step keeps its degrade when lengthened. Brand colours as in docs/design.md.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-wise-aspen · attempt: 1
-
-### B-087 Give each sample a root note so `note` plays it in tune  `P3`
-- Added: 2026-12-12 · source: B-013 worker 261212-windy-cove
-- Done when:
-  1. packages/ui-studio/public/samples/manifest.json carries an optional `root` (MIDI note) per file, with a sound-level fallback, set for both flbass files from their source names (01_c2 -> 36, 08_c3 -> 48); every other sound keeps today's C4 (60) default; the manifest schema/loader tests cover a missing, valid and invalid root.
-  2. `note` on a sample transposes from that root (packages/ui-studio/src/transport/voices.ts and the audio-engine bank), so `s("flbass") note("c3")` renders at its recorded pitch: a vitest on an offline-rendered buffer finds the fundamental within 1 % of 130.81 Hz, and `note("c4")` within 1 % of 261.63 Hz.
-  3. The keyboard (liveVoice) uses the same root, and the service-worker cache name changes with the manifest (scripts/gen-sw-cache.ts) so `npm test` stays green.
-- Notes: sharpened in sprint 261213-plain-comet. Pitch-detect with a plain autocorrelation or FFT peak written in the test; no new dependency.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-fresh-spruce · attempt: 1
-
-### B-151 Give the agent a MIDI send tool  `P4`
-- Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (agent-brain has no MIDI or OSC tool, so B-147's tool criterion had no target)
-- Done when:
-  1. packages/agent-brain/src/tools.ts gains `list_midi_outputs` and `send_midi_note` (output id, note, velocity, duration); an unknown or unplugged (state 'disconnected') id returns an "Error: ..." tool result naming the id (vitest with the fake MIDIAccess, including the adapters contract test).
-  2. The studio host wires both tools to the platform MIDI layer (packages/platform/src/web.ts), and a Playwright test (chromium) with a scripted LLM stub, no paid model, sees the fake MIDI output receive the note-on and the matching note-off.
-  3. The tool descriptions say what each tool does in one plain line, and the agent's system prompt or tool list in docs is updated where tools are listed.
-- Notes: sharpened in sprint 261213-plain-comet. No MIDI output chosen means an error, not a guess (B-148 is the output picker). Desktop shares webMidi, so no desktop change is expected.
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-deft-zenith · attempt: 1
-
-### B-126 Stop the service worker re-downloading app files on a first visit  `P3`
-- Added: 2026-12-13 · source: B-086 worker 261212-strong-cliff (the worker refetches every URL in its cache message, including JS, CSS and the manifest the page already loaded)
-- Done when:
-  1. On a first visit in Chromium e2e (service workers allowed), no app file's body (JS, CSS, index.html, manifest.json) is downloaded twice: every second request for a URL is conditional and answered 304 or served from cache, checked by status and If-None-Match, and the test fails if the worker forces a body (cache 'reload').
-  2. samples/manifest.json is requested once per load, not twice: the page puts the response it fetched into the cache, as it does for sample files, and the worker uses that copy (a test counts manifest requests per load, first and second visit).
-  3. After that first visit, going offline and reloading still opens the studio and plays (the existing offline e2e passes unchanged).
-- Notes: restated by the lead (R24) after worker 261213-amber-wolf measured that the 102 second requests on a first visit are all conditional with no body (Vite's Vary: Origin defeats force-cache), so one request per URL needs a boot change (wait for the worker before loading the app) that costs first-paint time; not worth it for a P3.
-- Notes: sharpened in sprint 261213-plain-comet. B-100 made the worker fill gaps only; on a first visit the cache is empty, so the page's own responses need to reach the cache (for example the fetch handler putting responses once the worker controls, or the page handing over what it has). public/sw.js and src/offline.ts.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-amber-wolf · attempt: 1
 
 ## Ready
 
@@ -340,6 +296,33 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. Pitch bend moves sounding keyboard notes by up to +/-2 semitones and CC1 maps to a documented parameter, with a vitest on the parsing and a fake-MIDI Playwright test that sees the change in the worklet (3 browsers).
 
+### B-162 Let `freq` transpose a sample as `note` does  `P4`
+- Added: 2026-12-13 · source: B-087 worker 261213-fresh-spruce (only `note` moves a sample from its root; `freq` on a bank sound does nothing)
+- Done when:
+  1. `s("flbass") freq(130.81)` renders at 130.81 Hz within 1 % (the B-087 pitch test pattern), and `freq` with `note` on the same event follows one documented precedence (vitest).
+
+### B-163 Show each sample's root note in the sample list and to the agent  `P4`
+- Added: 2026-12-13 · source: B-087 worker 261213-fresh-spruce
+- Done when:
+  1. The agent's list_samples tool reports `root` for sounds that have one (vitest), and the studio's sample list shows it as a note name (Playwright, 3 browsers; axe zero violations).
+
+### B-164 Add a channel argument and an all-notes-off tool to the agent's MIDI tools  `P4`
+- Added: 2026-12-13 · source: B-151 worker 261213-deft-zenith
+- Done when:
+  1. send_midi_note takes an optional channel 1..16 (default 1; anything else is an "Error: ..." result) and a new tool sends all-notes-off (CC123) on an output, vitest with the fake MIDIAccess; the studio host connects MIDI once per run rather than per call.
+
+### B-165 Let keyboard users add a note in the piano roll  `P4`
+- Added: 2026-12-13 · source: B-103 worker 261213-wise-aspen (empty cells are aria-hidden and outside the Tab order, so only a pointer adds a note)
+- Done when:
+  1. A keyboard-only user can add a note at a chosen pitch and step (for example a focusable cursor cell moved with the arrows and Enter or Insert to add), as one B-048 operation, announced to screen readers (Playwright in 3 browsers, axe zero violations).
+
+### B-166 Fix the roll's reasons for patterns it cannot show  `P4`
+- Added: 2026-12-13 · source: B-103 worker 261213-wise-aspen
+- Done when:
+  1. A roll lane over 64 steps (for example `c3*65`) gets a reason that names the roll's real limit, not "the piano roll shows 4, 8 or 16" (grid.ts laneOf), vitest per reason.
+  2. treeToRoll keeps a step's `?` (degrade) on the RollNote, so the roll view hatches it as the grid does (vitest round trip on 5 patterns with `?`).
+  3. Rewriting a lane keeps a weighted rest (`~@2`) as written instead of splitting it into single rests (vitest).
+
 ## Open
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
@@ -510,6 +493,50 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-103 Add, delete and lengthen notes in the piano roll  `P3`
+- Added: 2026-12-12 · source: B-023 worker 261212-wild-pulsar
+- Done when:
+  1. In the piano roll (packages/ui-studio/src/roll/PianoRoll.tsx), a click on an empty cell adds a note and Delete (or Backspace) removes the selected note, each as exactly one B-048 operation and one undo step (Playwright, chromium, firefox, webkit, counting ops via the studio's op log or the code change).
+  2. Dragging a note's right edge lengthens it, and a keyboard equivalent (for example Shift+Right/Left on the selected note) does the same; the result is written as `@` or `_` and parses back to the same roll (vitest round trip on at least 10 patterns with lengths; Playwright for the pointer drag in 3 browsers).
+  3. The B-023 round trip (existing roll tests) still passes and axe reports zero violations on the roll.
+- Notes: sharpened in sprint 261213-plain-comet. Use the existing roll cell model and core `cellNode` (B-114); a `?` step keeps its degrade when lengthened. Brand colours as in docs/design.md.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: core addNote, deleteNote, resizeNote (exported), readLanes reads whole-step lengths as length plus tie cells, rollToTree writes @n, moveNote keeps length; PianoRoll click adds, Delete/Backspace removes, a right-end handle and Shift+Right/Left resize. Lead re-run: vitest pianoroll and pianoroll-edit 140/140 (12-pattern length round trip, `?` kept through resize); e2e/roll.pw.ts 39/39 in 3 browsers (exact op from gridOps, one undo step each, drag); worker: axe piano roll 18/18, 52 vitest and 27 Playwright fail on HEAD~1. Gemini 3.1 Pro: FAIL on one blocker, refuted (gemini CLI expanded `@2`-style weights in the piped diff into file paths; the files hold `c3@2` etc., 0 matches for @packages or @docs); probes 7/7 pass, deleted · commit 10ad792, merge 065ed5f
+
+### B-126 Stop the service worker re-downloading app files on a first visit  `P3`
+- Added: 2026-12-13 · source: B-086 worker 261212-strong-cliff (the worker refetches every URL in its cache message, including JS, CSS and the manifest the page already loaded)
+- Done when:
+  1. On a first visit in Chromium e2e (service workers allowed), no app file's body (JS, CSS, index.html, manifest.json) is downloaded twice: every second request for a URL is conditional and answered 304 or served from cache, checked by status and If-None-Match, and the test fails if the worker forces a body (cache 'reload').
+  2. samples/manifest.json is requested once per load, not twice: the page puts the response it fetched into the cache, as it does for sample files, and the worker uses that copy (a test counts manifest requests per load, first and second visit).
+  3. After that first visit, going offline and reloading still opens the studio and plays (the existing offline e2e passes unchanged).
+- Notes: restated by the lead (R24) after worker 261213-amber-wolf measured that the 102 second requests on a first visit are all conditional with no body (Vite's Vary: Origin defeats force-cache), so one request per URL needs a boot change (wait for the worker before loading the app) that costs first-paint time; not worth it for a P3.
+- Notes: sharpened in sprint 261213-plain-comet. B-100 made the worker fill gaps only; on a first visit the cache is empty, so the page's own responses need to reach the cache (for example the fetch handler putting responses once the worker controls, or the page handing over what it has). public/sw.js and src/offline.ts.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: criteria restated by the lead (R24) after the worker measured that first-visit second requests are all conditional with no body. sw.js reads the manifest from its cache and the fetch handler awaits the manifest's cache write; samples.ts puts the fetched manifest into the worker's cache (also closing a race where neither side stored it). Lead re-run: e2e/first-visit.pw.ts and samples.pw.ts 10 passed, 5 skipped (first-visit is Chromium only; Firefox offline skip existed); worker: fails with put() cache:'reload' (103 bodies) and with HEAD's code (manifest requested 3 times, expected 1). Gemini 3.1 Pro: PASS, 0 findings; probes 10/10 pass, deleted · commit 247886e, merge 6c3658d
+
+### B-151 Give the agent a MIDI send tool  `P4`
+- Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (agent-brain has no MIDI or OSC tool, so B-147's tool criterion had no target)
+- Done when:
+  1. packages/agent-brain/src/tools.ts gains `list_midi_outputs` and `send_midi_note` (output id, note, velocity, duration); an unknown or unplugged (state 'disconnected') id returns an "Error: ..." tool result naming the id (vitest with the fake MIDIAccess, including the adapters contract test).
+  2. The studio host wires both tools to the platform MIDI layer (packages/platform/src/web.ts), and a Playwright test (chromium) with a scripted LLM stub, no paid model, sees the fake MIDI output receive the note-on and the matching note-off.
+  3. The tool descriptions say what each tool does in one plain line, and the agent's system prompt or tool list in docs is updated where tools are listed.
+- Notes: sharpened in sprint 261213-plain-comet. No MIDI output chosen means an error, not a guess (B-148 is the output picker). Desktop shares webMidi, so no desktop change is expected.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: agent-brain tools list_midi_outputs and send_midi_note (velocity 100, duration 0.5 s default; note-off scheduled with the note-on); StudioHost.midi() wired App -> LivePanel -> runStudioAgent; MCP leaves both out; docs/prd.md 4.1 lists them. Lead re-run: vitest agent-brain 31/31 incl. adapters contract (10-tool wire set for 5 providers); e2e/agent-midi.pw.ts 3/3 browsers with the scripted stub fixture openai-midi.json (fake output gets 0x90 60 96 then 0x80 60 0; unknown and unplugged ids error with the id). Gemini 3.1 Pro: FAIL on one finding, refuted (the contract test checks the full tool set on every provider and passes; its fixtures are real provider recordings, so adding a MIDI one needs a paid model run, outside the item); probes 7/7 pass, deleted · commit e16ffd8, merge 7aee6d5
+
+### B-087 Give each sample a root note so `note` plays it in tune  `P3`
+- Added: 2026-12-12 · source: B-013 worker 261212-windy-cove
+- Done when:
+  1. packages/ui-studio/public/samples/manifest.json carries an optional `root` (MIDI note) per file, with a sound-level fallback, set for both flbass files from their source names (01_c2 -> 36, 08_c3 -> 48); every other sound keeps today's C4 (60) default; the manifest schema/loader tests cover a missing, valid and invalid root.
+  2. `note` on a sample transposes from that root (packages/ui-studio/src/transport/voices.ts and the audio-engine bank), so `s("flbass") note("c3")` renders at its recorded pitch: a vitest on an offline-rendered buffer finds the fundamental within 1 % of 130.81 Hz, and `note("c4")` within 1 % of 261.63 Hz.
+  3. The keyboard (liveVoice) uses the same root, and the service-worker cache name changes with the manifest (scripts/gen-sw-cache.ts) so `npm test` stays green.
+- Notes: sharpened in sprint 261213-plain-comet. Pitch-detect with a plain autocorrelation or FFT peak written in the test; no new dependency.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: manifest.json `root` per file with sound fallback (flbass 36 and 48); audio-engine bank.ts validates roots and records non-60 ones in BankIndex.roots; bankVoice shifts note by 60-root, used by voice(), liveVoice() and the CLI render; sw.js cache name regenerated. Lead re-run: vitest bank, pitch, samples, sw 38/38 (flbass note 48 measured 130.18 Hz, 0.48 % off; note 60 and liveVoice within 1 %); typecheck 0; worker: new tests fail on HEAD (bank 6, pitch 4/4). Gemini 3.1 Pro: PASS, 0 findings; probes 10/10 pass, deleted · commit 74feef2, merge cd28299
+
 ### B-115 Let the arp rate knob reach fractional rates  `P3`
 - Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
 - Done when:
