@@ -1,13 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // B-017: the docked layout, its splitters, persistence, themes and footer.
+// B-210: no Agent column until the agent chat is built, and no Timeline panel (Arrange is the timeline).
 
 const tools = [
   ['Piano roll', 'panel-piano-roll'],
   ['Mixer', 'panel-mixer'],
-  ['Timeline', 'panel-timeline'],
 ] as const
-const panelIds = ['panel-code', 'panel-chat', 'panel-piano-roll', 'panel-mixer', 'panel-timeline']
+const panelIds = ['panel-code', 'panel-library', 'panel-piano-roll', 'panel-mixer']
 
 async function box(l: Locator) {
   const b = await l.boundingBox()
@@ -32,13 +32,13 @@ test.beforeEach(async ({ page }) => {
   await page.reload()
 })
 
-test('1. a first load shows only code and agent chat; the Panels control opens and hides each tool panel', async ({ page }) => {
+test('1. a first load shows only the code; the Panels control opens and hides each tool panel', async ({ page }) => {
   await expect(page.getByTestId('panel-code')).toBeVisible()
-  await expect(page.getByTestId('panel-chat')).toBeVisible()
+  await expect(page.getByTestId('panel-chat')).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Code', exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Agent', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Agent', exact: true })).toHaveCount(0)
   for (const [, id] of tools) await expect(page.getByTestId(id)).toHaveCount(0)
-  await expect(page.locator('.cm-panel')).toHaveCount(2)
+  await expect(page.locator('.cm-panel')).toHaveCount(1)
 
   const view = page.getByRole('group', { name: 'Panels' })
   for (const [name, id] of tools) {
@@ -55,27 +55,27 @@ test('1. a first load shows only code and agent chat; the Panels control opens a
   await page.getByRole('button', { name: 'Hide mixer' }).click()
   await expect(page.getByTestId('panel-mixer')).toHaveCount(0)
   await expect(view.getByRole('button', { name: 'Mixer' })).toHaveAttribute('aria-pressed', 'false')
-  await view.getByRole('button', { name: 'Timeline' }).click()
-  await expect(page.locator('.cm-panel')).toHaveCount(2)
-  // Chrome stays comfort density; code and chat are not dense.
+  await expect(page.locator('.cm-panel')).toHaveCount(1)
+  // Chrome stays comfort density; the code is not dense.
   await expect(page.getByTestId('panel-code')).not.toHaveClass(/\bdense\b/)
-  await expect(page.getByTestId('panel-chat')).not.toHaveClass(/\bdense\b/)
 })
 
 test('2. splitters are separators that resize with arrow keys and by dragging', async ({ page }) => {
   await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Mixer' }).click()
+  await page.getByRole('button', { name: 'Show library' }).click()
 
-  const chatSep = page.getByRole('separator', { name: 'Resize agent chat' })
-  await expect(chatSep).toHaveAttribute('aria-orientation', 'vertical')
-  await expect(chatSep).toHaveAttribute('aria-valuenow', '360')
-  await chatSep.focus()
+  // The library's splitter sits after it, so ArrowRight grows it.
+  const librarySep = page.getByRole('separator', { name: 'Resize library' })
+  await expect(librarySep).toHaveAttribute('aria-orientation', 'vertical')
+  await expect(librarySep).toHaveAttribute('aria-valuenow', '240')
+  await librarySep.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(librarySep).toHaveAttribute('aria-valuenow', '256')
   await page.keyboard.press('ArrowLeft')
-  await expect(chatSep).toHaveAttribute('aria-valuenow', '376')
-  await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('ArrowRight')
-  await expect(chatSep).toHaveAttribute('aria-valuenow', '344')
+  await page.keyboard.press('ArrowLeft')
+  await expect(librarySep).toHaveAttribute('aria-valuenow', '224')
   await page.keyboard.press('Home')
-  await expect(chatSep).toHaveAttribute('aria-valuenow', '240')
+  await expect(librarySep).toHaveAttribute('aria-valuenow', '180')
 
   const mixerSep = page.getByRole('separator', { name: 'Resize mixer' })
   await expect(mixerSep).toHaveAttribute('aria-orientation', 'horizontal')
@@ -84,10 +84,10 @@ test('2. splitters are separators that resize with arrow keys and by dragging', 
   await page.keyboard.press('ArrowUp')
   expect((await box(page.getByTestId('panel-mixer'))).height).toBeCloseTo(mixerBefore + 16, 0)
 
-  const chatBefore = (await box(page.getByTestId('panel-chat'))).width
-  await drag(page, chatSep, -120, 0)
-  const chatAfter = (await box(page.getByTestId('panel-chat'))).width
-  expect(chatAfter - chatBefore).toBeGreaterThanOrEqual(50)
+  const libraryBefore = (await box(page.getByTestId('panel-library'))).width
+  await drag(page, librarySep, 120, 0)
+  const libraryAfter = (await box(page.getByTestId('panel-library'))).width
+  expect(libraryAfter - libraryBefore).toBeGreaterThanOrEqual(50)
 
   const mixerMid = (await box(page.getByTestId('panel-mixer'))).height
   await drag(page, mixerSep, 0, -80)
@@ -97,7 +97,8 @@ test('2. splitters are separators that resize with arrow keys and by dragging', 
 test('3. open panels and every size survive a reload', async ({ page }) => {
   const view = page.getByRole('group', { name: 'Panels' })
   await view.getByRole('button', { name: 'Piano roll' }).click()
-  await drag(page, page.getByRole('separator', { name: 'Resize agent chat' }), -90, 0)
+  await page.getByRole('button', { name: 'Show library' }).click()
+  await drag(page, page.getByRole('separator', { name: 'Resize library' }), 90, 0)
   await drag(page, page.getByRole('separator', { name: 'Resize piano roll' }), 0, -60)
   await view.getByRole('button', { name: 'Mixer' }).click()
   await drag(page, page.getByRole('separator', { name: 'Resize mixer' }), 0, 40)
@@ -115,7 +116,7 @@ test('3. open panels and every size survive a reload', async ({ page }) => {
   await expect(page.getByTestId('panel-mixer')).toBeVisible()
   const after = await measure()
 
-  expect(Object.keys(after).filter((k) => after[k])).toEqual(['panel-code', 'panel-chat', 'panel-piano-roll', 'panel-mixer'])
+  expect(Object.keys(after).filter((k) => after[k])).toEqual(['panel-code', 'panel-library', 'panel-piano-roll', 'panel-mixer'])
   for (const id of panelIds) {
     if (!before[id]) {
       expect(after[id]).toBeNull()

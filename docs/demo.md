@@ -35,8 +35,7 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
   Step grid, Piano roll, Arpeggiator, Keyboard) at the top right of the canvas.
 - **Say:** one line of code is a bar of music. The commas stack three layers that play together: four bass drums,
   a hi-hat between them, a snare on beats 2 and 4. The other tabs hold the rest of the song.
-- **Fragile:** the Agent column on the right says "The agent chat is not built yet." and lists browser
-  capabilities. Do not point at it; say the agent comes later if asked (findings F-01, F-02).
+- **Note:** there is no Agent column until the agent chat is built (B-210); say the agent comes later if asked.
 
 ### 2. First sound (20 s)
 
@@ -124,16 +123,14 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 
 - **Do:** click **Stop**. Click **About** in the footer, then **Close**.
 - **Audience sees:** "An agent-first algorithmic music workstation", MIT, free and open source, with the GitHub
-  link.
+  link; under "This browser", what this browser can do (MIDI, saving, offline, audio) in plain words.
 - **Fragile:** About opens in the top-left corner, not centred (F-15).
 
 ## Left out, and why
 
-- **The agent.** The studio's agent chat is not built ("The agent chat is not built yet."), so nothing in the
-  studio shows it. Do not demo it.
-- **Timeline** (in the Panels group). It shows a placeholder that names a backlog item (F-03). Arrange is the
-  timeline; never click Timeline.
-- **Show MIDI outputs** in the Agent column. Without a MIDI permission it says "MIDI could not start." (F-25).
+- **The agent.** The studio's agent chat is not built, so the studio hides its column (B-210). Do not demo it.
+- **Show MIDI outputs**, in About under "This browser". Without a MIDI permission it says "MIDI could not start."
+  (F-25).
 - **Opening every panel at once.** At 1280x720 the code panel, with Play and Stop, disappears (F-26).
 - **The arpeggiator.** It works, and the Chords tab opens in it (Code, Chords, then Arpeggiator), but it adds a
   minute without adding a new idea. Show it only if there is time.

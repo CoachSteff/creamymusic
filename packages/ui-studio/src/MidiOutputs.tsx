@@ -15,6 +15,7 @@ export async function listMidiOutputs(platform: Platform): Promise<string[]> {
  * button goes; the focus moves to the list it revealed.
  *
  * B-111: a failed MIDI start says so and offers Restart MIDI (midi-restart.tsx, shared with the keyboard panel).
+ * B-210: it sits in the About dialog, under "This browser".
  */
 export function MidiOutputs({ platform, reload = confirmReload }: { platform: Platform; reload?: () => void }) {
   const [outputs, setOutputs] = useState<string[]>()
@@ -44,8 +45,8 @@ export function MidiOutputs({ platform, reload = confirmReload }: { platform: Pl
   }
 
   return (
-    <section aria-label="MIDI outputs" className="mt-6">
-      <h2 className="text-lg font-semibold">MIDI outputs</h2>
+    <section aria-label="MIDI outputs" className="mt-2">
+      <h4>MIDI outputs</h4>
       {!outputs && !error?.restart && (
         <button type="button" className="mt-2 underline" onClick={() => void load()}>
           Show MIDI outputs

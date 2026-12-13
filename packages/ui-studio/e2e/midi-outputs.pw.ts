@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openStudio } from './studio-page.ts'
+import { openAbout, openStudio } from './studio-page.ts'
 
 // B-138: the MIDI outputs list follows outputs plugged in or removed after it is shown, from `statechange`, as the
 // keyboard's inputs do (B-122). A fake MIDIAccess; window.plugOutput(id, name, connected) adds or removes an output
@@ -32,6 +32,7 @@ test('the MIDI outputs list follows plugging and unplugging, with no Refresh', a
     page.evaluate(([f, i, n, o]) => (window as unknown as Fakes)[f](i, n, o), [fn, id, name, on] as const)
 
   await openStudio(page)
+  await openAbout(page)
   const section = page.getByRole('region', { name: 'MIDI outputs' })
   await section.getByRole('button', { name: 'Show MIDI outputs' }).click()
   const list = page.getByTestId('midi-outputs')

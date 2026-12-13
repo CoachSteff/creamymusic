@@ -32,6 +32,7 @@ function storage(): Storage | undefined {
 // `editor` fills the Code panel; it defaults to the live code editor (B-008). The step grid (B-022), the piano
 // roll (B-023) and the arpeggiator (B-077) edit the same code through `live`; the keyboard (B-078) plays through it, and the mixer (B-033) edits and meters its tracks. The library (B-075) holds the songs;
 // the editor shows the open one. The canvas shows one view of the open song (B-076), chosen per song.
+// No agent chat yet, so no Agent column (B-210); what this browser can do and its MIDI outputs are in About.
 export function App({ platform = defaultPlatform(), editor }: { platform?: Platform; editor?: ReactNode }) {
   const [live] = useState(() => new LiveCode())
   const [loaded] = useState<Library>(() => loadLibrary(storage(), INITIAL, plainStart() ? undefined : starterLibrary))
@@ -91,9 +92,8 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
         )
       }
       tools={{ grid: <StepGrid live={live} />, pianoRoll: <PianoRoll live={live} />, arp: <ArpPanel live={live} />, keys: <KeysPanel live={live} platform={platform} />, mixer: <MixerPanel live={live} /> }}
-      chat={
+      about={
         <>
-          <p className="cm-soft">The agent chat is not built yet.</p>
           <Capabilities platform={platform} />
           <MidiOutputs platform={platform} />
         </>
