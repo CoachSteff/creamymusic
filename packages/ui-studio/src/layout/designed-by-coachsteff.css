@@ -21,6 +21,15 @@
     outline: revert-layer;
     box-shadow: revert-layer;
   }
+  /* The self-hosted fonts register as "Inter Variable" and "Fraunces Variable" (B-248 part A); the package's stacks
+     name "Inter" and "Fraunces", which this page does not load. Where a package rule sets a family, the studio's
+     stacks (the package's, with the self-hosted name first) take its place, so the fonts shown are the ones loaded. */
+  .cm-studio :is(h1, h2, h3, .brand__name, .empty strong):not(.cm-panel-body *, .panel__head h2, .drawer__head h2) {
+    font-family: var(--cm-font-display);
+  }
+  .cm-studio :is(.btn, .kbd, .panel__head h2, .drawer__head h2) {
+    font-family: var(--cm-font-body);
+  }
   /* The canvas is the studio's working panel, so its fields take the package's panel field size (.panel .input). */
   .cm-live .input {
     padding: 8px 10px;

@@ -383,7 +383,11 @@ Exceptions, each with its reason:
 6. **The tempo field** is 5rem wide; the package's `.input` fills its row.
 7. **The font's name.** The self-hosted fonts register as "Inter Variable" and "Fraunces Variable"
    (`@fontsource-variable`), and the studio puts those names in front of the package's stacks (B-248 part A); the
-   templates load the same files under the package's names. The spec drops that one leading name before comparing.
+   templates load the same files under the package's names. The spec checks that the studio names the self-hosted
+   font first and then drops that one name before comparing. The package's own rules that set a family (`h1`–`h3`,
+   `.btn`, `.panel__head h2` and the rest) name only "Inter" and "Fraunces", which the studio does not load, so
+   `designed-by-coachsteff.css` gives those elements `--cm-font-display` or `--cm-font-body`: the same stacks with
+   the self-hosted name first (`e2e/fonts.pw.ts` checks the title; the parity spec checks every pair it compares).
 
 `<html>` also carries the package's `data-theme` (`light`, or `dark` for dark and stage), set with the theme's class
 (`src/layout/theme.ts`), because the package keys its dark menu and dialog shadow on it.

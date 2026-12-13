@@ -73,7 +73,11 @@ const styleOf = (page: Page, selector: string) =>
  */
 function compare(t: Record<string, string>, s: Record<string, string>) {
   const out: string[] = []
-  s = { ...s, 'font-family': s['font-family']!.replace(/^"?(Inter|Fraunces) Variable"?, /, '') }
+  // The family the template names first must be the self-hosted one in the studio, or it would not load there.
+  const first = t['font-family']!.match(/^"?(Inter|Fraunces)"?,/)?.[1]
+  const own = first && new RegExp(`^"?${first} Variable"?, `)
+  if (own && !own.test(s['font-family']!)) out.push(`font-family: studio does not name "${first} Variable" first: ${s['font-family']}`)
+  s = { ...s, 'font-family': own ? s['font-family']!.replace(own, '') : s['font-family']! }
   for (const p of PROPS) {
     const side = p.match(/^border-(top|right|bottom|left)-color$/)?.[1]
     if (side && t[`border-${side}-width`] === '0px' && s[`border-${side}-width`] === '0px') continue
