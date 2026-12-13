@@ -52,6 +52,12 @@ export type ParseOptions = {
   seed?: number;
 };
 
+/**
+ * The most steps one sequence may hold, counting copies made by '!' (B-099). A larger count fails with a
+ * MiniSyntaxError instead of building a huge tree or overflowing the call stack.
+ */
+export const MAX_STEPS = 4096;
+
 type Step = { node: PatternNode; weight: RationalString; start: number; end: number };
 
 const isSpace = (c: number) => c === 32 || c === 9 || c === 10 || c === 13;
@@ -173,6 +179,8 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
     return { id: id(), type: 'slow', span: stepsSpan(steps), factor: total.toString(), child: seq };
   };
 
+  const tooManySteps = `a sequence can have at most ${MAX_STEPS} steps`;
+
   // layer := group ('.' group)*; group := (step | '_' | '!')+
   const parseLayer = (close: string | undefined): Step[][] => {
     const groups: Step[][] = [];
@@ -184,6 +192,7 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
       if (c === ']' || c === '>') fail(`unexpected "${c}"`);
       if ((c === '_' || c === '!' || c === '.') && standalone(pos)) {
         if (!steps.length) fail(`"${c}" needs a step before it`);
+        if (c === '!' && steps.length >= MAX_STEPS) fail(tooManySteps);
         pos++;
         const last = steps[steps.length - 1];
         if (c === '_') last.weight = parseRational(last.weight).add(parseRational('1')).toString();
@@ -194,7 +203,10 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
         }
         continue;
       }
-      steps.push(...parseStep());
+      const stepAt = pos;
+      const made = parseStep();
+      if (steps.length + made.length > MAX_STEPS) fail(tooManySteps, stepAt);
+      for (const s of made) steps.push(s);
     }
     if (!steps.length) fail(groups.length ? '"." needs a step after it' : 'empty sequence');
     groups.push(steps);
@@ -269,13 +281,16 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
         pos++;
         weight = readPositive('the "@" weight');
       } else if (c === '!') {
+        const bang = pos;
         pos++;
         if (isDigit(at())) {
           const s = pos;
           const n = readInt('the "!" count');
           if (n < 1) fail('the "!" count must be at least 1', s);
+          if (n > MAX_STEPS) fail(`the "!" count must be at most ${MAX_STEPS}`, s);
           copies = n;
-        } else copies++;
+        } else if (copies >= MAX_STEPS) fail(tooManySteps, bang);
+        else copies++;
       } else if (c === '^') {
         const open = pos;
         pos++;
