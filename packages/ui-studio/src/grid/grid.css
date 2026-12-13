@@ -116,3 +116,21 @@
 .cm-canvas-view .cm-cell {
   height: var(--cm-touch);
 }
+/* The rows of a sound the grid cannot edit at one place (B-216): drawn like steps, but not buttons. */
+.cm-grid-fixed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cm-cell-fixed {
+  border-style: dashed;
+  cursor: default;
+}
+.cm-cell-fixed:hover {
+  border-color: var(--cm-fg-faint);
+}
+.cm-cell-fixed[data-on] {
+  border-style: solid;
+  background: var(--cm-fg);
+  border-color: var(--cm-fg);
+}

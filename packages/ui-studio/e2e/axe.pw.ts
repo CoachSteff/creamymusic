@@ -20,7 +20,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange', 'canvas arrange new', 'canvas arpeggiator empty', 'canvas piano roll empty', 'piano roll empty', 'new tab'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange', 'canvas arrange new', 'canvas arpeggiator empty', 'canvas piano roll empty', 'piano roll empty', 'new tab', 'canvas step grid read-only rows'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page, browserName }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -65,6 +65,14 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
             tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"c3 e3 g3, c2 g2"' : `"bd*${n}"` })),
           }))
           localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { grid: true, pianoRoll: true } }))
+        })
+      // B-216: hh at two step counts, its rows drawn read only under the editable ones.
+      if (panels === 'canvas step grid read-only rows')
+        await page.evaluate(() => {
+          localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+            active: 't2',
+            tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"bd hh sd hh, ~ cp bd cp, hh*8"' : `"bd*${n}"` })),
+          }))
         })
       // B-136: a ? on a whole row, with its amount on the grid's row headers and under the piano roll.
       if (panels === 'row chance')
@@ -203,7 +211,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await expect(page.locator('.cm-placeholder')).toBeVisible()
         await expect(page.locator('.cm-content')).toBeFocused()
       }
-      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange', 'canvas arpeggiator empty': 'Arpeggiator', 'canvas piano roll empty': 'Piano roll' }[panels as string]
+      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange', 'canvas arpeggiator empty': 'Arpeggiator', 'canvas piano roll empty': 'Piano roll', 'canvas step grid read-only rows': 'Step grid' }[panels as string]
       if (canvasView) {
         await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
         await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()
@@ -211,6 +219,10 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         if (panels === 'canvas piano roll') await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
         if (panels === 'canvas arpeggiator empty') await expect(page.getByTestId('arp-empty')).toBeVisible()
         if (panels === 'canvas piano roll empty') await expect(page.getByTestId('roll-empty')).toBeVisible()
+        if (panels === 'canvas step grid read-only rows') {
+          await expect(page.getByTestId('grid-readonly-rows')).toBeVisible()
+          await page.getByRole('button', { name: 'bd, step 1 of 4', exact: true }).focus()
+        }
         if (panels === 'canvas arrange') {
           await expect(page.getByRole('button', { name: 'Mute Track 1' })).toHaveAttribute('aria-pressed', 'true')
           await expect(page.getByRole('button', { name: /^t9 \(missing\)/ })).toBeVisible()
