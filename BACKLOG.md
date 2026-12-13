@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 160
+next_id: 162
 last_groomed: 2026-12-12
 ---
 
@@ -11,17 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-125 Add velocity and sustain pedal to the keyboard  `P3`
-- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
-- Done when:
-  1. Velocity: a fake-MIDI note-on at velocity 32 sounds quieter than at 127 (worklet peak ratio below 0.5 in Playwright, 3 browsers); the scaling already exists (KeysPanel.tsx:214, voices.ts:44), so this pins it.
-  2. Sustain: with CC64 >= 64 a released MIDI note keeps sounding (`liveNotes()` has no off, aria-pressed false) until CC64 < 64 releases it; a note still physically held when the pedal lifts keeps sounding (vitest on the hold logic and a fake-MIDI Playwright test, 3 browsers).
-  3. Stop clears sustained notes as well (B-121 behaviour holds: liveNotes() empty, peak 0).
-- Notes: sharpened in sprint 261213-steady-swan. MIDI input reaches KeysPanel.tsx:214; check the platform MIDI message parser passes control changes through. Fake MIDI as in the existing keys.pw.ts MIDI test.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-tall-glacier · attempt: 1
 
 ### B-115 Let the arp rate knob reach fractional rates  `P3`
 - Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
@@ -337,6 +326,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. After switching songs A, B, A, the "Undo close" notice for A's last closed tab is shown again, or the notice is documented as intentionally one-shot in the hand-back (Playwright, 3 browsers); deleting a song drops its ClosedTabs stack (vitest).
 
+### B-160 Let a sustain key hold the on-screen and computer-key notes  `P4`
+- Added: 2026-12-13 · source: B-125 worker 261213-tall-glacier (the sustain pedal applies only to MIDI input; on-screen keys, the A row and Space/Enter ignore it)
+- Done when:
+  1. A documented key (for example a held Shift, shown in the keyboard's help text) sustains notes from the on-screen keys and computer keys exactly as CC64 does for MIDI, with the B-125 rules (a still-held note sounds on; Stop clears), Playwright in 3 browsers.
+
+### B-161 Respond to pitch bend and the mod wheel on MIDI input  `P4`
+- Added: 2026-12-13 · source: B-125 worker 261213-tall-glacier (parseMidi now reads control changes but pitch bend and CC1 do nothing)
+- Done when:
+  1. Pitch bend moves sounding keyboard notes by up to +/-2 semitones and CC1 maps to a documented parameter, with a vitest on the parsing and a fake-MIDI Playwright test that sees the change in the worklet (3 browsers).
+
 ## Open
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
@@ -507,6 +506,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-125 Add velocity and sustain pedal to the keyboard  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
+- Done when:
+  1. Velocity: a fake-MIDI note-on at velocity 32 sounds quieter than at 127 (worklet peak ratio below 0.5 in Playwright, 3 browsers); the scaling already exists (KeysPanel.tsx:214, voices.ts:44), so this pins it.
+  2. Sustain: with CC64 >= 64 a released MIDI note keeps sounding (`liveNotes()` has no off, aria-pressed false) until CC64 < 64 releases it; a note still physically held when the pedal lifts keeps sounding (vitest on the hold logic and a fake-MIDI Playwright test, 3 browsers).
+  3. Stop clears sustained notes as well (B-121 behaviour holds: liveNotes() empty, peak 0).
+- Notes: sharpened in sprint 261213-steady-swan. MIDI input reaches KeysPanel.tsx:214; check the platform MIDI message parser passes control changes through. Fake MIDI as in the existing keys.pw.ts MIDI test.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: parseMidi returns CCs; pure Sustain class in keys/keyboard.ts; KeysPanel holds released MIDI notes while CC64 >= 64 per input and channel, lifts only sustained ones, Stop/unplug/unmount clear them; velocity scaling pinned. Lead re-run: `npx vitest run src/keys` 10/10; `npx playwright test e2e/keys.pw.ts -g 'velocity|sustain' --repeat-each=5` 45/45 in 3 browsers at load 15 (velocity peak ratio 0.25; level() reads a continuously sustained tone, not sparse hits); worker: all 3 new e2e and the vitest fail on HEAD. Gemini 3.1 Pro: PASS, 0 findings, probes 11/11, deleted. Follow-ups B-160, B-161 · commit f62a2a8, merge ac9aeda
+
 ### B-112 Keep the closed-tabs stack per song  `P3`
 - Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
 - Done when:
