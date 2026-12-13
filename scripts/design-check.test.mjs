@@ -40,6 +40,6 @@ describe('scripts/design-check.mjs version guard (B-240)', () => {
   it('generates when the pin matches the installed version', () => {
     const r = scratch('github:CoachSteff/designed-by-coachsteff#v2.0.0')(['--app-css']);
     expect(r.status).toBe(0);
-    expect(r.stdout).toContain('--cm-ds-radius-md: 10px;');
+    expect(r.stdout).toContain('--cm-bg: var(--color-paper);');
   });
 });

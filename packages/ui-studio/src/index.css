@@ -1,6 +1,11 @@
-/* B-240: the design-system tokens from the pinned package, in the lowest layer, so Tailwind's theme variables and
-   every token the studio sets itself win over a package token of the same name. */
-@import "@coachsteff/designed-by-coachsteff/tokens/variables.css" layer(designed-by-coachsteff);
+/* B-248: the design system as its README prescribes for a Tailwind v4 app. variables.css sits outside Tailwind's
+   layers, so the package's values win over Tailwind's theme variables of the same name (--radius-*, --text-*,
+   --shadow-*); theme.css maps Tailwind onto the package; Inter and Fraunces are self-hosted from @fontsource.
+   The studio's own --cm-* tokens (theme/tokens.css) point at the package and add only what it has no rule for. */
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
+@import "@coachsteff/designed-by-coachsteff/tokens/variables.css";
+@import "@coachsteff/designed-by-coachsteff/tokens/theme.css";
 @import "./theme/tokens.css";
 @import "./layout/layout.css";
