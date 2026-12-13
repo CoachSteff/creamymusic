@@ -18,8 +18,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. Play, Stop and sample-loading changes are announced politely by a screen reader (a role=status or aria-live region that the test sees update), and at 900x360 a keyboard-only user can read the full status text (for example a focusable status with the text in an accessible description, or no truncation of the part that matters); Playwright in 3 browsers, axe zero violations, and status-line.pw.ts still passes.
 - Notes: sharpened in sprint 261213-lively-glass (sprint 18). The status span is in packages/ui-studio/src/editor/LivePanel.tsx (B-170 truncates it). A polite live region must not announce every playhead tick: only state changes (playing, stopped, samples loading/loaded/failed). Prefer showing the full text on focus or in a visible expanded form over a tabIndex on a non-interactive span if axe objects. Brand colours as in docs/design.md.
 - Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-true-crow · attempt: 1
+- Sprint: 261213-light-coast · worker: 261213-true-crow · attempt: 2
 - Gate pending: Gemini 402 since 08:09 (review done: FAIL on 1 finding, refuted by the lead because status-line.pw.ts passes 12/12 in 3 browsers; probes not run). Lead re-run of the criterion: status-line.pw.ts 12/12 in 3 browsers on b182 (c237869); worker: axe incl. 'status focused' zero violations. Needs: Gemini probes, then merge.
+- Review gpt-6.2-astra (261213-quick-sunset, c237869): FAIL, 1 finding (1 confirmed: a loading -> ready change is announced only as "Stopped", nothing says the samples are available), probes 2/3. Sent back, attempt 2.
 
 ### B-035 Add the arrangement timeline  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -30,8 +31,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-lively-glass (sprint 18). Expert gap: a DAW arranger snaps to bars, shows clip names, and lets keyboard users move clips. Engine and tree changes are clean-room (docs/clean-room.md): design the arrangement node from first principles in packages/core (schema v1 extension through the documented allow-list and validator generation, gen:validators and gen:allowlist as B-033 did). Mute/solo on track headers may reuse ^mute and ^solo (approved names). Keep the first version small: no clip resizing beyond whole bars, no automation.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-alert-cherry · attempt: 1
+- Sprint: 261213-light-coast · worker: 261213-alert-cherry · attempt: 2
 - Gate pending: Gemini 402 since 08:09 (review not done, probes not run). Lead re-run of the criteria on b035 (49f43a0): vitest core and mini arrange.test.ts plus ui-studio views 20/20; e2e arrange.pw.ts and views.pw.ts 27/27 in 3 browsers; axe 'canvas arrange' 9/9, zero violations; typecheck 0; licences 311/0. Worker: 8 unit and 7 chromium e2e fail without the fix. Note for the reviewer: Arrange takes view slot 2, so Ctrl/Cmd+2..6 shift by one (Keyboard is now Cmd+6). Needs: Gemini review and probes, then merge (it was cut from e288566; expect axe.pw.ts and views conflicts with B-182 and B-032).
+- Review gpt-6.2-astra (261213-alert-fern, 49f43a0): FAIL, 3 findings (3 confirmed: recycled tab ids retarget clips; a clip outside a track passes validation; a 129+ char ref parses), probes 3/7. Sent back, attempt 2.
 
 ### B-032 Prepare the open-source release files  `P3`
 - Added: 2026-12-12 · source: Steff (free open-source repo)
@@ -45,8 +47,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-lively-glass (sprint 18). Nothing outward-facing: write the files only, publish nothing. README and CONTRIBUTING exist; add CODE_OF_CONDUCT (Contributor Covenant 2.1 text is CC-BY-4.0: cite it) and SECURITY.md (report by email to the address Steff uses for the repo is unknown: say 'open a private security advisory on GitHub' instead of inventing an address). Generate docs/third-party.md from `npm run licences` data with a script so it can be rerun; the About page is a new panel or dialog in ui-studio showing MIT and github.com/CoachSteff/creamymusic, axe zero violations.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-young-sapphire · attempt: 1
+- Sprint: 261213-light-coast · worker: 261213-young-sapphire · attempt: 2
 - Gate pending: Gemini 402 since 08:09 (review not done, probes not run). Lead re-run of the criteria: `npm run licences` 311/0, `npm run third-party -- --check` exit 0, e2e/about.pw.ts 6/6 in 3 browsers on b032 (fea9850). Needs: Gemini review and probes, then merge.
+- Review gpt-6.2-astra (261213-true-reed, fea9850): FAIL, 3 findings (3 confirmed: third-party report can PASS while the audit fails; v1 lockfile gives an empty passing report; About links dead in Electron), probes 2/5. Sent back, attempt 2.
 
 ## Ready
 
