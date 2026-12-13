@@ -22,7 +22,7 @@ import type { ClosedTabs, TabsState } from '../tabs/model.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 import { editedText, samplesJustLoaded, statusText, type Edited } from './status.ts'
-import { isTextField, modKey, transportKey } from './shortcuts.ts'
+import { isTextField, modalOpen, modKey, transportKey } from './shortcuts.ts'
 import { runStudioAgent } from '../agent/host.ts'
 import { runOutOfHistory, songWrite } from '../tabs/write.ts'
 import { refKey, tabResolver, type TabLookup, type TabResolver } from '../arrange/resolve.ts'
@@ -293,12 +293,13 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
 
   // Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops from every view (B-212). The code editor handles them itself, and
   // a text field keeps its own keys. Prevented here, so the key does not also click or toggle what has the focus.
+  // With a modal open they do nothing (B-224): the page behind it is inert, and the key does not click Close either.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const action = transportKey(e)
       if (!action || e.defaultPrevented || isTextField(e.target)) return
       e.preventDefault()
-      if (e.repeat) return
+      if (e.repeat || modalOpen()) return
       if (action === 'play') run(code.current)
       else stop()
     }

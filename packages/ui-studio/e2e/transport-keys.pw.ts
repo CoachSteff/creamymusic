@@ -120,6 +120,42 @@ test('a text field keeps its own Cmd/Ctrl+Enter', async ({ page }) => {
   await expect(play(page)).toHaveAttribute('aria-pressed', 'false')
 })
 
+// B-224: a modal leaves the page behind it inert, so the shortcuts do nothing to the transport while it is open,
+// and work again once it closes.
+test('with the About dialog open, Cmd/Ctrl+Enter and Cmd/Ctrl+. leave the transport alone; closed, they work', async ({ page }) => {
+  await fresh(page, '"bd hh sd hh"')
+  const about = page.getByRole('contentinfo').getByRole('button', { name: 'About' })
+  const dialog = page.getByRole('dialog', { name: 'About Creamymusic' })
+
+  await about.click()
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await page.waitForTimeout(300)
+  expect(await playing(page)).toBe(false)
+  await expect(play(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(play(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => playing(page)).toBe(true)
+  await about.click()
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+.')
+  await page.waitForTimeout(300)
+  expect(await playing(page)).toBe(true)
+  await expect(play(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await page.keyboard.press('ControlOrMeta+.')
+  await expect(play(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(() => playing(page)).toBe(false)
+  await playsAndStops(page)
+})
+
 test('while the code differs from what plays, a note says so; Cmd/Ctrl+Enter sends it and the note goes', async ({ page }) => {
   await fresh(page, '"bd hh sd hh"')
   await expect(note(page)).toHaveCount(0)

@@ -48,12 +48,12 @@ export function MidiOutputs({ platform, reload = confirmReload }: { platform: Pl
     <section aria-label="MIDI outputs" className="mt-2">
       <h4>MIDI outputs</h4>
       {!outputs && !error?.restart && (
-        <button type="button" className="mt-2 underline" onClick={() => void load()}>
+        <button type="button" className="mt-2 cm-link-button" onClick={() => void load()}>
           Show MIDI outputs
         </button>
       )}
       {error && <p role="alert">{error.message}</p>}
-      {error?.restart && <RestartMidi onClick={() => void load(true)} />}
+      {error?.restart && <RestartMidi className="mt-2 cm-link-button" onClick={() => void load(true)} />}
       {outputs && (
         <ul ref={list} tabIndex={-1} className="mt-2 space-y-1" data-testid="midi-outputs">
           {outputs.length === 0 ? <li>No MIDI outputs found</li> : outputs.map((name, i) => <li key={i}>{name}</li>)}
