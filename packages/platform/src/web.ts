@@ -61,9 +61,13 @@ function portInfo(port: MIDIPort, direction: 'input' | 'output'): MidiPortInfo {
   return { id: port.id, name: port.name ?? '', manufacturer: port.manufacturer ?? '', direction }
 }
 
+// Chromium keeps an unplugged port in the map with state 'disconnected', so only connected ports count.
+const present = (p: MIDIPort) => p.state !== 'disconnected'
+
 function wrapMidiAccess(access: MIDIAccess): MidiConnection {
+  const inputs = () => [...access.inputs.values()].filter(present).map((p) => portInfo(p, 'input'))
   return {
-    inputs: () => [...access.inputs.values()].map((p) => portInfo(p, 'input')),
+    inputs,
     outputs: () => [...access.outputs.values()].map((p) => portInfo(p, 'output')),
     send(outputId, data, timestamp) {
       const output = access.outputs.get(outputId)
@@ -79,6 +83,11 @@ function wrapMidiAccess(access: MIDIAccess): MidiConnection {
       }
       input.addEventListener('midimessage', handler)
       return () => input.removeEventListener('midimessage', handler)
+    },
+    onInputsChange(listener) {
+      const handler = () => listener(inputs())
+      access.addEventListener('statechange', handler)
+      return () => access.removeEventListener('statechange', handler)
     },
   }
 }

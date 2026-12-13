@@ -1,12 +1,12 @@
 // The on-screen keyboard (B-078): two octaves and a C that play the chosen instrument by pointer or touch, by the
 // computer keyboard's A row (only while the panel has the focus, so typing code never sounds a note) and by MIDI
-// input where the platform has Web MIDI. Notes the playing pattern sounds light up, following the audible time
+// input where the platform has Web MIDI, following inputs plugged in or removed after Connect (B-122). Notes the playing pattern sounds light up, following the audible time
 // (B-019). Live notes go to the transport through `live.keys`, beside the scheduler. It is a tool panel with
 // layout key `keys` and a canvas view (B-076) with the same id. The 25 keys are one Tab stop with a roving tabindex
 // (B-123, the WAI-ARIA APG pattern): Tab lands on the last focused key, or middle C, the arrows move by a
 // semitone, Home and End go to the ends, and Space or Enter plays the focused key while held.
 
-import { createPlatform, type Capability, type MidiConnection, type Platform } from '@creamymusic/platform'
+import { createPlatform, type Capability, type MidiConnection, type MidiPortInfo, type Platform } from '@creamymusic/platform'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { LiveCode } from '../grid/live.ts'
 import type { NoteSource } from '../transport/transport.ts'
@@ -131,12 +131,19 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     return () => void (cancelled = true)
   }, [platform])
 
-  // MIDI inputs: every input the platform sees when Connect is pressed plays the keyboard.
+  // MIDI inputs: every input the platform sees plays the keyboard, including one plugged in after Connect. An input
+  // that goes away stops listening and lets go of the notes it held (B-122).
   const stopMidi = useRef<(() => void)[]>([])
-  useEffect(() => () => stopMidi.current.forEach((f) => f()), [])
-  const connectMidi = async () => {
+  const listening = useRef(new Map<string, () => void>())
+  const stopAllMidi = () => {
     stopMidi.current.forEach((f) => f())
     stopMidi.current = []
+    listening.current.forEach((f) => f())
+    listening.current.clear()
+  }
+  useEffect(() => stopAllMidi, [])
+  const connectMidi = async () => {
+    stopAllMidi()
     releaseAll('midi:')
     let connection: MidiConnection
     try {
@@ -145,19 +152,31 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
       setMidi({ state: 'error', message: e instanceof Error ? e.message : String(e) })
       return
     }
-    const inputs = connection.inputs()
-    for (const input of inputs) {
-      stopMidi.current.push(
-        connection.onMessage(input.id, (data) => {
-          const m = parseMidi(data)
-          if (!m) return
-          const id = `midi:${input.id}:${m.channel}:${m.note}`
-          if (m.type === 'on') press(id, m.note, 'midi', m.velocity / 127)
-          else release(id)
-        }),
-      )
+    const follow = (inputs: MidiPortInfo[]) => {
+      const ids = new Set(inputs.map((i) => i.id))
+      for (const [id, stop] of listening.current) {
+        if (ids.has(id)) continue
+        stop()
+        listening.current.delete(id)
+        releaseAll(`midi:${id}:`)
+      }
+      for (const input of inputs) {
+        if (listening.current.has(input.id)) continue
+        listening.current.set(
+          input.id,
+          connection.onMessage(input.id, (data) => {
+            const m = parseMidi(data)
+            if (!m) return
+            const id = `midi:${input.id}:${m.channel}:${m.note}`
+            if (m.type === 'on') press(id, m.note, 'midi', m.velocity / 127)
+            else release(id)
+          }),
+        )
+      }
+      setMidi({ state: 'connected', inputs: inputs.map((i) => i.name || i.id) })
     }
-    setMidi({ state: 'connected', inputs: inputs.map((i) => i.name || i.id) })
+    follow(connection.inputs())
+    stopMidi.current.push(connection.onInputsChange(follow))
   }
 
   // A key held by Space or Enter is held by that physical key, not by the button under focus, whose note an octave

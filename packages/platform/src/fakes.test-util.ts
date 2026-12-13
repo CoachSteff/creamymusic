@@ -26,6 +26,7 @@ export class FakeLocalStorage implements Storage {
 }
 
 export class FakeMidiPort extends EventTarget {
+  state: 'connected' | 'disconnected' = 'connected'
   sent: { data: number[] | Uint8Array; timestamp?: number }[] = []
   constructor(
     readonly id: string,
@@ -45,10 +46,19 @@ export class FakeMidiPort extends EventTarget {
 }
 
 export function fakeMidiAccess(inputs: FakeMidiPort[], outputs: FakeMidiPort[]) {
-  return {
+  return Object.assign(new EventTarget(), {
     inputs: new Map(inputs.map((p) => [p.id, p])),
     outputs: new Map(outputs.map((p) => [p.id, p])),
-  } as unknown as MIDIAccess
+  }) as unknown as MIDIAccess
+}
+
+/** Plugs `port` into the fake access's inputs, or unplugs it, and dispatches `statechange` as a browser does. */
+export function plugInput(access: MIDIAccess, port: FakeMidiPort, connected: boolean) {
+  port.state = connected ? 'connected' : 'disconnected'
+  ;(access.inputs as unknown as Map<string, FakeMidiPort>).set(port.id, port)
+  const e = new Event('statechange')
+  Object.defineProperty(e, 'port', { value: port })
+  access.dispatchEvent(e)
 }
 
 export function fakeSerialPort(incoming: Uint8Array[]) {

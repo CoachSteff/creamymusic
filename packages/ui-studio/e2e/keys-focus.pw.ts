@@ -9,7 +9,7 @@ import { openStudio, reloadStudio } from './studio-page.ts'
 async function open(page: Page) {
   await page.addInitScript(() => {
     const input = Object.assign(new EventTarget(), { id: 'fake-1', name: 'Fake keys', manufacturer: 'Test', type: 'input' })
-    const access = { inputs: new Map([['fake-1', input]]), outputs: new Map(), sysexEnabled: false }
+    const access = Object.assign(new EventTarget(), { inputs: new Map([['fake-1', input]]), outputs: new Map(), sysexEnabled: false })
     Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { configurable: true, value: async () => access })
   })
   await openStudio(page)
