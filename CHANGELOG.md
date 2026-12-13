@@ -6,6 +6,17 @@ All notable changes to Creamymusic are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+### Changed
+
+- The studio follows Designed by CoachSteff v2.0.0 exactly: the package's tokens win over Tailwind's and the studio's own, and Inter and Fraunces are self-hosted and checked under the production CSP (B-248, B-246, B-247).
+- The shell and shared controls (top bar, library and rail, buttons, fields, selects, panels, the About dialog, the status bar) use the design system's own CSS, checked style for style against its templates in light and dark (B-248).
+
+### Fixed
+
+- About wraps at the demo size, the library shows on narrow windows, and panels, the rail icon, the About heading and the signature follow the design system (B-248).
+
 ## [0.2.1] - 2026-12-13
 
 ### Added
@@ -61,7 +72,8 @@ before releases began; each item's evidence is in BACKLOG.md.
 - Playback, transport and e2e reliability fixes up to this release; see the Done section of BACKLOG.md
   (B-095, B-130, B-192, B-202, B-204, B-208, B-216, B-224, B-237).
 
-[Unreleased]: https://github.com/CoachSteff/creamymusic/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/CoachSteff/creamymusic/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/CoachSteff/creamymusic/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/CoachSteff/creamymusic/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/CoachSteff/creamymusic/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CoachSteff/creamymusic/releases/tag/v0.1.0

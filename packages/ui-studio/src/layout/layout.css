@@ -94,15 +94,13 @@
 /* About is the package's .dialog (B-248). Tailwind's reset zeroes the margin that centres a modal dialog, so it is
    set back (B-215), and a long About scrolls inside the window; every link in it reads blue (B-230). */
 .cm-about {
-  /* It sits in the status bar's markup; the package's dialog has the page's type size, not the status bar's. */
+  /* The package's dialog has the page's type size and wraps, where the sidebar's and status bar's text stays on one
+     line (B-248: the MIDI sentence ran 50 px past the dialog). */
   font-size: var(--text-base);
+  white-space: normal;
   margin: auto;
   max-height: calc(100dvh - 2 * var(--cm-pad));
   overflow: auto;
-}
-.cm-about h2 {
-  margin: 0 0 8px;
-  font-size: 20px;
 }
 .cm-about dl {
   display: grid;
@@ -224,13 +222,17 @@
   flex-direction: column;
 }
 
+/* A panel takes the package's .panel ground, the alternate paper, and its hairline (B-248). The package's .panel is a
+   sheet at the window's edge, so it draws only its inner edge; the studio's panels stand in the workspace as cards,
+   so they keep the hairline on all four sides and the large radius (docs/design.md, "The shell takes the package's
+   CSS (B-248)"). */
 .cm-panel {
   flex: none;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--cm-surface);
+  background: var(--color-paper-alt);
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-lg);
   overflow: hidden;
@@ -603,10 +605,6 @@
 .theme-stage .shell {
   --color-paper: var(--cm-bg);
   --color-paper-alt: var(--cm-bg-alt);
-}
-/* The Settings dialog sits in the sidebar's foot; whatever a region around it sets, its text wraps. */
-.cm-about {
-  white-space: normal;
 }
 /* Folded, the package gives the brand flex: 0, which leaves the link no width of its own; it keeps its mark's. */
 .shell[data-sidebar='rail'] .brand {

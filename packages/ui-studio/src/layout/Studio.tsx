@@ -110,7 +110,12 @@ export function Studio({
       // The package's overlay is the shell's own ::after: a click on it closes the menu.
       onClick={(e) => nav && e.target === e.currentTarget && setNav(false)}
     >
-      <nav className="sidebar" aria-label="Main">
+      <nav
+        className="sidebar"
+        aria-label="Main"
+        // As a menu below 768 px, it closes once an item is chosen; a song's "…" button opens its own menu instead.
+        onClick={(e) => nav && (e.target as Element).closest('button.nav-item, .nav-item__label') && setNav(false)}
+      >
         <div className="sidebar__head">
           {/* Folded, the brand is what expands the sidebar again, as in the template. */}
           <a
