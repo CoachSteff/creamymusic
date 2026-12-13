@@ -6,7 +6,8 @@
 // layout key `keys` and a canvas view (B-076) with the same id. The 25 keys are one Tab stop with a roving tabindex
 // (B-123, the WAI-ARIA APG pattern): Tab lands on the last focused key, or middle C, the arrows move by a
 // semitone, Home and End go to the ends, and Space or Enter plays the focused key while held. MIDI input plays at
-// its velocity, and its sustain pedal (CC64) holds the notes let go of under it (B-125).
+// its velocity, and its sustain pedal (CC64) holds the notes let go of under it (B-125). Shift, or the Sustain button
+// held by a pointer, does the same for the on-screen and computer keys (B-160): it latches while held, not as a toggle.
 
 import { createPlatform, type Capability, type MidiConnection, type MidiPortInfo, type Platform } from '@creamymusic/platform'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
@@ -19,6 +20,7 @@ import {
   DEFAULT_OCTAVE,
   KEY_COUNT,
   keyLabel,
+  localPedal,
   lowestNote,
   MAX_OCTAVE,
   MIN_OCTAVE,
@@ -27,6 +29,7 @@ import {
   parseMidi,
   pianoKeys,
   SUSTAIN,
+  SUSTAIN_KEYS,
   Sustain,
 } from './keyboard.ts'
 import './keys.css'
@@ -87,6 +90,21 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   const releaseAll = (prefix: string) => {
     for (const id of [...held.current.keys()]) if (id.startsWith(prefix)) release(id)
   }
+  // The sustain key for the on-screen and computer keys (B-160) is down while anything holds it: either Shift key,
+  // or a pointer on the Sustain button.
+  const sustainHolders = useRef(new Set<string>())
+  const holdSustain = (holder: string, down: boolean) => {
+    const was = sustainHolders.current.size > 0
+    if (down) sustainHolders.current.add(holder)
+    else sustainHolders.current.delete(holder)
+    const is = sustainHolders.current.size > 0
+    if (was === is) return
+    for (const id of localPedal(sustain.current, is)) live.keys?.noteOff(id)
+    setVersion((v) => v + 1)
+  }
+  const liftSustain = () => {
+    for (const holder of [...sustainHolders.current]) holdSustain(holder, false)
+  }
 
   // Stop lets go of every held note (B-121); a pointer still down then plays again only on its next press, not on
   // dragging into another key. Computer keys repeat with e.repeat set and MIDI sends nothing until its note-off,
@@ -115,7 +133,9 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   useEffect(() => () => {
     for (const id of [...held.current.keys(), ...sustain.current.sustained]) live.keys?.noteOff(id)
     held.current.clear()
+    localPedal(sustain.current, false)
     sustain.current.clear()
+    sustainHolders.current.clear()
   }, [live])
 
   // The sample bank's sounds join the instrument list once it has loaded. The live panel lends `live.keys`
@@ -249,20 +269,31 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     setOctave((o) => clampOctave(o + by))
   }
 
-  // A keyup lost to another window would leave a note sounding, so leaving the window lets go of the keys.
+  // A keyup lost to another window would leave a note sounding, so leaving the window lets go of the keys and the
+  // sustain key. Shift is let go of wherever the focus has gone since it went down, so its keyup is heard anywhere.
   useEffect(() => {
     const leave = () => {
       releaseAll('key:')
       releaseAll('button:')
+      liftSustain()
+    }
+    const up = (e: globalThis.KeyboardEvent) => {
+      if (SUSTAIN_KEYS.includes(e.code)) holdSustain(e.code, false)
     }
     window.addEventListener('blur', leave)
-    return () => window.removeEventListener('blur', leave)
+    window.addEventListener('keyup', up, true)
+    return () => {
+      window.removeEventListener('blur', leave)
+      window.removeEventListener('keyup', up, true)
+    }
   })
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const target = e.target as HTMLElement
     if (target.closest('select, input, textarea')) return
+    // Shift is not prevented, so Shift+Tab still moves the focus.
+    if (SUSTAIN_KEYS.includes(e.code)) return holdSustain(e.code, true)
     const keyNote = target.dataset.note
     if (keyNote !== undefined && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
       e.preventDefault()
@@ -303,6 +334,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   }
   const keyUp = (e: PointerEvent<HTMLButtonElement>) => release(`pointer:${e.pointerId}`)
 
+  const sustainDown = sustainHolders.current.size > 0
   const notesHeld = new Set(held.current.values())
   const keys = pianoKeys(octave)
   const range = `${keyLabel(keys[0].note)} to ${keyLabel(keys.at(-1)!.note)}`
@@ -363,6 +395,24 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
             Octave up
           </button>
         </div>
+        {/* Out of the Tab order: from the keyboard, Shift is the sustain key. */}
+        <button
+          type="button"
+          tabIndex={-1}
+          className="cm-toggle cm-keys-sustain"
+          aria-pressed={sustainDown}
+          title="Sustain: hold Shift, or hold this button, and the notes you let go of keep sounding until you let go"
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return
+            holdSustain(`pointer:${e.pointerId}`, true)
+          }}
+          onPointerUp={(e) => holdSustain(`pointer:${e.pointerId}`, false)}
+          onPointerLeave={(e) => holdSustain(`pointer:${e.pointerId}`, false)}
+          onPointerCancel={(e) => holdSustain(`pointer:${e.pointerId}`, false)}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          Sustain
+        </button>
         <p ref={midiStatus} tabIndex={-1} data-testid="keys-midi" className="cm-soft cm-keys-midi">
           {midi.state === 'checking' && 'Checking for MIDI…'}
           {midi.state === 'unavailable' && 'MIDI is unavailable in this browser; the keys and the computer keyboard still play.'}
@@ -381,7 +431,8 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
       </div>
       <p id={helpId} className="cm-soft cm-keys-help">
         With the keyboard focused, the A row plays: A W S E D F T G Y H U J K. Z and X shift the octave. On a key, the
-        arrows move between keys and Space or Enter plays it.
+        arrows move between keys and Space or Enter plays it. Hold Shift, or the Sustain button, to sustain: a note let go
+        of keeps sounding until Shift is let go of.
       </p>
       <div ref={bed} className="cm-keys-bed" style={{ ['--cm-keys-whites' as string]: keys.filter((k) => !k.black).length }}>
         {keys.map((k, i) => (

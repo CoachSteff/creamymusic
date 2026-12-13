@@ -115,3 +115,11 @@ export class Sustain {
     this.sustained.clear()
   }
 }
+
+/** The computer key that holds the on-screen and computer-key notes as the sustain pedal holds MIDI notes (B-160). */
+export const SUSTAIN_KEYS = ['ShiftLeft', 'ShiftRight']
+/** The ids of the notes the sustain key holds start with these: a pointer, the A row, Space or Enter on a key. */
+export const LOCAL_NOTES = ['pointer:', 'key:', 'button:']
+
+/** Sets the sustain key down or up for every local note source; returns the sustained notes its lifting lets go of. */
+export const localPedal = (sustain: Sustain, down: boolean) => LOCAL_NOTES.flatMap((prefix) => sustain.pedal(prefix, down))
