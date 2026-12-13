@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 237
+next_id: 238
 last_groomed: 2026-12-12
 ---
 
@@ -69,6 +69,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-237 Make the grid hot-swap test independent of machine load  `P2`
+- Added: 2026-12-13 · source: main gate on 927ed1a (lead 8 261213-fleet-trail)
+- Done when:
+  1. grid.pw.ts "a playing pattern hot-swaps without stopping" waits for the transport to be playing (a state) before it counts scheduled events, rather than expecting more than 4 events within the default 5 s poll; it keeps what it proves (no stop during the swap). In the 927ed1a gate firefox scheduled only 1 event in 5 s at load about 137; alone the test passed 10 of 10.
+  2. --repeat-each=10 in firefox while a full suite runs: 0 failed; no timeout raised, no retries.
+
 ### B-236 Give the link button one base rule with explicit variants  `P4`
 - Added: 2026-12-13 · source: B-230 worker 261213-gentle-cloud
 - Done when:
