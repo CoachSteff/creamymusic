@@ -294,8 +294,9 @@ export function PianoRoll({ live }: { live: LiveCode }) {
           data-testid="piano-roll"
           className="cm-roll"
           style={{
-            gridTemplateColumns: `minmax(2.5rem, max-content) repeat(${count}, minmax(1.25rem, 2.75rem))`,
+            gridTemplateColumns: `minmax(2.5rem, max-content) repeat(${count}, minmax(1.25rem, var(--cm-step-max, 2.75rem)))`,
             gridTemplateRows: `auto repeat(${pitches.length}, var(--cm-roll-row))`,
+            ['--cm-roll-rows' as string]: pitches.length,
           }}
         >
           {Array.from({ length: count }, (_, s) => (
