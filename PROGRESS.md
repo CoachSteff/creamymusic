@@ -18,3 +18,9 @@
 - Fixed on the way: the Firefox reload stall (the service worker re-fetched every page URL on each load) and a data-loss bug (typing in a reopened song was never stored, B-139).
 - Next: sprint 10 with B-143, B-147, B-149, B-141 and B-142.
 - Risk: Steff's desktop app still runs a build from before B-139 until the orchestrator relaunches it.
+
+## 2026-12-13 04:25 — Sprints 10 to 12 (lead 261213-steady-swan)
+- Done: B-147, B-143, B-141, B-149, B-142 (sprint 10); B-095 (groom, duplicate of B-130), B-119, B-120, B-097, B-098, B-121, B-124 (sprint 11); B-128, B-099, B-112, B-125, B-115 (sprint 12).
+- Verified: main 3cbd75c has 994 unit tests, a full web e2e run of 534 passed, 0 failed, 33 skipped, licences 311/0, design check PASS. Desktop not rerun (no item touched packages/desktop since 9c60408).
+- Fixed on the way: a renderer crash on sound names such as "constructor" with no bank (B-098); keys left lit after Stop (B-121); the closed-tabs stack wiped on every song switch (B-112).
+- Next: sprint 13 from Ready P3 (B-126, B-111, B-118, B-084, B-087) or the P4 follow-ups B-146 to B-161.
