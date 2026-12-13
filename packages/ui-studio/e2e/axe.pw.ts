@@ -42,6 +42,13 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
             tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"c3 e3 g3 ~, c2*4"' : `"bd*${n}"` })),
           }))
         })
+      // B-103: the piano roll also shows a note of two steps, with its end handle.
+      if (panels === 'piano roll' || panels === 'canvas piano roll')
+        await page.evaluate(() => {
+          const tabs = JSON.parse(localStorage.getItem('creamymusic.tabs.v1')!)
+          tabs.tabs[1].code = '"c3 e3 g3@2, c2*4"'
+          localStorage.setItem('creamymusic.tabs.v1', JSON.stringify(tabs))
+        })
       if (panels === 'step grid' || panels === 'canvas step grid')
         await page.evaluate(() => {
           localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
@@ -78,6 +85,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Piano roll' }).click()
         await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
         await expect(page.getByTestId('piano-roll')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'g3, step 3, 2 steps', exact: true })).toBeVisible()
       }
       // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
       if (panels === 'keyboard') {

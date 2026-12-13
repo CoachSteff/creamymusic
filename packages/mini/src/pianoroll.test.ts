@@ -93,16 +93,16 @@ describe('treeToRoll and rollToTree', () => {
     expect(shown('c3 e3 g3 c4').roll).toEqual({
       steps: 4,
       notes: [
-        { value: 'c3', pitch: 48, step: 0, lane: 0 },
-        { value: 'e3', pitch: 52, step: 1, lane: 0 },
-        { value: 'g3', pitch: 55, step: 2, lane: 0 },
-        { value: 'c4', pitch: 60, step: 3, lane: 0 },
+        { value: 'c3', pitch: 48, step: 0, length: 1, lane: 0 },
+        { value: 'e3', pitch: 52, step: 1, length: 1, lane: 0 },
+        { value: 'g3', pitch: 55, step: 2, length: 1, lane: 0 },
+        { value: 'c4', pitch: 60, step: 3, length: 1, lane: 0 },
       ],
     });
     expect(shown('c3*2, 64 ~').roll.notes).toEqual([
-      { value: 'c3', pitch: 48, step: 0, lane: 0 },
-      { value: 'c3', pitch: 48, step: 1, lane: 0 },
-      { value: 64, pitch: 64, step: 0, lane: 1 },
+      { value: 'c3', pitch: 48, step: 0, length: 1, lane: 0 },
+      { value: 'c3', pitch: 48, step: 1, length: 1, lane: 0 },
+      { value: 64, pitch: 64, step: 0, length: 1, lane: 1 },
     ]);
   });
 
@@ -122,8 +122,11 @@ describe('trees the roll cannot show open read-only with a one-line reason', () 
     ['nested alternation', '<c3 <e3 g3>> ~', /^Nested alternation/],
     ['polymeter', 'c3 e3 g3, c2 g2', /Rows of 3 and 2 steps play at once \(polymeter\); the piano roll needs one step count/],
     ['patterned argument', '<c3*2 c3*4>', /^A patterned argument .*the piano roll has one value per step/],
-    ['uneven note lengths', 'c3@3 e3', /^Steps of uneven length .* do not fit the piano roll/],
-    ['a held note', 'c3 _ e3 g3', /uneven length/],
+    // Whole lengths (c3@3, c3 _) open since B-103; fractional ones do not.
+    ['a fractional note length', 'c3@1.5 e3', /^A step of length 3\/2 does not fit the piano roll; give each step a whole number/],
+    ['a note longer than the roll', 'c3@40 e3', /^A step of 40 steps is longer than the piano roll shows \(up to 32\)/],
+    ['too many steps in all', 'c3@20 e3@20', /^40 steps per cycle; the piano roll shows up to 32/],
+    ['a held note over the same pitch', 'c3@2 ~, ~ c3 ~', /^c3 plays twice on step 2/],
     ['a subdivided step', '[c3 e3] g3 c4', /subdivided step/],
     ['random drops on a group', '[c3 e3]? g3 c4', /^Random drops .* do not fit the piano roll/],
     ['the same note twice on a step', 'c3 e3, c3 g3', /^c3 plays twice on step 1/],
