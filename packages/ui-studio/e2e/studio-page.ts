@@ -41,3 +41,9 @@ export async function waitForFirstEvent(page: Page) {
   const first = await page.evaluate(() => window.__creamDebug!.eventTimes[0])
   await page.waitForFunction((t) => window.__creamDebug!.audioTime > t, first)
 }
+
+/** B-249: the top bar's three-icon theme switch (Light, Dark, Stage) in place of the Theme select. */
+export async function chooseTheme(page: Page, theme: 'light' | 'dark' | 'stage') {
+  const name = { light: 'Light', dark: 'Dark', stage: 'Stage' }[theme]
+  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name, exact: true }).click()
+}

@@ -39,7 +39,7 @@ export type StudioStatus = { playing: boolean; samples: 'idle' | 'loading' | 're
 // sections, the pinned and recent songs (`songs`) and the foot; the top bar the open song and the theme switch;
 // the view the open song's parts and editor (`editor`) on the canvas; the tool panels (`tools`) and the Assistant sit
 // on the right and close into rails; the status bar says what the audio does and ends with the signature.
-// `library` is the Projects screen (the tree of B-075), shown in the view in place of the canvas.
+// `library` fills the Projects pane (the tree of B-075), which Projects in the sidebar opens at the left of the view.
 export function Studio({
   title,
   song,
@@ -71,9 +71,8 @@ export function Studio({
   useEffect(() => {
     if (layout !== loaded) saveLayout(browserStorage(), layout)
   }, [layout, loaded])
-  // The Projects screen shows in the view until a song is opened from it.
+  // The Projects pane: the tree of projects and songs, at the left of the view, beside the song it opens.
   const [projects, setProjects] = useState(false)
-  useEffect(() => setProjects(false), [song?.id])
 
   const setOpen = (p: ToolPanel, open: boolean) => setLayout((l) => ({ ...l, open: { ...l.open, [p]: open } }))
   const setSize = (k: SizeKey, px: number) =>
@@ -128,7 +127,7 @@ export function Studio({
             className="nav-item"
             type="button"
             title="Projects"
-            aria-current={projects ? 'page' : undefined}
+            aria-expanded={projects}
             aria-controls={panelIds.library}
             onClick={() => setProjects(!projects)}
           >
@@ -139,13 +138,10 @@ export function Studio({
           {canvas && (
             <ViewSwitcher
               views={canvas.views}
-              active={projects ? '' : canvas.active}
+              active={canvas.active}
               icons={viewIcons}
               controls={`${panelIds.code}-body`}
-              onSelect={(id) => {
-                setProjects(false)
-                canvas.onSelect(id)
-              }}
+              onSelect={canvas.onSelect}
             />
           )}
           {songs?.lists}
@@ -173,18 +169,26 @@ export function Studio({
         </header>
 
         <div className="shell__body">
-          <main id={panelIds.code} data-testid={panelIds.code} className="shell__view" aria-label={projects ? 'Projects' : 'Canvas'}>
-            {library && projects && (
-              <section id={panelIds.library} data-testid={panelIds.library} aria-label="Projects and songs" className="shell__scroll cm-projects">
-                {library}
-              </section>
-            )}
+          {library && projects && (
+            <section id={panelIds.library} data-testid={panelIds.library} aria-labelledby="panel-library-title" className="cm-projects">
+              <div className="panel__head">
+                <h2 id="panel-library-title">
+                  <Icon name="folder" />
+                  Projects
+                </h2>
+                <button className="icon-btn icon-btn--sm" type="button" aria-label="Close projects" onClick={() => setProjects(false)}>
+                  <Icon name="panel-left" />
+                </button>
+              </div>
+              <div className="cm-projects-body">{library}</div>
+            </section>
+          )}
+          <main id={panelIds.code} data-testid={panelIds.code} className="shell__view" aria-label="Canvas">
             <div
               id={`${panelIds.code}-body`}
               className="cm-panel-body cm-canvas"
               role="region"
               aria-label={`${canvas?.views.find((v) => v.id === canvas.active)?.label ?? 'Code'} view`}
-              hidden={projects}
             >
               <div data-slot="editor" className="cm-slot">
                 {editor}
@@ -297,8 +301,9 @@ function RightPanel({
   const style: CSSProperties = { width }
   return (
     <>
-      {!hidden && splitter}
       <aside id={id} data-testid={hidden ? undefined : id} hidden={hidden} className={`panel${dense ? ' dense' : ''}`} aria-labelledby={`${id}-title`} style={style}>
+        {/* Inside the panel, on its left edge, so it belongs to the panel's landmark (axe "region"). */}
+        {!hidden && splitter}
         <div className="panel__head">
           <h2 id={`${id}-title`}>
             <Icon name={icon} />

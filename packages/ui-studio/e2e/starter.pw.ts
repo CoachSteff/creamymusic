@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openStudio, peak, reloadStudio, waitForFirstEvent } from './studio-page.ts'
+import { openStudio, peak, reloadStudio, waitForFirstEvent, chooseTheme } from './studio-page.ts'
 
 // B-213: a first visit opens the starter song, so every view has something in it. The other specs get the cookie
 // that asks for the plain single tab (playwright.config.ts); these run without it, as a first-time visitor does.
@@ -35,11 +35,11 @@ test('1. an empty store opens the named starter song, and the grid, roll, mixer,
   await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveText(['Beat', 'Bass', 'Melody', 'Chords', 'Arrangement'])
   await expect(tab(page, 'Beat')).toHaveAttribute('aria-selected', 'true')
   await expect.poll(() => text(page)).toBe('"bd bd bd bd, ~ hh ~ hh ~ hh ~ hh, ~ sd ~ sd"')
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   const tree = page.getByRole('tree', { name: 'Projects and songs' })
   await expect(tree.getByRole('treeitem')).toHaveText(['▾My songs', 'First Groove'])
   await expect(tree.getByRole('treeitem', { name: 'First Groove', exact: true })).toHaveAttribute('aria-current', 'true')
-  await page.getByRole('button', { name: 'Hide library' }).click()
+  await page.getByRole('button', { name: 'Close projects' }).click()
 
   // The beat in the step grid: three rows, kick on every beat.
   await radio(page, 'Step grid').click()
@@ -49,9 +49,9 @@ test('1. an empty store opens the named starter song, and the grid, roll, mixer,
   await expect(grid.getByRole('button', { name: 'hh, step 2 of 8', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
   // The mixer: one strip per layer of the beat.
-  await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Mixer' }).click()
+  await page.locator('.rails').getByRole('button', { name: 'Mixer' }).click()
   await expect(page.getByTestId('mixer-panel').getByRole('region')).toHaveCount(3)
-  await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Mixer' }).click()
+  await page.locator('.rails').getByRole('button', { name: 'Mixer' }).click()
 
   // The melody and the bass in the piano roll.
   await show(page, 'Melody', 'Piano roll')
@@ -206,7 +206,7 @@ test('4. the demo script walks on the starter song', async ({ page, browserName 
   await page.keyboard.press('Alt+ArrowLeft')
   await expect(canvas(page).getByRole('button', { name: /^Melody, bars 3 to 6, / })).toBeVisible()
   // 9. Mix it: mute the bass track and back; the melody's level down and up.
-  await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Mixer' }).click()
+  await page.locator('.rails').getByRole('button', { name: 'Mixer' }).click()
   const mixer = page.getByTestId('mixer-panel')
   await expect(mixer.getByRole('region')).toHaveCount(4)
   await mixer.getByRole('button', { name: 'Mute Track 2' }).click()
@@ -220,9 +220,9 @@ test('4. the demo script walks on the starter song', async ({ page, browserName 
   await expect.poll(() => text(page)).toContain('^track(^clip(t3,2,4))^gain(')
   await page.keyboard.press('ArrowUp')
   // 10, 11. Stage theme, Stop, About.
-  await page.getByRole('combobox', { name: 'Theme' }).selectOption({ label: 'Stage' })
+  await chooseTheme(page, 'stage')
   await canvas(page).getByRole('button', { name: 'Stop' }).click()
-  await page.getByRole('button', { name: 'About' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByRole('dialog')).toContainText('An agent-first algorithmic music workstation')
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   expect(await page.evaluate(() => window.__creamDebug!.sampleFailures)).toEqual([])

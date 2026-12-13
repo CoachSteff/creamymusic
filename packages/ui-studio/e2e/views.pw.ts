@@ -102,7 +102,7 @@ test('2. Cmd/Ctrl+1..9 select the views in order; the control is a radio group t
 
 test('3. the active view is kept per song and survives a reload', async ({ page }) => {
   await fresh(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await radio(page, 'Piano roll').click()
   await page.getByRole('button', { name: 'New song in My project' }).click()
   // A new song opens on Code.

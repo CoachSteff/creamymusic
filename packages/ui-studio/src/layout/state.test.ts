@@ -52,6 +52,12 @@ describe('layout state', () => {
     expect(l.sizes).toEqual(defaultLayout.sizes)
   })
 
+  it('carries over which panels were open from the v1 key, but not its heights or folded library (B-249)', () => {
+    const store = memory()
+    store.setItem('creamymusic.layout.v1', JSON.stringify({ open: { mixer: true }, library: false, sizes: { mixer: 272 } }))
+    expect(loadLayout(store)).toEqual({ ...defaultLayout, open: { ...defaultLayout.open, mixer: true } })
+  })
+
   it('rounds to whole pixels', () => {
     expect(clampSize('chat', 300.6)).toBe(301)
   })

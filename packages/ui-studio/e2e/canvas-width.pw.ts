@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openStudio, reloadStudio } from './studio-page.ts'
+import { openStudio, reloadStudio, chooseTheme } from './studio-page.ts'
 
 // B-119: canvas views other than Code use the canvas's full width. B-231: Code does too, on the demo screen and below.
 
@@ -70,9 +70,8 @@ test.describe('B-231 Code on the demo screen', () => {
   test('4. at 1800 wide the code is at least 16 px in every theme', async ({ page }) => {
     await page.setViewportSize({ width: 1800, height: 1040 })
     await fresh(page)
-    const select = page.getByRole('combobox', { name: 'Theme' })
-    for (const t of ['light', 'dark', 'stage']) {
-      await select.selectOption(t)
+    for (const t of ['light', 'dark', 'stage'] as const) {
+      await chooseTheme(page, t)
       await expect(page.locator('html')).toHaveClass(`theme-${t}`)
       const size = await page.locator('.cm-content').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
       expect(size, t).toBeGreaterThanOrEqual(16)

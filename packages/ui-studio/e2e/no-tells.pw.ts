@@ -10,7 +10,7 @@ const PANELS = ['Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard', 'Mixer']
 
 const panels = (page: Page) => page.getByRole('group', { name: 'Panels' })
 const canvas = (page: Page, name: string) => page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name, exact: true })
-const about = (page: Page) => page.getByRole('contentinfo').getByRole('button', { name: 'About' })
+const about = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' })
 
 async function typeCode(page: Page, code: string) {
   await page.locator('.cm-content').first().click()
@@ -51,16 +51,16 @@ const screens: Record<string, (page: Page, browserName: string) => Promise<void>
   'every panel': async (page) => {
     for (const name of PANELS) await panels(page).getByRole('button', { name }).click()
   },
-  'library open': (page) => page.getByRole('button', { name: 'Show library' }).click(),
+  'library open': (page) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click(),
   'library move menu': async (page) => {
-    await page.getByRole('button', { name: 'Show library' }).click()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
     await page.getByRole('button', { name: 'New project' }).click()
     await page.getByRole('button', { name: 'Move Song 1 to project' }).click()
     await expect(page.getByRole('menu')).toBeVisible()
   },
   about: async (page) => {
     await about(page).click()
-    await expect(page.getByRole('dialog', { name: 'About Creamymusic' }).getByTestId('capabilities')).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Settings' }).getByTestId('capabilities')).toBeVisible()
   },
   'about MIDI outputs': async (page, browserName) => {
     await about(page).click()
@@ -109,7 +109,7 @@ test('the Panels group has no Timeline toggle and the studio no Agent column; Ab
   await expect(page.getByRole('region', { name: 'Agent', exact: true })).toHaveCount(0)
   await expect(page.getByTestId('capabilities')).toBeHidden()
   await about(page).click()
-  const dialog = page.getByRole('dialog', { name: 'About Creamymusic' })
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
   await expect(dialog.getByRole('heading', { name: 'This browser' })).toBeVisible()
   await expect(dialog.getByTestId('capabilities')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Show MIDI outputs' })).toBeVisible()

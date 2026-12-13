@@ -52,11 +52,18 @@ export function clampSize(key: SizeKey, px: number): number {
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 
+/** The v1 key (before B-249): only which panels were open carries over; its heights and its folded library do not. */
+export const LAYOUT_KEY_V1 = 'creamymusic.layout.v1'
+
 export function loadLayout(store: Store | undefined): LayoutState {
   const fallback = structuredClone(defaultLayout)
   let raw: unknown
   try {
     raw = JSON.parse(store?.getItem(LAYOUT_KEY) ?? 'null')
+    if (raw === null) {
+      const v1 = JSON.parse(store?.getItem(LAYOUT_KEY_V1) ?? 'null') as { open?: unknown } | null
+      if (v1 && typeof v1 === 'object') raw = { open: v1.open }
+    }
   } catch {
     return fallback
   }

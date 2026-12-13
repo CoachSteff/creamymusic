@@ -115,7 +115,7 @@ for (const { width, height, scale } of sizes) {
       for (let i = 0; i < 6; i++) await expect(notes.nth(i)).toBeInViewport({ ratio: 1 })
 
       await show(page, 'Code')
-      await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Keyboard', exact: true }).click()
+      await page.locator('.rails').getByRole('button', { name: 'Keyboard', exact: true }).click()
       const body = page.locator('#panel-keys .cm-panel-body')
       await expect(body.locator('.cm-key').first()).toBeVisible()
       await expectInside(body.locator('.cm-key'), await box(body), 'docked key')

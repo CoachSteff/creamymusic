@@ -12,12 +12,12 @@
 
 @layer designed-by-coachsteff-components {
   /* The package's element rules (headings, paragraphs and links at page size, a focus ring on every element) are for
-     its pages and shell. Inside a panel's body, the canvas views keep what they had before the import: their own
+     its pages and shell. In the canvas and in a tool panel's body (B-249), the views keep what they had before the import: their own
      rules, over Tailwind's reset. The package's classes (buttons, fields, selects, chips) still apply there. */
-  .cm-panel-body :is(h1, h2, h3, p, a) {
+  :is(.cm-canvas, .dense > .cm-panel-body) :is(h1, h2, h3, p, a) {
     all: revert-layer;
   }
-  .cm-panel-body :focus-visible:not(.btn, .input, .select, .chip) {
+  :is(.cm-canvas, .dense > .cm-panel-body) :focus-visible:not(.btn, .input, .select, .chip) {
     outline: revert-layer;
     box-shadow: revert-layer;
   }
@@ -29,6 +29,15 @@
   }
   .cm-studio :is(.btn, .kbd, .panel__head h2, .drawer__head h2) {
     font-family: var(--cm-font-body);
+  }
+  /* B-249: the package's section labels and signature are --color-ink-faint, about 3.2:1 on their grounds; axe fails
+     that for their 10 to 12 px text, so the studio gives both the status bar's own ink (docs/design.md, exception). */
+  .sidebar .section-label,
+  .statusbar .designed-by {
+    color: var(--color-ink-soft);
+  }
+  .statusbar .designed-by:hover {
+    color: var(--color-ink);
   }
   /* The canvas is the studio's working panel, so its fields take the package's panel field size (.panel .input). */
   .cm-live .input {

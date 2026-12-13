@@ -23,7 +23,7 @@ const library = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getI
 // Every test has a new browser context, so its storage starts empty: one load is enough (B-225).
 async function fresh(page: Page) {
   await openStudio(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
 }
 
@@ -186,7 +186,7 @@ test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state a
   await expect(page.getByTestId('panel-library')).toHaveCount(0)
   expect((await rail.boundingBox())!.width).toBeLessThan(64)
 
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await expect(page.getByTestId('panel-library')).toBeVisible()
   const sep = page.getByRole('separator', { name: 'Resize library' })
   await expect(sep).toHaveAttribute('aria-valuenow', '240')
@@ -210,9 +210,9 @@ test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state a
   await expect(rail).toBeVisible()
   await page.keyboard.press('ControlOrMeta+b')
   await expect(page.getByTestId('panel-library')).toBeVisible()
-  await page.getByRole('button', { name: 'Hide library' }).click()
+  await page.getByRole('button', { name: 'Close projects' }).click()
   await expect(rail).toBeVisible()
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   expect(Math.round((await page.getByTestId('panel-library').boundingBox())!.width)).toBe(304)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.layout.v1')!))).toMatchObject({ library: true, sizes: { library: 304 } })
 })
@@ -262,7 +262,7 @@ test('5. tabs stored by an older version land in a default project on first load
     )
   })
   await reloadStudio(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
   await expect(tablist(page).getByRole('tab')).toHaveText(['Drums', 'Bass'])
@@ -303,7 +303,7 @@ test('6b. a corrupt library falls back to a default project', async ({ page }) =
     localStorage.setItem('creamymusic.library.v1', '{"projects": [nope')
   })
   await reloadStudio(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
   await expect.poll(() => text(page)).toBe('"bd hh sd hh"')
 })

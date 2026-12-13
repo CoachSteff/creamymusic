@@ -124,8 +124,8 @@ test('a text field keeps its own Cmd/Ctrl+Enter', async ({ page }) => {
 // and work again once it closes.
 test('with the About dialog open, Cmd/Ctrl+Enter and Cmd/Ctrl+. leave the transport alone; closed, they work', async ({ page }) => {
   await fresh(page, '"bd hh sd hh"')
-  const about = page.getByRole('contentinfo').getByRole('button', { name: 'About' })
-  const dialog = page.getByRole('dialog', { name: 'About Creamymusic' })
+  const about = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' })
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
 
   await about.click()
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { noteName } from '@creamymusic/core'
 import type { Manifest } from '../src/transport/samples.ts'
-import { openStudio, reloadStudio, peak, waitForFirstEvent } from './studio-page.ts'
+import { openStudio, reloadStudio, peak, waitForFirstEvent, chooseTheme } from './studio-page.ts'
 
 // B-078: the on-screen keyboard. Two octaves and a C with octave down and up; pointer, touch, the computer
 // keyboard's A row and MIDI input sound notes through the transport's live path (seen in
@@ -462,9 +462,8 @@ test('in light, dark and stage every sharp key is darker than every natural key'
   // B-124: piano convention. Relative luminance by the WCAG formula, on each key's computed background, read once
   // the theme's background transitions have finished.
   await open(page)
-  const select = page.getByRole('combobox', { name: 'Theme' })
   for (const t of ['light', 'dark', 'stage'] as const) {
-    await select.selectOption(t)
+    await chooseTheme(page, t)
     await expect(page.locator('html')).toHaveClass(`theme-${t}`)
     const { sharps, naturals } = await page.evaluate(async () => {
       await Promise.all(document.getAnimations().map((a) => a.finished))

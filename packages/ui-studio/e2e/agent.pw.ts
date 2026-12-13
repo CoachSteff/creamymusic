@@ -217,7 +217,7 @@ test('opening another song mid-run ends the run at once; reopened, its song has 
   await open(page, '"bd hh sd hh"')
   const code = page.locator('.cm-content')
   const song = (name: string) => page.getByRole('tree', { name: 'Projects and songs' }).getByRole('treeitem', { name, exact: true })
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await page.getByRole('button', { name: 'New song in My project' }).click()
   await expect(song('Song 2')).toHaveAttribute('aria-current', 'true')
   const song2 = await code.textContent()

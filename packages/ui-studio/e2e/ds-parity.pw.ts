@@ -21,22 +21,28 @@ const PROPS = [
   'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
 ] as const
 
-type Pair = { name: string; file: string; template: string; studio: string; open?: 'library' | 'about' }
+type Pair = { name: string; file: string; template: string; studio: string; open?: 'assistant' | 'about' }
+// B-249: the studio's shell is the template's markup, so the pairs are the same classes on both sides.
 const PAIRS: Pair[] = [
-  { name: 'top bar', file: 'canvas-studio', template: '.topbar', studio: 'header.cm-topbar' },
-  { name: 'sidebar', file: 'canvas-studio', template: '.sidebar', studio: '[data-testid="panel-library"]', open: 'library' },
-  { name: 'rail', file: 'canvas-studio', template: '.sidebar', studio: '[data-testid="library-rail"]' },
-  { name: 'rail button', file: 'canvas-studio', template: '.rail:not([hidden])', studio: '[data-testid="library-rail"] button' },
-  { name: 'active nav item', file: 'canvas-studio', template: '.nav-item[aria-current="page"]', studio: '.cm-tree-item[aria-current="true"]', open: 'library' },
+  { name: 'top bar', file: 'canvas-studio', template: '.topbar', studio: 'header.topbar' },
+  { name: 'top-bar title', file: 'canvas-studio', template: '.topbar__title h1', studio: '.topbar__title h1' },
+  { name: 'top-bar subtitle', file: 'canvas-studio', template: '.topbar__sub', studio: '.topbar__sub' },
+  { name: 'theme switch', file: 'canvas-studio', template: '.segmented--icons', studio: '.topbar .segmented--icons' },
+  { name: 'sidebar', file: 'canvas-studio', template: '.sidebar', studio: 'nav.sidebar' },
+  { name: 'brand name', file: 'canvas-studio', template: '.brand__name', studio: '.brand__name' },
+  { name: 'create action', file: 'canvas-studio', template: '.nav-item--create', studio: '.nav-item--create' },
+  { name: 'section label', file: 'canvas-studio', template: '.sidebar .section-label', studio: '.sidebar .section-label' },
+  { name: 'active nav item', file: 'canvas-studio', template: '.nav-item[aria-current="page"]', studio: '.sidebar__scroll button.nav-item[aria-current="page"]' },
+  { name: 'rails', file: 'canvas-studio', template: '.rails', studio: '.rails' },
+  { name: 'rail button', file: 'canvas-studio', template: '.rail:not([hidden])', studio: '.rails .rail:not([hidden])' },
   { name: 'primary button', file: 'workspace', template: '.btn--primary.btn--md', studio: '[data-testid="transport-row"] > button:first-child' },
-  { name: 'secondary button', file: 'canvas-studio', template: '.btn--quiet.btn--sm', studio: '.cm-library-head button', open: 'library' },
   { name: 'input', file: 'canvas-studio', template: 'input.input', studio: '[data-testid="tempo"] input' },
-  { name: 'select', file: 'canvas-studio', template: 'select.select', studio: 'header select' },
-  { name: 'panel head', file: 'canvas-studio', template: '.panel:not([hidden]) .panel__head', studio: '[data-testid="panel-code"] > .cm-panel-head' },
-  { name: 'panel title', file: 'canvas-studio', template: '.panel:not([hidden]) .panel__head h2', studio: '[data-testid="panel-code"] > .cm-panel-head h2' },
+  { name: 'panel', file: 'canvas-studio', template: '#assistant', studio: '#assistant', open: 'assistant' },
+  { name: 'panel head', file: 'canvas-studio', template: '#assistant .panel__head', studio: '#assistant .panel__head', open: 'assistant' },
+  { name: 'panel title', file: 'canvas-studio', template: '#assistant .panel__head h2', studio: '#assistant .panel__head h2', open: 'assistant' },
   { name: 'dialog', file: 'library', template: 'dialog.dialog', studio: 'dialog.cm-about', open: 'about' },
-  { name: 'status bar', file: 'canvas-studio', template: '.statusbar', studio: 'footer.cm-footer' },
-  { name: 'signature', file: 'canvas-studio', template: '.statusbar .designed-by', studio: 'footer .cm-signature' },
+  { name: 'status bar', file: 'canvas-studio', template: '.statusbar', studio: 'footer.statusbar' },
+  { name: 'signature', file: 'canvas-studio', template: '.statusbar .designed-by', studio: 'footer .designed-by' },
 ]
 
 /** Differences the package has no rule for, or that demo safety keeps; each is named in docs/design.md. */
@@ -44,9 +50,10 @@ const EXCEPTIONS: Record<string, readonly string[]> = {
   // The template's .rail sets only its top padding; the other three are the browser's own button padding, which
   // Tailwind's reset zeroes in the studio. The package has no rule for them.
   'rail button': ['padding-right', 'padding-bottom', 'padding-left'],
-  // .designed-by is --color-ink-faint, 3.2:1 on the status bar's ground in light: axe fails it for 12 px text, so
-  // the studio's signature keeps the status bar's own ink (--color-ink-soft).
+  // .designed-by and .section-label are --color-ink-faint, about 3.2:1 on their grounds: axe fails it for their
+  // 10 to 12 px text, so the studio gives both the status bar's own ink (--color-ink-soft).
   signature: ['color'],
+  'section label': ['color'],
 }
 
 function fontFaces() {
@@ -113,17 +120,17 @@ for (const theme of ['light', 'dark'] as const) {
       localStorage.setItem('creamymusic.theme.v1', t === 'light' ? 'light' : 'dark')
     }, theme)
     const found: Record<string, string[]> = {}
-    for (const open of [undefined, 'library', 'about'] as const) {
+    for (const open of [undefined, 'assistant', 'about'] as const) {
       await openStudio(page)
       await expect(page.locator('html')).toHaveClass(`theme-${theme}`)
-      if (open === 'library') await page.getByTestId('library-rail').getByRole('button', { name: 'Show library' }).click()
-      if (open === 'about') await page.getByRole('contentinfo').getByRole('button', { name: 'About' }).click()
+      if (open === 'assistant') await page.locator('.rails').getByRole('button', { name: 'Assistant' }).click()
+      if (open === 'about') await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' }).click()
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       for (const pair of PAIRS.filter((p) => p.open === open)) {
         const diff = compare(expected[pair.name]!, await styleOf(page, pair.studio)).filter((d) => !(EXCEPTIONS[pair.name] ?? []).includes(d.split(':')[0]!))
         if (diff.length) found[pair.name] = diff
       }
-      if (open === 'library') await page.getByRole('button', { name: 'Hide library' }).click()
+      if (open === 'assistant') await page.getByRole('button', { name: 'Close assistant' }).click()
     }
     expect(found).toEqual({})
   })

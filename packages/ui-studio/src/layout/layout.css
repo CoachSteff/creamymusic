@@ -534,11 +534,21 @@
   overflow: auto;
   padding: var(--space-4);
 }
-.cm-canvas[hidden] {
-  display: none;
-}
+/* The Projects pane (B-249): the tree of projects and songs at the left of the view, one hairline from it. */
 .cm-projects {
-  max-width: 48rem;
+  width: 20rem;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-paper);
+}
+.cm-projects-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2);
 }
 /* The sidebar's sections are a radio group of nav items (B-076's view control, B-249). */
 .cm-sections {
@@ -565,6 +575,20 @@
   padding: 2px 6px;
   font-size: var(--text-sm);
 }
-.shell__body > .cm-splitter-vertical {
-  flex: none;
+.shell__body > .panel {
+  position: relative;
+}
+.shell__body > .panel > .cm-splitter-vertical {
+  position: absolute;
+  inset-block: 0;
+  left: -4px;
+  z-index: 2;
+}
+/* With several panels open the canvas keeps room for its Play row and the panels give way, each down to 15rem. */
+.shell__body > .panel:not([hidden]) {
+  flex: 0 1 auto;
+  min-width: 15rem;
+}
+.shell__view {
+  min-width: 22rem;
 }

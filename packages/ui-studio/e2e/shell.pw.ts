@@ -10,7 +10,8 @@ const sizes = [
   { width: 1440, height: 900, scale: 1 },
 ] as const
 
-const panels = (page: Page) => page.getByRole('group', { name: 'Panels' })
+// B-249: the tool panels open from their rails on the right.
+const panels = (page: Page) => page.locator('.rails')
 const toggles = ['Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard', 'Mixer'] as const
 
 async function box(l: Locator) {
@@ -63,9 +64,9 @@ for (const { width, height, scale } of sizes) {
     })
 
     test('2. with every panel open, Play and Stop stay visible and no two panels overlap', async ({ page }) => {
-      await page.getByRole('button', { name: 'Show library' }).click()
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
       for (const name of toggles) await panels(page).getByRole('button', { name, exact: true }).click()
-      for (const name of toggles) await expect(panels(page).getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true')
+      for (const name of toggles) await expect(panels(page).getByRole('button', { name, exact: true, includeHidden: true })).toHaveAttribute('aria-expanded', 'true')
 
       await reachable(page, page.getByRole('button', { name: 'Play', exact: true }))
       await reachable(page, page.getByRole('button', { name: 'Stop', exact: true }))
@@ -104,49 +105,36 @@ test('3. the tempo shows once: one Tempo label names both the field and the knob
   expect(fieldLabels).toContain(labelled)
 })
 
-test('4. the Panels toggles dock below the canvas; the view already in the canvas cannot be docked', async ({ page }) => {
+test('4. each tool panel has a rail with its icon; the view already in the canvas has no rail', async ({ page }) => {
   for (const name of toggles) {
-    const t = panels(page).getByRole('button', { name, exact: true })
-    await expect(t.locator('svg')).toHaveCount(1)
-    await expect(t).toHaveAttribute('title', new RegExp(`^Dock the ${name.toLowerCase()} below the canvas`))
-    await expect(t).not.toHaveAttribute('aria-disabled', 'true')
+    const rail = panels(page).getByRole('button', { name, exact: true })
+    await expect(rail.locator('svg')).toHaveCount(1)
+    await expect(rail).toHaveAttribute('aria-expanded', 'false')
   }
-  // Open the step grid as a panel, then make it the main view: the panel goes, the toggle says why.
+  // Open the step grid as a panel, then make it the main view: the panel and its rail go.
   const grid = panels(page).getByRole('button', { name: 'Step grid', exact: true })
   await grid.click()
   await expect(page.getByTestId('panel-step-grid')).toBeVisible()
-  await expect(grid).toHaveAttribute('title', /^Hide the step grid docked below the canvas/)
   await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: 'Step grid' }).click()
   await expect(page.getByTestId('panel-step-grid')).toHaveCount(0)
-  await expect(grid).toHaveAttribute('aria-disabled', 'true')
-  await expect(grid).toHaveAttribute('aria-pressed', 'false')
-  await expect(grid).toHaveAttribute('title', 'The step grid is the main view in the canvas, so it cannot dock below it')
-  await expect(page.getByText(/is the main view in the canvas\.$/)).toHaveCount(0)
-  await grid.click({ force: true })
-  await expect(page.getByTestId('panel-step-grid')).toHaveCount(0)
-  // Another toggle still docks.
+  await expect(panels(page).getByRole('button', { name: 'Step grid', exact: true, includeHidden: true })).toHaveCount(0)
+  // Another rail still opens its panel.
   await panels(page).getByRole('button', { name: 'Piano roll', exact: true }).click()
   await expect(page.getByTestId('panel-piano-roll')).toBeVisible()
   // Back to Code: the step grid panel the user had open returns.
   await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: 'Code' }).click()
   await expect(page.getByTestId('panel-step-grid')).toBeVisible()
-  await expect(grid).not.toHaveAttribute('aria-disabled', 'true')
-  await expect(grid).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('5. the footer links share one style, and the collapsed library rail says Library', async ({ page }) => {
-  const footer = page.getByRole('contentinfo')
-  const style = (l: Locator) =>
-    l.evaluate((el) => {
-      const s = getComputedStyle(el)
-      return [s.color, s.textDecorationLine, s.fontSize, s.fontWeight, s.fontFamily].join('|')
-    })
-  const about = await style(footer.getByRole('button', { name: 'About' }))
-  const source = await style(footer.getByRole('link', { name: 'Source on GitHub' }))
-  expect(about).toBe(source)
-
-  const rail = page.getByTestId('library-rail')
-  await expect(rail.getByRole('button', { name: 'Show library' })).toBeVisible()
-  await expect(rail.getByText('Library', { exact: true })).toBeVisible()
-  await expect(rail.getByRole('button', { name: 'Show library' }).locator('svg')).toHaveCount(1)
+test('5. the sidebar folds to its rail and back, by its button and by Cmd/Ctrl+B, and keeps its icons', async ({ page }) => {
+  const shell = page.locator('.shell')
+  await expect(shell).not.toHaveAttribute('data-sidebar', 'rail')
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+  await expect(shell).toHaveAttribute('data-sidebar', 'rail')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  for (const name of ['New song', 'Projects', 'Code', 'Settings']) await expect(nav.getByRole(name === 'Code' ? 'radio' : 'button', { name, exact: true }).locator('svg').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Expand sidebar' }).click()
+  await expect(shell).not.toHaveAttribute('data-sidebar', 'rail')
+  await page.keyboard.press('ControlOrMeta+b')
+  await expect(shell).toHaveAttribute('data-sidebar', 'rail')
 })

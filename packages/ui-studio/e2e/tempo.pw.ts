@@ -94,7 +94,7 @@ test('4. the knob changes the tempo with the keyboard', async ({ page }) => {
 
 test('5. the tempo is saved per song and survives a reload', async ({ page }) => {
   await fresh(page)
-  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Projects' }).click()
   await field(page).fill('90')
   await expect.poll(() => songCps(page)).toBe(0.375)
   await page.getByRole('button', { name: 'New song in My project' }).click()
