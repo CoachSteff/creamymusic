@@ -118,11 +118,12 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     live.onEdit = ({ code: text, node, offset }) => {
       code.current = text
       setError(null)
-      if (!transport.current!.playing) return
+      // Kept while Play is still starting the audio too, so an edit made then is what starts playing (B-192).
+      const options = queryOptions()
+      if (!transport.current!.edit(node, options)) return
       playingCode.current = { text, spans: spanIndex(node, offset) }
       playedNode.current = node
-      playedOptions.current = queryOptions()
-      void transport.current!.play(node, playedOptions.current)
+      playedOptions.current = options
     }
     const debug = window.__creamDebug
     if (debug) {

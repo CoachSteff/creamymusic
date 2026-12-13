@@ -127,3 +127,51 @@ describe('Transport play and stop (B-130)', () => {
     t.stop()
   })
 })
+
+// B-192: an edit (a mixer, grid or roll change) that comes in while Play is still starting the audio is what
+// plays once it starts; it is not dropped for the pattern Play was handed.
+describe('Transport edit while Play is starting (B-192)', () => {
+  const sent = (t: InstanceType<typeof Transport>) => {
+    const node = (t as unknown as { node: FakeNode }).node
+    return node.port.postMessage.mock.calls.flatMap(([m]) =>
+      m.type === 'events' ? m.events.map((e: { params: { s?: string } }) => e.params.s) : [],
+    )
+  }
+
+  it('an edit before the worklet is ready is the pattern that starts', async () => {
+    const t = new Transport()
+    const playing = t.play(parseMini('aa bb'))
+    expect(t.edit(parseMini('cc dd'))).toBe(true)
+    releaseModule()
+    await playing
+    expect(t.playing).toBe(true)
+    const names = sent(t)
+    expect(names).toContain('cc')
+    expect(names).not.toContain('aa')
+    t.stop()
+  })
+
+  it('the last of several edits wins', async () => {
+    const t = new Transport()
+    const playing = t.play(parseMini('aa'))
+    t.edit(parseMini('bb'))
+    t.edit(parseMini('cc'))
+    releaseModule()
+    await playing
+    expect(new Set(sent(t))).toEqual(new Set(['cc']))
+    t.stop()
+  })
+
+  it('an edit with no Play, or after Stop, does nothing', async () => {
+    const t = new Transport()
+    expect(t.edit(parseMini('aa'))).toBe(false)
+    const playing = t.play(parseMini('aa'))
+    t.stop()
+    expect(t.edit(parseMini('bb'))).toBe(false)
+    releaseModule()
+    await playing
+    await flush()
+    expect(t.playing).toBe(false)
+    expect(sent(t)).toEqual([])
+  })
+})
