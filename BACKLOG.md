@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 228
+next_id: 229
 last_groomed: 2026-12-12
 ---
 
@@ -70,6 +70,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
+- Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
+- Done when:
+  1. The `go-public` skill's scan (secrets in tree and history, client and partner names, home paths) finds nothing, or what it found is removed.
+  2. `LICENSE` stays MIT and `gh repo view --json licenseInfo` says MIT.
+  3. `TRADEMARKS.md` reserves the CoachSteff name, logos, marks and the "Designed by CoachSteff" signature; third-party licences stay covered by docs/third-party.md.
+  4. `CHANGELOG.md` follows Keep a Changelog, package.json carries the version, and a first annotated tag with a GitHub release exists (`release` skill); `AGENTS.md` points to the release process.
+- Notes: Cream is the exception to the educational-example rule (Steff, 13 Dec 2026): CONTRIBUTING.md with DCO stays and issues stay on. From now on, a sprint ends with a release cut by the sprint lead (sprint skill, step 6). Lead 8: remote tags and GitHub releases were still Steff's call at 12:57 (orchestrator 261213-mild-ravine); confirm before the first one.
+
 ### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
 - Done when:
