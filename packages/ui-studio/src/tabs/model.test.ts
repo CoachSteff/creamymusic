@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closeTab, defaultTabs, loadTabs, moveTab, newTab, reopenTab, saveTabs, TABS_KEY } from './model.ts'
+import { ClosedTabs, closeTab, defaultTabs, loadTabs, moveTab, newTab, reopenTab, saveTabs, TABS_KEY } from './model.ts'
 
 function memory(initial?: string) {
   const m = new Map<string, string>(initial === undefined ? [] : [[TABS_KEY, initial]])
@@ -71,5 +71,37 @@ describe('tabs model', () => {
     const store = memory()
     saveTabs(store, moveTab(three(), 't1', 2))
     expect(ids(loadTabs(store, ''))).toEqual(['t2', 't3', 't1'])
+  })
+
+  it('keeps one closed-tabs stack per song, even when tab ids repeat across songs (B-112)', () => {
+    const closed = new ClosedTabs<{ tab: { id: string; name: string; code: string }; index: number }>()
+    const a = { active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: 'a1' }, { id: 't2', name: 'Tab 2', code: 'a2' }, { id: 't3', name: 'Tab 3', code: 'a3' }] }
+    const b = { active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: 'b1' }, { id: 't2', name: 'Tab 2', code: 'b2' }, { id: 't3', name: 'Tab 3', code: 'b3' }] }
+    const shut = (song: string, state: typeof a, id: string) => {
+      const r = closeTab(state, id)!
+      closed.push(song, { tab: state.tabs.find((t) => t.id === id)!, index: r.index })
+      return r.state
+    }
+    // Interleaved closes: A, B, A, B.
+    let sa = shut('A', a, 't2')
+    let sb = shut('B', b, 't3')
+    sa = shut('A', sa, 't1')
+    sb = shut('B', sb, 't2')
+
+    const back = (song: string, state: typeof a) => {
+      const e = closed.pop(song)!
+      return reopenTab(state, e.tab, e.index)
+    }
+    sa = back('A', sa)
+    expect(sa.tabs.map((t) => t.code)).toEqual(['a1', 'a3'])
+    sb = back('B', sb)
+    expect(sb.tabs.map((t) => t.code)).toEqual(['b1', 'b2'])
+    sa = back('A', sa)
+    expect(sa).toEqual({ active: 't2', tabs: a.tabs })
+    expect(closed.pop('A')).toBeUndefined()
+    sb = back('B', sb)
+    expect(sb).toEqual({ active: 't3', tabs: b.tabs })
+    expect(closed.pop('B')).toBeUndefined()
+    expect(closed.pop('C')).toBeUndefined()
   })
 })

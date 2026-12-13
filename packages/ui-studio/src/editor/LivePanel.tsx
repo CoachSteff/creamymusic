@@ -10,10 +10,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { evaluate, type Evaluation } from '../transport/evaluate.ts'
 import { Transport } from '../transport/transport.ts'
 import { TempoControl } from '../transport/TempoControl.tsx'
-import { EditorTabs } from '../tabs/EditorTabs.tsx'
+import { EditorTabs, type ClosedTab } from '../tabs/EditorTabs.tsx'
 import type { LiveCode } from '../grid/live.ts'
 import type { Song } from '../library/model.ts'
-import type { TabsState } from '../tabs/model.ts'
+import type { ClosedTabs, TabsState } from '../tabs/model.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 import { runStudioAgent } from '../agent/host.ts'
@@ -26,6 +26,8 @@ export type LivePanelProps = {
   song: Song
   /** The EditorStates of `song`'s tabs, by tab id; kept across song switches by the owner. */
   states: Map<string, EditorState>
+  /** Every song's closed tabs, one stack per song id; kept across song switches by the owner (B-112). */
+  closed: ClosedTabs<ClosedTab>
   onTabs: (songId: string, tabs: TabsState) => void
   onCps: (songId: string, cps: number) => void
   /**
@@ -35,7 +37,7 @@ export type LivePanelProps = {
   view?: ReactNode
 }
 
-export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanelProps) {
+export function LivePanel({ live, song, states, closed, onTabs, onCps, view }: LivePanelProps) {
   const latest = useRef({ song, onCps })
   latest.current = { song, onCps }
   const transport = useRef<Transport>(null)
@@ -228,6 +230,8 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
         key={song.id}
         tabs={song.tabs}
         states={states}
+        closed={closed}
+        song={song.id}
         onTabs={(tabs) => onTabs(song.id, tabs)}
         onRun={run}
         onStop={stop}

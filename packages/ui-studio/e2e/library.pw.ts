@@ -294,3 +294,53 @@ test('6c. typing in a song opened for the second time is stored, and survives a 
   await reloadStudio(page)
   await expect.poll(() => text(page)).toBe('"bd hh sd hh" ')
 })
+
+test('7. Ctrl/Cmd+Shift+T reopens the last tab closed in the open song, not in another (B-112)', async ({ page }) => {
+  await fresh(page)
+  await item(page, 'Song 1').focus()
+  await renameFocused(page, 'A')
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  await renameFocused(page, 'B')
+  const close = (name: string) => page.getByRole('button', { name: `Close ${name}`, exact: true }).click()
+  const reopen = async () => {
+    await editor(page).click()
+    await page.keyboard.press('ControlOrMeta+Shift+T')
+  }
+  // Each song gets Tab 1..3, so both songs use the same tab ids; Tab n holds "<song>n".
+  for (const s of ['A', 'B']) {
+    await item(page, s).click()
+    await expect(item(page, s)).toHaveAttribute('aria-current', 'true')
+    for (const n of [2, 3]) {
+      await page.getByRole('button', { name: 'New tab' }).click()
+      await editor(page).click()
+      await page.keyboard.type(`"${s.toLowerCase()}${n}"`)
+    }
+  }
+
+  await item(page, 'A').click()
+  await close('Tab 2')
+  await item(page, 'B').click()
+  await close('Tab 2')
+  await close('Tab 3')
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1'])
+
+  await item(page, 'A').click()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 3'])
+  await reopen()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2', 'Tab 3'])
+  await expect(tab(page, 'Tab 2')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"a2"')
+  // A has nothing more to reopen; B's closed tabs stay B's.
+  await reopen()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2', 'Tab 3'])
+
+  await item(page, 'B').click()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1'])
+  await reopen()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 3'])
+  await expect(tab(page, 'Tab 3')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => text(page)).toBe('"b3"')
+  await reopen()
+  await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2', 'Tab 3'])
+  await expect.poll(() => text(page)).toBe('"b2"')
+})
