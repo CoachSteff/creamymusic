@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 224
+next_id: 225
 last_groomed: 2026-12-12
 ---
 
@@ -11,6 +11,27 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
+
+### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
+- Done when:
+  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
+  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
+  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
+  4. Playwright in 3 browsers, axe 0 violations.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-slim-swamp · attempt: 1
+
+### B-214 Scale the canvas views for the demo screen  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
+- Done when:
+  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
+  2. At 1440x900 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
+  3. The Play row starts within 16 px of the canvas header.
+  4. A Playwright spec measures these at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-gentle-eddy · attempt: 1
 
 ### B-210 Remove the unfinished tells from the studio  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
@@ -22,17 +43,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay. Confirmed by Steff (12:15).
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-onyx-nova · attempt: 1
-
-### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
-- Done when:
-  1. While playing, Play shows an active state that differs visibly from stopped in light, dark and stage, and exposes it (aria-pressed true while playing, false when stopped); Playwright, 3 browsers.
-  2. In every canvas view, with the focus outside a text field (a grid cell, a roll note, a keyboard key), Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops; an e2e presses them with a grid cell focused, 3 browsers.
-  3. On macOS the status hint says Cmd (or the command symbol) for both shortcuts, elsewhere Ctrl (a vitest case for both platforms).
-  4. While the editor text differs from what is playing, a note beside the transport says so (for example "Edited: Cmd+Enter to hear it"), and it goes away on Cmd+Enter (e2e).
-  5. Full e2e 0 failed, axe 0 violations, design-check PASS.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-fine-diamond · attempt: 1
 
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
@@ -58,15 +68,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
-### B-214 Scale the canvas views for the demo screen  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
-- Done when:
-  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the step grid and piano roll of a 4-step pattern fill at least half the canvas width (cells grow up to a maximum), the keyboard's keys grow with the canvas, the Arrange timeline spans the canvas width, and the code editor is at least half the canvas height.
-  2. At 1440x900 the roll of `"c3 e3 g3 b3, c2 ~ g2 ~"` opens scrolled to show every note, and the docked keyboard shows its keys whole at its default height.
-  3. The Play row starts within 16 px of the canvas header.
-  4. A Playwright spec measures these at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900 in 3 browsers, with no page scrollbar; full e2e 0 failed, axe 0, design-check PASS.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
-
 ### B-215 Tidy the studio shell for a first-time audience  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
 - Done when:
@@ -88,14 +89,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. A note added by click goes into the layer of the nearest note at that step (or a layer the user picked), and the notice under the roll names the layer; with `"c3 e3 g3 b3, c2 ~ g2 ~"` a click at g3 step 2 lands in the first layer (vitest plus Playwright, 3 browsers).
 
-### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
-- Done when:
-  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
-  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
-  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
-  4. Playwright in 3 browsers, axe 0 violations.
-
 ### B-219 Walk the demo script end to end in a Playwright spec  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
 - Done when:
@@ -111,6 +104,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. A Playwright check on those screens finds no clipped text (no text element with scrollWidth > clientWidth unless it is meant to truncate) and a cumulative layout shift under 0.1 from cold load to Play.
   3. design-check PASS.
 - Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+
+### B-224 Keep Cmd/Ctrl+Enter from playing behind an open dialog  `P3`
+- Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
+- Done when:
+  1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
@@ -133,8 +131,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-002 License and open the design system  `P2`
 - Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
 - Done when:
-  - CS-Workx/ui-design-system has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
-  - A fresh clone with no GitHub login installs it: `npm i github:CS-Workx/ui-design-system` succeeds.
+  - CoachSteff/designed-by-coachsteff has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
+  - A fresh clone with no GitHub login installs it: `npm i github:CoachSteff/designed-by-coachsteff` succeeds.
 - Notes:
   - This work happens in that repo, following its own backlog.
   - Making the repo public is the step that removes the need for a login.
@@ -460,7 +458,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      each visible difference is either fixed or recorded in the section from criterion 1.
 - Notes:
   - The reference repo is private and `UNLICENSED`, and Cream is public MIT. Cite and measure it; copy no tokens,
-    CSS or components into this repo until Steff licenses it (same question as B-002 for ui-design-system).
+    CSS or components into this repo until Steff licenses it (same question as B-002 for designed-by-coachsteff).
   - Its accent is #00BFFF. Creamymusic keeps #0088FF light and #0091FF dark (B-066, Steff's app-specific decision).
   - Its framework was distilled from Future Thinking Studio and Marisou, so those are the reference apps.
 - Promoted: 2026-12-13 · by: session 261212-zesty-hazel
@@ -631,6 +629,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
+- Done when:
+  1. While playing, Play shows an active state that differs visibly from stopped in light, dark and stage, and exposes it (aria-pressed true while playing, false when stopped); Playwright, 3 browsers.
+  2. In every canvas view, with the focus outside a text field (a grid cell, a roll note, a keyboard key), Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops; an e2e presses them with a grid cell focused, 3 browsers.
+  3. On macOS the status hint says Cmd (or the command symbol) for both shortcuts, elsewhere Ctrl (a vitest case for both platforms).
+  4. While the editor text differs from what is playing, a note beside the transport says so (for example "Edited: Cmd+Enter to hear it"), and it goes away on Cmd+Enter (e2e).
+  5. Full e2e 0 failed, axe 0 violations, design-check PASS.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: transport-keys.pw.ts: Play aria-pressed false/true/false with distinct fill and label colour in light, dark, stage; Cmd/Ctrl+Enter and Cmd/Ctrl+. from a focused grid cell (not toggled), roll note, keyboard key (silent), Arrange, Arp, text fields keep theirs (fails with the handler off); vitest shortcuts/status 11 incl. Mac/Win/Linux/ChromeOS; Edited note appears, goes on Cmd+Enter, undo, grid edit, Stop; lead run on main bf9a8c3 transport-keys+status-line+mixer-fit 72/72 in 3 browsers, typecheck 0; worker full e2e 3 browsers 842/0/40 incl. axe, design-check PASS, unit 1302, licences 0 failing; lead viewed light and stage screenshots; lead review only · commit 400268e, merge bf9a8c3
+
 ### B-211 Show each mixer strip whole at the panel's default height  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-04, F-13, F-14), lead 8 261213-fleet-trail
 - Done when:

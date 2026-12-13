@@ -3,6 +3,8 @@
 // a grid edit lands in the editor through it and swaps the playing pattern without stopping.
 // B-075: it shows the open song of the library. Opening another song stops playback and sets that song's tempo.
 // B-109: the transport bar shows that tempo and changes it, while playing too.
+// B-212: Play looks pressed while playing; Cmd/Ctrl+Enter and Cmd/Ctrl+. work from every view; a note beside the
+// transport says when the code on screen is not what plays.
 
 import type { EditorState } from '@codemirror/state'
 import { query, r, type PatternNode, type QueryOptions } from '@creamymusic/core'
@@ -17,12 +19,15 @@ import type { Song } from '../library/model.ts'
 import type { ClosedTabs, TabsState } from '../tabs/model.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
-import { samplesJustLoaded, statusText } from './status.ts'
+import { editedText, samplesJustLoaded, statusText, type Edited } from './status.ts'
+import { isTextField, modKey, transportKey } from './shortcuts.ts'
 import { runStudioAgent } from '../agent/host.ts'
 import { runOutOfHistory, songWrite } from '../tabs/write.ts'
 import { refKey, tabResolver, type TabLookup, type TabResolver } from '../arrange/resolve.ts'
 
 export const INITIAL = '"bd hh sd hh"'
+
+const MOD = modKey()
 
 export type LivePanelProps = {
   live: LiveCode
@@ -80,6 +85,15 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   }, [])
   const opener = useRef<(base: string, say: (name: string) => string) => string>(undefined)
   const playingCode = useRef<PlayingCode>(undefined)
+  // The tab whose code plays, as live.tabKey names it; undefined when an agent run plays its own tab (B-141).
+  const playingTab = useRef<string>(undefined)
+  // Whether the shown code differs from what plays; said beside the transport only while playing (B-212).
+  const [edited, setEdited] = useState<Edited | null>(null)
+  const checkEdited = useCallback(() => {
+    const plays = playingCode.current
+    setEdited(!plays || plays.text === live.snapshot().code ? null : playingTab.current === live.tabKey ? 'edited' : 'other')
+  }, [live])
+  useEffect(() => live.subscribe(checkEdited), [live, checkEdited])
   const playedNode = useRef<PatternNode>(undefined)
   const playedOptions = useRef<QueryOptions & { resolve?: TabResolver }>({})
   // What an arrangement's clips play (B-035): every tab as it is now, read once per Play or edit. The shown tab's
@@ -143,8 +157,10 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
       const options = queryOptions()
       if (!transport.current!.edit(node, options)) return
       playingCode.current = { text, spans: spanIndex(node, offset) }
+      playingTab.current = live.tabKey
       playedNode.current = node
       playedOptions.current = options
+      checkEdited()
     }
     const debug = window.__creamDebug
     if (debug) {
@@ -185,12 +201,14 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         delete debug.releaseAgent
       }
     }
-  }, [live, midi, queryOptions])
+  }, [live, midi, queryOptions, checkEdited])
 
-  const start = useCallback((text: string, result: Extract<Evaluation, { ok: true }>) => {
+  const start = useCallback((text: string, result: Extract<Evaluation, { ok: true }>, tab: string | undefined) => {
     setError(null)
     setSamplesLoaded(false)
     playingCode.current = { text, spans: spanIndex(result.node, result.offset) }
+    playingTab.current = tab
+    checkEdited()
     setPlaying(true)
     playedNode.current = result.node
     playedOptions.current = queryOptions()
@@ -198,7 +216,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
       setPlaying(false)
       setError(`Audio could not start: ${e instanceof Error ? e.message : String(e)}`)
     })
-  }, [queryOptions])
+  }, [queryOptions, checkEdited])
 
   const run = useCallback((text: string) => {
     code.current = text
@@ -209,7 +227,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
       setError(`Line ${result.line}, column ${result.column}: ${result.reason}`)
       return
     }
-    start(text, result)
+    start(text, result, live.tabKey)
   }, [live, start])
 
   const stop = useCallback(() => {
@@ -228,7 +246,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         if (snap === live.snapshot()) run(code.current)
         // An agent run's own tab while another is shown (B-141): its code plays, and the shown tab, its Play
         // button included, stays as it is. Its highlight shows when that tab is shown again.
-        else start(snap.code, evaluation)
+        else start(snap.code, evaluation, undefined)
       },
       stop,
       getTempo: () => t.tempo,
@@ -269,17 +287,38 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     }
   }, [live, run, start, stop])
 
-  const status = statusText(playing, samples, samplesLoaded)
+  // Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops from every view (B-212). The code editor handles them itself, and
+  // a text field keeps its own keys. Prevented here, so the key does not also click or toggle what has the focus.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const action = transportKey(e)
+      if (!action || e.defaultPrevented || isTextField(e.target)) return
+      e.preventDefault()
+      if (e.repeat) return
+      if (action === 'play') run(code.current)
+      else stop()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [run, stop])
+
+  const status = statusText(playing, samples, samplesLoaded, MOD)
 
   return (
     // Code keeps a reading width; the other canvas views take the canvas's full width (B-119). Both take the
     // canvas's full height, the Play row at its top (B-214).
     <section aria-label="Live code" className={`cm-live flex flex-col gap-3${view ? '' : ' max-w-3xl'}`}>
       <div className="relative flex items-center gap-3">
+        {/* While playing, Play takes the pressed-toggle look of the studio, ink on the page colour (B-212). */}
         <button
           type="button"
+          aria-pressed={playing}
           onClick={() => run(code.current)}
-          className="rounded-md bg-[var(--cm-accent)] px-4 py-1.5 font-medium text-[var(--cm-on-accent)]"
+          className={`rounded-md border px-4 py-1.5 font-medium transition-colors duration-[180ms] ease-[var(--cm-ease)] motion-reduce:transition-none ${
+            playing
+              ? 'border-[var(--cm-fg)] bg-[var(--cm-fg)] text-[var(--cm-bg)]'
+              : 'border-[var(--cm-accent)] bg-[var(--cm-accent)] text-[var(--cm-on-accent)]'
+          }`}
         >
           Play
         </button>
@@ -290,6 +329,15 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         >
           Stop
         </button>
+        {playing && edited && (
+          <span
+            data-testid="transport-edited"
+            title={editedText(edited, MOD)}
+            className="min-w-0 shrink truncate rounded-md bg-[var(--cm-accent-soft)] px-2 py-0.5 text-sm text-[var(--cm-fg)]"
+          >
+            {editedText(edited, MOD)}
+          </span>
+        )}
         {/* One line, cut with an ellipsis, so a narrow window's layout does not move as the text changes (B-170).
             A polite status region (B-182): the text changes only with Play, Stop and the samples, never per tick.
             It takes the focus, and while focused it shows the whole text under the transport row, over the layout
