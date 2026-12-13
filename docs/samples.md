@@ -13,7 +13,8 @@ sha256, size, upstream URL and licence; `src/samples.test.ts` checks every file 
 |---|---|---|---|---|---|
 | Versilian Community Sample Library (VCSL), Versilian Studios | CC0-1.0 | https://github.com/sgossner/VCSL | https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE | 8 | 3,014,182 bytes |
 | samples-flbass, Bernard Gray (a Clean-Samples pack) | CC0-1.0 | https://github.com/cleary/samples-flbass | https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/LICENSE | 2 | 177,244 bytes |
-| **Total** | | | | **10** | **3,191,426 bytes** |
+| Creamymusic analogue kit, an 808-style drum kit rendered by our own code | MIT | `packages/ui-studio/scripts/analogue-kit.ts` | the repository's `LICENSE` | 5 | 233,948 bytes |
+| **Total** | | | | **15** | **3,425,374 bytes** |
 
 What each name plays (`bd:1` picks the second file; the index wraps around):
 
@@ -25,6 +26,7 @@ What each name plays (`bd:1` picks the second file; the index wraps around):
 | `oh` | VCSL, Hi-Hat Cymbal (open) | `HiHat_HitO_rr1_Mid.wav` |
 | `cp` | VCSL, Claps | `Clap_rr1.wav` |
 | `flbass` (tonal) | samples-flbass | `01_c2_finger_short_neck.wav` (C2), `08_c3_finger_short_neck.wav` (C3) |
+| `an_bd`, `an_sd`, `an_hh`, `an_oh`, `an_cp` | analogue kit | `analogue/an_bd.wav` and so on, one file each |
 
 How the licences were verified (12 December 2026):
 
@@ -32,7 +34,15 @@ How the licences were verified (12 December 2026):
   collection is CC0, made by Versilian Studios LLC, who recorded it. The licensor is the maker.
 - **samples-flbass.** The repository's `LICENSE` is CC0 1.0, and its `flbass.cleanmeta` names Bernard Gray as
   both copyright holder ("(c) 2021 Bernard Gray") and maintainer, with `"license": "CC0"`.
-- Every shipped file is byte-identical to the upstream file at the pinned commit: its git blob hash matches the
+- **Analogue kit (B-090).** No recording and no third-party sample: `scripts/analogue-kit.ts` synthesises each
+  one-shot from arithmetic alone, using the textbook recipes for analogue drum machines (a sine with a falling pitch
+  for the kick, two damped tones plus high-passed noise for the snare, six detuned square waves through a high-pass
+  for the hats, staggered noise bursts and a tail for the clap). It is Creamymusic's own code under MIT, and so are
+  the WAVs it writes; the manifest's `rendered` line says so. It uses no `Math.sin`, `Math.exp` or random source,
+  so it writes the same bytes on every machine, and `src/samples.test.ts` checks the shipped files against a fresh
+  render. To change a sound, edit the script, run `node packages/ui-studio/scripts/analogue-kit.ts`, then the
+  manifest and service-worker steps below.
+- Every downloaded file is byte-identical to the upstream file at the pinned commit: its git blob hash matches the
   upstream tree entry. The files are unmodified; the manifest's per-sound `gain` sets their playback level.
 
 To change the bank, put the files under `public/samples/<name>/`, add them to the table in
@@ -60,8 +70,7 @@ packs. Each pack was checked on its own:
 **The TR-808 question.** `sounds-tr808-fischer` is marked CC0 by the Clean-Samples maintainer, but every
 `_soundmeta` file names "(c) Michael Fischer / Technopolis" as the copyright holder, and Fischer's own 1994
 readme calls the set "absolutely free" without granting a licence. Nothing shows that Fischer dedicated it to
-the public domain, so it is not shipped; it would give Creamymusic electronic 808 drums in place of the acoustic
-VCSL kit.
+the public domain, so it is not shipped. The analogue kit above gives Creamymusic electronic 808-style drums instead (B-090).
 
 Dirt-Samples is not used anywhere: it has no licence.
 

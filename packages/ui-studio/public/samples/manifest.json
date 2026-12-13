@@ -12,6 +12,13 @@
       "licence": "CC0-1.0",
       "source": "https://github.com/cleary/samples-flbass",
       "licenceUrl": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/LICENSE"
+    },
+    "analogue": {
+      "name": "Creamymusic analogue kit, an 808-style drum kit",
+      "licence": "MIT",
+      "source": "packages/ui-studio/scripts/analogue-kit.ts",
+      "licenceUrl": "LICENSE",
+      "rendered": "The one-shots were rendered by Creamymusic's own code, packages/ui-studio/scripts/analogue-kit.ts (MIT), and contain no third-party samples."
     }
   },
   "sounds": [
@@ -122,6 +129,76 @@
           "bytes": 88622,
           "origin": "https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20/08_c3_finger_short_neck.wav",
           "root": 48
+        }
+      ]
+    },
+    {
+      "name": "an_bd",
+      "licence": "MIT",
+      "pack": "analogue",
+      "gain": 1,
+      "files": [
+        {
+          "file": "analogue/an_bd.wav",
+          "sha256": "38bf3c2f44a7bdf8c7b78132d13012a3afcb0cce20b6408e0dd3438640fc331f",
+          "bytes": 79424,
+          "origin": "packages/ui-studio/scripts/analogue-kit.ts"
+        }
+      ]
+    },
+    {
+      "name": "an_sd",
+      "licence": "MIT",
+      "pack": "analogue",
+      "gain": 1,
+      "files": [
+        {
+          "file": "analogue/an_sd.wav",
+          "sha256": "20641673415482166f9bff1470c55f0f4735a851da451cd9d9747797b7a6f4dd",
+          "bytes": 30912,
+          "origin": "packages/ui-studio/scripts/analogue-kit.ts"
+        }
+      ]
+    },
+    {
+      "name": "an_hh",
+      "licence": "MIT",
+      "pack": "analogue",
+      "gain": 1,
+      "files": [
+        {
+          "file": "analogue/an_hh.wav",
+          "sha256": "fbea74f3b37c4385f11abe8c2c4cf199ff00631ba623070d634e1b58cbd74464",
+          "bytes": 13274,
+          "origin": "packages/ui-studio/scripts/analogue-kit.ts"
+        }
+      ]
+    },
+    {
+      "name": "an_oh",
+      "licence": "MIT",
+      "pack": "analogue",
+      "gain": 1,
+      "files": [
+        {
+          "file": "analogue/an_oh.wav",
+          "sha256": "d5ec36568e1020915902d61c53650f1a2aba9e9e1f17120604051daa9cc09d68",
+          "bytes": 70604,
+          "origin": "packages/ui-studio/scripts/analogue-kit.ts"
+        }
+      ]
+    },
+    {
+      "name": "an_cp",
+      "licence": "MIT",
+      "pack": "analogue",
+      "gain": 1,
+      "files": [
+        {
+          "file": "analogue/an_cp.wav",
+          "sha256": "f84cd672f55d517e7880e8d379db71a3987775b8a63f8d3e4b952cef776681f1",
+          "bytes": 39734,
+          "origin": "packages/ui-studio/scripts/analogue-kit.ts"
         }
       ]
     }

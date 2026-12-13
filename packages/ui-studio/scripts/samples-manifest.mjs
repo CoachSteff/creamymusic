@@ -1,6 +1,6 @@
 // node scripts/samples-manifest.mjs: writes public/samples/manifest.json from the table below and the files on
-// disk (sha256 and size). The files themselves were downloaded once, by hand, from the pinned commits below;
-// docs/samples.md records where each came from and under which licence.
+// disk (sha256 and size). The files themselves were downloaded once, by hand, from the pinned commits below, except
+// the analogue kit, which scripts/analogue-kit.ts renders (run it first); docs/samples.md records where each came from and under which licence.
 
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -10,6 +10,7 @@ const root = join(import.meta.dirname, '../public/samples')
 
 const VCSL = 'https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e'
 const FLBASS = 'https://github.com/cleary/samples-flbass/blob/f0c5f4ee19c2825060a5d5bfda9508f601e81b20'
+const KIT = 'packages/ui-studio/scripts/analogue-kit.ts'
 
 export const PACKS = {
   vcsl: {
@@ -23,6 +24,14 @@ export const PACKS = {
     licence: 'CC0-1.0',
     source: 'https://github.com/cleary/samples-flbass',
     licenceUrl: `${FLBASS}/LICENSE`,
+  },
+  // B-090: no recording, no third party. Paths are relative to the repository root.
+  analogue: {
+    name: 'Creamymusic analogue kit, an 808-style drum kit',
+    licence: 'MIT',
+    source: KIT,
+    licenceUrl: 'LICENSE',
+    rendered: `The one-shots were rendered by Creamymusic's own code, ${KIT} (MIT), and contain no third-party samples.`,
   },
 }
 
@@ -52,6 +61,9 @@ const SOUNDS = [
     ['flbass/01_c2_finger_short_neck.wav', `${FLBASS}/01_c2_finger_short_neck.wav`, 36],
     ['flbass/08_c3_finger_short_neck.wav', `${FLBASS}/08_c3_finger_short_neck.wav`, 48],
   ] },
+  ...['bd', 'sd', 'hh', 'oh', 'cp'].map((n) => ({ name: `an_${n}`, pack: 'analogue', gain: 1, files: [
+    [`analogue/an_${n}.wav`, KIT],
+  ] })),
 ]
 
 const manifest = {
