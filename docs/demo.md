@@ -131,7 +131,8 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 ### 11. Close (20 s)
 
 - **Do:** click **Stop**. Click **Settings** at the bottom of the sidebar, then **Close**.
-- **Audience sees:** Settings, with About Creamymusic: "An agent-first algorithmic music workstation", MIT, free and open source, with the GitHub
+- **Audience sees:** Settings, with About Creamymusic: "An agent-first algorithmic music workstation", MIT,
+  free and open source, with the GitHub
   link; under "This browser", what this browser can do (MIDI, saving, offline, audio) in plain words.
 - **Note:** Settings opens centred (B-215). For a moment "This browser" reads "Checking what this browser can do…".
 

@@ -253,6 +253,33 @@ Audit options: `--no-account`, because the studio has no sign-in. No other optio
 (documents) and has an assistant planned. Stage is the studio's third theme; following the system is what the studio
 does until a theme is picked, so the switch shows the three themes a user can pick.
 
+**Checked.** `node node_modules/@coachsteff/designed-by-coachsteff/scripts/audit-shell.mjs <studio url> --no-account`
+says "Shell audit PASS" in light and dark, and
+[`e2e/shell-audit.pw.ts`](../packages/ui-studio/e2e/shell-audit.pw.ts) loads the package's
+`components/html/shell-audit.js` into the studio and expects no failure, light and dark, at 1440x900 and 1800x1040, in
+Chromium, Firefox and WebKit. The studio at 1440x900, the audit's own screenshots, is in
+[`docs/design/shell/`](design/shell/), beside the template's in the package (`docs/reference/canvas-studio-light.png`
+and `-dark.png`, online at design.coachsteff.live/docs/reference/).
+
+Where the studio differs from the template, and why:
+
+1. **Projects is a pane, not a screen.** It opens the tree of projects and songs (B-075) at the left of the view,
+   beside the open song, with its width resizable and kept, so a song opened from it shows at once and the tree's
+   drag, keys and undo stay as they were.
+2. **The theme switch is Light, Dark, Stage**, not System, Light, Dark: the studio follows the system until a theme
+   is picked, and Stage is its performance look. Stage keeps its own darker grounds in the shell (the package knows
+   light and dark only).
+3. **Section labels and the signature take the status bar's soft ink** (`--color-ink-soft`), not
+   `--color-ink-faint`: at 10 to 12 px axe fails the faint ink, about 3.2:1 on their grounds.
+4. **Panel widths.** A tool panel opens at the template's 20rem; the mixer at 45rem, room for four whole strips, and
+   the keyboard at 22.5rem, room for its keys whole. Each widens or narrows by its splitter, and gives way, down to
+   15rem, when several are open.
+5. **The brand mark** is the package's play icon: Creamymusic has no logo of its own yet.
+6. **No Share, language or avatar** in the top bar (see the map); no drawer (Arrange is a section).
+
+This supersedes the "Not yet followed" list of B-248 below: the view is no longer a card, the view switcher is the
+sidebar's sections, the top bar holds only the title and the theme switch, and the status bar's left holds state.
+
 ## The app framework: the studio's shell regions (B-079)
 
 The studio's shell follows the design system's app framework: `CoachSteff/designed-by-coachsteff` release
