@@ -19,7 +19,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -65,6 +65,15 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
           }))
           localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { grid: true, pianoRoll: true } }))
         })
+      // B-136: a ? on a whole row, with its amount on the grid's row headers and under the piano roll.
+      if (panels === 'row chance')
+        await page.evaluate(() => {
+          localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+            active: 't2',
+            tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"[c3 ~ e3 ~]?0.3, c2*4"' : `"bd*${n}"` })),
+          }))
+          localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { grid: true, pianoRoll: true } }))
+        })
       // B-075: the library column open with two projects, the second song open and a project focused.
       if (panels === 'library' || panels === 'library move menu')
         await page.evaluate(() => {
@@ -105,6 +114,11 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await expect(page.getByRole('grid', { name: 'Step grid, 6 steps, polymeter' })).toBeVisible()
         await expect(page.getByRole('button', { name: 'c2, step 1, 3 steps', exact: true })).toBeVisible()
         await page.getByRole('button', { name: 'c2, step 1 of 2', exact: true }).focus()
+      }
+      if (panels === 'row chance') {
+        await expect(page.getByTestId('row-chance')).toHaveCount(2)
+        await expect(page.getByTestId('roll-chance')).toBeVisible()
+        await page.getByRole('button', { name: 'c3, step 1, plays at random', exact: true }).first().focus()
       }
       // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
       if (panels === 'keyboard') {

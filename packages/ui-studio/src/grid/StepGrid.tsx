@@ -8,6 +8,7 @@
 import { toggleCell, treeToGrid, type GridView, type Value } from '@creamymusic/core'
 import { printMini } from '@creamymusic/mini'
 import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
+import { chanceMark, chanceWords } from './chance.ts'
 import type { LiveCode, LiveSnapshot } from './live.ts'
 import './grid.css'
 
@@ -68,9 +69,11 @@ export function StepGrid({ live }: { live: LiveCode }) {
   }
   const polymeter = view.lanes.some((l) => l.cells.length !== steps) || sounds.some((s) => spanOf(s) !== 1)
   const on = (sound: Value, i: number) => view.grid.rows.find((r) => r.sound === sound && (r.span ?? 1) === spanOf(sound))?.cells[i] ?? false
-  // A step written with ? (B-114) plays on some cycles only.
+  // A step written with ? (B-114), or in a row with a ? on it (B-136), plays on some cycles only.
   const random = (sound: Value, i: number) =>
-    view.lanes.some((l) => l.cells.length * spanOf(sound) === steps && l.cells[i].value === sound && l.cells[i].degrade)
+    view.lanes.some((l) => l.cells.length * spanOf(sound) === steps && l.cells[i].value === sound && (l.cells[i].degrade || l.degrade))
+  /** The amount of the ? on the whole row of `sound` (bd*4?), when it has one. */
+  const rowChance = (sound: Value) => view.grid.rows.find((r) => r.sound === sound && (r.span ?? 1) === spanOf(sound))?.degrade
   /** The first column of the cell of `sound` that covers column `col`. */
   const startOf = (sound: Value, col: number) => col - (col % spanOf(sound))
   const fr = Math.min(focus[0], sounds.length - 1)
@@ -148,10 +151,19 @@ export function StepGrid({ live }: { live: LiveCode }) {
           {sounds.map((sound, r) => {
             const span = spanOf(sound)
             const own = steps / span
+            const chance = rowChance(sound)
             return (
               <div key={`${typeof sound}:${label(sound)}`} role="row" className="cm-grid-row" style={columns}>
                 <span role="rowheader" className="cm-grid-sound">
                   {label(sound)}
+                  {chance && (
+                    <>
+                      <span aria-hidden="true" className="cm-grid-chance" data-testid="row-chance">
+                        {chanceMark(chance)}
+                      </span>
+                      <span className="sr-only">, {chanceWords(chance)}</span>
+                    </>
+                  )}
                 </span>
                 {Array.from({ length: own }, (_, i) => {
                   const c = i * span

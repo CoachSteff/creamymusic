@@ -14,6 +14,7 @@ import {
 } from '@creamymusic/core'
 import type { PatternNode } from '@creamymusic/core'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
+import { chanceMark, chanceWords } from '../grid/chance.ts'
 import type { LiveCode, LiveSnapshot } from '../grid/live.ts'
 import './roll.css'
 
@@ -275,7 +276,7 @@ export function PianoRoll({ live }: { live: LiveCode }) {
           {ordered.map((n) => {
             const at = ghost && dragged === n ? ghost : n
             const isSelected = selected?.pitch === n.pitch && selected.step === n.step
-            const random = !!view.lanes[n.lane]?.cells[n.step / unit(n)]?.degrade
+            const random = !!(view.lanes[n.lane]?.cells[n.step / unit(n)]?.degrade || view.lanes[n.lane]?.degrade)
             return (
               <button
                 key={`${n.lane}:${n.step}:${n.pitch}`}
@@ -312,6 +313,14 @@ export function PianoRoll({ live }: { live: LiveCode }) {
           )}
         </div>
       </div>
+      {view.lanes.map((l, i) =>
+        l.degrade ? (
+          // A ? on a whole row (B-136): the roll has a row per pitch, so its amount is said per layer here.
+          <p key={l.id} className="cm-soft" data-testid="roll-chance">
+            {view.lanes.length > 1 ? `Layer ${i + 1}` : 'The pattern'} has <code>{chanceMark(l.degrade.amount)}</code>: it {chanceWords(l.degrade.amount)}.
+          </p>
+        ) : null,
+      )}
       {notes.length === 0 && <p className="cm-soft">No notes yet. Write notes such as "c3 e3 g3 ~" in the code.</p>}
       <span role="status" className="cm-soft">
         {note}

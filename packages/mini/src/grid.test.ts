@@ -123,7 +123,6 @@ describe('trees the grid cannot show open read-only with a one-line reason', () 
     ['a subdivided step', '[bd bd] sd hh hh', /subdivided step/],
     ['a repeated step inside a row', 'bd*2 sd hh hh', /repeated step/],
     ['random drops on a group', '[bd sd]? hh hh', /^Random drops \(\?\) on a group/],
-    ['random drops on a whole row', 'bd*4?', /^Random drops \(\?\) on a group or a whole row/],
     ['random drops inside a sped-up step', 'bd?*4', /^Random drops/],
     ['slow inside a row', 'bd sd hh cp/2', /Slowing down/],
     ['three steps', 'bd sd hh', /^3 steps per cycle/],

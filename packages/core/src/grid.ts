@@ -16,9 +16,10 @@ export type GridSteps = (typeof GRID_STEPS)[number];
 export const GRID_MAX_STEPS = 64;
 /**
  * One sound: whether it plays on each of its own steps. In polymeter a row's step is `span` view steps long (it
- * plays in lanes of steps / span steps); `span` is left out when it is 1.
+ * plays in lanes of steps / span steps); `span` is left out when it is 1. `degrade` is the amount of a `?` on the
+ * whole row (bd*4?, B-136), when every lane the sound plays in has a `?` of that amount.
  */
-export type GridRow = { sound: Value; cells: boolean[]; span?: number };
+export type GridRow = { sound: Value; cells: boolean[]; span?: number; degrade?: RationalString };
 /** `steps` is 4, 8 or 16, or in polymeter the least common multiple of the lanes' step counts. */
 export type Grid = { steps: number; rows: GridRow[] };
 
@@ -31,8 +32,15 @@ export type CellDegrade = { id: string; amount: RationalString; seed: number };
  * after a rest plain rests without a node.
  */
 export type LaneCell = { value: Value | null; nodeId?: string; degrade?: CellDegrade; length?: number; tie?: true };
-/** One layer of the tree: a sequence of plain steps, or a generated one (bd*8, bd(3,8)). */
-export type Lane = { id: string; kind: 'seq' | 'generated'; cells: LaneCell[] };
+/**
+ * One layer of the tree: a sequence of plain steps, or a generated one (bd*8, bd(3,8)). A `?` on the whole layer
+ * (bd*4?, [bd sd]?, B-136) is its `degrade`; `id` is then the node inside it, and `outerId` (the `?`) is what
+ * stands for the layer in a stack.
+ */
+export type Lane = { id: string; kind: 'seq' | 'generated'; cells: LaneCell[]; degrade?: CellDegrade };
+
+/** The node that stands for `lane` in its stack: its `?` when it has one, else the lane itself. */
+export const outerId = (lane: Lane) => lane.degrade?.id ?? lane.id;
 
 export type GridView =
   | { ok: true; grid: Grid; lanes: Lane[]; rootId: string; stacked: boolean }
@@ -53,7 +61,7 @@ function reasonFor(node: PatternNode): string {
     case 'slow': return 'Slowing down (/n) stretches the steps over more than one cycle; the grid shows one cycle.';
     case 'rev': return 'rev plays the steps backwards; the grid shows them in order.';
     case 'every': return 'every changes some cycles only; the grid shows one repeating cycle.';
-    case 'degrade': return 'Random drops (?) on a group or a whole row do not fit the grid; put ? on single steps, as in bd?.';
+    case 'degrade': return 'Random drops (?) on a group inside a row or on layers together do not fit the grid; put ? on a step or a row.';
     case 'arp': return 'An arpeggiator (^arp) plays its notes one after another; edit it in the arpeggiator panel.';
     case 'stack': return 'Layers inside a step (a, b) do not fit the grid.';
     case 'seq': return 'A subdivided step ([a b]) does not fit the grid; use 8 or 16 steps instead.';
@@ -156,6 +164,15 @@ function laneOf(node: PatternNode, lengths?: number): Lane | string {
       const cells = generatedCells(node, steps);
       return cells ? { id: node.id, kind: 'generated', cells } : reasonFor(node);
     }
+    case 'degrade': {
+      // A ? on a whole row (bd*4?, [bd sd]?, B-136): the row inside it, with the ? kept around it.
+      const inner = node.child;
+      if (inner.type !== 'seq' && inner.type !== 'fast' && inner.type !== 'euclid') return reasonFor(node);
+      const lane = laneOf(inner, lengths);
+      if (typeof lane === 'string') return lane;
+      const { id, amount, seed } = node;
+      return { ...lane, degrade: { id, amount, seed } };
+    }
     case 'atom':
       return { id: node.id, kind: 'generated', cells: [{ value: node.value }] };
     case 'silence':
@@ -237,6 +254,8 @@ export function readLanes(
 function readGrid({ lanes, steps, rootId, stacked }: LaneView): GridView {
   const rows: GridRow[] = [];
   const rowOf = new Map<Value, GridRow>();
+  // The amount of the ? on every lane a sound plays in, or null when its lanes differ.
+  const amounts = new Map<Value, RationalString | null>();
   for (const lane of lanes) {
     const span = spanOf(steps, lane);
     lane.cells.forEach((cell, i) => {
@@ -251,7 +270,13 @@ function readGrid({ lanes, steps, rootId, stacked }: LaneView): GridView {
       if (other !== span) throw new GridDuplicate(`${cell.value} plays in rows of ${steps / other} and ${lane.cells.length} steps (polymeter); the grid shows each sound at one step count.`);
       if (row.cells[i]) throw new GridDuplicate(`${cell.value} plays twice on step ${i * span + 1}; the grid has one cell per sound and step.`);
       row.cells[i] = true;
+      const amount = lane.degrade?.amount ?? null;
+      amounts.set(cell.value, amounts.has(cell.value) && amounts.get(cell.value) !== amount ? null : amount);
     });
+  }
+  for (const row of rows) {
+    const amount = amounts.get(row.sound);
+    if (amount) row.degrade = amount;
   }
   return { ok: true, grid: { steps, rows }, lanes, rootId, stacked };
 }
@@ -303,7 +328,8 @@ export function toggleCell(
   const at = Math.floor(step / span);
   const flip = (lane: Lane, value: Value | null): Operation => {
     const cell = lane.cells[at];
-    // A step with a ? is replaced whole: turned off it is a plain rest, turned on a plain step.
+    // A step with a ? is replaced whole: turned off it is a plain rest, turned on a plain step. A ? on the whole lane
+  // stays, around the step or around the plain sequence a generated lane becomes (B-136).
     if (lane.kind === 'seq') return { op: 'replace', id: cell.degrade?.id ?? cell.nodeId!, node: stepNode(value, cell.nodeId!) };
     return { op: 'replace', id: lane.id, node: seqOf(lane.cells.map((c, i) => (i === at ? value : c.value)), id) };
   };
@@ -312,7 +338,7 @@ export function toggleCell(
   const playing = lanes.find((l) => l.cells[at].value === sound);
   if (playing) {
     const alone = playing.cells.every((c, i) => i === at || c.value === null);
-    if (alone && view.stacked && view.lanes.length > 1) return { op: 'delete', id: playing.id };
+    if (alone && view.stacked && view.lanes.length > 1) return { op: 'delete', id: outerId(playing) };
     return flip(playing, null);
   }
   const free = lanes.filter((l) => l.cells[at].value === null);
