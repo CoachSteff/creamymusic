@@ -6,6 +6,11 @@ All notable changes to Creamymusic are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Every studio screen is checked against the Designed by CoachSteff templates (v2.0.0): screenshots side by side in docs/design/, axe and clipped-text checks on each screen in all three themes, and each remaining difference recorded with its reason in docs/design.md (B-079).
+- The design screenshots in docs/design/studio/ are regenerated from the current studio by `npm run screenshots`: seven screens in light, dark and stage at 1800x1169, 1800x1040 and 1440x900, with a check for clipped text and layout shift from cold load to Play (B-220).
+
 ## [0.2.0] - 2026-12-13
 
 ### Changed

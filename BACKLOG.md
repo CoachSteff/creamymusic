@@ -12,34 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-079 Check every studio screen against Designed by CoachSteff  `P1`
-- Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
-- Done when:
-  1. `docs/design.md` gains a section that maps the studio onto `ai-context/APP_FRAMEWORK.md` and
-     `ai-context/DESIGN_RULES.md` of CoachSteff/designed-by-coachsteff (cite the commit it was checked against,
-     cebe484 or later): sidebar, top bar, view, panel, drawer and status bar each named with the studio part that
-     fills it, and every difference listed with its reason.
-  2. The studio shell uses those regions and sizes (sidebar 15rem with a 3.5rem rail, top bar 3.25rem, panel 20rem,
-     status bar 2rem with the "Designed by CoachSteff" signature bottom right), checked by a Playwright test that
-     measures each region in light, dark and stage.
-  3. Every studio screen and canvas view (B-075 to B-078, B-035) passes `node scripts/design-check.mjs` and axe with
-     zero violations, except the brand pairs the design check accepts.
-  4. Screenshots of the studio next to the matching templates in `templates/` are committed in `docs/design/`, and
-     each visible difference is either fixed or recorded in the section from criterion 1.
-- Notes:
-  - Since 13 Dec 2026 at 12:45 the reference repo is public and MIT (B-002 done). Tokens and CSS may be taken with
-    its MIT notice. The CoachSteff name, logos and the "Designed by CoachSteff" signature are reserved
-    (TRADEMARKS.md); the studio keeps the signature it already shows, because it is Steff's own app.
-  - Its accent is #00BFFF. Creamymusic keeps #00BFFF too, as written (B-067 restored it after B-066).
-  - Its framework was distilled from two of Steff's own studio apps (not public), so the templates stand in for them.
-  - Restated 2026-12-13 (orchestrator 261213-mild-ravine, on Steff's request to implement the updated design system): P2 -> P1; check against release v2.0.0 (0ae066a) rather than cebe484; do it after B-240, and take the shell CSS from the package's components/html/app.css where it fits instead of rebuilding it.
-- Promoted: 2026-12-13 · by: session 261212-zesty-hazel
-- Slices: 1 = criteria 1 and 2 (mapping section, shell regions with a measuring test, demo path green, CLS < 0.1 at 1800x1040); 2 = criteria 3 and 4 after B-240 merges.
-- Released: slice 1 in v0.2.0
-- Started: 2026-12-13
-- Slice 1: 2026-12-13 · criteria 1 and 2 met, merged (b079 f1b065f, c428a94): docs/design.md "The app framework" section cites v2.0.0/0ae066a, maps 6 regions, lists 9 kept differences; e2e/shell-regions.pw.ts measures top bar 3.25rem, status bar 2rem, rail 3.5rem, sidebar 15rem, signature bottom right, light/dark/stage at 1800x1040 and 1440x900, 3 browsers, CLS < 0.1 (chromium); worker full e2e 1339/0/44; lead re-run of shell-regions, demo-path, layout, tabs, axe, canvas-width, canvas-scale 408/0 in 3 browsers; before/after screenshot viewed by lead. Review: lead review only.
-- Sprint: 261213-pure-blossom · worker: 261213-rapid-mesa · slice 2 (criteria 3, 4) with B-220, started before B-240 merges because B-240 changes no pixel; slice 2 also swaps the literal shell sizes in layout.css (3.25rem, 2rem, 3.5rem) and the tree-item shadow for the package's --topbar-height, --statusbar-height, --sidebar-width-compact and --shadow-sm
-
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
 - Done when:
@@ -50,16 +22,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: also clean up: the folder is per port so parallel runs never share files, and dist-e2e-*/ is git-ignored. Primary: packages/ui-studio/e2e/build-for-csp.ts, csp.pw.ts, playwright.config. Extra criterion: `git status` is clean after both runs. Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
 - Started: 2026-12-13
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
-
-### B-220 Replace the docs/design screenshots with the current studio  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criterion 5; supersedes B-180), lead 8 261213-fleet-trail
-- Done when:
-  1. The docs/design/*.png are regenerated from the current studio by the repo's screenshot spec, covering every screen docs/design.md shows in light, dark and stage at 1800x1169 and 1800x1040 (devicePixelRatio 2) and 1440x900; the old ones are replaced.
-  2. A Playwright check on those screens finds no clipped text (no text element with scrollWidth > clientWidth unless it is meant to truncate) and a cumulative layout shift under 0.1 from cold load to Play.
-  3. design-check PASS.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
-- Started: 2026-12-13
-- Sprint: 261213-pure-blossom · worker: 261213-rapid-mesa (with B-079 slice 2) · attempt: 1
 
 ## Ready
 
@@ -635,6 +597,42 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-220 Replace the docs/design screenshots with the current studio  `P2`
+- Done: 2026-12-13 · evidence: c1 `npm run screenshots -w @creamymusic/ui-studio` writes 63 studio PNGs (7 screens x 3 themes x 1800x1169, 1800x1040, 1440x900, DPR 2); old studio-*/roll-* removed; all 79 PNGs linked from docs/design.md; c2 design-screens.pw.ts clipped-text and CLS < 0.1 cold load to Play, 216/216 in 3 browsers (worker), lead re-run green; c3 design-check PASS · commit 57596d9, merge 1097376
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criterion 5; supersedes B-180), lead 8 261213-fleet-trail
+- Done when:
+  1. The docs/design/*.png are regenerated from the current studio by the repo's screenshot spec, covering every screen docs/design.md shows in light, dark and stage at 1800x1169 and 1800x1040 (devicePixelRatio 2) and 1440x900; the old ones are replaced.
+  2. A Playwright check on those screens finds no clipped text (no text element with scrollWidth > clientWidth unless it is meant to truncate) and a cumulative layout shift under 0.1 from cold load to Play.
+  3. design-check PASS.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+
+### B-079 Check every studio screen against Designed by CoachSteff  `P1`
+- Done: 2026-12-13 · evidence: c1 docs/design.md 'The app framework' maps 6 regions against v2.0.0/0ae066a with every difference and its reason (17 items, B-241..B-247 linked); c2 e2e/shell-regions.pw.ts (slice 1); c3 e2e/design-screens.pw.ts axe 0 on 7 screens x 3 themes x 3 browsers, design-check PASS 251/0; c4 docs/design/templates/ (canvas-studio, library, settings; CoachSteff mark hidden) beside docs/design/studio/, differences 10-17 recorded; worker gate on 9abf14c e2e 1555/0/233; lead re-run design-screens, demo-path, shell-regions 295/0 in 3 browsers; template screenshot viewed by lead. Review: lead review only · commits f1b065f, c428a94, 57596d9, merges 4643fe3, 1097376
+- Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
+- Done when:
+  1. `docs/design.md` gains a section that maps the studio onto `ai-context/APP_FRAMEWORK.md` and
+     `ai-context/DESIGN_RULES.md` of CoachSteff/designed-by-coachsteff (cite the commit it was checked against,
+     cebe484 or later): sidebar, top bar, view, panel, drawer and status bar each named with the studio part that
+     fills it, and every difference listed with its reason.
+  2. The studio shell uses those regions and sizes (sidebar 15rem with a 3.5rem rail, top bar 3.25rem, panel 20rem,
+     status bar 2rem with the "Designed by CoachSteff" signature bottom right), checked by a Playwright test that
+     measures each region in light, dark and stage.
+  3. Every studio screen and canvas view (B-075 to B-078, B-035) passes `node scripts/design-check.mjs` and axe with
+     zero violations, except the brand pairs the design check accepts.
+  4. Screenshots of the studio next to the matching templates in `templates/` are committed in `docs/design/`, and
+     each visible difference is either fixed or recorded in the section from criterion 1.
+- Notes:
+  - Since 13 Dec 2026 at 12:45 the reference repo is public and MIT (B-002 done). Tokens and CSS may be taken with
+    its MIT notice. The CoachSteff name, logos and the "Designed by CoachSteff" signature are reserved
+    (TRADEMARKS.md); the studio keeps the signature it already shows, because it is Steff's own app.
+  - Its accent is #00BFFF. Creamymusic keeps #00BFFF too, as written (B-067 restored it after B-066).
+  - Its framework was distilled from two of Steff's own studio apps (not public), so the templates stand in for them.
+  - Restated 2026-12-13 (orchestrator 261213-mild-ravine, on Steff's request to implement the updated design system): P2 -> P1; check against release v2.0.0 (0ae066a) rather than cebe484; do it after B-240, and take the shell CSS from the package's components/html/app.css where it fits instead of rebuilding it.
+- Promoted: 2026-12-13 · by: session 261212-zesty-hazel
+- Slices: 1 = criteria 1 and 2 (mapping section, shell regions with a measuring test, demo path green, CLS < 0.1 at 1800x1040); 2 = criteria 3 and 4 after B-240 merges.
+- Released: slice 1 in v0.2.0
+- Slice 1: 2026-12-13 · criteria 1 and 2 met, merged (b079 f1b065f, c428a94): docs/design.md "The app framework" section cites v2.0.0/0ae066a, maps 6 regions, lists 9 kept differences; e2e/shell-regions.pw.ts measures top bar 3.25rem, status bar 2rem, rail 3.5rem, sidebar 15rem, signature bottom right, light/dark/stage at 1800x1040 and 1440x900, 3 browsers, CLS < 0.1 (chromium); worker full e2e 1339/0/44; lead re-run of shell-regions, demo-path, layout, tabs, axe, canvas-width, canvas-scale 408/0 in 3 browsers; before/after screenshot viewed by lead. Review: lead review only.
 
 ### B-240 Take the studio's design tokens from designed-by-coachsteff v2.0.0  `P1`
 - Done: 2026-12-13 · evidence: (1) package.json pins github:CoachSteff/designed-by-coachsteff#v2.0.0, lockfile 0ae066a3; npm ci with empty HOME, no git config, no ssh exit 0 (worker log); licences 312/0, third-party --check 0, MIT notice in docs/third-party.md. (2) copied base block deleted from tokens.json; tokens.css generated by design-check --app-css; 6 Tailwind-shadowed values emitted as --cm-ds-* aliases, 13 uses, no '= --token' literal left (grep); design-check PASS 259/0 with HOME and CSWORKX_DS empty (lead). (3) accent #00BFFF (B-067), tracks, meters, stage unchanged; dumps :root/.cm-studio/.dense x 3 themes: 0 changed (raw and resolved), 61 respelled, 315 added, 0 removed; noise floor 0. (4) 25 screenshots (8 screens x 3 themes at 1800x1040 DPR 2 + specimen): 0 differing pixels, twice; docs/design.md section 'The design-system package (B-240)'. (5) worker gate on a6fe4be: unit 1342, typecheck, licences, third-party, design-check 251/0, e2e 1339/0/44 in 3 browsers; lead: token-diff, design-check and third-party tests 17/17. Review 1 ChatGPT pi/gpt-6.2-astra: FAIL, 3 findings (3 confirmed, fixed in attempt 2), probes 5/7; attempt 2 lead review. Evidence: sessions/261213-pure-blossom/data/b240/ · commits e3db22e, e0758d2, 1e7e164, merge 83fd871
