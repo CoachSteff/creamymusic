@@ -125,7 +125,10 @@
             "gain",
             "pan",
             "mute",
-            "solo"
+            "solo",
+            "arrange",
+            "track",
+            "clip"
           ]
         }
       },
@@ -368,6 +371,51 @@
           },
           "then": {
             "$ref": "#/$defs/solo"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "arrange"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/arrange"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "track"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/track"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "clip"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/clip"
           }
         }
       ],
@@ -859,6 +907,104 @@
         }
       }
     },
+    "arrange": {
+      "description": "An arrangement (B-035): its children are tracks, each directly or under mixer strip nodes (checked in code). They play side by side, as in a stack (solo included), and loop over the arrangement's length: the end of its last clip, in bars (one bar is one cycle). Mini-notation `^arrange(track, track, ...)`.",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "children"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "arrange"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      }
+    },
+    "track": {
+      "description": "One lane of an arrangement (B-035), only directly in an arrange node or under strip nodes there (checked in code). Its clips must not overlap (checked in code). Mini-notation `^track(clip clip ...)`.",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "children"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "track"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/clip"
+          }
+        }
+      }
+    },
+    "clip": {
+      "description": "A clip on a track (B-035): plays the pattern of the tab `ref` from its cycle 0, over bars `start` to `start + length`. Mini-notation `^clip(ref,start,length)`.",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "ref",
+        "start",
+        "length"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "clip"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.:~-]+(?:/[A-Za-z0-9_.:~-]+)?$",
+          "description": "The tab whose pattern the clip plays: a tab id of the same song (\"t2\"), or a song id and tab id (\"s1/t2\")."
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096,
+          "description": "The first bar, from 0."
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096,
+          "description": "How many bars the clip lasts."
+        }
+      }
+    },
     "operation": {
       "type": "object",
       "required": [
@@ -1037,7 +1183,10 @@
             "octaves",
             "rate",
             "gate",
-            "span"
+            "span",
+            "ref",
+            "start",
+            "length"
           ]
         },
         "value": {}

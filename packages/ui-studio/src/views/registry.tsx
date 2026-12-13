@@ -2,6 +2,7 @@
 // The ids of the step grid, piano roll, arpeggiator and keyboard are also their docked tool panel keys (B-017).
 
 import { ArpPanel } from '../arp/ArpPanel.tsx'
+import { ArrangeView } from '../arrange/ArrangeView.tsx'
 import { StepGrid } from '../grid/StepGrid.tsx'
 import { KeysPanel } from '../keys/KeysPanel.tsx'
 import { PianoRoll } from '../roll/PianoRoll.tsx'
@@ -9,7 +10,7 @@ import type { ViewEntry } from './views.ts'
 
 export const views: ViewEntry[] = [
   { id: 'code', label: 'Code', component: null, built: true },
-  { id: 'arrangement', label: 'Arrangement', component: null, built: false }, // B-035
+  { id: 'arrangement', label: 'Arrange', component: ArrangeView, built: true }, // B-035
   { id: 'grid', label: 'Step grid', component: StepGrid, built: true },
   { id: 'pianoRoll', label: 'Piano roll', component: PianoRoll, built: true },
   { id: 'arp', label: 'Arpeggiator', component: ArpPanel, built: true },

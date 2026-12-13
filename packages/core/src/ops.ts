@@ -18,7 +18,8 @@ export type Operation = InsertOp | ReplaceOp | SetParamOp | MoveOp | DeleteOp;
 export type ParamValue =
   | { param: 'value'; value: Value }
   | { param: 'weights'; value: RationalString[] }
-  | { param: 'pulses' | 'steps' | 'rotation' | 'n' | 'seed' | 'octaves'; value: number }
+  | { param: 'pulses' | 'steps' | 'rotation' | 'n' | 'seed' | 'octaves' | 'start' | 'length'; value: number }
+  | { param: 'ref'; value: string }
   | { param: 'factor' | 'amount' | 'rate' | 'gate'; value: RationalString }
   | { param: 'mode'; value: ArpMode }
   | { param: 'transform'; value: Transform }
@@ -43,6 +44,9 @@ export const PARAMS: Record<PatternNode['type'], Param[]> = {
   pan: ['amount', 'span'],
   mute: ['span'],
   solo: ['span'],
+  arrange: ['span'],
+  track: ['span'],
+  clip: ['ref', 'start', 'length', 'span'],
 };
 
 export class OperationError extends Error {
@@ -66,12 +70,15 @@ function mustFind(root: PatternNode, id: string, field: string): PatternNode {
   return findNode(root, id) ?? fail(id, field, 'no node with this id');
 }
 
-function mustBeList(node: PatternNode, field: string): ListNode {
+/** A list node, its children read as any node: the schema check after the operation catches a wrong child type. */
+type List = ListNode & { children: PatternNode[] };
+
+function mustBeList(node: PatternNode, field: string): List {
   if (!isListNode(node)) fail(node.id, field, `a ${node.type} node has no children list`);
-  return node as ListNode;
+  return node as List;
 }
 
-function checkIndex(parent: ListNode, index: number, length: number): void {
+function checkIndex(parent: List, index: number, length: number): void {
   if (index > length) fail(parent.id, 'index', `must be in 0..${length}`);
 }
 
@@ -115,7 +122,7 @@ export function apply(doc: PatternDocument, op: Operation): PatternDocument {
       const parent = findParent(root, op.id);
       const fresh = structuredClone(op.node);
       if (!parent) root = fresh;
-      else if (isListNode(parent)) parent.children[parent.children.indexOf(target)] = fresh;
+      else if (isListNode(parent)) (parent as List).children[parent.children.indexOf(target as never)] = fresh;
       else (parent as { child: PatternNode }).child = fresh;
       break;
     }
@@ -148,7 +155,7 @@ export function apply(doc: PatternDocument, op: Operation): PatternDocument {
       const target = mustFind(root, op.id, 'id');
       const parent = findParent(root, op.id);
       if (!parent) fail(op.id, 'id', 'the root cannot be deleted');
-      const list = isListNode(parent!) ? parent : fail(parent!.id, 'child', `a ${parent!.type} node needs its child; replace ${op.id} instead`);
+      const list = isListNode(parent!) ? (parent as List) : fail(parent!.id, 'child', `a ${parent!.type} node needs its child; replace ${op.id} instead`);
       if (list.children.length === 1) fail(list.id, 'children', `deleting ${op.id} would leave it empty`);
       const at = list.children.indexOf(target);
       list.children.splice(at, 1);

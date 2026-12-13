@@ -3,7 +3,7 @@
 // sample bank is fetched and decoded at page load, apart from the context, and handed to the worklet once
 // both exist; Play never waits for it, and drums play synth stand-ins until it is in (B-089).
 
-import type { PatternNode } from '@creamymusic/core'
+import type { PatternNode, QueryOptions } from '@creamymusic/core'
 import workletUrl from './worklet.ts?worker&url'
 import { Scheduler, validCps } from './scheduler.ts'
 import { liveVoice, voice, type BankIndex } from './voices.ts'
@@ -223,7 +223,8 @@ export class Transport {
     })
   }
 
-  async play(pattern: PatternNode) {
+  /** Plays `pattern`, or swaps it in while playing; `options` resolve its clips (B-035). */
+  async play(pattern: PatternNode, options?: QueryOptions) {
     const generation = ++this.generation
     if (!this.scheduler?.playing) this.playStarted ??= performance.now()
     const startup = this.start()
@@ -244,7 +245,7 @@ export class Transport {
         mark: (marks) => this.sounding.add(marks),
       })
     }
-    this.scheduler.play(pattern) // its first slice is scheduled right here, synchronously
+    this.scheduler.play(pattern, options) // its first slice is scheduled right here, synchronously
     if (this.playStarted !== undefined) {
       this.playLatency = performance.now() - this.playStarted
       this.playStarted = undefined

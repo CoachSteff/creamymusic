@@ -15,9 +15,18 @@
 //              Creamymusic's own arpeggiator (B-077, not in Strudel): mode is up, down, up-down, down-up,
 //              as-played or random; rate (steps per cycle) and gate may be written as fractions, as in 3/2
 //              @ and _ inside <> stretch a step over n cycles of the alternation
-//   term     := '[' pattern ']' | '<' pattern '>' | '~' | '-' | word
+//   term     := '[' pattern ']' | '<' pattern '>' | '~' | '-' | word | arrange
+//   arrange  := '^arrange(' track (',' track)* ')'
+//   track    := '^track(' clip+ ')' strip*      a track is only read inside ^arrange, with only strip modifiers
+//   clip     := '^clip(' ref ',' start ',' length ')'
+//              Creamymusic's arrangement (B-035): a clip plays tab `ref` (a tab id such as t2, or a song and tab
+//              id such as s1/t2) from bar `start` (0 or more) for `length` bars (1 or more), whole numbers both;
+//              the clips of one track may not overlap
 
-import { ARP_MODES, makeDocument, MAX_TREE_DEPTH, parseRational, type ArpMode, type PatternDocument, type PatternNode, type RationalString, type SourceSpan } from '@creamymusic/core';
+import {
+  ARP_MODES, makeDocument, MAX_TREE_DEPTH, parseRational, trackUnder,
+  type ArpMode, type ClipNode, type PatternDocument, type PatternNode, type RationalString, type SourceSpan,
+} from '@creamymusic/core';
 
 /** A syntax error, located by 0-based `offset` and 1-based `line` and `column` (UTF-16 code units). */
 export class MiniSyntaxError extends SyntaxError {
@@ -70,6 +79,12 @@ const isDigit = (c: number) => c >= 48 && c <= 57;
 const isWordChar = (c: number) => c >= 128 ||
   (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || isDigit(c) || c === 35 || c === 46 || c === 58 || c === 95 || c === 39 || c === 45;
 const NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/;
+/** The longest a clip may start at or last, in bars, as the schema allows (B-035). */
+const MAX_BARS = 4096;
+// The characters of a clip ref: those of a node id, plus one '/' between a song id and a tab id.
+const isRefChar = (c: number) =>
+  (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || isDigit(c) || c === 95 || c === 46 || c === 58 || c === 126 || c === 45;
+const REF = /^[A-Za-z0-9_.:~-]+(?:\/[A-Za-z0-9_.:~-]+)?$/;
 
 /** Parses mini-notation into one pattern node. Throws MiniSyntaxError. */
 export function parseMini(source: string, options: ParseOptions = {}): PatternNode {
@@ -141,6 +156,87 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
   };
 
   const span = (start: number, end: number): SourceSpan => ({ start, end });
+
+  // True just before parseStep reads a track inside ^arrange(...): the one place a ^track term is read.
+  let trackHere = false;
+  const keyword = () => {
+    const s = pos;
+    while (isWordChar(at())) pos++;
+    return source.slice(s, pos);
+  };
+  const open = (name: string, start: number) => {
+    if (ch() !== '(') fail(`expected "^${name}("`, start);
+    pos++;
+  };
+
+  // arrange := '^arrange(' track (',' track)* ')', with `pos` after the word.
+  const parseArrange = (start: number): PatternNode => {
+    open('arrange', start);
+    const children: PatternNode[] = [];
+    for (;;) {
+      skipSpace();
+      const stepAt = pos;
+      trackHere = true;
+      const made = parseStep();
+      trackHere = false;
+      const node = made[0].node;
+      if (made.length > 1 || made[0].weight !== '1' || !trackUnder(node)) {
+        fail('each part of ^arrange(...) must be a ^track(...), with only ^mute, ^solo, ^gain or ^pan after it', stepAt);
+      }
+      children.push(node);
+      skipSpace();
+      if (ch() === ',') {
+        pos++;
+        continue;
+      }
+      if (ch() === ')') break;
+      fail(`expected "," or ")" in ^arrange(...) but found ${describe()}`);
+    }
+    pos++;
+    return { id: id(), type: 'arrange', span: span(start, pos), children };
+  };
+
+  // track := '^track(' clip+ ')', with `pos` after the word.
+  const parseTrack = (start: number): PatternNode => {
+    open('track', start);
+    const children: ClipNode[] = [];
+    for (;;) {
+      skipSpace();
+      if (ch() === ')' && children.length) break;
+      const clipAt = pos;
+      if (ch() !== '^') fail(children.length ? `expected "^clip(" or ")" but found ${describe()}` : 'a ^track(...) needs at least one ^clip(...)');
+      pos++;
+      if (keyword() !== 'clip') fail('expected "^clip(": a track holds only clips', clipAt);
+      const clip = parseClip(clipAt);
+      const hit = children.find((c) => clip.start < c.start + c.length && c.start < clip.start + clip.length);
+      if (hit) fail(`this clip (bars ${clip.start} to ${clip.start + clip.length}) overlaps the clip of ${hit.ref} (bars ${hit.start} to ${hit.start + hit.length}) on the same track`, clipAt);
+      children.push(clip);
+    }
+    pos++;
+    return { id: id(), type: 'track', span: span(start, pos), children };
+  };
+
+  // clip := '^clip(' ref ',' start ',' length ')', with `pos` after the word.
+  const parseClip = (start: number): ClipNode => {
+    open('clip', start);
+    skipSpace();
+    const refAt = pos;
+    while (isRefChar(at()) || ch() === '/') pos++;
+    const ref = source.slice(refAt, pos);
+    if (!REF.test(ref)) fail(`expected a tab id such as t2, or a song and tab id such as s1/t2, but found ${ref ? `"${ref}"` : describe(refAt)}`, refAt);
+    expect(',');
+    skipSpace();
+    const startAt = pos;
+    const bar = readInt('the clip start bar');
+    if (bar < 0 || bar > MAX_BARS) fail(`the clip start bar must be from 0 to ${MAX_BARS}`, startAt);
+    expect(',');
+    skipSpace();
+    const lengthAt = pos;
+    const length = readInt('the clip length in bars');
+    if (length < 1 || length > MAX_BARS) fail(`the clip length must be from 1 to ${MAX_BARS} bars`, lengthAt);
+    expect(')');
+    return { id: id(), type: 'clip', span: span(start, pos), ref, start: bar, length };
+  };
 
   // pattern := layer (',' layer)*, ended by `close` or the end of input.
   const parsePattern = (close: '>' | ']' | undefined, start: number): PatternNode => {
@@ -229,6 +325,22 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
   const parseTerm = (): PatternNode => {
     const start = pos;
     const c = ch();
+    const trackOk = trackHere;
+    trackHere = false;
+    if (c === '^') {
+      if (depth >= MAX_TREE_DEPTH) fail(`brackets are nested more than ${MAX_TREE_DEPTH} deep (the maximum is ${MAX_TREE_DEPTH})`);
+      pos++;
+      const name = keyword();
+      depth++;
+      let node: PatternNode;
+      if (name === 'arrange') node = parseArrange(start);
+      else if (name === 'track' && trackOk) node = parseTrack(start);
+      else if (name === 'track') fail('^track(...) belongs inside ^arrange(...)', start);
+      else if (name === 'clip') fail('^clip(...) belongs inside ^track(...)', start);
+      else fail('expected a step, or "^arrange(" to start an arrangement', start);
+      depth--;
+      return node!;
+    }
     if (c === '[' || c === '<') {
       if (depth >= MAX_TREE_DEPTH) fail(`brackets are nested more than ${MAX_TREE_DEPTH} deep (the maximum is ${MAX_TREE_DEPTH})`);
       depth++;

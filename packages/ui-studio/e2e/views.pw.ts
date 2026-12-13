@@ -7,7 +7,7 @@ const group = (page: Page) => page.getByRole('radiogroup', { name: 'Canvas view'
 const radio = (page: Page, name: string) => group(page).getByRole('radio', { name, exact: true })
 const canvas = (page: Page) => page.getByTestId('panel-code')
 const library = (page: Page) => page.evaluate(() => localStorage.getItem('creamymusic.library.v1'))
-const LABELS = ['Code', 'Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard']
+const LABELS = ['Code', 'Arrange', 'Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard']
 
 async function fresh(page: Page, code = '"bd ~ sd ~, hh*4"') {
   await openStudio(page)
@@ -24,7 +24,7 @@ test('1. one control in the canvas header swaps the main view between Code and e
   await expect(canvas(page).locator('.cm-panel-head').getByRole('radiogroup', { name: 'Canvas view' })).toBeVisible()
   await expect(group(page).getByRole('radio')).toHaveText(LABELS)
   // Views not built yet are not shown.
-  for (const name of ['Arrangement', 'Tracker', 'Notation']) await expect(radio(page, name)).toHaveCount(0)
+  for (const name of ['Tracker', 'Notation']) await expect(radio(page, name)).toHaveCount(0)
   // Opening the studio writes nothing.
   expect(await library(page)).toBeNull()
 
@@ -70,7 +70,7 @@ test('2. Cmd/Ctrl+1..9 select the views in order; the control is a radio group t
   await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
   // The shortcut works from inside the editor too.
   await page.locator('.cm-content').click()
-  await page.keyboard.press('ControlOrMeta+3')
+  await page.keyboard.press('ControlOrMeta+4')
   await expect(radio(page, 'Piano roll')).toHaveAttribute('aria-checked', 'true')
 
   // Roving focus: only the checked radio is in the Tab order; the arrows move and select, wrapping.

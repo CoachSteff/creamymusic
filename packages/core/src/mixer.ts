@@ -23,8 +23,8 @@ export type Strip = {
   solo?: SoloNode;
 };
 
-/** The layers of `root`: the children of a top-level stack, or `root` alone. */
-export const layersOf = (root: PatternNode): PatternNode[] => (root.type === 'stack' ? root.children : [root]);
+/** The layers of `root`: the children of a top-level stack, the tracks of a top-level arrangement (B-035), or `root` alone. */
+export const layersOf = (root: PatternNode): PatternNode[] => (root.type === 'stack' || root.type === 'arrange' ? root.children : [root]);
 
 /** One strip per layer of `root`. Of two strip nodes of one kind on a layer, the outer one is the strip's. */
 export function stripsOf(root: PatternNode): Strip[] {

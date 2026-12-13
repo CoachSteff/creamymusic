@@ -1,6 +1,7 @@
 // Prints a pattern tree back as mini-notation (B-022), so an edit made on the tree (the step grid, later an agent)
 // reaches the code view. It covers what the grid writes: atoms, silences, sequences (with weights), stacks,
-// alternations, fast, slow, euclid, arp (B-077), degrade (B-114) and the mixer strip nodes (B-033), so every tree parse.ts makes prints back to the
+// alternations, fast, slow, euclid, arp (B-077), degrade (B-114), the mixer strip nodes (B-033) and the arrangement
+// (B-035: ^arrange, ^track, ^clip), so every tree parse.ts makes prints back to the
 // same tree. Every printed node gets the source span the parser would give it, so the printed tree can play and
 // highlight without parsing the text again. Trees it cannot print (rev and every have no mini-notation) throw PrintError.
 //
@@ -160,6 +161,27 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
           children.push(step(c));
         });
         out += '>';
+        return { ...node, children, span: { start, end: out.length } };
+      }
+      case 'arrange': {
+        // One track per line, indented, so the code reads as the timeline does (B-035).
+        out += '^arrange(';
+        const children = node.children.map((c, i) => {
+          out += i > 0 ? ',\n  ' : '\n  ';
+          return step(c);
+        });
+        out += '\n)';
+        return { ...node, children, span: { start, end: out.length } };
+      }
+      case 'track': {
+        out += '^track(';
+        const children = node.children.map((c, i) => {
+          if (i > 0) out += ' ';
+          const at = out.length;
+          out += `^clip(${c.ref},${c.start},${c.length})`;
+          return { ...c, span: { start: at, end: out.length } };
+        });
+        out += ')';
         return { ...node, children, span: { start, end: out.length } };
       }
       case 'seq':
