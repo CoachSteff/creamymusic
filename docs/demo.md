@@ -42,7 +42,7 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 
 - **Do:** click **Play**.
 - **Audience hears:** the beat, at once: the first sound comes about 0.15 s after the click (the median of 5 cold
-  loads of the production build in Chrome was 134 to 168 ms over five runs; `e2e/demo-path.pw.ts`, B-219).
+  loads of the production build in Chrome was 134 to 168 ms over six runs; `e2e/demo-path.pw.ts`, B-219).
 - **Audience sees:** Play looks pressed and the status says "Playing"; the tokens that sound are underlined in the
   code as they play.
 
