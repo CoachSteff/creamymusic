@@ -605,6 +605,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ### B-220 Replace the docs/design screenshots with the current studio  `P2`
 - Done: 2026-12-13 · evidence: c1 `npm run screenshots -w @creamymusic/ui-studio` writes 63 studio PNGs (7 screens x 3 themes x 1800x1169, 1800x1040, 1440x900, DPR 2); old studio-*/roll-* removed; all 79 PNGs linked from docs/design.md; c2 design-screens.pw.ts clipped-text and CLS < 0.1 cold load to Play, 216/216 in 3 browsers (worker), lead re-run green; c3 design-check PASS · commit 57596d9, merge 1097376
+- Released: v0.2.1
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criterion 5; supersedes B-180), lead 8 261213-fleet-trail
 - Done when:
   1. The docs/design/*.png are regenerated from the current studio by the repo's screenshot spec, covering every screen docs/design.md shows in light, dark and stage at 1800x1169 and 1800x1040 (devicePixelRatio 2) and 1440x900; the old ones are replaced.
@@ -614,6 +615,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ### B-079 Check every studio screen against Designed by CoachSteff  `P1`
 - Done: 2026-12-13 · evidence: c1 docs/design.md 'The app framework' maps 6 regions against v2.0.0/0ae066a with every difference and its reason (17 items, B-241..B-247 linked); c2 e2e/shell-regions.pw.ts (slice 1); c3 e2e/design-screens.pw.ts axe 0 on 7 screens x 3 themes x 3 browsers, design-check PASS 251/0; c4 docs/design/templates/ (canvas-studio, library, settings; CoachSteff mark hidden) beside docs/design/studio/, differences 10-17 recorded; worker gate on 9abf14c e2e 1555/0/233; lead re-run design-screens, demo-path, shell-regions 295/0 in 3 browsers; template screenshot viewed by lead. Review: lead review only · commits f1b065f, c428a94, 57596d9, merges 4643fe3, 1097376
+- Released: v0.2.1
 - Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
 - Done when:
   1. `docs/design.md` gains a section that maps the studio onto `ai-context/APP_FRAMEWORK.md` and
