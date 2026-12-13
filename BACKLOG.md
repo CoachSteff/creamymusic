@@ -31,6 +31,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. The grid and roll show a row- or group-level `?` (its probability visible on the row header) and keep it through cell edits, so `"bd*4?"` and `"[bd sd]?"` are editable and print back with the `?` and amount kept (vitest round-trip, Playwright in 3 browsers).
 - Notes: sharpened in sprint 261213-plain-comet. B-104 just merged polymeter (span per lane) and B-103 roll edits; single-step `?` is a LaneCell `degrade` (B-114). Toggling a cell in a row-level `?` lane keeps the row's `?`; an e2e test shows the row header's probability, with axe zero violations.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Restated: "`[bd sd]?` is editable" -> "`[bd sd]?, hh*4` and `[bd sd bd sd]?` are editable", because a single 2-step row is read-only in the grid for every pattern (4, 8 or 16 steps, B-022), with or without `?`; the `?` rule itself is unchanged.
 - Started: 2026-12-13
 - Sprint: 261213-plain-comet · worker: 261213-broad-current · attempt: 1
 
