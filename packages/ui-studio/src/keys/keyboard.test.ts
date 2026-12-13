@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampOctave, COMPUTER_KEYS, keyLabel, KEY_COUNT, lowestNote, parseMidi, pianoKeys } from './keyboard.ts'
+import { clampOctave, COMPUTER_KEYS, keyLabel, KEY_COUNT, lowestNote, parseMidi, pianoKeys, SUSTAIN, Sustain } from './keyboard.ts'
 
 describe('the keyboard model (B-078)', () => {
   it('shows two octaves and a C, labelled by note name', () => {
@@ -28,7 +28,65 @@ describe('the keyboard model (B-078)', () => {
     expect(parseMidi([0x90, 60, 100])).toEqual({ type: 'on', channel: 0, note: 60, velocity: 100 })
     expect(parseMidi([0x93, 64, 0])).toEqual({ type: 'off', channel: 3, note: 64, velocity: 0 })
     expect(parseMidi([0x81, 60, 64])).toEqual({ type: 'off', channel: 1, note: 60, velocity: 64 })
-    expect(parseMidi([0xb0, 7, 100])).toBeUndefined()
+    expect(parseMidi([0xe0, 0, 64])).toBeUndefined()
     expect(parseMidi([0xf8])).toBeUndefined()
+  })
+})
+
+describe('the sustain pedal (B-125)', () => {
+  it('reads a control change, the sustain pedal among them', () => {
+    expect(parseMidi([0xb0, 64, 127])).toEqual({ type: 'cc', channel: 0, controller: SUSTAIN, value: 127 })
+    expect(parseMidi([0xb2, 7, 100])).toEqual({ type: 'cc', channel: 2, controller: 7, value: 100 })
+  })
+
+  it('keeps a note let go of under the pedal sounding until the pedal lifts', () => {
+    const s = new Sustain()
+    expect(s.hold('midi:a:0:60')).toBe(false)
+    s.pedal('midi:a:0:', true)
+    expect(s.hold('midi:a:0:60')).toBe(true)
+    expect(s.hold('midi:a:0:64')).toBe(true)
+    expect(s.pedal('midi:a:0:', false).sort()).toEqual(['midi:a:0:60', 'midi:a:0:64'])
+    expect(s.sustained.size).toBe(0)
+    expect(s.hold('midi:a:0:60')).toBe(false)
+  })
+
+  it('leaves a note still held when the pedal lifts sounding, and lets it go when it is let go of', () => {
+    const s = new Sustain()
+    s.pedal('midi:a:0:', true)
+    s.press('midi:a:0:60')
+    expect(s.pedal('midi:a:0:', false)).toEqual([])
+    expect(s.hold('midi:a:0:60')).toBe(false)
+  })
+
+  it('takes a sustained note pressed again back as held', () => {
+    const s = new Sustain()
+    s.pedal('midi:a:0:', true)
+    s.hold('midi:a:0:60')
+    s.press('midi:a:0:60')
+    expect(s.sustained.has('midi:a:0:60')).toBe(false)
+  })
+
+  it('holds only the notes of its own input and channel', () => {
+    const s = new Sustain()
+    s.pedal('midi:a:1:', true)
+    expect(s.hold('midi:a:10:60')).toBe(false)
+    expect(s.hold('midi:b:1:60')).toBe(false)
+    expect(s.hold('midi:a:1:60')).toBe(true)
+    expect(s.pedal('midi:a:1:', true)).toEqual([])
+    expect(s.pedal('midi:b:1:', false)).toEqual([])
+  })
+
+  it('lifts every pedal of an input that goes away, and Stop forgets what is sustained', () => {
+    const s = new Sustain()
+    s.pedal('midi:a:0:', true)
+    s.pedal('midi:a:3:', true)
+    s.hold('midi:a:0:60')
+    s.hold('midi:a:3:62')
+    expect(s.lift('midi:a:').sort()).toEqual(['midi:a:0:60', 'midi:a:3:62'])
+    s.pedal('midi:a:0:', true)
+    s.hold('midi:a:0:60')
+    s.clear()
+    expect(s.sustained.size).toBe(0)
+    expect(s.hold('midi:a:0:62')).toBe(true)
   })
 })

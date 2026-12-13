@@ -5,7 +5,8 @@
 // (B-019). Live notes go to the transport through `live.keys`, beside the scheduler. It is a tool panel with
 // layout key `keys` and a canvas view (B-076) with the same id. The 25 keys are one Tab stop with a roving tabindex
 // (B-123, the WAI-ARIA APG pattern): Tab lands on the last focused key, or middle C, the arrows move by a
-// semitone, Home and End go to the ends, and Space or Enter plays the focused key while held.
+// semitone, Home and End go to the ends, and Space or Enter plays the focused key while held. MIDI input plays at
+// its velocity, and its sustain pedal (CC64) holds the notes let go of under it (B-125).
 
 import { createPlatform, type Capability, type MidiConnection, type MidiPortInfo, type Platform } from '@creamymusic/platform'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
@@ -25,6 +26,8 @@ import {
   OCTAVE_UP,
   parseMidi,
   pianoKeys,
+  SUSTAIN,
+  Sustain,
 } from './keyboard.ts'
 import './keys.css'
 
@@ -65,15 +68,21 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   const current = useRef({ octave, instrument })
   current.current = { octave, instrument }
 
+  // MIDI notes let go of under the sustain pedal (B-125): sounding, but no longer held, so not shown pressed.
+  const sustain = useRef(new Sustain())
   const press = (id: string, note: number, source: NoteSource, velocity = 1) => {
+    sustain.current.press(id)
     held.current.set(id, note)
     live.keys?.noteOn(id, note, current.current.instrument, source, velocity)
     setVersion((v) => v + 1)
   }
   const release = (id: string) => {
     if (!held.current.delete(id)) return
-    live.keys?.noteOff(id)
+    if (!sustain.current.hold(id)) live.keys?.noteOff(id)
     setVersion((v) => v + 1)
+  }
+  const pedal = (prefix: string, down: boolean) => {
+    for (const id of sustain.current.pedal(prefix, down)) live.keys?.noteOff(id)
   }
   const releaseAll = (prefix: string) => {
     for (const id of [...held.current.keys()]) if (id.startsWith(prefix)) release(id)
@@ -84,6 +93,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   // so neither restarts while held.
   const stopped = useRef(new Set<number>())
   const dropAll = () => {
+    sustain.current.clear()
     if (held.current.size === 0) return
     for (const id of held.current.keys()) if (id.startsWith('pointer:')) stopped.current.add(Number(id.slice(8)))
     held.current.clear()
@@ -103,8 +113,9 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
 
   // Everything held is released when the panel closes.
   useEffect(() => () => {
-    for (const id of held.current.keys()) live.keys?.noteOff(id)
+    for (const id of [...held.current.keys(), ...sustain.current.sustained]) live.keys?.noteOff(id)
     held.current.clear()
+    sustain.current.clear()
   }, [live])
 
   // The sample bank's sounds join the instrument list once it has loaded. The live panel lends `live.keys`
@@ -187,6 +198,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   useEffect(() => stopAllMidi, [])
   const connectMidi = async () => {
     stopAllMidi()
+    for (const id of sustain.current.lift('midi:')) live.keys?.noteOff(id)
     releaseAll('midi:')
     let connection: MidiConnection
     try {
@@ -201,6 +213,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
         if (ids.has(id)) continue
         stop()
         listening.current.delete(id)
+        for (const note of sustain.current.lift(`midi:${id}:`)) live.keys?.noteOff(note)
         releaseAll(`midi:${id}:`)
       }
       for (const input of inputs) {
@@ -210,7 +223,12 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
           connection.onMessage(input.id, (data) => {
             const m = parseMidi(data)
             if (!m) return
-            const id = `midi:${input.id}:${m.channel}:${m.note}`
+            const channel = `midi:${input.id}:${m.channel}:`
+            if (m.type === 'cc') {
+              if (m.controller === SUSTAIN) pedal(channel, m.value >= 64)
+              return
+            }
+            const id = `${channel}${m.note}`
             if (m.type === 'on') press(id, m.note, 'midi', m.velocity / 127)
             else release(id)
           }),
