@@ -1,7 +1,7 @@
 # Creamymusic demo script
 
 *B-209, written 13 December 2026 for the showcase on Monday 14 December; B-213 moved it onto the starter song;
-B-219 checked it against the studio as merged (B-210 to B-213, B-215 and B-218). About 6 minutes, 11 steps.*
+B-219 checked it against the studio as merged (B-210 to B-216 and B-218). About 6 minutes, 11 steps.*
 
 The story: a first visit opens a small song, **First Groove**, that already fills every view. You play its beat,
 add to it in code and in a step grid, change its melody in a piano roll, play along on a keyboard, hear the whole
@@ -41,8 +41,8 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 ### 2. First sound (20 s)
 
 - **Do:** click **Play**.
-- **Audience hears:** the beat, at once: the first sound comes about 0.15 s after the click (median 157 ms of 5 cold
-  loads of the production build in Chrome; 134 to 168 ms over three such runs; `e2e/demo-path.pw.ts`, B-219).
+- **Audience hears:** the beat, at once: the first sound comes about 0.15 s after the click (the median of 5 cold
+  loads of the production build in Chrome was 134 to 168 ms over five runs; `e2e/demo-path.pw.ts`, B-219).
 - **Audience sees:** Play looks pressed and the status says "Playing"; the tokens that sound are underlined in the
   code as they play.
 
@@ -83,9 +83,7 @@ and hears, with no console or page error (B-219). "Fragile" notes what went wron
 - **Audience sees:** notes by pitch and step, long notes as longer bars; the new note appears; under the roll
   "Added d5, step 16.". Back in Code the Melody tab ends `bb4 d5"`.
 - **Fragile:** the tab strip is only in the Code view: to open another tab, click **Code** first. The roll names
-  the black keys with sharps (d#5, a#4) where the code says `eb5` and `bb4`: the same notes. On the demo screen the
-  roll fills only the left part of the canvas until B-214 lands: zoom the browser (Cmd+plus) if the room is large,
-  and reset (Cmd+0) after.
+  the black keys with sharps (d#5, a#4) where the code says `eb5` and `bb4`: the same notes.
 
 ### 7. Play it on the keyboard (40 s)
 
