@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 208
+next_id: 209
 last_groomed: 2026-12-12
 ---
 
@@ -365,6 +365,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-194 review (261213-clear-eclipse)
 - Done when:
   1. `[^arrange()]` and `"a, ^arrange()"` fail validateDocument with "an arrangement must be the root" (or the documented rule), and apply refuses the same insert; vitest in core and mini.
+
+### B-208 Keep e2e runs silent on the Mac's speakers  `P2`
+- Added: 2026-12-13 · source: Steff via orchestrator 261212-aware-canyon (10:58: random sounds on her Mac while sprint 19 ran full e2e suites)
+- Done when:
+  1. A full `npm run test:e2e` produces no sound on the default output device in any of the 3 browsers (chromium `--mute-audio`, and the firefox and webkit equivalents or a null audio sink), checked by ear with Steff's agreement, while the audio assertions (worklet levels, playedEvents) still pass.
+- Notes: suspected cause, not yet verified: headed or headless Playwright browsers play the studio's audio through the real output. Ask Steff before any test run on her Mac until this is fixed.
 
 ### B-079 Check every studio screen against Designed by CoachSteff  `P2`
 - Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
