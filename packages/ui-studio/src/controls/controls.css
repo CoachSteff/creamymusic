@@ -3,8 +3,8 @@
 .cm-knob,
 .cm-fader,
 .cm-meter {
-  /* B-240: sizes from the design-system package; "= --token" marks a literal Tailwind would shadow (layout.css). */
-  --cm-text: 14px; /* = --text-sm */
+  /* B-240: sizes from the design-system package (--cm-ds-* where Tailwind shadows the name; see layout.css). */
+  --cm-text: var(--cm-ds-text-sm);
   --cm-control: var(--space-8);
   --cm-gap: var(--space-3);
   --cm-dial: 48px;
@@ -19,7 +19,7 @@
   user-select: none;
 }
 .cm-dense {
-  --cm-text: 12px; /* = --text-xs */
+  --cm-text: var(--cm-ds-text-xs);
   --cm-control: var(--space-6);
   --cm-gap: var(--space-1);
   --cm-dial: 32px;

@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from '@playwright/test'
+import { diffDumps, type Dump, type Token } from './token-diff.ts'
 
 const pkg = fileURLToPath(new URL('..', import.meta.url))
 const THEMES = ['light', 'dark', 'stage'] as const
@@ -155,8 +156,6 @@ async function capture(outDir: string) {
   }
 }
 
-type Dump = Record<string, Record<string, { raw: string; resolved: string }>>
-
 async function compare(beforeDir: string, afterDir: string, reportDir: string) {
   const noiseDir = process.argv.includes('--noise') ? arg('--noise', '') : ''
   mkdirSync(reportDir, { recursive: true })
@@ -164,24 +163,16 @@ async function compare(beforeDir: string, afterDir: string, reportDir: string) {
   if (noiseDir) lines.push(`noise floor: ${noiseDir} (a second "before" run)`)
   lines.push('', '## Computed custom properties', '', '| Theme | Scope | Property | Before | After | Kind |', '|---|---|---|---|---|---|')
   let changed = 0, added = 0, removed = 0, rawOnly = 0
+  const cell = (v?: Token) => (v ? `\`${v.raw}\`${v.resolved !== v.raw ? ` = ${v.resolved}` : ''}` : '')
   for (const theme of THEMES) {
     const a = JSON.parse(readFileSync(join(beforeDir, `tokens-${theme}.json`), 'utf8')) as Dump
     const b = JSON.parse(readFileSync(join(afterDir, `tokens-${theme}.json`), 'utf8')) as Dump
-    for (const scope of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      const A = a[scope] ?? {}, B = b[scope] ?? {}
-      for (const p of [...new Set([...Object.keys(A), ...Object.keys(B)])].sort()) {
-        const x = A[p], y = B[p]
-        // A property set on :root is inherited by .cm-studio and .dense: report it once, on :root.
-        if (scope !== ':root' && (a[':root']?.[p] || b[':root']?.[p]) && x?.raw === a[':root']?.[p]?.raw && y?.raw === b[':root']?.[p]?.raw) continue
-        if (x && y && x.raw === y.raw) continue
-        const kind = !x ? 'added' : !y ? 'removed' : x.resolved === y.resolved ? 'same value, new spelling' : 'CHANGED'
-        if (kind === 'added') added++
-        else if (kind === 'removed') removed++
-        else if (kind === 'CHANGED') changed++
-        else rawOnly++
-        const cell = (v?: { raw: string; resolved: string }) => (v ? `\`${v.raw}\`${v.resolved !== v.raw ? ` = ${v.resolved}` : ''}` : '')
-        lines.push(`| ${theme} | ${scope} | \`${p}\` | ${cell(x)} | ${cell(y)} | ${kind} |`)
-      }
+    for (const r of diffDumps(a, b)) {
+      if (r.kind === 'added') added++
+      else if (r.kind === 'removed') removed++
+      else if (r.kind === 'CHANGED') changed++
+      else rawOnly++
+      lines.push(`| ${theme} | ${r.scope} | \`${r.property}\` | ${cell(r.before)} | ${cell(r.after)} | ${r.kind} |`)
     }
   }
   lines.push('', `Changed values: ${changed}. Same value, new spelling: ${rawOnly}. Added: ${added}. Removed: ${removed}.`)

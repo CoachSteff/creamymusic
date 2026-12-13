@@ -309,10 +309,14 @@ meter colours, stage-dark's surfaces, and every mix or step. The accent stays `#
 `var(--leading-body)`, `var(--touch-min)`; these are rem, so they equal the old px values at the browser's default
 16 px root font size).
 
-**Kept literals.** Tailwind v4 defines `--text-xs`, `--text-sm`, `--radius-md`, `--tracking-wide` and other names the
-package also defines, with different values for some (`--radius-md` is `0.375rem` in Tailwind, `10px` in the package),
-and the studio's Tailwind utilities read them. So text sizes, radii and the dense line height stay literals, each
-marked `/* = --token */`; `node scripts/design-check.mjs` (check [5]) fails if one stops matching the package.
+**Names Tailwind shares.** Tailwind v4 defines `--text-xs`, `--text-sm`, `--radius-md`, `--tracking-wide` and other
+names the package also defines, with different values for some (`--radius-md` is `0.375rem` in Tailwind, `10px` in
+the package), and the studio's Tailwind utilities read them, so in the studio `var(--radius-md)` would give
+Tailwind's value. For the six the studio needs, `tokens.json` lists them under `shadowed` and the generated
+`tokens.css` re-exports each from the package on `:root` as `--cm-ds-text-sm`, `--cm-ds-text-xs`, `--cm-ds-radius-sm`,
+`--cm-ds-radius-md`, `--cm-ds-radius-lg` and `--cm-ds-leading-snug`; `layout.css`, `controls.css` and `astryx.css` use
+those, so no design-system value is written by hand. Tailwind's own values and utilities are left as they are.
+`node scripts/design-check.mjs` refuses to run, in every mode, unless the installed package is the pinned version.
 
 **Astryx overlap.** Astryx (`@astryxdesign/core`, used by the specimen page only) stays: the package has tokens, not
 components. Five names overlap, `--color-border`, `--color-accent`, `--color-on-accent`, `--color-success` and
@@ -331,13 +335,14 @@ pixel. Result:
 | Measure | Result |
 |---|---|
 | noise floor (two "before" runs) | 0 differing pixels in 25 screenshots, identical dumps |
-| computed values the studio uses | 0 changed; 55 same value in a new spelling (`#fbf9f6` became `light-dark(#fbf9f6,#393939)`, `32px` became `2rem`) |
-| tokens added | 297 (the package's 99 tokens on `:root`, in 3 themes); none used directly by a rule; 22 of them feed `--cm-*` in the studio, and `--ease` and `--duration` feed Astryx in the specimen |
+| computed values the studio uses | 0 changed (spelling and resolved value both compared); 61 same value in a new spelling (`#fbf9f6` became `light-dark(#fbf9f6,#393939)`, `32px` became `2rem`, `14px` became `0.875rem`) |
+| tokens added | 315 (the package's 99 tokens and the six `--cm-ds-*` aliases on `:root`, in 3 themes); none used directly by a rule; 22 of them feed `--cm-*` in the studio, and `--ease` and `--duration` feed Astryx in the specimen |
 | screenshots, after against before | 0 differing pixels in all 25 (24 studio screens in 3 themes, and the specimen) |
 
 Measured twice: on `d6b0ea9` (before) against the B-240 commit `e3db22e` (after), and, once B-079 had merged, on main
 `f857bae` (before, its noise floor again 0) against the merged branch (after); both times 0 changed values and 0
-differing pixels, so there is no visible difference to list. The shell sizes B-079 added (top bar, status bar, rail)
+differing pixels, so there is no visible difference to list. The table's counts are from the last run, on main
+`f857bae` against the branch with the `--cm-ds-*` aliases (B-240 attempt 2). The shell sizes B-079 added (top bar, status bar, rail)
 also read the package now (`--topbar-height`, `--statusbar-height`, `--sidebar-width-compact`). Re-run both commands after any change to the pin.
 
 **v2.0.0's breaking change.** The design system's active nav item is now a raised card (surface, semibold,
