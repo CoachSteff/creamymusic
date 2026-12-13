@@ -73,7 +73,8 @@ test('the status line is a polite live region that changes with Play, Stop and t
   await expect(status).toContainText('Stopped')
 
   const seen = (await statusSeen(page)).map((s) => s.split(' · ').slice(0, -1).join(' · '))
-  expect(seen).toEqual(['Stopped · Loading samples, drums play as synths', 'Stopped', 'Playing', 'Stopped'])
+  // The arrival is said, so a listener knows the drums are samples now; Play clears it (B-182, attempt 2).
+  expect(seen).toEqual(['Stopped · Loading samples, drums play as synths', 'Stopped · Samples loaded', 'Playing', 'Stopped'])
 })
 
 test('the status line announces samples that failed to load', async ({ page }) => {
