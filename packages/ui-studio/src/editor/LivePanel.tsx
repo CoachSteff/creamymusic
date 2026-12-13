@@ -17,6 +17,7 @@ import type { Song } from '../library/model.ts'
 import type { ClosedTabs, TabsState } from '../tabs/model.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
+import { samplesJustLoaded, statusText } from './status.ts'
 import { runStudioAgent } from '../agent/host.ts'
 import { runOutOfHistory, songWrite } from '../tabs/write.ts'
 
@@ -60,10 +61,18 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [samples, setSamples] = useState(transport.current.samples)
+  // "Samples loaded" is said once the loading note has been shown, and stays until the next Play or Stop (B-182).
+  const [samplesLoaded, setSamplesLoaded] = useState(false)
+  const shownSamples = useRef(samples)
   useEffect(() => {
     const t = transport.current!
-    t.onSamples = setSamples
-    setSamples(t.samples)
+    const show = (next: typeof samples) => {
+      if (samplesJustLoaded(shownSamples.current, next)) setSamplesLoaded(true)
+      shownSamples.current = next
+      setSamples(next)
+    }
+    t.onSamples = show
+    show(t.samples)
     return () => { t.onSamples = undefined }
   }, [])
   const playingCode = useRef<PlayingCode>(undefined)
@@ -144,6 +153,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
 
   const start = useCallback((text: string, result: Extract<Evaluation, { ok: true }>) => {
     setError(null)
+    setSamplesLoaded(false)
     playingCode.current = { text, spans: spanIndex(result.node, result.offset) }
     setPlaying(true)
     playedNode.current = result.node
@@ -167,6 +177,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
 
   const stop = useCallback(() => {
     transport.current!.stop()
+    setSamplesLoaded(false)
     setPlaying(false)
   }, [])
 
@@ -204,15 +215,12 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     }
   }, [live, run, start, stop])
 
-  const status = (playing ? 'Playing' : 'Stopped')
-    + (samples === 'loading' ? ' · Loading samples, drums play as synths' : '')
-    + (samples === 'failed' ? ' · Samples did not load, drums play as synths' : '')
-    + ' · Ctrl+Enter to play, Ctrl+. to stop'
+  const status = statusText(playing, samples, samplesLoaded)
 
   return (
     // Code keeps a reading width; the other canvas views take the canvas's full width (B-119).
     <section aria-label="Live code" className={`my-6 flex flex-col gap-3${view ? '' : ' max-w-3xl'}`}>
-      <div className="flex items-center gap-3">
+      <div className="relative flex items-center gap-3">
         <button
           type="button"
           onClick={() => run(code.current)}
@@ -228,10 +236,22 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
           Stop
         </button>
         {/* One line, cut with an ellipsis, so a narrow window's layout does not move as the text changes (B-170).
-            The whole text stays in the DOM for screen readers and shows as a tooltip. */}
-        <span data-testid="transport-status" title={status} className="min-w-0 flex-1 truncate text-sm text-[var(--cm-fg-soft)]">
-          {status}
-        </span>
+            A polite status region (B-182): the text changes only with Play, Stop and the samples, never per tick.
+            It takes the focus, and while focused it shows the whole text under the transport row, over the layout
+            rather than moving it. */}
+        <div className="h-5 min-w-0 flex-1">
+          <span
+            data-testid="transport-status"
+            role="status"
+            tabIndex={0}
+            title={status}
+            // Firefox scrolls to the line before it unfolds, which can leave the unfolded text below the fold.
+            onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
+            className="block truncate text-sm text-[var(--cm-fg-soft)] focus:absolute focus:inset-x-0 focus:top-full focus:z-10 focus:mt-1 focus:whitespace-normal focus:rounded-md focus:bg-[var(--cm-surface)] focus:p-1 focus:shadow-md focus-visible:outline-2 focus-visible:outline-[var(--cm-playhead)]"
+          >
+            {status}
+          </span>
+        </div>
         <div className="shrink-0">
           <TempoControl cps={tempo} onCps={(cps) => transport.current!.setTempo(cps)} />
         </div>

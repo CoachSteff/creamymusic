@@ -72,7 +72,7 @@ export type CreamDebug = {
    * Worker decoded, and whether one was given up on for not answering in time (B-145).
    */
   decodeTiming: { blocks: number[]; start: number; end: number; worker: boolean; timedOut: boolean }
-  /** 'loading' until the bank is fetched and decoded, then 'ready' (or 'failed' if the manifest did not load). */
+  /** 'loading' until the bank is fetched and decoded, then 'ready', or 'failed' if no sample loaded (bankState). */
   samples: SamplesState
   /** Live notes played on the keyboard panel (B-078) since the last Stop (B-121), oldest first, up to 200. */
   liveNotes: () => LiveNote[]
@@ -81,6 +81,14 @@ export type CreamDebug = {
 }
 
 export type SamplesState = 'loading' | 'ready' | 'failed'
+
+/**
+ * A bank that decoded nothing while files failed (every WAV a 404, say) did not load, so the status line never
+ * says "Samples loaded" for it (B-182). One decoded sample is enough for 'ready'.
+ */
+export function bankState(loaded: { samples: Record<string, unknown>; failed: readonly string[] }): SamplesState {
+  return Object.keys(loaded.samples).length === 0 && loaded.failed.length > 0 ? 'failed' : 'ready'
+}
 
 /** Where a live note came from: a pointer on a key, the computer keyboard, or a MIDI input. */
 export type NoteSource = 'pointer' | 'key' | 'midi'
@@ -129,7 +137,7 @@ export class Transport {
         (loaded) => {
           this.failures = loaded.failed
           this.hashes = loaded.hashes
-          this.setSamples('ready')
+          this.setSamples(bankState(loaded))
           return loaded
         },
         (e: unknown) => {
