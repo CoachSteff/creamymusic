@@ -8,6 +8,9 @@ import { DECODE_RATE, type Manifest } from '../src/transport/samples.ts'
 // B-013: bd, sd and hh play samples from the studio's own origin, and the studio keeps playing them offline
 // after the first load. Evidence comes from the worklet itself, through __creamDebug.worklet().
 
+// The config blocks the service worker for every other spec (B-142); offline play needs the service worker.
+test.use({ serviceWorkers: 'allow' })
+
 const manifest = JSON.parse(readFileSync(join(import.meta.dirname, '../public/samples/manifest.json'), 'utf8')) as Manifest
 const keys = manifest.sounds.flatMap((s) => s.files.map((_, i) => `${s.name}:${i}`)).sort()
 

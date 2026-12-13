@@ -7,6 +7,9 @@ import type { Manifest } from '../src/transport/samples.ts'
 // B-086: sample loading never raises an unhandled rejection, and a first visit downloads each sample file once
 // (the page caches what it fetched for the service worker, which then skips it).
 
+// The config blocks the service worker for every other spec (B-142); the first-visit download count and the worker's cache need the service worker.
+test.use({ serviceWorkers: 'allow' })
+
 const manifest = JSON.parse(readFileSync(join(import.meta.dirname, '../public/samples/manifest.json'), 'utf8')) as Manifest
 const files = manifest.sounds.flatMap((s) => s.files.map((f) => f.file)).sort()
 
