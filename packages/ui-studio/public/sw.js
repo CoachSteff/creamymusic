@@ -46,7 +46,9 @@ self.addEventListener('message', (e) => {
       failed.push(manifestUrl)
     }
     for (const url of urls) {
-      if (isSample(url) && !url.endsWith('manifest.json') && (await cache.match(url))) continue
+      // Only fill gaps: the fetch handler already refreshes what a page loads, network-first, and fetching every
+      // module again on each load, one by one, made a controlled page load about twice as slow (B-100).
+      if (!url.endsWith('manifest.json') && (await cache.match(url))) continue
       if (!(await put(cache, url))) failed.push(url)
     }
     e.source?.postMessage({ type: 'cached', failed })
@@ -66,7 +68,9 @@ self.addEventListener('fetch', (e) => {
     }
     try {
       const res = await fetch(req)
-      if (res.ok && res.type === 'basic') await cache.put(req, res.clone())
+      // Answer first and store in the background: awaiting the store held every response until the cache had
+      // written it, which doubled the time a page takes to load (B-100).
+      if (res.ok && res.type === 'basic') e.waitUntil(cache.put(req, res.clone()))
       return res
     } catch (err) {
       const hit = await cache.match(req, { ignoreVary: true }) ?? (req.mode === 'navigate' ? await cache.match(new URL('./', self.registration.scope).href) : undefined)
