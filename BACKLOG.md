@@ -44,19 +44,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-125 Add velocity and sustain pedal to the keyboard  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal
 - Done when:
-  1. MIDI note-on velocity scales the voice gain, and CC64 holds released notes until the pedal lifts (unit test on the engine and a fake-MIDI Playwright test).
+  1. Velocity: a fake-MIDI note-on at velocity 32 sounds quieter than at 127 (worklet peak ratio below 0.5 in Playwright, 3 browsers); the scaling already exists (KeysPanel.tsx:214, voices.ts:44), so this pins it.
+  2. Sustain: with CC64 >= 64 a released MIDI note keeps sounding (`liveNotes()` has no off, aria-pressed false) until CC64 < 64 releases it; a note still physically held when the pedal lifts keeps sounding (vitest on the hold logic and a fake-MIDI Playwright test, 3 browsers).
+  3. Stop clears sustained notes as well (B-121 behaviour holds: liveNotes() empty, peak 0).
+- Notes: sharpened in sprint 261213-steady-swan. MIDI input reaches KeysPanel.tsx:214; check the platform MIDI message parser passes control changes through. Fake MIDI as in the existing keys.pw.ts MIDI test.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-126 Stop the service worker re-downloading app files on a first visit  `P3`
 - Added: 2026-12-13 · source: B-086 worker 261212-strong-cliff (the worker refetches every URL in its cache message, including JS, CSS and the manifest the page already loaded)
 - Done when:
   1. A first visit downloads each app file (JS, CSS, manifest.json) once: a Chromium e2e counts requests per URL, page and worker together, and finds 1 for each.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-
-### B-128 Document how to repeat a single e2e spec  `P3`
-- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (`npm run test:e2e -- --repeat-each=N` loses the flag)
-- Done when:
-  1. CONTRIBUTING.md (or packages/ui-studio/README) shows `npx playwright test e2e/<spec> --repeat-each=N` from packages/ui-studio, and the command as written runs (lead runs it once).
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
@@ -68,7 +65,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-112 Keep the closed-tabs stack per song  `P3`
 - Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
 - Done when:
-  1. Ctrl+Shift+T after switching songs A, B, A reopens the tab last closed in A (Playwright, 3 browsers).
+  1. Ctrl+Shift+T after switching songs A, B, A reopens the tab last closed in A, not one closed in B; in B it reopens B's last closed tab (Playwright, chromium, firefox, webkit).
+  2. A vitest on the tab model (packages/ui-studio/src/tabs/model.ts, reopen at :72) covers two songs with interleaved closes.
+- Notes: sharpened in sprint 261213-steady-swan. Tab ids repeat across songs, so key the stack by song id (as LiveCode does with `${song.id}/${tabId}`, B-135). Whether the stack survives a reload is out of scope.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-113 Reorder songs and move them between projects in the library  `P3`
@@ -80,7 +79,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-115 Let the arp rate knob reach fractional rates  `P3`
 - Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (rate 3/2 written in code shows but cannot be picked)
 - Done when:
-  1. The rate control offers musical fractions (1/2, 3/2, triplets) as well as 1 to 32, and picking one writes one set-param op whose printed code round-trips (Playwright).
+  1. The arp rate control (packages/ui-studio/src/arp/ArpPanel.tsx) offers 1/4, 1/3, 1/2, 2/3, 3/4, 3/2 alongside the whole rates 1 to 32, reachable by pointer and keyboard.
+  2. Picking a fraction writes one set-param op whose printed code parses back to the same rate (vitest round-trip for each fraction) and the Playwright test sees the code change in 3 browsers.
+  3. A rate in code that is not on the list (for example 5/3) still shows as written and is not rewritten.
+- Notes: sharpened in sprint 261213-steady-swan. Brand colours as in docs/design.md.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-028 Build the agent eval set  `P3`
@@ -240,10 +242,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-099 Cap step replication so `a!200000` fails readably  `P3`
 - Added: 2026-12-12 · source: Gemini probe of B-091 (confirmed by the lead: `a!200000` throws RangeError, `a!100000` parses)
 - Done when:
-  1. The `!` replicate count in packages/mini/src/parse.ts has a named maximum (for example 4096 steps per sequence),
-     and a larger count throws MiniSyntaxError with line and column (vitest at 200,000 and 10,000,000).
-  2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the
-     B-053 behaviour suite passes unchanged.
+  1. The `!` replicate count in packages/mini/src/parse.ts (bare `!` at :190 and `!n` as a modifier) has a named maximum (for example MAX_STEPS = 4096 per sequence), and a larger count throws MiniSyntaxError with line and column (vitest at 4097, 200,000 and 10,000,000; 4096 parses).
+  2. Replicated steps are appended without a spread into a call, so no count below the maximum can overflow, and the B-053 behaviour suite and packages/mini/src/roundtrip.test.ts pass unchanged.
+- Notes: sharpened in sprint 261213-steady-swan. mini is an engine package: clean-room applies (docs/clean-room.md); write from the documented behaviour only.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-101 Support Azure Entra ID sign-in for Azure OpenAI  `P3`
@@ -503,6 +504,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-128 Document how to repeat a single e2e spec  `P3`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (`npm run test:e2e -- --repeat-each=N` loses the flag)
+- Done when:
+  1. CONTRIBUTING.md (or packages/ui-studio/README) shows `npx playwright test e2e/<spec> --repeat-each=N` from packages/ui-studio, and the command as written runs (lead runs it once).
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Done: 2026-12-13 · evidence: CONTRIBUTING.md 'Running the browser tests' shows `cd packages/ui-studio` then `STUDIO_PORT=4152 npx playwright test e2e/keys.pw.ts --repeat-each=5 --project=chromium`, and why npm from the root drops the flags; the lead ran it as written: 65 passed (13 tests x 5, chromium). Gemini 3.1 Pro: PASS, 0 findings (docs only, no probes) · commit 50e2f78
+
 ### B-124 Keep sharps darker than naturals on the keyboard in every theme  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (in dark and stage the "black" keys use --cm-fg and read light)
 - Done when:
