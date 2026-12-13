@@ -9,8 +9,8 @@ The PRD builds Cream on Strudel (`@strudel/*`, `superdough`). Research on 12 Dec
 (`docs/research/2026-12-12-backlog-brief.md`) found three problems with that.
 
 1. **Licence.** Strudel is AGPL-3.0-or-later and owned by its contributors. Linking it makes Cream AGPL, and
-   the hosted edition then has to offer its full source. Private hosted additions, as in Future Thinking
-   Studio, would no longer be possible.
+   the hosted edition then has to offer its full source. Private hosted additions, as in another of Steff's
+   apps, would no longer be possible.
 2. **Agents work on text.** A Strudel song is JavaScript. An agent edits text, which can break, and the
    result runs as code. That is also a security problem for a shared, hosted app.
 3. **Sync with the editors is partial.** Arbitrary JavaScript cannot be kept in two-way sync with a piano

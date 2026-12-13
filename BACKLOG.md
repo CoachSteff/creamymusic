@@ -12,30 +12,43 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-221 Mark a parse error at its place in the code  `P3`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
+### B-240 Take the studio's design tokens from designed-by-coachsteff v2.0.0  `P1`
+- Added: 2026-12-13 · source: Steff (16:05, "we have updated the design system; next up is implementing it in Creamymusic"), orchestrator 261213-mild-ravine
 - Done when:
-  1. A parse error marks its line and column in the editor, and while it stands the status says the last good code plays on (Playwright, 3 browsers, axe 0).
+  1. packages/ui-studio depends on the pinned tag `github:CoachSteff/designed-by-coachsteff#v2.0.0` (never the moving branch), `npm ci` works with no GitHub login, and `npm run licences` and `npm run third-party -- --check` pass (MIT, with its notice in docs/third-party.md).
+  2. Every design-system value the studio copied today (docs/design/tokens.json, theme/*.css, index.css, layout.css) comes from the package import instead; the copies are deleted, and `node scripts/design-check.mjs` reads the package, not a sibling checkout.
+  3. Creamymusic's own decided colours win, per the design system's rule 12: the accent #0088FF light and #0091FF dark/stage (B-066), track colours and the stage theme are unchanged. A before/after dump of every computed `--*` property on :root in light, dark and stage lists each difference, and each one is either intended (a v2.0.0 change, named) or fixed.
+  4. Before/after screenshots of every studio screen at 1800x1040 (devicePixelRatio 2) in 3 themes: every visible difference is listed in docs/design.md with its reason, and the demo-path spec (e2e/demo-path.pw.ts), axe 0 and the full main gate pass.
+- Notes: follow the design system's README, "An existing app that carries a copy of the tokens" (capture before, install the pinned tag, diff the copy against the package, replace it with the import, keep the app's own tokens after it). Its CHANGELOG 2.0.0 changed the active nav item to a raised card without the left blue bar. The CoachSteff logos stay out; the signature in the status bar stays. Astryx (@astryxdesign/core) stays unless the design system replaces it; say so if it overlaps. Demo on 14 Dec: this merges only when the demo path is unchanged or better, otherwise it waits for after the demo.
+- Restated: 2026-12-13 · lead 9: criterion 3's accent is #00BFFF in all themes. B-067 (acc86bc, 18:21) restored the CS-Workx colours after B-066 (18:15); found by worker 261213-apt-rainbow. The rule is unchanged: the studio's own decided colours win.
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-vast-gorge · attempt: 1
+- Sprint: 261213-pure-blossom · worker: 261213-apt-rainbow · attempt: 1
 
-### B-231 Let the Code view use the canvas width on the demo screen  `P2`
-- Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
+### B-079 Check every studio screen against Designed by CoachSteff  `P1`
+- Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
 - Done when:
-  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the Code view's editor and transport row span the canvas width within 24 px, and the status line shows untruncated; at 1440x900 too (Playwright measure, 3 browsers).
-  2. The code font is at least 16 px at 1800 wide in all 3 themes; design-check PASS, axe 0.
-- Notes: this restates B-119's choice (Code kept a reading width) for the demo screen; a long line still wraps or scrolls inside the editor.
+  1. `docs/design.md` gains a section that maps the studio onto `ai-context/APP_FRAMEWORK.md` and
+     `ai-context/DESIGN_RULES.md` of CoachSteff/designed-by-coachsteff (cite the commit it was checked against,
+     cebe484 or later): sidebar, top bar, view, panel, drawer and status bar each named with the studio part that
+     fills it, and every difference listed with its reason.
+  2. The studio shell uses those regions and sizes (sidebar 15rem with a 3.5rem rail, top bar 3.25rem, panel 20rem,
+     status bar 2rem with the "Designed by CoachSteff" signature bottom right), checked by a Playwright test that
+     measures each region in light, dark and stage.
+  3. Every studio screen and canvas view (B-075 to B-078, B-035) passes `node scripts/design-check.mjs` and axe with
+     zero violations, except the brand pairs the design check accepts.
+  4. Screenshots of the studio next to the matching templates in `templates/` are committed in `docs/design/`, and
+     each visible difference is either fixed or recorded in the section from criterion 1.
+- Notes:
+  - Since 13 Dec 2026 at 12:45 the reference repo is public and MIT (B-002 done). Tokens and CSS may be taken with
+    its MIT notice. The CoachSteff name, logos and the "Designed by CoachSteff" signature are reserved
+    (TRADEMARKS.md); the studio keeps the signature it already shows, because it is Steff's own app.
+  - Its accent is #00BFFF. Creamymusic keeps #00BFFF too, as written (B-067 restored it after B-066).
+  - Its framework was distilled from two of Steff's own studio apps (not public), so the templates stand in for them.
+  - Restated 2026-12-13 (orchestrator 261213-mild-ravine, on Steff's request to implement the updated design system): P2 -> P1; check against release v2.0.0 (0ae066a) rather than cebe484; do it after B-240, and take the shell CSS from the package's components/html/app.css where it fits instead of rebuilding it.
+- Promoted: 2026-12-13 · by: session 261212-zesty-hazel
+- Slices: 1 = criteria 1 and 2 (mapping section, shell regions with a measuring test, demo path green, CLS < 0.1 at 1800x1040); 2 = criteria 3 and 4 after B-240 merges.
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-227) · attempt: 1
-
-### B-227 Show the song's tabs in every canvas view, not only in Code  `P2`
-- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
-- Done when:
-  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
-  2. In the Arrange view on a pattern tab of a song that already has an arrangement tab, a button opens that arrangement tab (named), beside New arrangement (Playwright, 3 browsers).
-- Restated: 2026-12-13 · P3 -> P2 and criterion 2 added, because with the starter song the demo reaches its Arrangement tab only through Code (lead 8 review of B-214 on main 365ae6a).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-231) · attempt: 1
+- Sprint: 261213-pure-blossom · worker: 261213-rapid-mesa · attempt: 1 · slice 1
 
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
@@ -49,19 +62,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
-### B-240 Take the studio's design tokens from designed-by-coachsteff v2.0.0  `P1`
-- Added: 2026-12-13 · source: Steff (16:05, "we have updated the design system; next up is implementing it in Creamymusic"), orchestrator 261213-mild-ravine
+
+### B-221 Mark a parse error at its place in the code  `P3`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
 - Done when:
-  1. packages/ui-studio depends on the pinned tag `github:CoachSteff/designed-by-coachsteff#v2.0.0` (never the moving branch), `npm ci` works with no GitHub login, and `npm run licences` and `npm run third-party -- --check` pass (MIT, with its notice in docs/third-party.md).
-  2. Every design-system value the studio copied today (docs/design/tokens.json, theme/*.css, index.css, layout.css) comes from the package import instead; the copies are deleted, and `node scripts/design-check.mjs` reads the package, not a sibling checkout.
-  3. Creamymusic's own decided colours win, per the design system's rule 12: the accent #0088FF light and #0091FF dark/stage (B-066), track colours and the stage theme are unchanged. A before/after dump of every computed `--*` property on :root in light, dark and stage lists each difference, and each one is either intended (a v2.0.0 change, named) or fixed.
-  4. Before/after screenshots of every studio screen at 1800x1040 (devicePixelRatio 2) in 3 themes: every visible difference is listed in docs/design.md with its reason, and the demo-path spec (e2e/demo-path.pw.ts), axe 0 and the full main gate pass.
-- Notes: follow the design system's README, "An existing app that carries a copy of the tokens" (capture before, install the pinned tag, diff the copy against the package, replace it with the import, keep the app's own tokens after it). Its CHANGELOG 2.0.0 changed the active nav item to a raised card without the left blue bar. The CoachSteff logos stay out; the signature in the status bar stays. Astryx (@astryxdesign/core) stays unless the design system replaces it; say so if it overlaps. Demo on 14 Dec: this merges only when the demo path is unchanged or better, otherwise it waits for after the demo.
+  1. A parse error marks its line and column in the editor, and while it stands the status says the last good code plays on (Playwright, 3 browsers, axe 0).
+- Carried: 2026-12-13 · lead 9 261213-pure-blossom: worker 261213-vast-gorge stopped with no commit when the app restarted; P3, after the demo.
 
 ### B-238 Give each tab one track colour across the roll, mixer and Arrange  `P3`
 - Added: 2026-12-13 · source: B-222 worker 261213-plain-quartz; needs Steff's call
 - Done when:
   1. Steff has chosen what a track colour belongs to (a layer within a tab, as the mixer and roll do now, or a tab, as Arrange's clips suggest), and the roll, mixer and Arrange follow that one rule: the starter song's Bass notes in the roll match its Arrange clip colour (Playwright, 3 browsers).
+- Decided: 2026-12-13 16:05 · Steff (a), via orchestrator 261213-mild-ravine: one tab keeps one colour in every view (roll, mixer, Arrange). Do it after the 14 Dec demo, not before.
 
 ### B-239 Name the layer in the roll's note labels when a pattern has several  `P4`
 - Added: 2026-12-13 · source: B-222 worker 261213-plain-quartz
@@ -77,15 +89,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-219 hand-back (candidate D), lead 8 261213-fleet-trail
 - Done when:
   1. In webkit, a click on a clip in the Arrange view focuses it, so Alt+Left/Right then moves it, as in chromium (Playwright, 3 browsers, with no explicit focus call in the spec).
-
-### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
-- Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
-- Done when:
-  1. The `go-public` skill's scan (secrets in tree and history, client and partner names, home paths) finds nothing, or what it found is removed.
-  2. `LICENSE` stays MIT and `gh repo view --json licenseInfo` says MIT.
-  3. `TRADEMARKS.md` reserves the CoachSteff name, logos, marks and the "Designed by CoachSteff" signature; third-party licences stay covered by docs/third-party.md.
-  4. `CHANGELOG.md` follows Keep a Changelog, package.json carries the version, and a first annotated tag with a GitHub release exists (`release` skill); `AGENTS.md` points to the release process.
-- Notes: Cream is the exception to the educational-example rule (Steff, 13 Dec 2026): CONTRIBUTING.md with DCO stays and issues stay on. From now on, a sprint ends with a release cut by the sprint lead (sprint skill, step 6). Lead 8: remote tags and GitHub releases were still Steff's call at 12:57 (orchestrator 261213-mild-ravine); confirm before the first one.
 
 ### B-217 Put a clicked piano-roll note into the layer the user means  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-10), lead 8 261213-fleet-trail
@@ -421,29 +424,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. `[^arrange()]` and `"a, ^arrange()"` fail validateDocument with "an arrangement must be the root" (or the documented rule), and apply refuses the same insert; vitest in core and mini.
 
-### B-079 Check every studio screen against Designed by CoachSteff  `P1`
-- Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
-- Done when:
-  1. `docs/design.md` gains a section that maps the studio onto `ai-context/APP_FRAMEWORK.md` and
-     `ai-context/DESIGN_RULES.md` of CoachSteff/designed-by-coachsteff (cite the commit it was checked against,
-     cebe484 or later): sidebar, top bar, view, panel, drawer and status bar each named with the studio part that
-     fills it, and every difference listed with its reason.
-  2. The studio shell uses those regions and sizes (sidebar 15rem with a 3.5rem rail, top bar 3.25rem, panel 20rem,
-     status bar 2rem with the "Designed by CoachSteff" signature bottom right), checked by a Playwright test that
-     measures each region in light, dark and stage.
-  3. Every studio screen and canvas view (B-075 to B-078, B-035) passes `node scripts/design-check.mjs` and axe with
-     zero violations, except the brand pairs the design check accepts.
-  4. Screenshots of the studio next to the matching templates in `templates/` are committed in `docs/design/`, and
-     each visible difference is either fixed or recorded in the section from criterion 1.
-- Notes:
-  - Since 13 Dec 2026 at 12:45 the reference repo is public and MIT (B-002 done). Tokens and CSS may be taken with
-    its MIT notice. The CoachSteff name, logos and the "Designed by CoachSteff" signature are reserved
-    (TRADEMARKS.md); the studio keeps the signature it already shows, because it is Steff's own app.
-  - Its accent is #00BFFF. Creamymusic keeps #0088FF light and #0091FF dark (B-066, Steff's app-specific decision).
-  - Its framework was distilled from Future Thinking Studio and Marisou, so those are the reference apps.
-  - Restated 2026-12-13 (orchestrator 261213-mild-ravine, on Steff's request to implement the updated design system): P2 -> P1; check against release v2.0.0 (0ae066a) rather than cebe484; do it after B-240, and take the shell CSS from the package's components/html/app.css where it fits instead of rebuilding it.
-- Promoted: 2026-12-13 · by: session 261212-zesty-hazel
-
 ## Open
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
@@ -610,6 +590,35 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
+- Done: 2026-12-13 · evidence: scan (git grep for keys, tokens, private keys, emails, /Users/ over tree, git log -p over history for key shapes) found nothing; three mentions of Steff's private apps replaced (BACKLOG.md, ADR-001, backlog brief); `gh repo view --json licenseInfo` MIT; TRADEMARKS.md added; CHANGELOG.md (Keep a Changelog), package.json 0.1.0, tag v0.1.0 and its GitHub release; AGENTS.md points to the release process · release commit v0.1.0
+- Released: v0.1.0
+- Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
+- Done when:
+  1. The `go-public` skill's scan (secrets in tree and history, client and partner names, home paths) finds nothing, or what it found is removed.
+  2. `LICENSE` stays MIT and `gh repo view --json licenseInfo` says MIT.
+  3. `TRADEMARKS.md` reserves the CoachSteff name, logos, marks and the "Designed by CoachSteff" signature; third-party licences stay covered by docs/third-party.md.
+  4. `CHANGELOG.md` follows Keep a Changelog, package.json carries the version, and a first annotated tag with a GitHub release exists (`release` skill); `AGENTS.md` points to the release process.
+- Notes: Cream is the exception to the educational-example rule (Steff, 13 Dec 2026): CONTRIBUTING.md with DCO stays and issues stay on. From now on, a sprint ends with a release cut by the sprint lead (sprint skill, step 6). Lead 8: remote tags and GitHub releases were still Steff's call at 12:57 (orchestrator 261213-mild-ravine); confirm before the first one.
+
+### B-227 Show the song's tabs in every canvas view, not only in Code  `P2`
+- Done: 2026-12-13 · evidence: canvas-tabs.pw.ts 1-4 green in 3 browsers (strip in 5 views, Open Arrangement beside New arrangement); demo-path.pw.ts now walks the tab-strip route (d6b0ea9), 3 browsers green; full main gate on d6b0ea9: unit 1332/1332, typecheck 0, licences 311/0, third-party check 0, design-check 272/0 PASS, e2e 3 browsers 1264 passed / 0 failed / 44 skipped (log sessions/261213-pure-blossom/data/gate-d6b0ea9.log). Review: lead review only (lead 9) · commits c1f0f4c, merge 0141e76, d6b0ea9
+- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
+- Done when:
+  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
+  2. In the Arrange view on a pattern tab of a song that already has an arrangement tab, a button opens that arrangement tab (named), beside New arrangement (Playwright, 3 browsers).
+- Restated: 2026-12-13 · P3 -> P2 and criterion 2 added, because with the starter song the demo reaches its Arrangement tab only through Code (lead 8 review of B-214 on main 365ae6a).
+- Released: v0.1.0
+
+### B-231 Let the Code view use the canvas width on the demo screen  `P2`
+- Done: 2026-12-13 · evidence: canvas-width.pw.ts (1800x1169, 1800x1040, 1440x900, DPR 2) and the 16 px code font green in 3 browsers; axe.pw.ts 0; full main gate on d6b0ea9: unit 1332/1332, typecheck 0, licences 311/0, third-party check 0, design-check 272/0 PASS, e2e 3 browsers 1264 passed / 0 failed / 44 skipped (log sessions/261213-pure-blossom/data/gate-d6b0ea9.log). Review: lead review only (lead 9, diff read: max-w-3xl dropped, fontSize 16px in CodeEditor.tsx) · commits cd816e2, merge 0141e76
+- Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
+- Done when:
+  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the Code view's editor and transport row span the canvas width within 24 px, and the status line shows untruncated; at 1440x900 too (Playwright measure, 3 browsers).
+  2. The code font is at least 16 px at 1800 wide in all 3 themes; design-check PASS, axe 0.
+- Notes: this restates B-119's choice (Code kept a reading width) for the demo screen; a long line still wraps or scrolls inside the editor.
+- Released: v0.1.0
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
 - Done when:

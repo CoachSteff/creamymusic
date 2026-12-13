@@ -15,7 +15,7 @@ desktop app (macOS first) and a free open-source repo that others can self-host.
    differ between web and desktop, the licence, and where samples come from.
 3. Build a walking skeleton first: one pattern that makes sound in all three channels. Then follow the PRD's
    four phases, starting each with a spike wherever the research found a high risk.
-4. The look follows CS-Workx/ui-design-system and Future Thinking Studio, with controls from Meta's Astryx.
+4. The look follows CS-Workx/ui-design-system and Steff's own studio apps, with controls from Meta's Astryx.
    Audio controls that neither covers are built for Cream.
 5. Every item has a done-criterion a machine or a third party can check: a command that passes, a measured
    number against a PRD target, a cross-browser test, a licence audit, a contrast check.
@@ -88,7 +88,7 @@ licence. Mirror Clean-Samples or other packs with a clear licence, and cache the
 ## Licence consequence
 
 Cream links AGPL code that is owned by other people (Strudel, superdough, essentia.js), so Cream is
-AGPL-3.0-or-later. The Future Thinking Studio model, a public core plus a private hosted edition, does not
+AGPL-3.0-or-later. The model of another of Steff's apps, a public core plus a private hosted edition, does not
 carry over. That model rests on Steff being the sole copyright holder. Here the hosted edition must offer its
 full source to its users (AGPL section 13), and the desktop binaries need a source offer. MIT is possible only
 for packages that are truly separate, such as the OSC bridge or the design tokens.
@@ -102,7 +102,7 @@ for packages that are truly separate, such as the OSC bridge or the design token
   Fraunces and Inter, a 4 px grid, 180 ms motion.
 - The rule "Designed by CoachSteff" applies.
 
-**Future Thinking Studio** uses the same tokens. Its stated feel is "a notebook, not a cockpit", which is
+**Steff's own studio app** uses the same tokens. Its stated feel is "a notebook, not a cockpit", which is
 in tension with a dense DAW.
 
 **Astryx** is meta/astryx, `@astryxdesign/core` 0.7.23, MIT, React 19 and StyleX, in beta.

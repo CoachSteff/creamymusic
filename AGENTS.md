@@ -11,3 +11,4 @@ Pointers only. The substance lives in the files below.
 - Ports: block 4150–4159 in `../PORTS.md` (the workspace port registry, one level above this repo).
 - [README.md](README.md): what Creamymusic is, how to install and run it.
 - [packages/](packages/): the npm workspaces, one `@creamymusic/<name>` package each; the table in the README says what each is for.
+- Changes ship as releases: [BACKLOG.md](BACKLOG.md), [CHANGELOG.md](CHANGELOG.md), the `release` skill.
