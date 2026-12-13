@@ -33,6 +33,7 @@ import {
   SUSTAIN_KEYS,
   Sustain,
 } from './keyboard.ts'
+import { confirmReload, midiFailure, RestartMidi } from '../midi-restart.tsx'
 import './keys.css'
 
 const synthLabels: Record<(typeof SYNTHS)[number], string> = {
@@ -48,7 +49,7 @@ type Midi =
   | { state: 'unavailable' }
   | { state: 'ready'; capability: Capability }
   | { state: 'connected'; inputs: string[] }
-  | { state: 'error'; message: string }
+  | { state: 'error'; message: string; restart: boolean }
 
 let cached: Platform | undefined
 /** As a canvas view (B-076) the panel gets only `live`, so it makes the platform itself. */
@@ -58,7 +59,15 @@ const defaultPlatform = () => (cached ??= createPlatform())
 const rootTitle = (s: SampleEntry | undefined) =>
   s?.root ? `${s.name} is recorded at ${rootLabel(s.root)}, so a key plays it transposed from there (C4 = 60, middle C)` : undefined
 
-export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCode; platform?: Platform }) {
+export function KeysPanel({
+  live,
+  platform = defaultPlatform(),
+  reload = confirmReload,
+}: {
+  live: LiveCode
+  platform?: Platform
+  reload?: () => void
+}) {
   const instrumentId = useId()
   const helpId = useId()
   const root = useRef<HTMLDivElement>(null)
@@ -221,7 +230,8 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     listening.current.clear()
   }
   useEffect(() => stopAllMidi, [])
-  const connectMidi = async () => {
+  // A failed start says so and offers Restart MIDI, as the MIDI outputs do (B-167, midi-restart.tsx).
+  const connectMidi = async (restart = false) => {
     stopAllMidi()
     for (const id of sustain.current.lift('midi:')) live.keys?.noteOff(id)
     releaseAll('midi:')
@@ -229,7 +239,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     try {
       connection = await platform.midi.connect()
     } catch (e) {
-      setMidi({ state: 'error', message: e instanceof Error ? e.message : String(e) })
+      setMidi({ state: 'error', ...midiFailure(e, restart, reload) })
       return
     }
     const follow = (inputs: MidiPortInfo[]) => {
@@ -429,8 +439,14 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
           {midi.state === 'unavailable' && 'MIDI is unavailable in this browser; the keys and the computer keyboard still play.'}
           {midi.state === 'connected' &&
             (midi.inputs.length ? `MIDI input: ${midi.inputs.join(', ')}` : 'No MIDI inputs found.')}
-          {midi.state === 'error' && `MIDI did not connect: ${midi.message}`}
-          {(midi.state === 'ready' || midi.state === 'error') && (
+          {midi.state === 'error' && <span role="alert">{midi.restart ? midi.message : `MIDI did not connect: ${midi.message}`}</span>}
+          {midi.state === 'error' && midi.restart && (
+            <>
+              {' '}
+              <RestartMidi className="cm-button" onClick={() => void connectMidi(true)} />
+            </>
+          )}
+          {(midi.state === 'ready' || (midi.state === 'error' && !midi.restart)) && (
             <>
               {' '}
               <button type="button" tabIndex={0} className="cm-button" onClick={() => void connectMidi()}>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { UnavailableError, type MidiPortInfo, type Platform } from '@creamymusic/platform'
+import type { MidiPortInfo, Platform } from '@creamymusic/platform'
+import { confirmReload, midiFailure, RestartMidi, type MidiFailure } from './midi-restart.tsx'
 
 const names = (outputs: MidiPortInfo[]) => outputs.map((o) => o.name)
 
@@ -9,20 +10,15 @@ export async function listMidiOutputs(platform: Platform): Promise<string[]> {
   return names(midi.outputs())
 }
 
-export const MIDI_FAILED = 'MIDI could not start.'
-
 /**
  * Once shown, the list follows outputs plugged in or removed (B-138), so there is nothing to refresh and the
  * button goes; the focus moves to the list it revealed.
  *
- * B-111: when requestMIDIAccess itself fails (CoreMIDI's InvalidStateError, say), the panel says MIDI could not
- * start and offers Restart MIDI. That tries a fresh access first. Chromium can keep a failed MIDI session for the
- * page's lifetime, so if the fresh attempt fails too, it reloads the page, which starts a new session; the
- * library is already saved, only undo history is lost.
+ * B-111: a failed MIDI start says so and offers Restart MIDI (midi-restart.tsx, shared with the keyboard panel).
  */
-export function MidiOutputs({ platform, reload = () => location.reload() }: { platform: Platform; reload?: () => void }) {
+export function MidiOutputs({ platform, reload = confirmReload }: { platform: Platform; reload?: () => void }) {
   const [outputs, setOutputs] = useState<string[]>()
-  const [error, setError] = useState<{ message: string; restart: boolean }>()
+  const [error, setError] = useState<MidiFailure>()
   const stop = useRef<() => void>(undefined)
   const list = useRef<HTMLUListElement>(null)
   const focusList = useRef(false)
@@ -43,9 +39,7 @@ export function MidiOutputs({ platform, reload = () => location.reload() }: { pl
       focusList.current = true
       setOutputs(names(midi.outputs()))
     } catch (e) {
-      if (e instanceof UnavailableError) return setError({ message: e.message, restart: false })
-      if (restart) return reload()
-      setError({ message: MIDI_FAILED, restart: true })
+      setError(midiFailure(e, restart, reload))
     }
   }
 
@@ -58,11 +52,7 @@ export function MidiOutputs({ platform, reload = () => location.reload() }: { pl
         </button>
       )}
       {error && <p role="alert">{error.message}</p>}
-      {error?.restart && (
-        <button type="button" className="mt-2 underline" onClick={() => void load(true)}>
-          Restart MIDI
-        </button>
-      )}
+      {error?.restart && <RestartMidi onClick={() => void load(true)} />}
       {outputs && (
         <ul ref={list} tabIndex={-1} className="mt-2 space-y-1" data-testid="midi-outputs">
           {outputs.length === 0 ? <li>No MIDI outputs found</li> : outputs.map((name, i) => <li key={i}>{name}</li>)}
