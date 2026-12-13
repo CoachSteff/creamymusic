@@ -12,6 +12,46 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-177 Keep a new grid row audible under a soloed layer  `P3`
+- Added: 2026-12-13 · source: B-172 worker 261213-young-creek (adding a row to `[c3 e3]^solo` makes the new layer a stack sibling, so it is silent while solo is on)
+- Done when:
+  1. Adding a row in the grid or a layer in the roll while some layer is soloed either makes the new row audible (it plays in `__creamDebug.playedEvents`) or shows a status-line hint that solo is on and names the soloed layer; the choice is stated in the hand-back (vitest on the operation, Playwright in 3 browsers).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). A musician expects a newly added row to be heard; prefer making it audible (for example adding the new layer inside the soloed group, or soloing it too) over a hint, unless that changes code the user did not touch; say which in the hand-back. Solo semantics are core/src/mixer.ts and the engine's stack rule (only soloed layers play when any is soloed). Do not rename or add mixer words. Grid add-row is core/src/grid.ts; roll add is pianoroll.ts. Show for each new test that it fails without the fix.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-fine-gust · attempt: 1
+
+### B-167 Give the keyboard's MIDI input the same failure message and Restart MIDI  `P4`
+- Added: 2026-12-13 · source: B-111 worker 261213-sharp-quasar (keys/KeysPanel.tsx connectMidi still shows the raw browser error and offers no restart)
+- Done when:
+  1. A failed MIDI-input start in the keyboard panel shows "MIDI could not start." and the B-111 Restart MIDI action (Playwright with a stubbed failure, 3 browsers), and a Restart MIDI that has to reload the page warns first that undo history will be lost.
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Reuse what B-111 built for MidiOutputs (the message, the Restart MIDI action: a fresh attempt first, then a page reload); do not duplicate it, share it. The reload warning must name the loss plainly (undo history) and let the user cancel; nothing else is lost because songs persist. KeysPanel.tsx connectMidi catches at about line 231. Stubbed failure the way B-111's spec does it.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-swift-fountain · attempt: 1
+
+### B-168 Reorder projects, and undo a song move  `P4`
+- Added: 2026-12-13 · source: B-113 worker 261213-dynamic-fox
+- Done when:
+  1. Projects reorder by drag and Alt+Shift+Up/Down, and the last song or project move can be undone the way a delete can (Playwright, 3 browsers; order survives a reload; axe zero violations).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). B-113 built moveSong with drag, Alt+Shift+Up/Down and a Move menu; mirror those for projects (a moveProject in the library model, persisted the same way). The undo should follow the existing delete-undo notice pattern in the library. Keyboard reorder must announce the new position to screen readers.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-early-ruby · attempt: 1
+
+### B-170 Stop the transport status line from shifting the layout in a narrow window  `P4`
+- Added: 2026-12-13 · source: B-088 worker 261213-tall-ruby (at 900 px the "Loading samples..." note wraps to about 5 lines and shrinks when samples load, moving the tab strip about 75 px)
+- Done when:
+  1. At 900x360 the tab strip's top does not move by more than 2 px between page load and samples loaded (Playwright, 3 browsers).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Primary material: measure first at 900x360 in chromium (record the tab strip's top before and after samples load). Fix by reserving space or truncating the status line with a full-text tooltip, not by hiding the status from screen readers; the status keeps its live region. Brand colours as in docs/design.md.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-keen-obsidian · attempt: 1
+
+### B-156 Store sample names so `__proto__` cannot reach the prototype  `P4`
+- Added: 2026-12-13 · source: B-098 worker 261213-agile-boulder (worklet.ts `Object.assign(this.bank, data.samples)` and audio-engine bank.ts decodeBank `index.counts[sound.name] = ...` set the prototype for a sound named `__proto__`, so that name is dropped silently)
+- Done when:
+  1. A manifest or sample set with a sound named `__proto__` either loads it as an ordinary own key or refuses it with a named error, and no object's prototype changes (vitest on decodeBank and on the worklet's bank merge, via a null-prototype object, defineProperty or a Map).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Engine work: clean-room (docs/clean-room.md). Check every place a sound name becomes an object key: audio-engine bank.ts decodeBank (index.counts, roots), worklet.ts bank merge, and the sampleList from B-163. Prefer Map or null-prototype objects over a deny-list; `constructor` and `toString` must also work as plain sound names (B-098 used Object.hasOwn for lookup).
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-wise-lake · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -207,11 +247,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. If the worker is not ready within a named bound, `__creamOffline.state` becomes 'unsupported' or 'failed' (the hand-back says which and why), with a vitest using fake timers; a ready worker still ends 'ready' (samples.pw.ts passes in 3 browsers).
 
-### B-156 Store sample names so `__proto__` cannot reach the prototype  `P4`
-- Added: 2026-12-13 · source: B-098 worker 261213-agile-boulder (worklet.ts `Object.assign(this.bank, data.samples)` and audio-engine bank.ts decodeBank `index.counts[sound.name] = ...` set the prototype for a sound named `__proto__`, so that name is dropped silently)
-- Done when:
-  1. A manifest or sample set with a sound named `__proto__` either loads it as an ordinary own key or refuses it with a named error, and no object's prototype changes (vitest on decodeBank and on the worklet's bank merge, via a null-prototype object, defineProperty or a Map).
-
 ### B-157 Keep grid, roll and agent edits within the 4096-step limit  `P4`
 - Added: 2026-12-13 · source: B-099 worker 261213-coral-falcon (printMini and the grid/roll editors can build a sequence of more than MAX_STEPS steps; it prints but fails to parse back)
 - Done when:
@@ -244,25 +279,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. treeToRoll keeps a step's `?` (degrade) on the RollNote, so the roll view hatches it as the grid does (vitest round trip on 5 patterns with `?`).
   3. Rewriting a lane keeps a weighted rest (`~@2`) as written instead of splitting it into single rests (vitest).
 
-### B-167 Give the keyboard's MIDI input the same failure message and Restart MIDI  `P4`
-- Added: 2026-12-13 · source: B-111 worker 261213-sharp-quasar (keys/KeysPanel.tsx connectMidi still shows the raw browser error and offers no restart)
-- Done when:
-  1. A failed MIDI-input start in the keyboard panel shows "MIDI could not start." and the B-111 Restart MIDI action (Playwright with a stubbed failure, 3 browsers), and a Restart MIDI that has to reload the page warns first that undo history will be lost.
-
-### B-168 Reorder projects, and undo a song move  `P4`
-- Added: 2026-12-13 · source: B-113 worker 261213-dynamic-fox
-- Done when:
-  1. Projects reorder by drag and Alt+Shift+Up/Down, and the last song or project move can be undone the way a delete can (Playwright, 3 browsers; order survives a reload; axe zero violations).
-
 ### B-169 Drag songs in the library by touch  `P4`
 - Added: 2026-12-13 · source: B-113 worker 261213-dynamic-fox (a touch drag scrolls and fires pointercancel)
 - Done when:
   1. A touch drag reorders songs without scrolling the library, as B-088 does for tabs (Playwright with hasTouch, chromium real touch, webkit pointer events).
-
-### B-170 Stop the transport status line from shifting the layout in a narrow window  `P4`
-- Added: 2026-12-13 · source: B-088 worker 261213-tall-ruby (at 900 px the "Loading samples..." note wraps to about 5 lines and shrinks when samples load, moving the tab strip about 75 px)
-- Done when:
-  1. At 900x360 the tab strip's top does not move by more than 2 px between page load and samples loaded (Playwright, 3 browsers).
 
 ### B-171 Keep pitch labels in view, and give the grid a playhead  `P4`
 - Added: 2026-12-13 · source: B-104 worker 261213-ready-coral
@@ -289,11 +309,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-136 worker 261213-broad-current
 - Done when:
   1. `"[bd*4, hh*8]?"` opens editable with the `?` shown on every row and kept through edits (vitest round trip), and moving a roll note out of a `?` layer says in the status line that it no longer plays at random (Playwright, 3 browsers).
-
-### B-177 Keep a new grid row audible under a soloed layer  `P3`
-- Added: 2026-12-13 · source: B-172 worker 261213-young-creek (adding a row to `[c3 e3]^solo` makes the new layer a stack sibling, so it is silent while solo is on)
-- Done when:
-  1. Adding a row in the grid or a layer in the roll while some layer is soloed either makes the new row audible (it plays in `__creamDebug.playedEvents`) or shows a status-line hint that solo is on and names the soloed layer; the choice is stated in the hand-back (vitest on the operation, Playwright in 3 browsers).
 
 ### B-178 Edit mixer nodes around a whole stack and inside a sped-up group  `P4`
 - Added: 2026-12-13 · source: B-172 worker 261213-young-creek (`[bd*4, hh*8]^mute` and `bd^gain(0.5)*4` stay read-only; the second gives the misleading reason "A sped-up group…")
