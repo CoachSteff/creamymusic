@@ -335,13 +335,16 @@ pixel. Result:
 | tokens added | 297 (the package's 99 tokens on `:root`, in 3 themes); none used directly by a rule; 22 of them feed `--cm-*` in the studio, and `--ease` and `--duration` feed Astryx in the specimen |
 | screenshots, after against before | 0 differing pixels in all 25 (24 studio screens in 3 themes, and the specimen) |
 
-So there is no visible difference to list. Re-run both commands after any change to the pin.
+Measured twice: on `d6b0ea9` (before) against the B-240 commit `e3db22e` (after), and, once B-079 had merged, on main
+`f857bae` (before, its noise floor again 0) against the merged branch (after); both times 0 changed values and 0
+differing pixels, so there is no visible difference to list. The shell sizes B-079 added (top bar, status bar, rail)
+also read the package now (`--topbar-height`, `--statusbar-height`, `--sidebar-width-compact`). Re-run both commands after any change to the pin.
 
 **v2.0.0's breaking change.** The design system's active nav item is now a raised card (surface, semibold,
 `--shadow-sm`) without the blue bar on its left edge. The studio has one active item of that kind, the open song in
-the library tree (`.cm-tree-item[aria-current="true"]`): it is a surface card at weight 600 with a 3 px **ink** left bar
-(`inset 3px 0 0 var(--cm-fg)`), never a blue one. B-240 leaves it as it is, since changing it is a visible change;
-matching v2.0.0 (dropping the bar for `--shadow-sm`) belongs to the shell mapping, B-079.
+the library tree (`.cm-tree-item[aria-current="true"]`). It had a 3 px **ink** left bar (never a blue one); B-079
+made it a raised card without the bar, so the studio already follows v2.0.0 here. Its shadow is B-079's own
+(`--cm-fg` at 12%, so it shows in every theme), not the package's `--shadow-sm`.
 
 **Values that differ from the package and stayed.** Two studio values are close to a package token but not equal,
 so they are recorded here and not switched: the font stacks (`--cm-font-display` adds `"Iowan Old Style"`;

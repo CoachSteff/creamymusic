@@ -73,14 +73,14 @@
   flex: none;
 }
 /* B-079: the app framework's shell sizes (designed-by-coachsteff v2.0.0): top bar 3.25rem, status bar 2rem in
-   12 px type, each including its hairline. docs/design.md, "The app framework", maps every region. */
+   12 px type, each including its hairline; B-240 takes them from the package (--topbar-height, --statusbar-height). docs/design.md, "The app framework", maps every region. */
 .cm-topbar {
-  height: 3.25rem;
+  height: var(--topbar-height);
   padding-block: 0;
   border-bottom: 1px solid var(--cm-border);
 }
 .cm-footer {
-  height: 2rem;
+  height: var(--statusbar-height);
   padding-block: 0;
   font-size: 12px;
   border-top: 1px solid var(--cm-border);
@@ -373,7 +373,7 @@
 }
 /* B-079: the framework's rail is 3.5rem, its hairline included. */
 .cm-library-rail {
-  width: 3.5rem;
+  width: var(--sidebar-width-compact);
   align-items: center;
   padding: 8px 0;
 }
