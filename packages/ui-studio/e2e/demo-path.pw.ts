@@ -32,9 +32,8 @@ const text = (page: Page) =>
 const played = (page: Page, cycles = 1) => page.evaluate((n) => window.__creamDebug!.playedEvents!(n), cycles)
 const playedValues = async (page: Page, cycles = 1) => (await played(page, cycles)).map((e) => e.split(' ')[1])
 
-/** The tab strip is in the Code view: back to Code, open the tab, then show it in `view`. */
+/** The tab strip shows in every view (B-227): open the tab where you are, then show it in `view`. */
 async function show(page: Page, name: string, view: string) {
-  await radio(page, 'Code').click()
   await tab(page, name).click()
   await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
   await radio(page, view).click()
@@ -172,7 +171,11 @@ test('the demo script walks from a cold load at 1800x1040, with no console or pa
 
   const view = canvas(page).getByTestId('arrange-view')
   await test.step('8. The whole song', async () => {
-    await show(page, 'Arrangement', 'Arrange')
+    // The script: Arrange shows the Melody pattern as read only, and Open Arrangement goes to the song's arrangement.
+    await radio(page, 'Arrange').click()
+    await expect(radio(page, 'Arrange')).toHaveAttribute('aria-checked', 'true')
+    await canvas(page).getByTestId('arrange-open').filter({ hasText: 'Open Arrangement' }).click()
+    await expect(tab(page, 'Arrangement')).toHaveAttribute('aria-selected', 'true')
     await play(page).click()
     await expect(status(page)).toContainText('Playing')
     await expect(view.locator('.cm-clip')).toHaveText(['Beat', 'Bass', 'Chords', 'Melody'])
