@@ -24,3 +24,10 @@
 - Verified: main 3cbd75c has 994 unit tests, a full web e2e run of 534 passed, 0 failed, 33 skipped, licences 311/0, design check PASS. Desktop not rerun (no item touched packages/desktop since 9c60408).
 - Fixed on the way: a renderer crash on sound names such as "constructor" with no bank (B-098); keys left lit after Stop (B-121); the closed-tabs stack wiped on every song switch (B-112).
 - Next: sprint 13 from Ready P3 (B-126, B-111, B-118, B-084, B-087) or the P4 follow-ups B-146 to B-161.
+
+## 2026-12-13 06:32 — Sprints 13 to 15 (lead 261213-plain-comet)
+- Done: B-087, B-151, B-126, B-103 (sprint 13); B-111, B-088, B-113, B-104 (sprint 14); B-162, B-164, B-136, B-033 (sprint 15).
+- Verified: main 7b77456 has 1185 unit tests, a full web e2e run of 635 passed, 0 failed, 40 skipped, licences 311/0, design check PASS; desktop 10/10 built from 1fdf711 in a throwaway worktree.
+- New for users: piano roll note editing, polymeter in grid and roll, a 64-step roll with playhead, the mixer (^gain, ^pan, ^mute, ^solo), samples in tune (root notes, freq), song reordering, agent MIDI tools, Restart MIDI.
+- Fixed on the way: the Gemini gate mangled `c3@2` (the CLI expands @-includes), so the diff now goes in a file; a library bug where an Escape-cancelled drag swallowed every click (B-113).
+- Next: sprint 16 from B-172 (grid and roll see through mixer nodes), B-165, B-166, B-160, B-167.
