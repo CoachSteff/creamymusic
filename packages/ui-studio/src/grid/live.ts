@@ -75,6 +75,8 @@ export type LiveControls = {
 export type LiveKeys = {
   noteOn(id: string, note: number, instrument: string, source: NoteSource, velocity?: number): void
   noteOff(id: string): void
+  /** Calls `listener` when Stop lets go of every held note (B-121); returns the unsubscribe. */
+  onStop(listener: () => void): () => void
   /** The MIDI notes the playing pattern sounds now, following the audible time. */
   soundingNotes(): number[]
   listSamples(): Promise<{ name: string; variants: number }[]>
