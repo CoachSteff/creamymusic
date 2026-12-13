@@ -1,18 +1,21 @@
-/* The docked studio (B-017). Colours come only from the --cm-* theme tokens (src/theme/tokens.css).
+/* The docked studio (B-017). Colours come only from the --cm-* theme tokens (src/theme/tokens.css,
+   which takes the design-system values from @coachsteff/designed-by-coachsteff).
    Density tokens follow docs/design.md, "Dense mode": the chrome is comfort, tool panels carry `.dense`. */
 
 .cm-studio {
   --cm-font-display: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
   --cm-font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --cm-text: 14px;
-  --cm-leading: 1.6;
-  --cm-row: 32px;
-  --cm-control: 32px;
-  --cm-pad: 16px;
-  --cm-gap: 12px;
-  --cm-radius: 10px;
-  --cm-radius-lg: 16px;
-  --cm-touch: 44px;
+  /* B-240: from the design-system package. A literal marked "= --token" stays because Tailwind's theme variable
+     of that name shadows the package's in the studio; scripts/design-check.mjs checks it equals the package. */
+  --cm-text: 14px; /* = --text-sm */
+  --cm-leading: var(--leading-body);
+  --cm-row: var(--space-8);
+  --cm-control: var(--space-8);
+  --cm-pad: var(--space-4);
+  --cm-gap: var(--space-3);
+  --cm-radius: 10px; /* = --radius-md */
+  --cm-radius-lg: 16px; /* = --radius-lg */
+  --cm-touch: var(--touch-min);
   --cm-ease: cubic-bezier(0.2, 0, 0, 1);
   /* B-215: what squeezed panels keep, the canvas its header and Play row, a docked panel its header. */
   --cm-canvas-min: 176px;
@@ -31,13 +34,13 @@
 }
 
 .dense {
-  --cm-text: 12px;
-  --cm-leading: 1.35;
-  --cm-row: 24px;
-  --cm-control: 24px;
-  --cm-pad: 8px;
-  --cm-gap: 4px;
-  --cm-radius: 6px;
+  --cm-text: 12px; /* = --text-xs */
+  --cm-leading: 1.35; /* = --leading-snug */
+  --cm-row: var(--space-6);
+  --cm-control: var(--space-6);
+  --cm-pad: var(--space-2);
+  --cm-gap: var(--space-1);
+  --cm-radius: 6px; /* = --radius-sm */
   font-size: var(--cm-text);
   line-height: var(--cm-leading);
 }

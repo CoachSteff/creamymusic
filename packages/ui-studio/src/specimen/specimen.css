@@ -1,7 +1,12 @@
 /* Layer order from the Astryx README for an app with Tailwind v4: Astryx's reset and token overrides sit between
-   Tailwind's base and its utilities. */
-@layer reset, theme, base, astryx-base, astryx-theme, specimen, components, utilities;
+   Tailwind's base and its utilities. B-240: the design-system package sits just above astryx-base, because Astryx
+   defines five of its token names on :root (--color-border, --color-accent, --color-on-accent, --color-success,
+   --color-error) and src/theme/tokens.css must read the package's; Tailwind's theme variables (only custom
+   properties) move above both, so its --radius-md and --tracking-wide still win over the package's, as in the studio.
+   Astryx and Tailwind share only --font-weight-*, with the same values. */
+@layer reset, base, astryx-base, designed-by-coachsteff, theme, astryx-theme, specimen, components, utilities;
 
+@import "@coachsteff/designed-by-coachsteff/tokens/variables.css" layer(designed-by-coachsteff);
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
 @import "@fontsource-variable/inter";
