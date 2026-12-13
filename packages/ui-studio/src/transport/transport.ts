@@ -66,8 +66,11 @@ export type CreamDebug = {
   sampleFailures: string[]
   /** sampleHash of each decoded sample by key, taken before the buffers go to the worklet (B-117). */
   sampleHashes: Record<string, string>
-  /** Main-thread cost of decoding the bank (B-132): each synchronous block in ms, the window it ran in, and whether a Worker decoded. */
-  decodeTiming: { blocks: number[]; start: number; end: number; worker: boolean }
+  /**
+   * Main-thread cost of decoding the bank (B-132): each synchronous block in ms, the window it ran in, whether a
+   * Worker decoded, and whether one was given up on for not answering in time (B-145).
+   */
+  decodeTiming: { blocks: number[]; start: number; end: number; worker: boolean; timedOut: boolean }
   /** 'loading' until the bank is fetched and decoded, then 'ready' (or 'failed' if the manifest did not load). */
   samples: SamplesState
   /** Live notes played on the keyboard panel (B-078), oldest first, up to 200. */

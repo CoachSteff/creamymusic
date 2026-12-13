@@ -16,6 +16,7 @@ declare global {
       eventTimes: number[]
       sampleFailures: string[]
       samples: 'loading' | 'ready' | 'failed'
+      decodeTiming: { worker: boolean; timedOut: boolean }
     }
   }
 }

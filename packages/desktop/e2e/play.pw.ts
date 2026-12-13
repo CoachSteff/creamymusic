@@ -29,6 +29,9 @@ test('the packaged app plays code on Ctrl+Enter', async () => {
     // load the first events play synth stand-ins. Wait for the decode; the test timeout bounds it.
     await page.waitForFunction(() => window.__creamDebug!.samples !== 'loading')
     expect(await page.evaluate(() => window.__creamDebug!.samples)).toBe('ready')
+    // B-132, B-145: the decode Worker runs under app:// and answered within its bound.
+    const { worker, timedOut } = await page.evaluate(() => window.__creamDebug!.decodeTiming)
+    expect({ worker, timedOut }).toEqual({ worker: true, timedOut: false })
     const worklet = await page.evaluate(() => window.__creamDebug!.worklet())
     expect(Object.keys(worklet.frames)).toEqual(expect.arrayContaining(['bd:0', 'sd:0', 'hh:0', 'cp:0', 'oh:0', 'flbass:0']))
     await expect.poll(async () => {

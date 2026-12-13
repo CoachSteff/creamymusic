@@ -81,7 +81,21 @@ const nextTask = () => new Promise<void>((resolve) => {
  * Main-thread cost of decoding the bank (B-132): each synchronous block's length in ms, when decoding began and
  * ended (performance.now()), and whether a Worker did the decoding.
  */
-export const decodeTiming: { blocks: number[]; start: number; end: number; worker: boolean } = { blocks: [], start: 0, end: 0, worker: false }
+export const decodeTiming: { blocks: number[]; start: number; end: number; worker: boolean; timedOut: boolean } = {
+  blocks: [], start: 0, end: 0, worker: false, timedOut: false,
+}
+
+/**
+ * How long the decode Worker may take to answer before the page gives up on it and decodes on the page (B-145).
+ * A healthy Worker answers for the 3.1 MB starter bank in 100-220 ms, start-up included; the floor covers starting
+ * a module worker and fetching its imports on a loaded machine, the per-megabyte part a larger bank. A Worker
+ * that is only slow loses nothing but time if it is cut off: the page's decode gives the same samples.
+ */
+export const WORKER_ANSWER_FLOOR_MS = 10_000
+export const WORKER_ANSWER_MS_PER_MB = 2_000
+
+/** The bound for a bank of `bytes` bytes: the floor plus WORKER_ANSWER_MS_PER_MB per megabyte. */
+export const workerAnswerBound = (bytes: number) => WORKER_ANSWER_FLOOR_MS + (bytes / 1e6) * WORKER_ANSWER_MS_PER_MB
 
 export type DecodedBank = LoadedBank & { hashes: Record<string, string> }
 
@@ -101,7 +115,8 @@ function* decodeWork(manifest: Manifest, bytes: (ArrayBuffer | undefined)[][]): 
 
 /**
  * Decodes in a Worker (decode-worker.ts) and hands back the result; undefined when no worker can run here (no
- * Worker, a CSP or scheme that refuses it, or one that fails), so the caller decodes on the page instead.
+ * Worker, a CSP or scheme that refuses it, or one that fails) or when it has not answered within
+ * workerAnswerBound of the bank's bytes (B-145), so the caller decodes on the page instead.
  */
 function decodeInWorker(manifest: Manifest, bytes: (ArrayBuffer | undefined)[][]): Promise<DecodedBank | undefined> {
   return new Promise((resolve) => {
@@ -112,7 +127,20 @@ function decodeInWorker(manifest: Manifest, bytes: (ArrayBuffer | undefined)[][]
       resolve(undefined)
       return
     }
-    const done = (result: DecodedBank | undefined) => { worker.terminate(); resolve(result) }
+    let settled = false
+    const done = (result: DecodedBank | undefined) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      worker.terminate()
+      resolve(result)
+    }
+    const bankBytes = bytes.flat().reduce((n, b) => n + (b?.byteLength ?? 0), 0)
+    const timer = setTimeout(() => {
+      decodeTiming.timedOut = true
+      console.warn('Creamymusic: the sample decode worker did not answer; decoding on the page instead')
+      done(undefined)
+    }, workerAnswerBound(bankBytes))
     worker.onerror = (e) => { e.preventDefault(); done(undefined) }
     worker.onmessageerror = () => done(undefined)
     worker.onmessage = (e: MessageEvent<{ bank: LoadedBank; hashes: Record<string, string>; warnings: string[] }>) => {
