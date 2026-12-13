@@ -5,13 +5,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { DEFAULT_CPS, DEFAULT_SAMPLE_RATE, encodeWav, render } from '@creamymusic/audio-engine';
+import { DEFAULT_CPS, DEFAULT_SAMPLE_RATE, encodeWav, render, type LoadedBank } from '@creamymusic/audio-engine';
 import { assertDocument, type PatternDocument } from '@creamymusic/core';
 import { parseDocument } from '@creamymusic/mini';
 import { HeadlessHost, serve } from './mcp.ts';
+import { DEFAULT_SAMPLES, loadBankDir } from './samples.ts';
 
 export const USAGE = `Usage: cream render <file> [options]
-       cream mcp [<file>] [--cps <n>]
+       cream mcp [<file>] [--cps <n>] [--samples <dir>]
 
   render               render a pattern to a WAV
   mcp                  serve the pattern tools to an agent over MCP on stdio, starting from <file> or silence
@@ -22,12 +23,28 @@ export const USAGE = `Usage: cream render <file> [options]
   --cps <n>            cycles per second (default ${DEFAULT_CPS})
   --sample-rate <n>    sample rate in Hz (default ${DEFAULT_SAMPLE_RATE})
   --seed <n>           engine seed for noise
+  --samples <dir>      the sample bank: a folder with a manifest.json (default: the studio's CC0 bank)
   --json               print { renderMs, cycles, frames, sampleRate } to stdout
   -h, --help           show this help`;
 
 export type Io = { stdout: (s: string) => void; stderr: (s: string) => void };
 
 class UsageError extends Error {}
+
+/**
+ * Loads the bank from `dir`, or the studio's when it is undefined; a file that fails is skipped with a warning.
+ * A manifest that cannot be read is an error for an explicit --samples, and a warning for the default bank.
+ */
+function bank(dir: string | undefined, rate: number, io: Io): LoadedBank | undefined {
+  const warn = (m: string) => io.stderr(`cream: warning: ${m}\n`);
+  try {
+    return loadBankDir(dir ?? DEFAULT_SAMPLES, rate, warn);
+  } catch (e) {
+    if (dir !== undefined) throw new UsageError(e instanceof Error ? e.message : String(e));
+    warn(`${e instanceof Error ? e.message : String(e)}; drum names render silent`);
+    return undefined;
+  }
+}
 
 /** Reads `path` into a validated document; throws the validator's or parser's error as is. */
 export function loadPattern(path: string): PatternDocument {
@@ -61,6 +78,7 @@ export async function main(argv: string[], io: Io = { stdout: (s) => process.std
         cps: { type: 'string' },
         'sample-rate': { type: 'string' },
         seed: { type: 'string' },
+        samples: { type: 'string' },
         json: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -74,7 +92,8 @@ export async function main(argv: string[], io: Io = { stdout: (s) => process.std
       }
       const cps = number('cps', values.cps, DEFAULT_CPS);
       if (!(cps > 0)) throw new UsageError(`--cps must be above 0, got ${cps}`);
-      await serve(new HeadlessHost(file ? loadPattern(file) : undefined, cps));
+      const doc = file ? loadPattern(file) : undefined;
+      await serve(new HeadlessHost(doc, cps, bank(values.samples, DEFAULT_SAMPLE_RATE, io)));
       return 0;
     }
     if (command !== 'render') throw new UsageError(command ? `unknown command "${command}"` : 'missing command');
@@ -90,7 +109,12 @@ export async function main(argv: string[], io: Io = { stdout: (s) => process.std
     };
     let result;
     try {
-      result = await render(loadPattern(file), spec);
+      const doc = loadPattern(file);
+      if (!Number.isInteger(spec.sampleRate) || spec.sampleRate < 3000 || spec.sampleRate > 768000) {
+        throw new RangeError(`sampleRate must be a whole number from 3000 to 768000, got ${spec.sampleRate}`);
+      }
+      const loaded = bank(values.samples, spec.sampleRate, io);
+      result = await render(doc, { ...spec, samples: loaded?.samples, bank: loaded?.index });
     } catch (e) {
       if (e instanceof RangeError) throw new UsageError(e.message);
       throw e;

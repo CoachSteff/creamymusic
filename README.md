@@ -27,6 +27,10 @@ Render a pattern to a WAV without a browser, from mini-notation (`.mini`, `.txt`
 npx cream render pattern.mini --cycles 4 -o out.wav    # --cps (default 0.5), --sample-rate (44100), --json
 ```
 
+Drum names (bd, sd, hh, ...) play the studio's CC0 bank in `packages/ui-studio/public/samples`; `--samples <dir>`
+points both `cream render` and `cream mcp` at another folder with the same `manifest.json` layout. The CLI and the
+studio decode the WAVs through one pure-TypeScript path (audio-engine's `bank.ts`), so both play the same samples.
+
 Outside agents (Claude Code, Codex, any MCP client) can build and render patterns headlessly through an MCP server
 on stdio. Point the client at `npx --prefix <this repo> cream mcp` (optionally `cream mcp pattern.mini` to start from
 a file); `render` with `"out": "song.wav"` writes the WAV. play, stop and set_tempo need the studio.

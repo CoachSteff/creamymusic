@@ -8,6 +8,7 @@ import workletUrl from './worklet.ts?worker&url'
 import { Scheduler, validCps } from './scheduler.ts'
 import { liveVoice, voice, type BankIndex } from './voices.ts'
 import type { Message, Reply } from './worklet.ts'
+import { sampleHash } from '@creamymusic/audio-engine/bank'
 import { loadBank, type LoadedBank } from './samples.ts'
 import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
@@ -60,6 +61,8 @@ export type CreamDebug = {
   worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */
   sampleFailures: string[]
+  /** sampleHash of each decoded sample by key, taken before the buffers go to the worklet (B-117). */
+  sampleHashes: Record<string, string>
   /** 'loading' until the bank is fetched and decoded, then 'ready' (or 'failed' if the manifest did not load). */
   samples: SamplesState
   /** Live notes played on the keyboard panel (B-078), oldest first, up to 200. */
@@ -95,6 +98,7 @@ export class Transport {
   private readonly loading: Promise<LoadedBank | undefined> | undefined
   private bank: BankIndex = { counts: {}, gains: {} }
   private failures: string[] = []
+  private hashes: Record<string, string> = {}
   private samplesState: SamplesState = 'loading'
   /** Called when the bank finishes loading or fails. */
   onSamples: ((state: SamplesState) => void) | undefined
@@ -110,6 +114,7 @@ export class Transport {
       this.loading = loadBank().then(
         (loaded) => {
           this.failures = loaded.failed
+          this.hashes = Object.fromEntries(Object.entries(loaded.samples).map(([k, s]) => [k, sampleHash(s)]))
           this.setSamples('ready')
           return loaded
         },
@@ -148,6 +153,7 @@ export class Transport {
           return r.type === 'report' ? { frames: r.frames, played: r.played } : { frames: {}, played: {} }
         },
         get sampleFailures() { return [...t.failures] },
+        get sampleHashes() { return { ...t.hashes } },
         get samples() { return t.samplesState },
         get playLatency() { return t.playLatency },
         liveNotes: () => [...t.live],
