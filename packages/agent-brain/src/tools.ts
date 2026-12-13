@@ -14,7 +14,10 @@ import type { MidiConnection } from '@creamymusic/platform';
 /** A JSON Schema (draft 2020-12) object. */
 export type JsonSchema = Record<string, unknown>;
 
-export type SampleInfo = { name: string; variants?: number };
+/** A sound's root note (B-163): the MIDI note its file was recorded at and that note's name, C4 being 60. */
+export type SampleRoot = { midi: number; note: string };
+/** `root` is one root when every variant shares it, else one per variant; a sound recorded at C4 has none. */
+export type SampleInfo = { name: string; variants?: number; root?: SampleRoot | SampleRoot[] };
 
 /** What the studio (or a test, or a headless runner) lends the agent. */
 export interface StudioHost {
@@ -220,7 +223,11 @@ export const tools: AgentTool[] = [
   },
   {
     name: 'list_samples',
-    description: 'Lists the sample names an atom can play (for example "bd" or "hh"), with how many variants each has.',
+    description:
+      'Lists the sample names an atom can play (for example "bd" or "hh"), with how many variants each has. A pitched ' +
+      'sample also has `root`, the note it was recorded at as a MIDI number and name (C4 = 60, so {"midi":36,"note":"C2"}): ' +
+      'one root, or a list by variant when its files differ. A note on it is transposed from that root; a sample ' +
+      'without `root` is taken to be at C4.',
     inputSchema: noArgs,
     async run(_input, host) {
       return ok({ samples: await host.listSamples() });

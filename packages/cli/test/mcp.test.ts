@@ -154,7 +154,9 @@ describe('cream mcp', () => {
   it('lists every sound in the bank manifest and renders "bd sd" from the samples (B-117)', async () => {
     const manifest = JSON.parse(readFileSync(new URL('../../ui-studio/public/samples/manifest.json', import.meta.url), 'utf8'));
     const s = JSON.parse((await client.call('list_samples')).text);
-    expect(s.samples).toEqual(manifest.sounds.map((m: { name: string; files: unknown[] }) => ({ name: m.name, variants: m.files.length })));
+    // flbass is the one pitched sound: its files are recorded at C2 and C3 (B-087), and list_samples says so (B-163).
+    const roots: Record<string, object> = { flbass: { root: [{ midi: 36, note: 'C2' }, { midi: 48, note: 'C3' }] } };
+    expect(s.samples).toEqual(manifest.sounds.map((m: { name: string; files: unknown[] }) => ({ name: m.name, variants: m.files.length, ...roots[m.name] })));
 
     const node = { id: 'drums', type: 'seq', children: [{ id: 'k', type: 'atom', value: 'bd' }, { id: 's', type: 'atom', value: 'sd' }] };
     expect((await client.call('apply_operation', { operation: { op: 'replace', id: 'alt', node } })).isError).toBe(false);

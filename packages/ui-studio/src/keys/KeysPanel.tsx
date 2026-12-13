@@ -10,6 +10,7 @@
 
 import { createPlatform, type Capability, type MidiConnection, type MidiPortInfo, type Platform } from '@creamymusic/platform'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { rootLabel, type SampleEntry } from '@creamymusic/audio-engine/sample-list'
 import type { LiveCode, LiveKeys } from '../grid/live.ts'
 import type { NoteSource } from '../transport/transport.ts'
 import { SYNTHS } from '../transport/voices.ts'
@@ -50,13 +51,17 @@ let cached: Platform | undefined
 /** As a canvas view (B-076) the panel gets only `live`, so it makes the platform itself. */
 const defaultPlatform = () => (cached ??= createPlatform())
 
+/** The tooltip of a sound recorded at a root other than C4 (B-163); none for the rest. */
+const rootTitle = (s: SampleEntry | undefined) =>
+  s?.root ? `${s.name} is recorded at ${rootLabel(s.root)}, so a key plays it transposed from there (C4 = 60, middle C)` : undefined
+
 export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCode; platform?: Platform }) {
   const instrumentId = useId()
   const helpId = useId()
   const root = useRef<HTMLDivElement>(null)
   const [octave, setOctave] = useState(DEFAULT_OCTAVE)
   const [instrument, setInstrument] = useState<string>('triangle')
-  const [samples, setSamples] = useState<string[]>([])
+  const [samples, setSamples] = useState<SampleEntry[]>([])
   const [midi, setMidi] = useState<Midi>({ state: 'checking' })
   // The roving key, by position: the buttons are keyed by position too, so the focused one survives an octave
   // shift. Position 12 is middle C at the default octave.
@@ -129,7 +134,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
         frame = requestAnimationFrame(load)
         return
       }
-      live.keys.listSamples().then((list) => !cancelled && setSamples(list.map((s) => s.name)), () => {})
+      live.keys.listSamples().then((list) => !cancelled && setSamples(list), () => {})
     }
     load()
     return () => {
@@ -333,7 +338,13 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
           <label className="cm-control-label" htmlFor={instrumentId}>
             Instrument
           </label>
-          <select id={instrumentId} className="cm-select" value={instrument} onChange={(e) => setInstrument(e.target.value)}>
+          <select
+            id={instrumentId}
+            className="cm-select"
+            value={instrument}
+            title={rootTitle(samples.find((s) => s.name === instrument))}
+            onChange={(e) => setInstrument(e.target.value)}
+          >
             <optgroup label="Synths">
               {SYNTHS.map((s) => (
                 <option key={s} value={s}>
@@ -344,8 +355,8 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
             {samples.length > 0 && (
               <optgroup label="Samples">
                 {samples.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                  <option key={s.name} value={s.name} title={rootTitle(s)}>
+                    {s.root ? `${s.name} · root ${rootLabel(s.root)}` : s.name}
                   </option>
                 ))}
               </optgroup>
