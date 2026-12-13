@@ -85,7 +85,10 @@ test('a playing pattern hot-swaps without stopping', async ({ page }) => {
   await open(page, '"bd hh sd hh"')
   await page.evaluate(() => window.__creamDebug!.setCps(1))
   await page.getByRole('button', { name: 'Play' }).click()
-  await expect.poll(() => page.evaluate(() => window.__creamDebug!.scheduled)).toBeGreaterThan(4)
+  // Playing, with its first events out, before the swap: states, not a count within the poll's 5 s, which a loaded
+  // machine's audio start could eat (B-237).
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.playing)).toBe(true)
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.scheduled)).toBeGreaterThan(0)
   // Sample `playing` every 10 ms from here on.
   await page.evaluate(() => {
     const w = window as unknown as { stopped: number; sample: ReturnType<typeof setInterval> }
