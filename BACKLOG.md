@@ -19,6 +19,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: suspected cause, not yet verified: headed or headless Playwright browsers play the studio's audio through the real output. Ask Steff before any test run on her Mac until this is fixed.
 - Started: 2026-12-13 · raised to P1 by lead 8 (brief: nothing may sound on Steff's Mac before any other e2e run)
 - Sprint: 261213-fleet-trail · worker: lead (small infra change) · attempt: 1
+- Notes (lead 8): merged 57b4f83 via the b208 merge; chromium e2e 268/0/10 muted, unit 1295. Lead review only. Open: the by-ear check with Steff in firefox and webkit.
 
 ### B-209 Audit the studio for Monday's demo and write the demo script  `P1`
 - Added: 2026-12-13 · source: Steff via orchestrator 261213-mild-ravine (demo Mon 14 Dec; focus UI/UX, not the engine)
