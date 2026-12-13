@@ -204,6 +204,11 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     }
   }, [live, run, start, stop])
 
+  const status = (playing ? 'Playing' : 'Stopped')
+    + (samples === 'loading' ? ' · Loading samples, drums play as synths' : '')
+    + (samples === 'failed' ? ' · Samples did not load, drums play as synths' : '')
+    + ' · Ctrl+Enter to play, Ctrl+. to stop'
+
   return (
     // Code keeps a reading width; the other canvas views take the canvas's full width (B-119).
     <section aria-label="Live code" className={`my-6 flex flex-col gap-3${view ? '' : ' max-w-3xl'}`}>
@@ -222,11 +227,10 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         >
           Stop
         </button>
-        <span data-testid="transport-status" className="min-w-0 flex-1 text-sm text-[var(--cm-fg-soft)]">
-          {playing ? 'Playing' : 'Stopped'}
-          {samples === 'loading' && ' · Loading samples, drums play as synths'}
-          {samples === 'failed' && ' · Samples did not load, drums play as synths'}
-          {' · Ctrl+Enter to play, Ctrl+. to stop'}
+        {/* One line, cut with an ellipsis, so a narrow window's layout does not move as the text changes (B-170).
+            The whole text stays in the DOM for screen readers and shows as a tooltip. */}
+        <span data-testid="transport-status" title={status} className="min-w-0 flex-1 truncate text-sm text-[var(--cm-fg-soft)]">
+          {status}
         </span>
         <div className="shrink-0">
           <TempoControl cps={tempo} onCps={(cps) => transport.current!.setTempo(cps)} />
