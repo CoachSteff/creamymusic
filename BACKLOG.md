@@ -47,8 +47,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-126 Stop the service worker re-downloading app files on a first visit  `P3`
 - Added: 2026-12-13 · source: B-086 worker 261212-strong-cliff (the worker refetches every URL in its cache message, including JS, CSS and the manifest the page already loaded)
 - Done when:
-  1. A first visit downloads each app file (JS, CSS, manifest.json, index.html) once: a Chromium e2e with service workers allowed counts requests per URL across page and worker (context.on('request') plus serviceWorker requests) and finds 1 for each, while the sample files are still fetched once.
-  2. After that first visit, going offline and reloading still opens the studio and plays (the existing offline e2e passes unchanged).
+  1. On a first visit in Chromium e2e (service workers allowed), no app file's body (JS, CSS, index.html, manifest.json) is downloaded twice: every second request for a URL is conditional and answered 304 or served from cache, checked by status and If-None-Match, and the test fails if the worker forces a body (cache 'reload').
+  2. samples/manifest.json is requested once per load, not twice: the page puts the response it fetched into the cache, as it does for sample files, and the worker uses that copy (a test counts manifest requests per load, first and second visit).
+  3. After that first visit, going offline and reloading still opens the studio and plays (the existing offline e2e passes unchanged).
+- Notes: restated by the lead (R24) after worker 261213-amber-wolf measured that the 102 second requests on a first visit are all conditional with no body (Vite's Vary: Origin defeats force-cache), so one request per URL needs a boot change (wait for the worker before loading the app) that costs first-paint time; not worth it for a P3.
 - Notes: sharpened in sprint 261213-plain-comet. B-100 made the worker fill gaps only; on a first visit the cache is empty, so the page's own responses need to reach the cache (for example the fetch handler putting responses once the worker controls, or the page handing over what it has). public/sw.js and src/offline.ts.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
