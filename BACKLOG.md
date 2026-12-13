@@ -12,6 +12,23 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
+- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
+- Done when:
+  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count.
+  2. library.pw.ts:78 "switching songs A, B, C, A" (a 30 s timeout in firefox under load, twice on 13 Dec) is split or made cheaper so it no longer comes near 30 s; no timeout raised, no retries added.
+  3. Three full 3-browser e2e runs in a row (E2E_WORKERS=4) have 0 failed, with the machine loaded by at least one other worker's suite.
+- Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-noble-bluff · attempt: 1
+
+### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
+- Done when:
+  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-clear-moor · attempt: 1
+
 ### B-215 Tidy the studio shell for a first-time audience  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
 - Done when:
@@ -24,16 +41,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-ready-coral-2 · attempt: 1
-
-### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
-- Done when:
-  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
-  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
-  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
-  4. Playwright in 3 browsers, axe 0 violations.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-slim-swamp · attempt: 1
 
 ### B-214 Scale the canvas views for the demo screen  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
@@ -58,6 +65,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-coral-lark · attempt: 1
 
+- Notes (lead 8): merged as 2dc1a4e. Main gate: chromium and webkit 0 failed; firefox had 1 load flake per run (library.pw.ts:78, then polymeter.pw.ts:108), neither on the starter path. Criterion 4 waits for a clean run after B-225.
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
 - Done when:
@@ -78,11 +86,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   3. `TRADEMARKS.md` reserves the CoachSteff name, logos, marks and the "Designed by CoachSteff" signature; third-party licences stay covered by docs/third-party.md.
   4. `CHANGELOG.md` follows Keep a Changelog, package.json carries the version, and a first annotated tag with a GitHub release exists (`release` skill); `AGENTS.md` points to the release process.
 - Notes: Cream is the exception to the educational-example rule (Steff, 13 Dec 2026): CONTRIBUTING.md with DCO stays and issues stay on. From now on, a sprint ends with a release cut by the sprint lead (sprint skill, step 6). Lead 8: remote tags and GitHub releases were still Steff's call at 12:57 (orchestrator 261213-mild-ravine); confirm before the first one.
-
-### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
-- Done when:
-  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
 
 ### B-217 Put a clicked piano-roll note into the layer the user means  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-10), lead 8 261213-fleet-trail
@@ -109,11 +112,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
 - Done when:
   1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
-
-### B-225 Make the 64-step roll playhead test count time, not animation frames  `P3`
-- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova (polymeter.pw.ts:108 gets 12-18 frames in firefox under full-suite load, needs >20)
-- Done when:
-  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count, and passes 3 full 3-browser e2e runs in a row on a loaded machine (6 workers).
 
 ### B-226 Tell the visitor how to allow MIDI when the browser refuses it  `P3`
 - Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
@@ -634,6 +632,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
+- Done when:
+  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
+  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
+  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
+  4. Playwright in 3 browsers, axe 0 violations.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: plain-words.pw.ts: arp and roll empty states lead with Add an arpeggiator / Try a melody (first child, aria-describedby), syntax last, the buttons write through existing ops (keep: true); keys.pw.ts plus labels.test.ts: plain instrument names, no 'root' or '·' in labels, roots in the tooltip; a new tab focuses the editor with a CodeMirror placeholder that is not saved (doc and stored code ''); lead run on main f64d464 of axe, plain-words, starter, tabs, views, keys specs 345 passed / 0 failed in 3 browsers; worker full 3-browser 912/2 (polymeter B-225 and keys-midi-restart, both pass alone), unit 1309, typecheck 0, licences 0 failing, design 272/0; lead viewed the roll empty state on main at 1800x1040; axe.pw.ts merge conflict resolved by the lead (both case lists); lead review only · commit 492ba64, merge f64d464
+
 ### B-210 Remove the unfinished tells from the studio  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
 - Done when:

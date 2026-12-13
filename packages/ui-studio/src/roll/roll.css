@@ -118,3 +118,11 @@
   --cm-roll-row: clamp(16px, calc((100cqh - 2.5rem) / var(--cm-roll-rows)), 32px);
   width: 100%;
 }
+
+/* B-218: a tab without notes leads with Try a melody. */
+.cm-roll-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cm-gap);
+}

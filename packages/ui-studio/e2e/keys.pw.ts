@@ -484,23 +484,29 @@ test('in light, dark and stage every sharp key is darker than every natural key'
   }
 })
 
-// B-163: each sample in the instrument list shows the note its files were recorded at, as the manifest says.
-test('the sample list shows each rooted sound with its root note, with C4 = 60 in the tooltip', async ({ page }) => {
+// B-163: each sample recorded at a note other than C4 says so in its tooltip, as the manifest says.
+// B-218: the visible names are plain words with the code name after them; the root note is in the tooltip only.
+test('the instrument list shows plain names, and each rooted sound\'s root note with C4 = 60 in the tooltip', async ({ page }) => {
   const manifest = JSON.parse(readFileSync(join(import.meta.dirname, '../public/samples/manifest.json'), 'utf8')) as Manifest
   const label = (m: number) => noteName(m).toUpperCase()
-  const expected = manifest.sounds.map((s) => {
+  const rooted = manifest.sounds.flatMap((s) => {
     const roots = s.files.map((f) => f.root ?? s.root ?? 60)
-    if (roots.every((r) => r === 60)) return s.name
-    return `${s.name} · root ${(roots.every((r) => r === roots[0]) ? [roots[0]] : roots).map(label).join(', ')}`
+    if (roots.every((r) => r === 60)) return []
+    return [[s.name, (roots.every((r) => r === roots[0]) ? [roots[0]] : roots).map(label).join(', ')]]
   })
-  expect(expected).toContain('flbass · root C2, C3')
+  expect(rooted).toContainEqual(['flbass', 'C2, C3'])
   await open(page)
   const select = panel(page).getByLabel('Instrument')
+  await expect(select.locator('optgroup[label="Synths"] option')).toHaveText(['Triangle synth', 'Sine synth', 'Sawtooth synth', 'Square synth', 'FM synth'])
   const samples = select.locator('optgroup[label="Samples"] option')
-  await expect(samples).toHaveText(expected)
-  const flbass = samples.filter({ hasText: 'flbass' })
-  await expect(flbass).toHaveAttribute('title', 'flbass is recorded at C2, C3, so a key plays it transposed from there (C4 = 60, middle C)')
-  await expect(samples.filter({ hasText: /^bd$/ })).not.toHaveAttribute('title')
+  await expect(samples).toHaveCount(manifest.sounds.length)
+  await expect(samples.first()).toHaveText('Bass drum (bd)')
+  for (const text of await samples.allTextContents()) expect(text).not.toMatch(/root|·/)
+  for (const [name, roots] of rooted)
+    await expect(samples.and(page.locator(`[value="${name}"]`))).toHaveAttribute('title', `${name} is recorded at ${roots}, so a key plays it transposed from there (C4 = 60, middle C)`)
+  const flbass = samples.and(page.locator('[value="flbass"]'))
+  await expect(flbass).toHaveText('Bass guitar (flbass)')
+  await expect(samples.and(page.locator('[value="bd"]'))).not.toHaveAttribute('title')
   await expect(select).not.toHaveAttribute('title')
   await select.selectOption('flbass')
   await expect(select).toHaveAttribute('title', /recorded at C2, C3.*C4 = 60/)

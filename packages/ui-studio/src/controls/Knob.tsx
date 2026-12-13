@@ -15,12 +15,14 @@ export interface KnobProps {
   dense?: boolean
   /** The accessible name when it should say more than the label on screen, e.g. "Track 1 pan" under "Pan". */
   name?: string
+  /** The id of a label the caller shows and shares, with the value, elsewhere: the knob then shows only its dial. */
+  labelledBy?: string
 }
 
 const SWEEP = 270 // degrees of travel, from -135 to +135
 const DRAG_PX = 200 // pixels of vertical drag for the full range; Shift makes it ten times finer
 
-export function Knob({ label, value, onChange, min, max, step = 1, defaultValue = 0, format = formatDb, dense, name }: KnobProps) {
+export function Knob({ label, value, onChange, min, max, step = 1, defaultValue = 0, format = formatDb, dense, name, labelledBy }: KnobProps) {
   const labelId = useId()
   const drag = useRef<{ y: number; value: number } | null>(null)
   const set = (v: number) => onChange(clamp(snap(v, step / 10, min), min, max))
@@ -55,14 +57,16 @@ export function Knob({ label, value, onChange, min, max, step = 1, defaultValue 
 
   return (
     <div className={`cm-knob${dense ? ' cm-dense' : ''}`}>
-      <span className="cm-control-label" id={labelId}>
-        {label}
-      </span>
+      {!labelledBy && (
+        <span className="cm-control-label" id={labelId}>
+          {label}
+        </span>
+      )}
       <div
         role="slider"
         tabIndex={0}
         aria-label={name}
-        aria-labelledby={name ? undefined : labelId}
+        aria-labelledby={name ? undefined : (labelledBy ?? labelId)}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={Number(value.toFixed(3))}
@@ -82,9 +86,11 @@ export function Knob({ label, value, onChange, min, max, step = 1, defaultValue 
           <line className="cm-knob-pointer" x1="24" y1="24" x2="24" y2="12" transform={`rotate(${angle(t)} 24 24)`} />
         </svg>
       </div>
-      <output className="cm-control-value" aria-hidden="true">
-        {text}
-      </output>
+      {!labelledBy && (
+        <output className="cm-control-value" aria-hidden="true">
+          {text}
+        </output>
+      )}
     </div>
   )
 }

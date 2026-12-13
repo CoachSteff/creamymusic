@@ -8,7 +8,13 @@ const item = (page: Page, name: string) => tree(page).getByRole('treeitem', { na
 const tablist = (page: Page) => page.getByRole('tablist', { name: 'Code tabs' })
 const tab = (page: Page, name: string) => tablist(page).getByRole('tab', { name, exact: true })
 const editor = (page: Page) => page.locator('.cm-content')
-const text = (page: Page) => editor(page).evaluate((el) => (el as HTMLElement).innerText.replace(/\n$/, ''))
+// B-218: an empty tab shows a placeholder, which is not code, so its text is left out.
+const text = (page: Page) =>
+  editor(page).evaluate((el) => {
+    const hint = el.querySelector('.cm-placeholder') as HTMLElement | null
+    const all = (el as HTMLElement).innerText
+    return (hint ? all.replace(hint.innerText, '') : all).replace(/\n$/, '')
+  })
 const playing = (page: Page) => page.evaluate(() => window.__creamDebug!.playing)
 const scheduled = (page: Page) => page.evaluate(() => window.__creamDebug!.scheduled)
 const cps = (page: Page) => page.evaluate(() => window.__creamDebug!.cps)

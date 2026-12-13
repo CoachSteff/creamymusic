@@ -26,6 +26,7 @@ const modeLabels: Record<ArpMode, string> = {
 export function ArpPanel({ live }: { live: LiveCode }) {
   const snap = useSyncExternalStore(live.subscribe, live.snapshot)
   const modeId = useId()
+  const emptyId = useId()
   const [which, setWhich] = useState(0)
   const view = useMemo(() => {
     if (!snap.evaluation.ok) return { ok: false as const, reason: 'The code has an error; fix it to edit the arpeggiator.' }
@@ -48,12 +49,13 @@ export function ArpPanel({ live }: { live: LiveCode }) {
   const edit = (op: Operation) => live.edit(op, 'arp')
 
   if (view.arps.length === 0) {
+    // B-218: the button first, in plain words; the code for it is only the second way in.
     return (
-      <div className="cm-arp-empty">
-        <p className="cm-soft">There is no arpeggiator in the code. Write one, as in "[c,e,g]^arp(up,2,8,1/2)", or add one here.</p>
+      <div className="cm-arp-empty" data-testid="arp-empty">
         <button
           type="button"
           className="cm-button"
+          aria-describedby={emptyId}
           onClick={() => {
             const { evaluation } = live.snapshot()
             if (evaluation.ok) edit(addArp(evaluation.node))
@@ -61,6 +63,12 @@ export function ArpPanel({ live }: { live: LiveCode }) {
         >
           Add an arpeggiator
         </button>
+        <p id={emptyId} className="cm-soft">
+          An arpeggiator plays the notes of a chord one after another. The button puts the whole pattern under one.
+        </p>
+        <p className="cm-soft">
+          Or write one in the code, such as <code>[c,e,g]^arp(up,2,8,1/2)</code>.
+        </p>
       </div>
     )
   }

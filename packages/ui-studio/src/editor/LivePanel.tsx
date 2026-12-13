@@ -5,8 +5,10 @@
 // B-109: the transport bar shows that tempo and changes it, while playing too.
 // B-212: Play looks pressed while playing; Cmd/Ctrl+Enter and Cmd/Ctrl+. work from every view; a note beside the
 // transport says when the code on screen is not what plays.
+// B-218: an empty tab shows an example pattern as a placeholder, which is not code and is never saved.
 
 import type { EditorState } from '@codemirror/state'
+import { placeholder } from '@codemirror/view'
 import { query, r, type PatternNode, type QueryOptions } from '@creamymusic/core'
 import type { Midi } from '@creamymusic/platform'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -28,6 +30,8 @@ import { refKey, tabResolver, type TabLookup, type TabResolver } from '../arrang
 export const INITIAL = '"bd hh sd hh"'
 
 const MOD = modKey()
+const PLACEHOLDER = `Type a pattern, such as "bd hh sd hh", then press ${MOD}+Enter to play`
+const examplePattern = placeholder(PLACEHOLDER)
 
 export type LivePanelProps = {
   live: LiveCode
@@ -381,7 +385,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         onEditor={(write) => {
           live.write = songWrite(song.id, write)
         }}
-        extensions={[highlight.current, runOutOfHistory(live)]}
+        extensions={[highlight.current, runOutOfHistory(live), examplePattern]}
       />
       </div>
       {error && (

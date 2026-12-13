@@ -37,7 +37,8 @@ test('1. one control in the canvas header swaps the main view between Code and e
   await expect(canvas(page).getByRole('button', { name: 'Play' })).toBeVisible()
 
   await radio(page, 'Piano roll').click()
-  await expect(canvas(page).getByTestId('piano-roll').or(canvas(page).getByTestId('roll-readonly'))).toBeVisible()
+  // B-218: code of sounds only shows the roll's empty state, which leads with Try a melody.
+  await expect(canvas(page).getByTestId('roll-empty').getByRole('button', { name: 'Try a melody' })).toBeVisible()
   await expect(canvas(page).getByRole('grid')).toHaveCount(0)
   await radio(page, 'Arpeggiator').click()
   await expect(canvas(page).getByRole('heading', { name: 'Arpeggiator' })).toBeVisible()
@@ -46,16 +47,20 @@ test('1. one control in the canvas header swaps the main view between Code and e
   await expect(page.locator('.cm-content')).toContainText('bd ~ sd ~')
 })
 
-test('1b. a grid edit in the canvas lands in the code, and a docked panel of the same view points to the canvas', async ({ page }) => {
+test('1b. a grid edit in the canvas lands in the code; the step grid does not dock while the canvas shows it', async ({ page }) => {
   await fresh(page)
   await radio(page, 'Step grid').click()
   await canvas(page).getByRole('button', { name: 'bd, step 2', exact: true }).click()
-  await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' }).click()
-  await expect(page.getByTestId('panel-step-grid')).toContainText('The step grid is the main view in the canvas.')
+  // B-215: its Panels toggle is off and says why, so the grid is never shown twice.
+  const toggle = page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' })
+  await expect(toggle).toHaveAttribute('aria-disabled', 'true')
+  await toggle.click({ force: true })
+  await expect(page.getByTestId('panel-step-grid')).toHaveCount(0)
   await expect(page.getByRole('grid')).toHaveCount(1)
   await radio(page, 'Code').click()
   await expect(page.locator('.cm-content')).toContainText('bd bd sd ~')
-  // Now the docked panel shows the grid itself.
+  // Under Code it docks, and the docked panel shows the grid itself.
+  await toggle.click()
   await expect(page.getByTestId('panel-step-grid').getByRole('grid')).toBeVisible()
 })
 

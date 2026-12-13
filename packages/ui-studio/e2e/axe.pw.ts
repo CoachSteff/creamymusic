@@ -20,7 +20,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange', 'canvas arrange new'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange', 'canvas arrange new', 'canvas arpeggiator empty', 'canvas piano roll empty', 'piano roll empty', 'new tab'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page, browserName }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -105,6 +105,9 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
             })),
           }))
         })
+      // B-218: the empty states of the arpeggiator and the piano roll, on a tab of sounds only (bd*2).
+      if (panels === 'piano roll empty')
+        await page.evaluate(() => localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { pianoRoll: true }, sizes: { pianoRoll: 420 } })))
       // B-075: the library column open with two projects, the second song open and a project focused.
       if (panels === 'library' || panels === 'library move menu' || panels === 'library undo move')
         await page.evaluate(() => {
@@ -193,12 +196,21 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await page.keyboard.press('Tab')
         await expect(page.getByTestId('transport-status')).toBeFocused()
       }
-      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange' }[panels as string]
+      if (panels === 'piano roll empty') await page.getByRole('button', { name: 'Try a melody' }).focus()
+      // B-218: a new, empty tab, its editor focused with the example pattern as a placeholder.
+      if (panels === 'new tab') {
+        await page.getByRole('button', { name: 'New tab' }).click()
+        await expect(page.locator('.cm-placeholder')).toBeVisible()
+        await expect(page.locator('.cm-content')).toBeFocused()
+      }
+      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange', 'canvas arpeggiator empty': 'Arpeggiator', 'canvas piano roll empty': 'Piano roll' }[panels as string]
       if (canvasView) {
         await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
         await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()
         if (panels === 'canvas step grid') await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
         if (panels === 'canvas piano roll') await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
+        if (panels === 'canvas arpeggiator empty') await expect(page.getByTestId('arp-empty')).toBeVisible()
+        if (panels === 'canvas piano roll empty') await expect(page.getByTestId('roll-empty')).toBeVisible()
         if (panels === 'canvas arrange') {
           await expect(page.getByRole('button', { name: 'Mute Track 1' })).toHaveAttribute('aria-pressed', 'true')
           await expect(page.getByRole('button', { name: /^t9 \(missing\)/ })).toBeVisible()
@@ -213,7 +225,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       }
       await waitForStudio(page)
       // In another canvas view the code tabs are hidden with the editor.
-      if (!canvasView) await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(3)
+      if (!canvasView) await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(panels === 'new tab' ? 4 : 3)
 
       const { violations } = await new AxeBuilder({ page }).analyze()
       const remaining = violations

@@ -7,7 +7,13 @@ const INITIAL = '"bd hh sd hh"'
 const tablist = (page: Page) => page.getByRole('tablist', { name: 'Code tabs' })
 const tab = (page: Page, name: string) => tablist(page).getByRole('tab', { name, exact: true })
 const editor = (page: Page) => page.locator('.cm-content')
-const text = (page: Page) => editor(page).evaluate((el) => (el as HTMLElement).innerText.replace(/\n$/, ''))
+// B-218: an empty tab shows a placeholder, which is not code, so its text is left out.
+const text = (page: Page) =>
+  editor(page).evaluate((el) => {
+    const hint = el.querySelector('.cm-placeholder') as HTMLElement | null
+    const all = (el as HTMLElement).innerText
+    return (hint ? all.replace(hint.innerText, '') : all).replace(/\n$/, '')
+  })
 
 async function replaceCode(page: Page, code: string) {
   await editor(page).click()
@@ -370,8 +376,9 @@ test('Alt+Shift+R reopens the last closed tab, also from inside the editor', asy
 })
 
 test.describe('by touch', () => {
-  // A short window, so the code canvas scrolls: a finger that pans it would cancel the drag.
-  test.use({ hasTouch: true, viewport: { width: 900, height: 360 } })
+  // A short window, so the code canvas scrolls: a finger that pans it would cancel the drag. 320 px since the
+  // tempo knob lost its own caption and value (B-215) and the transport row got shorter.
+  test.use({ hasTouch: true, viewport: { width: 900, height: 320 } })
   test.skip(({ browserName }) => browserName === 'firefox', 'Playwright has no touch in Firefox')
 
   const centre = async (page: Page, name: string, closer = false) => {
