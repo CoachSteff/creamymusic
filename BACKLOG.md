@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 135
+next_id: 136
 last_groomed: 2026-12-12
 ---
 
@@ -435,6 +435,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-129 worker 261213-coral-reef (`cream render --cps` at cli/src/main.ts:94 and audio-engine render.ts:45 accept any positive cps)
 - Done when:
   1. `cream render --cps`, `cream mcp --cps`, the MCP `set_tempo` tool and audio-engine's render refuse cps outside core's MIN_CPS..MAX_CPS through `isValidCps`, with a usage error (exit 2) on the CLI and an "Error: ..." tool result over MCP (vitest per entry point, at both bounds and just outside).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-135 Keep an agent run's edits in the tab it started in  `P3`
+- Added: 2026-12-13 · source: B-107 worker 261213-rapid-beaver (switching editor tabs during `runStudioAgent` makes the rest of the run write into the newly opened tab; predates B-107)
+- Done when:
+  1. An agent run started in tab A writes only to tab A even if the user switches to tab B mid-run; tab B's code and undo history are unchanged, and one undo in tab A reverts the whole run (vitest on LiveCode, and e2e with a held scripted run, 3 browsers).
+  2. Closing tab A mid-run stops the run with an "Error: ..." result and leaves the other tabs untouched (vitest).
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ## Open
