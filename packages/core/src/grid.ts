@@ -17,9 +17,11 @@ export type Grid = { steps: GridSteps; rows: GridRow[] };
 export type CellDegrade = { id: string; amount: RationalString; seed: number };
 /**
  * What plays at one step of a lane; `nodeId` is the atom or silence there, absent in generated lanes. A step with a
- * `?` (B-114) carries it in `degrade`; the step plays some cycles only.
+ * `?` (B-114) carries it in `degrade`; the step plays some cycles only. Lanes read with lengths (the piano roll,
+ * B-103) give a step of weight n (c3@2, c3 _) a `length` of n; the n - 1 steps after a note are `tie` cells, those
+ * after a rest plain rests without a node.
  */
-export type LaneCell = { value: Value | null; nodeId?: string; degrade?: CellDegrade };
+export type LaneCell = { value: Value | null; nodeId?: string; degrade?: CellDegrade; length?: number; tie?: true };
 /** One layer of the tree: a sequence of plain steps, or a generated one (bd*8, bd(3,8)). */
 export type Lane = { id: string; kind: 'seq' | 'generated'; cells: LaneCell[] };
 
@@ -82,16 +84,46 @@ export const cellNode = (cell: LaneCell, id: string): PatternNode => {
   return { id: degradeId, type: 'degrade', amount, seed, child: step };
 };
 
-function laneOf(node: PatternNode): Lane | string {
+/** The whole-step weights of a sequence, or why they are not whole steps up to `max` in all. */
+function wholeWeights(weights: RationalString[], max: number): number[] | string {
+  const ws: number[] = [];
+  for (const w of weights) {
+    let q;
+    try {
+      q = parseRational(w);
+    } catch {
+      return `The length "${w}" is not a number; the grid needs whole steps.`;
+    }
+    if (q.d !== 1n || q.n < 1n) return `A step of length ${w} does not fit the grid; give each step a whole number of steps.`;
+    if (q.n > BigInt(max)) return `A step of ${q.n} steps is longer than the grid shows (up to ${max}).`;
+    ws.push(Number(q.n));
+  }
+  const total = ws.reduce((a, b) => a + b, 0);
+  if (total > max) return `${total} steps per cycle; the grid shows up to ${max}.`;
+  return ws;
+}
+
+function laneOf(node: PatternNode, lengths?: number): Lane | string {
   switch (node.type) {
     case 'seq': {
-      if (node.weights?.some((w) => w !== '1')) return 'Steps of uneven length (@ or _) do not fit the grid.';
+      const uneven = node.weights?.some((w) => w !== '1');
+      if (uneven && lengths === undefined) return 'Steps of uneven length (@ or _) do not fit the grid.';
       const odd = node.children.find((c) => !isPlain(c) && !(c.type === 'degrade' && isPlain(c.child)));
       if (odd) {
         if (odd.type === 'fast' || odd.type === 'euclid') return 'A repeated step (bd*2 or bd(3,8)) inside a row does not fit the grid; use more steps instead.';
         return reasonFor(odd);
       }
-      return { id: node.id, kind: 'seq', cells: node.children.map(cellOf) };
+      if (!uneven) return { id: node.id, kind: 'seq', cells: node.children.map(cellOf) };
+      const ws = wholeWeights(node.children.map((_, i) => node.weights![i] ?? '1'), lengths!);
+      if (typeof ws === 'string') return ws;
+      const cells: LaneCell[] = [];
+      node.children.forEach((c, i) => {
+        const cell = cellOf(c);
+        if (ws[i] > 1) cell.length = ws[i];
+        cells.push(cell);
+        for (let k = 1; k < ws[i]; k++) cells.push(cell.value === null ? { value: null } : { value: null, tie: true });
+      });
+      return { id: node.id, kind: 'seq', cells };
     }
     case 'fast':
     case 'euclid': {
@@ -143,9 +175,14 @@ export type LaneView = { ok: true; lanes: Lane[]; steps: number; rootId: string;
 /**
  * The lanes of a tree, shared by the step grid and the piano roll (B-023): a sequence of steps, a generated
  * lane, or a stack of them, all with one step count that `fits` accepts (it returns the reason otherwise).
- * The reasons name "the grid"; the piano roll renames it.
+ * The reasons name "the grid"; the piano roll renames it. With `lengths` (a step count) steps of whole lengths are
+ * read too (c3@2), up to that many steps in all.
  */
-export function readLanes(tree: PatternNode | PatternDocument, fits: (steps: number) => string | undefined): LaneView | { ok: false; reason: string } {
+export function readLanes(
+  tree: PatternNode | PatternDocument,
+  fits: (steps: number) => string | undefined,
+  lengths?: number,
+): LaneView | { ok: false; reason: string } {
   const root = tree && typeof tree === 'object' && 'root' in tree ? tree.root : tree;
   if (!root || typeof root !== 'object' || !(NODE_TYPES as readonly string[]).includes((root as PatternNode).type))
     return { ok: false, reason: reasonFor(root) };
@@ -153,7 +190,7 @@ export function readLanes(tree: PatternNode | PatternDocument, fits: (steps: num
   const stacked = root.type === 'stack';
   const lanes: Lane[] = [];
   for (const layer of stacked ? root.children : [root]) {
-    const lane = laneOf(layer);
+    const lane = laneOf(layer, lengths);
     if (typeof lane === 'string') return { ok: false, reason: lane };
     lanes.push(lane);
   }

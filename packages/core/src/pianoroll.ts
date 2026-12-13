@@ -1,17 +1,19 @@
 // The piano roll (B-023): a pattern tree seen as notes on a pitch-by-step plane. It reads the same lanes as the
 // step grid (grid.ts), so the same trees open and the same trees stay read-only, each with a one-line reason;
 // on top of that every value must be a note (a MIDI number or a name such as c3, see notes.ts). rollToTree writes
-// a roll back, and moveNote turns a drag or an arrow key into exactly one operation on the tree.
+// a roll back, and moveNote turns a drag or an arrow key into exactly one operation on the tree. A note can last
+// several steps (B-103), written as a weight (c3@2, or c3 _); addNote, deleteNote and resizeNote each turn a click,
+// a Delete key or a drag of a note's end into one operation too.
 
 import type { Operation } from './ops.ts';
-import { cellNode, freshIds, readLanes, stepNode, type Lane, type LaneCell } from './grid.ts';
+import { cellNode, freshIds, readLanes, type Lane, type LaneCell } from './grid.ts';
 import { noteName, noteNumber } from './notes.ts';
 import { findNode, type PatternDocument, type PatternNode, type Value } from './tree.ts';
 
 export const ROLL_MAX_STEPS = 32;
 
-/** One note: its value as the code writes it, its MIDI pitch, its step, and the lane (layer) it is in. */
-export type RollNote = { value: Value; pitch: number; step: number; lane: number };
+/** One note: its value as the code writes it, its MIDI pitch, its first step, how many steps it lasts, and its lane (layer). */
+export type RollNote = { value: Value; pitch: number; step: number; length: number; lane: number };
 export type Roll = { steps: number; notes: RollNote[] };
 
 export type RollView =
@@ -42,41 +44,46 @@ export function pitchOf(value: Value): number | string {
 /** The roll of a tree, with the lanes it was read from; or the reason it cannot be shown. */
 export function treeToRoll(tree: PatternNode | PatternDocument): RollView {
   const read = readLanes(tree, (steps) =>
-    steps <= ROLL_MAX_STEPS ? undefined : `${steps} steps per cycle; the piano roll shows up to ${ROLL_MAX_STEPS}.`);
+    steps <= ROLL_MAX_STEPS ? undefined : `${steps} steps per cycle; the piano roll shows up to ${ROLL_MAX_STEPS}.`, ROLL_MAX_STEPS);
   if (!read.ok) return { ok: false, reason: rename(read.reason) };
   const notes: RollNote[] = [];
   const at = new Map<string, Value>();
   for (const [lane, { cells }] of read.lanes.entries()) {
-    for (const [step, { value }] of cells.entries()) {
+    for (const [step, { value, length = 1 }] of cells.entries()) {
       if (value === null) continue;
       const pitch = pitchOf(value);
       if (typeof pitch === 'string') return { ok: false, reason: pitch };
-      const key = `${pitch}:${step}`;
-      const other = at.get(key);
-      if (other !== undefined) {
-        const what = label(other) === label(value) ? `${label(value)} plays twice` : `${label(other)} and ${label(value)} play the same note`;
-        return { ok: false, reason: `${what} on step ${step + 1}; the piano roll has one note per pitch and step.` };
+      for (let s = step; s < step + length; s++) {
+        const key = `${pitch}:${s}`;
+        const other = at.get(key);
+        if (other !== undefined) {
+          const what = label(other) === label(value) ? `${label(value)} plays twice` : `${label(other)} and ${label(value)} play the same note`;
+          return { ok: false, reason: `${what} on step ${s + 1}; the piano roll has one note per pitch and step.` };
+        }
+        at.set(key, value);
       }
-      at.set(key, value);
-      notes.push({ value, pitch, step, lane });
+      notes.push({ value, pitch, step, length, lane });
     }
   }
   return { ok: true, roll: { steps: read.steps, notes }, lanes: read.lanes, rootId: read.rootId, stacked: read.stacked };
 }
 
 /**
- * A roll as a tree: notes are packed into as few lanes as fit (a note goes to the first lane free at its step),
- * one sequence each, stacked when there is more than one. No notes is a sequence of rests.
+ * A roll as a tree: notes are packed into as few lanes as fit (a note goes to the first lane free for all its
+ * steps), one sequence each, stacked when there is more than one; a note of several steps is weighted (c3@2).
+ * No notes is a sequence of rests.
  */
 export function rollToTree(roll: Roll, id: () => string = freshIds({ id: '', type: 'silence' })): PatternNode {
-  const lanes: (Value | null)[][] = [];
+  const lanes: LaneCell[][] = [];
+  const rests = () => Array.from({ length: roll.steps }, (): LaneCell => ({ value: null }));
   for (const note of roll.notes) {
-    let lane = lanes.find((l) => l[note.step] === null);
-    if (!lane) lanes.push((lane = Array(roll.steps).fill(null)));
-    lane[note.step] = note.value;
+    const length = note.length ?? 1;
+    let lane = lanes.find((l) => roomAt(l, note.step, length));
+    if (!lane) lanes.push((lane = rests()));
+    put(lane, note.step, { value: note.value, length });
   }
-  if (lanes.length === 0) lanes.push(Array(roll.steps).fill(null));
-  const seqs = lanes.map((l): PatternNode => ({ id: id(), type: 'seq', children: l.map((v) => stepNode(v, id())) }));
+  if (lanes.length === 0) lanes.push(rests());
+  const seqs = lanes.map((l) => seqNode(l, id(), id));
   return seqs.length === 1 ? seqs[0] : { id: id(), type: 'stack', children: seqs };
 }
 
@@ -86,74 +93,183 @@ export function valueAt(like: Value, pitch: number): Value {
   return noteName(pitch, /^[a-g][bf]/i.test(like));
 }
 
-const sameCell = (a: LaneCell, b: LaneCell) => a.value === b.value && a.nodeId === b.nodeId && a.degrade?.id === b.degrade?.id;
+const span = (c: LaneCell) => c.length ?? 1;
+const isFree = (c: LaneCell | undefined) => !!c && c.value === null && !c.tie;
+const sameCell = (a: LaneCell, b: LaneCell) =>
+  a.value === b.value && a.nodeId === b.nodeId && a.degrade?.id === b.degrade?.id && span(a) === span(b) && !a.tie === !b.tie;
+/** Whether `cells` has rests on the `length` steps from `step`. */
+const roomAt = (cells: LaneCell[], step: number, length: number) =>
+  Array.from({ length }, (_, i) => cells[step + i]).every(isFree);
+/** Writes the note `cell` at `step` of `cells`, its later steps as ties. */
+function put(cells: LaneCell[], step: number, cell: LaneCell) {
+  const length = span(cell);
+  cells[step] = length > 1 ? cell : { ...cell, length: undefined };
+  for (let i = 1; i < length; i++) cells[step + i] = { value: null, tie: true };
+}
+/** Takes the note at `step` out of `cells`: all its steps become rests without a node. */
+function lift(cells: LaneCell[], step: number): LaneCell {
+  const cell = cells[step];
+  for (let i = 0; i < span(cell); i++) cells[step + i] = { value: null };
+  return cell;
+}
+
+/** A lane as a sequence: a note lasting n steps is one step weighted n, a rest is written one step at a time. */
+function seqNode(cells: LaneCell[], seqId: string, id: () => string): PatternNode {
+  const children: PatternNode[] = [];
+  const weights: string[] = [];
+  for (const c of cells) {
+    if (c.tie) continue;
+    children.push(cellNode(c, c.nodeId ?? id()));
+    weights.push(c.value === null ? '1' : String(span(c)));
+  }
+  return weights.some((w) => w !== '1') ? { id: seqId, type: 'seq', children, weights } : { id: seqId, type: 'seq', children };
+}
+
+type Shown = Extract<RollView, { ok: true }>;
+
+/** Why a note of `pitch` cannot last the `length` steps from `step`, or undefined; `self` is the note that moves. */
+function misfit(view: Shown, pitch: number, step: number, length: number, self?: RollNote): string | undefined {
+  const { steps, notes } = view.roll;
+  if (!Number.isInteger(step) || step < 0 || step >= steps)
+    return `The cycle has steps 1 to ${steps}; a note cannot move to step ${step + 1}.`;
+  if (!Number.isInteger(length) || length < 1) return 'A note lasts at least one step.';
+  if (step + length > steps)
+    return `The cycle ends after step ${steps}; a note of ${length} steps cannot start on step ${step + 1}.`;
+  if (!Number.isInteger(pitch) || pitch < 0 || pitch > 127)
+    return 'Notes go from MIDI 0 to 127; the note cannot move further.';
+  const other = notes.find((n) => n !== self && n.pitch === pitch && n.step < step + length && step < n.step + n.length);
+  if (other) return `${noteName(pitch)} already plays on step ${Math.max(other.step, step) + 1}.`;
+  return undefined;
+}
 
 /**
- * The one operation that moves the note at (`from.lane`, `from.step`) to `to` (a pitch and a step). A note keeps
- * its node id. A move in pitch sets the atom's value; a move in time swaps the note with the rest at its new step,
- * in its own lane if that step is free there, else in another lane, else in a new lane. One changed lane is
- * replaced on its own; a change across lanes replaces the whole stack.
+ * Takes the note `cell` out of its lane (`from`, unless it is new) and puts it at `step` in the first lane with
+ * room for it, its own lane first, else in a new lane. The note keeps its node id; the rest it lands on gives its
+ * id to the step the note left.
  */
-export function moveNote(
-  root: PatternNode,
-  view: Extract<RollView, { ok: true }>,
-  from: { lane: number; step: number },
-  to: { pitch: number; step: number },
-): RollMove {
-  const { steps, notes } = view.roll;
-  const note = notes.find((n) => n.lane === from.lane && n.step === from.step);
-  if (!note) return { ok: false, reason: `There is no note on step ${from.step + 1} of layer ${from.lane + 1}.` };
-  if (!Number.isInteger(to.step) || to.step < 0 || to.step >= steps)
-    return { ok: false, reason: `The cycle has steps 1 to ${steps}; a note cannot move to step ${to.step + 1}.` };
-  if (!Number.isInteger(to.pitch) || to.pitch < 0 || to.pitch > 127)
-    return { ok: false, reason: 'Notes go from MIDI 0 to 127; the note cannot move further.' };
-  if (to.pitch === note.pitch && to.step === note.step) return { ok: false, reason: 'The note is already there.' };
-  if (notes.some((n) => n !== note && n.pitch === to.pitch && n.step === to.step))
-    return { ok: false, reason: `${noteName(to.pitch)} already plays on step ${to.step + 1}.` };
-
-  const value = to.pitch === note.pitch ? note.value : valueAt(note.value, to.pitch);
-  const before = view.lanes.map((l) => l.cells);
-  const after = before.map((cells) => cells.map((c) => ({ ...c })));
-  const own = after[from.lane];
-  const moved = own[from.step];
-  if (to.step === from.step) {
-    moved.value = value;
-  } else {
-    const order = [from.lane, ...after.keys()].filter((l, i) => i === 0 || l !== from.lane);
-    const target = order.find((l) => after[l][to.step].value === null);
-    if (target === undefined) {
-      own[from.step] = { value: null };
-      after.push(Array.from({ length: steps }, (_, i) => (i === to.step ? { value, nodeId: moved.nodeId, degrade: moved.degrade } : { value: null })));
-    } else {
-      // The note and the rest it lands on trade places, ids and all.
-      const rest = after[target][to.step];
-      // A note with a ? takes it along (B-114).
-      after[target][to.step] = { value, nodeId: moved.nodeId, degrade: moved.degrade };
-      own[from.step] = { value: null, nodeId: rest.nodeId, degrade: rest.degrade };
-    }
+function relocate(after: LaneCell[][], cell: LaneCell, step: number, steps: number, from?: { lane: number; step: number }) {
+  if (from) lift(after[from.lane], from.step);
+  const order = from ? [from.lane, ...after.keys()].filter((l, i) => i === 0 || l !== from.lane) : [...after.keys()];
+  let target = order.find((l) => roomAt(after[l], step, span(cell)));
+  if (target === undefined) {
+    after.push(Array.from({ length: steps }, () => ({ value: null })));
+    target = after.length - 1;
   }
+  const rest = after[target][step];
+  put(after[target], step, cell);
+  if (!from) return;
+  const left = after[from.lane][from.step];
+  if (isFree(left) && left.nodeId === undefined) after[from.lane][from.step] = { value: null, nodeId: rest.nodeId, degrade: rest.degrade };
+}
 
+/**
+ * The one operation that turns the lanes of `view` into `after`. One changed lane is replaced on its own, or just
+ * its changed step when that is all; a new lane on its own is inserted into the stack; anything else replaces the
+ * whole stack. With `drop`, a lane left with only rests is deleted from the stack.
+ */
+function operation(root: PatternNode, view: Shown, after: LaneCell[][], drop = false): Operation {
   const id = freshIds(root);
-  const laneNode = (cells: LaneCell[], laneId?: string): PatternNode =>
-    ({ id: laneId ?? id(), type: 'seq', children: cells.map((c) => cellNode(c, c.nodeId ?? id())) });
+  const before = view.lanes.map((l) => l.cells);
+  const laneNode = (cells: LaneCell[], laneId?: string) => seqNode(cells, laneId ?? id(), id);
   const changed = before.flatMap((cells, l) => (cells.every((c, i) => sameCell(c, after[l][i])) ? [] : [l]));
 
   if (after.length === before.length && changed.length === 1) {
     const l = changed[0];
     const lane = view.lanes[l];
+    if (drop && view.stacked && view.lanes.length > 1 && after[l].every((c) => c.value === null)) return { op: 'delete', id: lane.id };
     const node = findNode(root, lane.id)!;
-    if (node.type === 'atom') return { ok: true, value, op: { op: 'set-param', id: node.id, param: 'value', value } };
     const cells = before[l].flatMap((c, i) => (sameCell(c, after[l][i]) ? [] : [i]));
-    const cell = after[l][cells[0]];
-    if (lane.kind === 'seq' && cells.length === 1 && cell.value !== null && before[l][cells[0]].value !== null)
-      return { ok: true, value, op: { op: 'set-param', id: cell.nodeId!, param: 'value', value } };
-    return { ok: true, value, op: { op: 'replace', id: lane.id, node: laneNode(after[l], lane.id) } };
+    const [was, now] = [before[l][cells[0]], after[l][cells[0]]];
+    if (node.type === 'atom' && now.value !== null) return { op: 'set-param', id: node.id, param: 'value', value: now.value };
+    if (lane.kind === 'seq' && cells.length === 1 && span(was) === span(now) && !was.tie && !now.tie) {
+      if (was.value !== null && now.value !== null && now.nodeId === was.nodeId && now.degrade?.id === was.degrade?.id)
+        return { op: 'set-param', id: now.nodeId!, param: 'value', value: now.value };
+      if (span(now) === 1 && was.nodeId !== undefined && (now.nodeId ?? was.nodeId) === was.nodeId)
+        return { op: 'replace', id: was.degrade?.id ?? was.nodeId, node: cellNode(now, was.nodeId) };
+    }
+    return { op: 'replace', id: lane.id, node: laneNode(after[l], lane.id) };
   }
+  if (view.stacked && after.length === before.length + 1 && changed.length === 0)
+    return { op: 'insert', parentId: view.rootId, index: before.length, node: laneNode(after[before.length]) };
 
   const children = after.map((cells, l) => {
     if (l < before.length && !changed.includes(l)) return structuredClone(findNode(root, view.lanes[l].id)!);
     return laneNode(cells, view.lanes[l]?.id);
   });
   const stack: PatternNode = { id: view.stacked ? view.rootId : id(), type: 'stack', children };
-  return { ok: true, value, op: { op: 'replace', id: root.id, node: stack } };
+  return { op: 'replace', id: root.id, node: stack };
+}
+
+const copyLanes = (view: Shown) => view.lanes.map((l) => l.cells.map((c) => ({ ...c })));
+const noteAt = (view: Shown, from: { lane: number; step: number }) =>
+  view.roll.notes.find((n) => n.lane === from.lane && n.step === from.step);
+const noNote = (from: { lane: number; step: number }): RollMove =>
+  ({ ok: false, reason: `There is no note on step ${from.step + 1} of layer ${from.lane + 1}.` });
+
+/**
+ * The one operation that moves the note at (`from.lane`, `from.step`) to `to` (a pitch and a step), with its length.
+ * A note keeps its node id. A move in pitch sets the atom's value; a move in time swaps the note with the rest at
+ * its new step, in its own lane if that has room, else in another lane, else in a new lane. One changed lane is
+ * replaced on its own; a change across lanes replaces the whole stack.
+ */
+export function moveNote(root: PatternNode, view: Shown, from: { lane: number; step: number }, to: { pitch: number; step: number }): RollMove {
+  const note = noteAt(view, from);
+  if (!note) return noNote(from);
+  if (to.pitch === note.pitch && to.step === note.step) return { ok: false, reason: 'The note is already there.' };
+  const reason = misfit(view, to.pitch, to.step, note.length, note);
+  if (reason) return { ok: false, reason };
+
+  const value = to.pitch === note.pitch ? note.value : valueAt(note.value, to.pitch);
+  const after = copyLanes(view);
+  const moved = { ...after[from.lane][from.step], value };
+  if (to.step === from.step) after[from.lane][from.step] = moved;
+  // A note with a ? takes it along (B-114).
+  else relocate(after, moved, to.step, view.roll.steps, from);
+  return { ok: true, value, op: operation(root, view, after) };
+}
+
+/**
+ * The one operation that makes the note at (`from.lane`, `from.step`) last `length` steps (B-103), written as a
+ * weight (c3@2). It grows in its own lane when the steps after it are rests there, else it moves to a lane with
+ * room. A note keeps its node id and its ?.
+ */
+export function resizeNote(root: PatternNode, view: Shown, from: { lane: number; step: number }, length: number): RollMove {
+  const note = noteAt(view, from);
+  if (!note) return noNote(from);
+  if (length === note.length) return { ok: false, reason: `The note already lasts ${length} ${length === 1 ? 'step' : 'steps'}.` };
+  const reason = misfit(view, note.pitch, note.step, length, note);
+  if (reason) return { ok: false, reason };
+  const after = copyLanes(view);
+  relocate(after, { ...after[from.lane][from.step], length }, note.step, view.roll.steps, from);
+  return { ok: true, value: note.value, op: operation(root, view, after) };
+}
+
+/**
+ * The one operation that adds a one-step note of `to.pitch` at `to.step` (B-103), on a rest of the first lane free
+ * there, else in a new lane. It is written like the notes already there: a number if they are numbers, else a name.
+ */
+export function addNote(root: PatternNode, view: Shown, to: { pitch: number; step: number }): RollMove {
+  const reason = misfit(view, to.pitch, to.step, 1);
+  if (reason) return { ok: false, reason };
+  const like = view.roll.notes[0]?.value;
+  const value = like === undefined ? noteName(to.pitch) : valueAt(like, to.pitch);
+  const after = copyLanes(view);
+  const lane = after.findIndex((cells) => isFree(cells[to.step]));
+  if (lane >= 0) {
+    // The note takes the place, and the node id, of the rest (a ? on that rest goes, as in the step grid).
+    const rest = after[lane][to.step];
+    after[lane][to.step] = { value, nodeId: rest.nodeId };
+  } else relocate(after, { value }, to.step, view.roll.steps);
+  return { ok: true, value, op: operation(root, view, after) };
+}
+
+/** The one operation that removes the note at (`from.lane`, `from.step`) (B-103): its steps become rests, or its lane goes when nothing else is left in it. */
+export function deleteNote(root: PatternNode, view: Shown, from: { lane: number; step: number }): RollMove {
+  const note = noteAt(view, from);
+  if (!note) return noNote(from);
+  const after = copyLanes(view);
+  const { nodeId } = after[from.lane][from.step];
+  lift(after[from.lane], from.step);
+  after[from.lane][from.step] = { value: null, nodeId };
+  return { ok: true, value: note.value, op: operation(root, view, after, true) };
 }

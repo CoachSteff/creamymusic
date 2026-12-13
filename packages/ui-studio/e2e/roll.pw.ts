@@ -183,12 +183,110 @@ test('a note written with ? stays editable and keeps its ? (B-114)', async ({ pa
   await expect(random('c#3', 2)).toBeVisible()
 })
 
+// B-103: a click on an empty cell adds a note, Delete or Backspace removes the selected one, and a note's right end
+// (or Shift+Right and Shift+Left) sets how many steps it lasts; each is one operation and one undo step.
+
+const undo = async (page: Page) => {
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+z')
+}
+
+test('a click on an empty cell adds a note and Delete removes it, one operation and one undo step each', async ({ page }) => {
+  await open(page, '"c3 ~ e3 ~"')
+  await page.locator('[data-cell="50:1"]').click()
+  await expect.poll(() => editorText(page)).toBe('"c3 d3 e3 ~"')
+  expect(await gridOps(page)).toEqual([{ op: 'replace', id: 'n2', node: { id: 'n2', type: 'atom', value: 'd3' } }])
+  await expect(note(page, 'd3', 2)).toBeFocused()
+  await expect(page.getByTestId('panel-piano-roll').getByRole('status')).toHaveText('Added d3, step 2.')
+
+  await page.keyboard.press('Delete')
+  await expect.poll(() => editorText(page)).toBe('"c3 ~ e3 ~"')
+  expect(await gridOps(page)).toHaveLength(2)
+  expect((await gridOps(page))[1]).toEqual({ op: 'replace', id: 'n2', node: { id: 'n2', type: 'silence' } })
+  // The focus goes on to the next note.
+  await expect(note(page, 'e3', 3)).toBeFocused()
+  await page.keyboard.press('Backspace')
+  await expect.poll(() => editorText(page)).toBe('"c3 ~ ~ ~"')
+  expect(await gridOps(page)).toHaveLength(3)
+  await expect(note(page, 'c3', 1)).toBeFocused()
+
+  // Each is one undo step.
+  await undo(page)
+  expect(await editorText(page)).toBe('"c3 ~ e3 ~"')
+  await page.keyboard.press('ControlOrMeta+z')
+  expect(await editorText(page)).toBe('"c3 d3 e3 ~"')
+  await page.keyboard.press('ControlOrMeta+z')
+  expect(await editorText(page)).toBe('"c3 ~ e3 ~"')
+  await expect(page.getByTestId('piano-roll').getByRole('button')).toHaveCount(2)
+})
+
+test("dragging a note's right end lengthens it, written as @, in one operation and one undo step", async ({ page }) => {
+  await open(page, '"c3 ~ e3 ~"')
+  const c3 = note(page, 'c3', 1)
+  const end = c3.locator('.cm-note-end')
+  const a = (await end.boundingBox())!
+  const b = (await page.locator('[data-cell="48:1"]').boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width - 2, b.y + b.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(() => editorText(page)).toBe('"c3@2 e3 ~"')
+  const ops = await gridOps(page)
+  expect(ops).toHaveLength(1)
+  expect(ops[0]).toMatchObject({ op: 'replace', node: { type: 'seq' } })
+  const long = page.getByRole('button', { name: 'c3, step 1, 2 steps', exact: true })
+  await expect(long).toHaveAttribute('data-length', '2')
+  await expect(long).toBeFocused()
+  // The note covers both steps.
+  const box = (await long.boundingBox())!
+  const second = (await page.locator('[data-cell="48:1"]').boundingBox())!
+  expect(box.x + box.width).toBeGreaterThan(second.x + second.width / 2)
+
+  // Dragging the body still moves the note, with its length.
+  const body = (await long.boundingBox())!
+  const row = (await page.locator('[data-cell="50:0"]').boundingBox())!
+  await page.mouse.move(body.x + body.width / 4, body.y + body.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(body.x + body.width / 4, row.y + row.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(() => editorText(page)).toBe('"d3@2 e3 ~"')
+  expect(await gridOps(page)).toHaveLength(2)
+
+  await undo(page)
+  expect(await editorText(page)).toBe('"c3@2 e3 ~"')
+  await page.keyboard.press('ControlOrMeta+z')
+  expect(await editorText(page)).toBe('"c3 ~ e3 ~"')
+  await expect(note(page, 'c3', 1)).toHaveAttribute('data-length', '1')
+})
+
+test('Shift+Right and Shift+Left lengthen and shorten the selected note', async ({ page }) => {
+  await open(page, '"c3 ~ ~ e3"')
+  await note(page, 'c3', 1).focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect.poll(() => editorText(page)).toBe('"c3@2 ~ e3"')
+  await expect(page.getByRole('button', { name: 'c3, step 1, 2 steps', exact: true })).toBeFocused()
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect.poll(() => editorText(page)).toBe('"c3@3 e3"')
+  await expect(page.getByTestId('panel-piano-roll').getByRole('status')).toHaveText('c3 now lasts 3 steps.')
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect.poll(() => editorText(page)).toBe('"c3@2 ~ e3"')
+  expect(await gridOps(page)).toHaveLength(3)
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect.poll(() => editorText(page)).toBe('"c3 ~ ~ e3"')
+  // One step is the shortest: refused with a reason, nothing applied.
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect(page.getByTestId('panel-piano-roll').getByRole('status')).toHaveText('A note lasts at least one step.')
+  expect(await gridOps(page)).toHaveLength(4)
+  await undo(page)
+  expect(await editorText(page)).toBe('"c3@2 ~ e3"')
+})
+
 // One test per case, so each case's two page loads get the whole test budget under machine load (B-100).
 for (const [code, reason] of [
   ['"c3 bd e3 g3"', /^Read only bd is not a note/],
   ['"<c3 e3> g3 a3 b3"', /^Read only Alternation/],
   ['"c3 e3 g3, c2 g2"', /polymeter/],
-  ['"c3@3 e3"', /uneven length/],
+  ['"c3@1.5 e3"', /whole number of steps/],
   ['"c3 e3, c3 g3"', /c3 plays twice on step 1/],
 ] as const) {
   test(`code the roll cannot show opens read-only with a one-line reason and is never rewritten: ${code}`, async ({ page }) => {
