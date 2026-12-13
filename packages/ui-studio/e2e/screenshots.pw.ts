@@ -22,7 +22,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
     }, theme)
     await page.reload()
     for (const name of ['Step grid', 'Mixer'])
-      await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click()
+      await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name }).click()
     await page.getByTestId('capabilities').waitFor()
     await page.screenshot({ path: out(theme) })
   })

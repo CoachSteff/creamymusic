@@ -104,8 +104,8 @@ export function Studio({
     <div className="cm-studio">
       <header className="cm-topbar">
         <h1 className="cm-display cm-brand">{title}</h1>
-        <div role="group" aria-label="View" className="cm-view">
-          <span className="cm-soft" aria-hidden="true">View</span>
+        <div role="group" aria-label="Panels" className="cm-view">
+          <span className="cm-soft" aria-hidden="true">Panels</span>
           {(Object.keys(panelTitles) as ToolPanel[]).map((p) => (
             <button
               key={p}
