@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio } from './studio-page.ts'
 
 // B-106: the transport's tempo while playing, set through __creamDebug.setCps (the path the agent's
 // set_tempo takes). Times are read on the audio clock from __creamDebug.eventTimes (B-100).
@@ -6,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test'
 const TOL = 0.005
 
 async function playAt(page: Page, cps: number, code: string) {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate((c) => window.__creamDebug!.setCps(c), cps)
   await page.locator('.cm-content').click() // the gesture that warms up the audio graph
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.audioReady)).toBe(true)
