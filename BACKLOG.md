@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 225
+next_id: 227
 last_groomed: 2026-12-12
 ---
 
@@ -109,6 +109,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
 - Done when:
   1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
+
+### B-225 Make the 64-step roll playhead test count time, not animation frames  `P3`
+- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova (polymeter.pw.ts:108 gets 12-18 frames in firefox under full-suite load, needs >20)
+- Done when:
+  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count, and passes 3 full 3-browser e2e runs in a row on a loaded machine (6 workers).
+
+### B-226 Tell the visitor how to allow MIDI when the browser refuses it  `P3`
+- Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
+- Done when:
+  1. When MIDI access is denied, About's MIDI outputs and the keyboard's MIDI input say in one plain sentence how to allow MIDI for this site in the browser, next to Restart MIDI (Playwright with a stubbed denial, 3 browsers, axe 0).
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
