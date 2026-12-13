@@ -35,6 +35,11 @@ The suite is silent on the speakers (B-208): the config sets `VITE_CREAM_SILENT=
 output through a zero-gain node in every browser, and Chromium also runs with `--mute-audio`. Set
 `VITE_CREAM_SILENT=0` to hear a run.
 
+A first visit opens the starter song "First Groove" (B-213), but the specs start from the plain single tab
+`"bd hh sd hh"`: the config gives every browser context the cookie `creamymusic-plain-start=1`, which asks for it.
+A spec that tests the first visit itself opts out with `test.use({ storageState: { cookies: [], origins: [] } })`,
+as `e2e/starter.pw.ts` does.
+
 To run one spec, or repeat it to hunt a flaky test, call Playwright from `packages/ui-studio`, not through
 `npm run test:e2e` from the repo root, because npm does not pass flags such as `--repeat-each` or `--project`
 on to Playwright from there (B-128):
