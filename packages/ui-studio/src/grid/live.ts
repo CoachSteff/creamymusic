@@ -88,8 +88,10 @@ type Run = {
   revert: ChangeSet
   /** The run tab's snapshot while another tab is shown; undefined while it is the shown one. */
   parked?: LiveSnapshot
-  /** Set when the run's tab was closed: why the run cannot go on. */
+  /** Set when the run's tab or song was closed: why the run cannot go on. */
   lost?: string
+  /** Aborted when `lost` is set, so a pending model request is given up at once. */
+  stop: AbortController
 }
 
 export class LiveCode {
@@ -118,7 +120,12 @@ export class LiveCode {
    * While another tab is shown, that tab's edits are ordinary ones.
    */
   get running() {
-    return this.run !== undefined && !this.run.parked
+    return this.run !== undefined && !this.run.parked && !this.run.lost
+  }
+
+  /** The open run while it can still edit; a run whose tab or song was closed no longer counts for the editor. */
+  private get live() {
+    return this.run?.lost ? undefined : this.run
   }
 
   constructor(code = '') {
@@ -137,7 +144,7 @@ export class LiveCode {
    * the same); a new name is a tab switch. A run's tab stays bound to the run while another tab is shown.
    */
   setCode(code: string, tab: string | undefined = this.tab) {
-    const { run } = this
+    const run = this.live
     if (tab !== this.tab) {
       if (run && !run.parked) run.parked = this.snap
       this.tab = tab
@@ -165,12 +172,36 @@ export class LiveCode {
    * request of it fails with this reason. The other tabs are untouched.
    */
   closeTab(tab: string) {
-    if (this.run && this.run.tab === tab) this.run.lost ??= 'the tab this agent run started in was closed'
+    const run = this.live
+    if (run && run.tab === tab) this.lose(run, 'the tab this agent run started in was closed')
   }
 
-  /** Why the open run cannot go on (its tab was closed), or undefined. */
+  /**
+   * Another song opens in place of `song` (the editor names its tabs `${song}/${tab}`). If an agent run is bound
+   * to one of them, the run stops at once, as when its tab is closed, and its edits so far are written now, while
+   * that song's editor still takes them: two undo steps in the run's tab, as at the end of a run (group), which
+   * the song keeps for when it is opened again (B-139).
+   */
+  closeSong(song: string) {
+    const run = this.live
+    if (!run || !run.tab?.startsWith(`${song}/`)) return
+    this.lose(run, 'the song this agent run started in was closed')
+    this.finish(run)
+  }
+
+  private lose(run: Run, reason: string) {
+    run.lost = reason
+    run.stop.abort()
+  }
+
+  /** Why the open run cannot go on (its tab or song was closed), or undefined. */
   get stopped() {
     return this.run?.lost
+  }
+
+  /** Aborted as soon as the open run cannot go on; undefined outside a run. */
+  get stopSignal() {
+    return this.run?.stop.signal
   }
 
   /**
@@ -197,9 +228,9 @@ export class LiveCode {
    * print into.
    */
   replace(root: PatternNode, source: LiveSnapshot['source']) {
-    const { run } = this
+    if (source === 'agent' && this.run?.lost) throw new Error(this.run.lost)
+    const run = this.live
     const agent = run !== undefined && source === 'agent'
-    if (agent && run.lost) throw new Error(run.lost)
     // The agent edits its own tab, shown or not; everything else edits the shown tab.
     const hidden = agent && run.parked !== undefined
     const { code, evaluation } = hidden ? run.parked! : this.snap
@@ -238,31 +269,36 @@ export class LiveCode {
   async group<T>(fn: () => Promise<T>): Promise<T> {
     if (this.run) throw new Error('an agent run is already editing the code')
     const before = this.snap.code
-    const run: Run = { tab: this.tab, before, revert: ChangeSet.empty(before.length) }
+    const run: Run = { tab: this.tab, before, revert: ChangeSet.empty(before.length), stop: new AbortController() }
     this.run = run
     try {
       return await fn()
     } finally {
       this.run = undefined
-      const after = run.parked ?? this.snap
-      const user = run.revert.apply(text(after.code)).toString()
-      // A closed tab is not written to: its id may already name a new tab.
-      if (after.code !== before && this.write && !run.lost) {
-        // Back to the start out of the history, then forward in two steps, all into the run's own tab. In the
-        // shown tab they land before the next paint; the snapshot (with the agent's node ids) is put back after
-        // the editor has echoed the texts.
-        try {
-          this.write(before, 'none', run.tab)
-          if (user !== before) this.write(user, 'user', run.tab)
-          if (after.code !== user) this.write(after.code, 'agent', run.tab)
-        } catch {
-          // The run's tab is no longer open (another song was opened), so there is nothing to write into.
-        }
-        if (!run.parked) {
-          this.snap = after
-          this.emit()
-        }
-      }
+      // A closed tab is not written to: its id may already name a new tab. A closed song was written to as it closed.
+      if (!run.lost) this.finish(run)
+    }
+  }
+
+  /** Writes the run's edits as its two undo steps; the run is over or lost, so the editor keeps them in its history. */
+  private finish(run: Run) {
+    const { before } = run
+    const after = run.parked ?? this.snap
+    const user = run.revert.apply(text(after.code)).toString()
+    if (after.code === before || !this.write) return
+    // Back to the start out of the history, then forward in two steps, all into the run's own tab. In the
+    // shown tab they land before the next paint; the snapshot (with the agent's node ids) is put back after
+    // the editor has echoed the texts.
+    try {
+      this.write(before, 'none', run.tab)
+      if (user !== before) this.write(user, 'user', run.tab)
+      if (after.code !== user) this.write(after.code, 'agent', run.tab)
+    } catch {
+      // The run's tab is no longer open, so there is nothing to write into.
+    }
+    if (!run.parked) {
+      this.snap = after
+      this.emit()
     }
   }
 

@@ -382,6 +382,12 @@ function tabbed(codes: Record<string, string>) {
         live.setCode(state(shown).doc.toString(), shown)
       }
     },
+    /** Another song opens, as App and LivePanel do it: the open song is closed first, then `id` is shown. */
+    openSong: (id: string) => {
+      live.closeSong(shown.slice(0, shown.indexOf('/')))
+      shown = id
+      live.setCode(state(id).doc.toString(), id)
+    },
     type: (id: string, at: number, insert: string) => dispatch(id, state(id).update({ changes: { from: at, insert }, userEvent: 'input.type' })),
     undo: (id: string) => undo(cmd(id)),
     undoDepth: (id: string) => undoDepth(state(id)),
@@ -497,5 +503,114 @@ describe('an agent run stays in the tab it started in (B-135)', () => {
       expect(r.content).toMatch(/^Error: .*the tab this agent run started in was closed$/)
     })
     expect(fresh.text('b')).toBe('"cp ~ cp ~"')
+  })
+})
+
+describe('an agent run stops when its song is closed (B-139)', () => {
+  const controls = { play: () => {}, stop: () => {}, getTempo: () => 0.5, setTempo: () => {}, listSamples: async () => [{ name: 'cp', variants: 1 }] }
+  /** A studio run on the claps fixture whose model request `at` never answers; `held` settles when it is made. */
+  const heldRun = (live: LiveCode, at: number) => {
+    const { replies } = JSON.parse(readFileSync(new URL('../agent/fixtures/openai-claps.json', import.meta.url), 'utf8'))
+    const queue = [...replies]
+    let requests = 0
+    let reached!: () => void
+    const held = new Promise<void>((go) => (reached = go))
+    live.controls = controls
+    const llm = {
+      call: async () => {
+        if (requests++ === at) {
+          reached()
+          return new Promise<never>(() => {})
+        }
+        return queue.shift()
+      },
+    }
+    return { held, run: runStudioAgent(live, { provider: { id: 'openai', model: 'm' }, prompt: 'claps', llm }) }
+  }
+
+  it('opening another song mid-request ends the run at once; its edits are one undo step in its own tab', async () => {
+    const t = tabbed({ 'A/a': '"bd hh sd hh"', 'A/b': '"oh"', 'B/x': '"cp ~ cp ~"' })
+    // The run waits on its third model request, after the first edit (n2) has landed.
+    const { held, run } = heldRun(t.live, 2)
+    await held
+    expect(t.text('A/a')).toBe('"bd cp sd hh"')
+    t.openSong('B/x')
+    const result = await run
+    expect(result.status).toBe('error')
+    expect(result.error).toBe('the song this agent run started in was closed')
+    expect(t.live.running).toBe(false)
+    expect(t.live.snapshot().code).toBe('"cp ~ cp ~"')
+    expect(t.undoDepth('B/x')).toBe(0)
+    expect(t.text('A/b')).toBe('"oh"')
+    // Song A, when it is opened again: the run's edit is there as one undo step, and redo brings it back.
+    expect(t.text('A/a')).toBe('"bd cp sd hh"')
+    expect(t.undoDepth('A/a')).toBe(1)
+    t.undo('A/a')
+    expect(t.text('A/a')).toBe('"bd hh sd hh"')
+    // The editor is free again: a new run starts and its edits are ordinary run steps.
+    t.openSong('A/a')
+    await t.live.group(async () => runEdit(t.live, setParam('n4', 'cp')))
+    expect(t.text('A/a')).toBe('"bd hh sd cp"')
+  })
+
+  it('what the user typed during the run stays their own step; the agent\'s edits are the step above it', async () => {
+    const t = tabbed({ 'A/a': '"bd hh sd hh"', 'B/x': '"cp ~ cp ~"' })
+    const { held, run } = heldRun(t.live, 2)
+    await held
+    t.type('A/a', 12, ' oh')
+    t.openSong('B/x')
+    expect((await run).error).toBe('the song this agent run started in was closed')
+    expect(t.text('A/a')).toBe('"bd cp sd hh oh"')
+    expect(t.undoDepth('A/a')).toBe(2)
+    t.undo('A/a')
+    expect(t.text('A/a')).toBe('"bd hh sd hh oh"')
+    t.undo('A/a')
+    expect(t.text('A/a')).toBe('"bd hh sd hh"')
+  })
+
+  it('with another tab of the song shown, the run\'s edits go into its own tab\'s stored state', async () => {
+    const t = tabbed({ 'A/a': '"bd hh sd hh"', 'A/b': '"oh"', 'B/x': '"cp ~ cp ~"' })
+    const { held, run } = heldRun(t.live, 2)
+    await held
+    t.show('A/b')
+    t.openSong('B/x')
+    expect((await run).status).toBe('error')
+    expect(t.text('A/b')).toBe('"oh"')
+    expect(t.undoDepth('A/b')).toBe(0)
+    expect(t.undoDepth('A/a')).toBe(1)
+    t.undo('A/a')
+    expect(t.text('A/a')).toBe('"bd hh sd hh"')
+  })
+
+  it('a tool call after the song was closed answers with an "Error: ..." result, and nothing more is written', async () => {
+    const { runTool } = await import('@creamymusic/agent-brain')
+    const t = tabbed({ 'A/a': '"bd hh sd hh"', 'B/x': '"cp ~ cp ~"' })
+    t.live.controls = controls
+    await t.live.group(async () => {
+      runEdit(t.live, setParam('n2', 'cp'))
+      t.openSong('B/x')
+      expect(t.live.stopSignal?.aborted).toBe(true)
+      const r = await runTool('get_tree', {}, studioHost(t.live))
+      expect(r.isError).toBe(true)
+      expect(r.content).toMatch(/^Error: .*the song this agent run started in was closed$/)
+      expect(() => runEdit(t.live, setParam('n4', 'cp'))).toThrow('the song this agent run started in was closed')
+      // Typing in the new song mid-run is an ordinary undo step there.
+      t.type('B/x', 11, ' ')
+    })
+    expect(t.text('A/a')).toBe('"bd cp sd hh"')
+    expect(t.undoDepth('A/a')).toBe(1)
+    expect(t.text('B/x')).toBe('"cp ~ cp ~" ')
+    expect(t.undoDepth('B/x')).toBe(1)
+  })
+
+  it('closing a song the run is not in leaves the run alone', async () => {
+    const t = tabbed({ 'A/a': '"bd hh sd hh"', 'B/x': '"cp ~ cp ~"' })
+    t.live.closeSong('B')
+    await t.live.group(async () => {
+      t.live.closeSong('B')
+      expect(t.live.stopped).toBeUndefined()
+      runEdit(t.live, setParam('n2', 'cp'))
+    })
+    expect(t.text('A/a')).toBe('"bd cp sd hh"')
   })
 })

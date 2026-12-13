@@ -173,6 +173,51 @@ test('a run started in tab 1 keeps editing tab 1 while tab 2 is shown, and one u
   await expect(code).toHaveText('"bd cp sd cp"')
 })
 
+test('opening another song mid-run ends the run at once; reopened, its song has the run\'s edit as one undo step (B-139)', async ({ page }) => {
+  await open(page, '"bd hh sd hh"')
+  const code = page.locator('.cm-content')
+  const song = (name: string) => page.getByRole('tree', { name: 'Projects and songs' }).getByRole('treeitem', { name, exact: true })
+  await page.getByRole('button', { name: 'Show library' }).click()
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  await expect(song('Song 2')).toHaveAttribute('aria-current', 'true')
+  const song2 = await code.textContent()
+  await song('Song 1').click()
+  await expect(code).toHaveText('"bd hh sd hh"')
+
+  // The run waits on its third model request, after the first edit (n2 to cp) has landed, and is never released.
+  const f = fixture('openai-claps.json')
+  await page.evaluate(({ provider, model, prompt, replies }) => {
+    const w = window as unknown as { run: Promise<unknown> }
+    w.run = window.__creamDebug!.runAgent!({ provider, model, prompt, replies, hold: 2 })
+  }, f)
+  await expect.poll(() => page.evaluate(() => typeof window.__creamDebug!.releaseAgent)).toBe('function')
+  await expect(code).toHaveText('"bd cp sd hh"')
+  await song('Song 2').click()
+  await expect(code).toHaveText(song2!)
+  const run = await page.evaluate(() => (window as unknown as { run: Promise<{ status: string; error?: string }> }).run)
+  expect(run).toMatchObject({ status: 'error', error: 'the song this agent run started in was closed' })
+
+  // Song 2 has no undo step from the run.
+  await code.focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(code).toHaveText(song2!)
+  // Song 1 keeps the run's edit, stored, and one undo takes it away.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('creamymusic.library.v1') ?? '')).toContain('\\"bd cp sd hh\\"')
+  await song('Song 1').click()
+  await expect(code).toHaveText('"bd cp sd hh"')
+  await code.focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(code).toHaveText('"bd hh sd hh"')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(code).toHaveText('"bd hh sd hh"')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect(code).toHaveText('"bd cp sd hh"')
+
+  // A new run in Song 1 starts and finishes as usual.
+  const again = await runAgent(page, fixture('openai-claps.json'))
+  expect(again.status).toBe('done')
+})
+
 test('a refused operation leaves the code as it was and the agent gets the error', async ({ page }) => {
   await open(page, '"bd hh sd hh"')
   const run = await runAgent(page, fixture('openai-refused.json'))

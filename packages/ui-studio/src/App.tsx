@@ -52,6 +52,12 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
   let songStates = states.current.get(song.id)
   if (!songStates) states.current.set(song.id, (songStates = new Map()))
 
+  // Another song opens: an agent run in the open song stops, and its edits are written while its editor is still
+  // there (B-139).
+  const onLibrary = (next: Library) => {
+    if (activeSong(next).id !== song.id) live.closeSong(song.id)
+    setLib(next)
+  }
   const onTabs = useCallback((id: string, tabs: TabsState) => setLib((l) => updateSong(l, id, (s) => ({ ...s, tabs }))), [])
   const onCps = useCallback((id: string, cps: number) => setLib((l) => updateSong(l, id, (s) => ({ ...s, cps }))), [])
   const onView = useCallback(
@@ -64,7 +70,7 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
   return (
     <Studio
       title={title}
-      library={<LibraryColumn lib={lib} onChange={setLib} />}
+      library={<LibraryColumn lib={lib} onChange={onLibrary} />}
       canvas={{ views: shownViews(views), active: view.id, onSelect: onView }}
       editor={
         editor ?? (
