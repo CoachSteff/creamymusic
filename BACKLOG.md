@@ -17,28 +17,28 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. With the starter song's Melody (eb5, bb4), the roll's row labels read eb5 and bb4, not d#5 and a#4; a pattern written with sharps keeps sharps (vitest on the label choice plus Playwright).
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: pending-b · attempt: 1
+- Sprint: 261213-fleet-trail · worker: 261213-plain-quartz · attempt: 1
 
 ### B-222 Colour piano-roll notes by track and centre the step numbers  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-24), lead 8 261213-fleet-trail
 - Done when:
   1. Each layer's notes in the roll carry their track colour (docs/design.md, Track colours), and every step number is centred over its column (Playwright measure, 3 browsers, design-check PASS).
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: pending-b · attempt: 1
+- Sprint: 261213-fleet-trail · worker: 261213-plain-quartz · attempt: 1
 
 ### B-230 Give the About dialog the raised surface and one link style  `P3`
 - Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
 - Done when:
   1. The About dialog uses --cm-raised as docs/design.md says for dialogs, and Show MIDI outputs uses the same link style as the other links in it; design-check PASS, axe 0.
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: pending-a · attempt: 1
+- Sprint: 261213-fleet-trail · worker: 261213-gentle-cloud · attempt: 1
 
 ### B-224 Keep Cmd/Ctrl+Enter from playing behind an open dialog  `P3`
 - Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
 - Done when:
   1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: pending-a · attempt: 1
+- Sprint: 261213-fleet-trail · worker: 261213-gentle-cloud · attempt: 1
 
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
 - Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
