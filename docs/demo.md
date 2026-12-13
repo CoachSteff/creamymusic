@@ -74,14 +74,14 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 
 ### 6. The melody in the piano roll (60 s)
 
-- **Do:** click **Code**, then the **Melody** tab, then **Piano roll** in the view switcher. Click **Play** (Play
+- **Do:** click the **Melody** tab above the grid, then **Piano roll** in the view switcher. Click **Play** (Play
   plays the open tab; beside Stop, "Another tab is playing" says so until then). Click the empty cell of **d5** at
   step **16** (top right, where the melody rests).
 - **Audience hears:** the melody alone; then it gains a last note that leads back to the first.
 - **Audience sees:** notes by pitch and step, long notes as longer bars; the new note appears; under the roll
   "Added d5, step 16.". Back in Code the Melody tab ends `bb4 d5"`.
-- **Fragile:** the tab strip is only in the Code view: to open another tab, click **Code** first. At 1920x1080
-  the roll is small (F-11): zoom the browser (Cmd+plus) if the room is large, and reset (Cmd+0) after.
+- **Fragile:** at 1920x1080 the roll is small (F-11): zoom the browser (Cmd+plus) if the room is large, and reset
+  (Cmd+0) after. The tab strip shows in every view (B-227), so there is no need to go back to Code to switch tabs.
 
 ### 7. Play it on the keyboard (40 s)
 
@@ -95,7 +95,8 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 
 ### 8. The whole song (60 s)
 
-- **Do:** click **Code**, then the **Arrangement** tab, then **Arrange** in the view switcher. Click **Play**.
+- **Do:** click **Arrange** in the view switcher. It shows the Melody tab, a pattern, as read only: click
+  **Open Arrangement** beside New arrangement (or the **Arrangement** tab above it). Click **Play**.
 - **Audience hears:** the beat alone for two bars, the bass and the chords join at bar 3, the melody at bar 5; it
   loops after bar 8. Every edit made so far, the open hi-hat, the clap and the new melody note, is in it.
 - **Audience sees:** four tracks with the clips Beat, Bass, Chords and Melody, and a playhead moving across the
@@ -132,7 +133,7 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 - **Show MIDI outputs**, in About under "This browser". Without a MIDI permission it says "MIDI could not start."
   (F-25).
 - **Opening every panel at once.** At 1280x720 the code panel, with Play and Stop, disappears (F-26).
-- **The arpeggiator.** It works, and the Chords tab opens in it (Code, Chords, then Arpeggiator), but it adds a
+- **The arpeggiator.** It works, and the Chords tab opens in it (the Chords tab, then Arpeggiator), but it adds a
   minute without adding a new idea. Show it only if there is time.
 
 ## If something goes wrong

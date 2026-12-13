@@ -39,6 +39,11 @@
   align-items: flex-start;
   gap: var(--cm-gap);
 }
+.cm-arrange-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-gap);
+}
 .cm-arrange-empty {
   margin: 0;
   font-size: 13px;

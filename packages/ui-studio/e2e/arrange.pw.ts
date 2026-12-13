@@ -330,10 +330,10 @@ test('B-194. from a pattern tab, New arrangement by keyboard opens a new tab wit
   const ops = await gridOps(page)
   expect(ops.map((o) => [o.op, o.node?.type])).toEqual([['replace', 'arrange']])
   // Announced in the tab strip's own notice; the status regions are the three there were: the transport's, the tab
-  // strip's and the Arrange view's.
+  // strip's (above the view since B-227) and the Arrange view's.
   await expect(tabsNotice(page)).toHaveText('Opened Arrangement 1, an empty arrangement. Add a clip to it.')
   await expect(page.getByRole('status')).toHaveCount(3)
-  expect(await page.locator('[role=status]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))).toEqual(['transport-status', 'arrange-notice', 'tabs-notice'])
+  expect(await page.locator('[role=status]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))).toEqual(['transport-status', 'tabs-notice', 'arrange-notice'])
   // The empty state says what to do next, and the focus is where that starts.
   await expect(view(page).getByTestId('arrange-empty')).toContainText('Add a clip')
   const form = view(page).getByRole('form', { name: 'New clip' })

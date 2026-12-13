@@ -105,6 +105,10 @@ export type LiveArrange = {
    * notice, and returns the name; undefined when there is no tab strip (B-194).
    */
   openTab(base: string, say: (name: string) => string): string | undefined
+  /** The open song's other tabs that hold an arrangement, in tab order, by tab id (B-227). */
+  arrangements(): { ref: string; name: string }[]
+  /** Shows the open song's tab `ref` and puts the focus on it in the strip; what plays stays (B-204, B-227). */
+  showTab(ref: string): void
 }
 
 /** A tree without its ids and spans: equal shapes play and print alike. */

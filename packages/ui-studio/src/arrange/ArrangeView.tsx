@@ -6,6 +6,7 @@
 // B-194: New arrangement, here and in the read-only hint, opens a new tab holding an empty arrangement (one
 // operation, printed as ^arrange()), announced in the tab strip's notice, and puts the focus on the New clip form.
 // B-204: whatever is playing goes on playing; Play then plays the new arrangement.
+// B-227: on a pattern tab the hint also opens the song's arrangement tabs by name, beside New arrangement.
 
 import {
   arrangementLength, arrangementOf, canArrange, moveClip, newArrangement, placeClip, removeClip, setMute, setSolo, stripsOf,
@@ -100,9 +101,23 @@ export function ArrangeView({ live }: ViewProps) {
     return <ReadOnly reason="The code has an error; fix it to use the arrangement." />
   }
   if (!canArrange(root)) {
+    const existing = live.arrange?.arrangements() ?? []
     return (
-      <ReadOnly reason="This tab holds a pattern. An arrangement goes in a tab of its own: start a new arrangement, then place clips of this one there.">
-        {newButton}
+      <ReadOnly
+        reason={
+          existing.length
+            ? 'This tab holds a pattern. An arrangement goes in a tab of its own: open one to place clips of this pattern there, or start a new arrangement.'
+            : 'This tab holds a pattern. An arrangement goes in a tab of its own: start a new arrangement, then place clips of this one there.'
+        }
+      >
+        <div className="cm-arrange-actions">
+          {existing.map((a) => (
+            <button key={a.ref} type="button" className="cm-button" data-testid="arrange-open" onClick={() => live.arrange?.showTab(a.ref)}>
+              Open {a.name}
+            </button>
+          ))}
+          {newButton}
+        </div>
       </ReadOnly>
     )
   }

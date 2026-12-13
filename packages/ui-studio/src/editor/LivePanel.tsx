@@ -6,11 +6,11 @@
 // B-212: Play looks pressed while playing; Cmd/Ctrl+Enter and Cmd/Ctrl+. work from every view; a note beside the
 // transport says when the code on screen is not what plays.
 // B-218: an empty tab shows an example pattern as a placeholder, which is not code and is never saved.
-// B-231: Code takes the canvas's full width too.
+// B-227: the tab strip shows in every canvas view, above the view; B-231: Code takes the canvas's full width too.
 
 import type { EditorState } from '@codemirror/state'
 import { placeholder } from '@codemirror/view'
-import { query, r, type PatternNode, type QueryOptions } from '@creamymusic/core'
+import { arrangementOf, query, r, type PatternNode, type QueryOptions } from '@creamymusic/core'
 import type { Midi } from '@creamymusic/platform'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { evaluate, type Evaluation } from '../transport/evaluate.ts'
@@ -29,6 +29,12 @@ import { runOutOfHistory, songWrite } from '../tabs/write.ts'
 import { refKey, tabResolver, type TabLookup, type TabResolver } from '../arrange/resolve.ts'
 
 export const INITIAL = '"bd hh sd hh"'
+const CANVAS_VIEW_ID = 'canvas-view'
+
+const holdsArrangement = (code: string) => {
+  const result = evaluate(code)
+  return result.ok && !!arrangementOf(result.node)
+}
 
 const MOD = modKey()
 const PLACEHOLDER = `Type a pattern, such as "bd hh sd hh", then press ${MOD}+Enter to play`
@@ -89,6 +95,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     return () => { t.onSamples = undefined }
   }, [])
   const opener = useRef<(base: string, say: (name: string) => string) => string>(undefined)
+  const shower = useRef<(tab: string) => void>(undefined)
   const playingCode = useRef<PlayingCode>(undefined)
   // The tab whose code plays, as live.tabKey names it; undefined when an agent run plays its own tab (B-141).
   const playingTab = useRef<string>(undefined)
@@ -282,6 +289,13 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         return found && `${found.songName} / ${found.name}`
       },
       openTab: (base, say) => opener.current?.(base, say),
+      arrangements: () => {
+        const { song: open } = latest.current
+        return open.tabs.tabs
+          .filter((x) => `${open.id}/${x.id}` !== live.tabKey && holdsArrangement(x.code))
+          .map((x) => ({ ref: x.id, name: x.name }))
+      },
+      showTab: (ref) => shower.current?.(ref),
     }
     return () => {
       live.arrange = undefined
@@ -363,12 +377,13 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
           <TempoControl cps={tempo} onCps={(cps) => transport.current!.setTempo(cps)} />
         </div>
       </div>
-      {view && <div data-testid="canvas-view" className="cm-canvas-view">{view}</div>}
-      {/* The tabs stay mounted under another view; only their notice is left in the accessibility tree (B-194). */}
+      {/* Under another view the tabs stay mounted with their editor hidden, the strip above the view (B-227). */}
       <div className={view ? 'contents' : 'cm-live-code flex flex-col gap-3'}>
       <EditorTabs
         hidden={!!view}
+        panel={view ? CANVAS_VIEW_ID : undefined}
         onOpener={(open) => void (opener.current = open)}
+        onShower={(show) => void (shower.current = show)}
         key={song.id}
         tabs={song.tabs}
         states={states}
@@ -388,6 +403,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         extensions={[highlight.current, runOutOfHistory(live), examplePattern]}
       />
       </div>
+      {view && <div id={CANVAS_VIEW_ID} data-testid="canvas-view" className="cm-canvas-view">{view}</div>}
       {error && (
         <p role="alert" data-testid="editor-error" style={{ fontFamily: MONO }} className="text-sm text-[var(--cm-error)]">
           {error}
