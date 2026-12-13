@@ -23,16 +23,19 @@ export type EditorTabsProps = {
   states: Map<string, EditorState>
   onRun: (code: string) => void
   onStop: () => void
-  /** Called with the active tab's text on mount, on every edit and on every tab switch. */
-  onChange?: (code: string) => void
+  /** Called with the active tab's text and id on mount, on every edit and on every tab switch. */
+  onChange?: (code: string, tab: string) => void
+  /** Called with a tab's id when it is closed. */
+  onClose?: (tab: string) => void
   /** More editor extensions, in every tab's state. */
   extensions?: Extension[]
   /**
    * Hands out a writer that puts new code into the active tab as one undo step of its own (the step grid, B-022),
    * with history 'none' outside the undo history (the steps of an agent run, B-102), or 'agent' as the agent
-   * run's one undo step, with userEvent input.agent (B-107).
+   * run's one undo step, with userEvent input.agent (B-107). With a tab id, the write goes to that open tab, shown
+   * or not (an agent run bound to its tab, B-135); it throws if no open tab has that id.
    */
-  onEditor?: (write: (code: string, history?: WriteHistory) => void) => void
+  onEditor?: (write: (code: string, history?: WriteHistory, tab?: string) => void) => void
 }
 
 const PANEL_ID = 'code-tabpanel'
@@ -47,7 +50,7 @@ const UNDO_CLOSE_MS = 15_000
 type Closed = { tab: Tab; index: number; editorState?: EditorState }
 type Notice = { text: string; undo: boolean }
 
-export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChange, extensions, onEditor }: EditorTabsProps) {
+export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChange, onClose, extensions, onEditor }: EditorTabsProps) {
   const [loaded] = useState<TabsState>(tabs)
   const [state, setState] = useState(loaded)
   const [editing, setEditing] = useState<string | null>(null)
@@ -63,6 +66,8 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
   changed.current = onChange
   const report = useRef(onTabs)
   report.current = onTabs
+  const closing = useRef(onClose)
+  closing.current = onClose
 
   // Nothing is reported until something changes, so opening the studio never overwrites what is stored.
   // A layout effect, so the owner stores it in the same task as the click or key press (a reload may follow).
@@ -80,11 +85,22 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
   )
 
   useEffect(() => {
-    changed.current?.(latest.current.tabs.find((t) => t.id === latest.current.active)!.code)
-    onEditor?.((code: string, history: WriteHistory = 'step') => {
-      const view = api.current?.view
-      const spec = view && writeSpec(view.state.doc, code, history)
-      if (spec) view.dispatch(spec)
+    changed.current?.(latest.current.tabs.find((t) => t.id === latest.current.active)!.code, latest.current.active)
+    onEditor?.((code: string, history: WriteHistory = 'step', tab?: string) => {
+      const id = tab ?? latest.current.active
+      if (id === latest.current.active) {
+        const view = api.current?.view
+        const spec = view && writeSpec(view.state.doc, code, history)
+        if (spec) view.dispatch(spec)
+        return
+      }
+      // A tab out of sight: its stored state takes the transaction, so its undo history works as if it were shown.
+      const kept = states.current.get(id)
+      if (!kept) throw new Error('the tab this agent run started in is not open')
+      const spec = writeSpec(kept.doc, code, history)
+      if (!spec) return
+      states.current.set(id, kept.update(spec).state)
+      setState((s) => ({ ...s, tabs: s.tabs.map((t) => (t.id === id ? { ...t, code } : t)) }))
     })
     const debug = window.__creamDebug
     if (!debug) return
@@ -115,7 +131,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
       const tab = next.tabs.find((t) => t.id === next.active)!
       const shown = states.current.get(next.active) ?? api.current!.createState(tab.code)
       view.setState(shown)
-      changed.current?.(shown.doc.toString())
+      changed.current?.(shown.doc.toString(), next.active)
     }
     latest.current = next
     setState(next)
@@ -152,6 +168,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
     const editorState = id === current.active ? api.current?.view.state : states.current.get(id)
     states.current.delete(id)
     closed.current.push({ tab, index: result.index, editorState })
+    closing.current?.(id)
     apply(result.state, false)
     setNotice({ text: `Closed ${tab.name}`, undo: true })
     focusTab(result.state.active)
@@ -264,7 +281,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
   const onText = (code: string) => {
     const id = latest.current.active
     setState((s) => ({ ...s, tabs: s.tabs.map((t) => (t.id === id ? { ...t, code } : t)) }))
-    changed.current?.(code)
+    changed.current?.(code, id)
   }
 
   const activeTab = state.tabs.find((t) => t.id === state.active)!

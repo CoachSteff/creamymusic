@@ -2,7 +2,8 @@
 // (B-022) and the piano roll (B-023). The editor reports what is typed with setCode. The grid and the roll edit
 // through edit(): one B-048 operation through apply(), then the new tree printed back into the code, then the
 // playing pattern swapped. An agent run (B-102) edits through replace() inside group(), so its whole change is
-// one undo step, and what the user types or clicks during the run stays out of it (B-107).
+// one undo step, and what the user types or clicks during the run stays out of it (B-107). A run is bound to the
+// tab it started in (B-135): while another tab is shown it keeps editing its own tab, and closing that tab stops it.
 
 import { ChangeSet, Text } from '@codemirror/state'
 import { apply, makeDocument, type Operation, type PatternNode } from '@creamymusic/core'
@@ -75,30 +76,49 @@ export type LiveKeys = {
   listSamples(): Promise<{ name: string; variants: number }[]>
 }
 
+/** An open group: the agent run and the tab it is bound to. */
+type Run = {
+  tab: string | undefined
+  /** The code of the run's tab when the group began. */
+  before: string
+  /**
+   * The change that takes the run tab's current code back to it without the agent's edits, keeping every user
+   * edit made in that tab since the group began.
+   */
+  revert: ChangeSet
+  /** The run tab's snapshot while another tab is shown; undefined while it is the shown one. */
+  parked?: LiveSnapshot
+  /** Set when the run's tab was closed: why the run cannot go on. */
+  lost?: string
+}
+
 export class LiveCode {
   private snap: LiveSnapshot
   private readonly listeners = new Set<() => void>()
   /** Every operation edit() applied by the grid or the roll, oldest first (read by the e2e tests through __creamDebug.gridOps). */
   readonly applied: Operation[] = []
-  /** Writes new code into the active editor tab, by default as one undo step; set by the editor. */
-  write?: (code: string, history?: WriteHistory) => void
+  /**
+   * Writes new code into an editor tab, by default the shown one and as one undo step; set by the editor. A tab
+   * that is not shown gets the write in its stored state. Throws if there is no such tab any more.
+   */
+  write?: (code: string, history?: WriteHistory, tab?: string) => void
   /** Called after each grid edit with the new tree, so a playing pattern can be swapped; set by the live panel. */
   onEdit?: (edit: LiveEdit) => void
   /** Play, stop, tempo and the sample list; set by the live panel. */
   controls?: LiveControls
   /** Live notes and the sounding notes; set by the live panel. */
   keys?: LiveKeys
-  /**
-   * While a group is open: the change that takes the current code back to it without the agent's edits, keeping
-   * every user edit made since the group began.
-   */
-  private revert: ChangeSet | undefined
-  /** The code when the open group began. */
-  private before = ''
+  /** The tab the snapshot belongs to, as the editor names it in setCode; undefined without tabs. */
+  private tab: string | undefined
+  /** The open group (agent run), if any. */
+  private run: Run | undefined
 
-  /** True while an agent run is editing (the editor then keeps every change out of its history). */
+  /**
+   * True while an agent run is editing the shown tab (the editor then keeps every change out of its history).
+   * While another tab is shown, that tab's edits are ordinary ones.
+   */
   get running() {
-    return this.revert !== undefined
+    return this.run !== undefined && !this.run.parked
   }
 
   constructor(code = '') {
@@ -112,11 +132,54 @@ export class LiveCode {
 
   snapshot = () => this.snap
 
-  setCode(code: string) {
+  /**
+   * The shown tab's code, after typing, an undo or a tab switch. `tab` names the shown tab (left out, it stays
+   * the same); a new name is a tab switch. A run's tab stays bound to the run while another tab is shown.
+   */
+  setCode(code: string, tab: string | undefined = this.tab) {
+    const { run } = this
+    if (tab !== this.tab) {
+      if (run && !run.parked) run.parked = this.snap
+      this.tab = tab
+      if (run?.parked && run.tab === tab) {
+        // Back in the run's tab: its snapshot, with the agent's node ids, is the shown one again.
+        const parked = run.parked
+        run.parked = undefined
+        this.snap = parked
+        if (code !== parked.code) this.setCode(code)
+        else this.emit()
+        return
+      }
+      this.snap = { code, evaluation: evaluate(code), source: 'code' }
+      this.emit()
+      return
+    }
     if (code === this.snap.code) return
-    if (this.revert) this.revert = rebase(this.revert, diff(this.snap.code, code))
+    if (run && !run.parked) run.revert = rebase(run.revert, diff(this.snap.code, code))
     this.snap = { code, evaluation: evaluate(code), source: 'code' }
     this.emit()
+  }
+
+  /**
+   * The editor closed `tab`. If an agent run is bound to it, the run stops: every later tool call and model
+   * request of it fails with this reason. The other tabs are untouched.
+   */
+  closeTab(tab: string) {
+    if (this.run && this.run.tab === tab) this.run.lost ??= 'the tab this agent run started in was closed'
+  }
+
+  /** Why the open run cannot go on (its tab was closed), or undefined. */
+  get stopped() {
+    return this.run?.lost
+  }
+
+  /**
+   * The snapshot the open agent run edits: its own tab's, also while another tab is shown. Outside a run, the
+   * shown one. Throws once the run's tab is gone.
+   */
+  runSnapshot = () => {
+    if (this.run?.lost) throw new Error(this.run.lost)
+    return this.run?.parked ?? this.snap
   }
 
   /** Applies one operation to the current tree and writes the result back. Throws if the code does not evaluate. */
@@ -134,20 +197,32 @@ export class LiveCode {
    * print into.
    */
   replace(root: PatternNode, source: LiveSnapshot['source']) {
-    const { code, evaluation } = this.snap
+    const { run } = this
+    const agent = run !== undefined && source === 'agent'
+    if (agent && run.lost) throw new Error(run.lost)
+    // The agent edits its own tab, shown or not; everything else edits the shown tab.
+    const hidden = agent && run.parked !== undefined
+    const { code, evaluation } = hidden ? run.parked! : this.snap
     if (!evaluation.ok) throw new Error(`the code does not evaluate (line ${evaluation.line}, column ${evaluation.column}: ${evaluation.reason})`)
     // A top-level stack is written one row per line, lined up after the opening quote.
     const printed = printMini(root, { layerSeparator: code[evaluation.offset - 1] === '"' ? ',\n ' : ',\n' })
     const next = code.slice(0, evaluation.offset) + printed.text + code.slice(evaluation.end)
     const end = evaluation.offset + printed.text.length
-    const agent = this.revert !== undefined && source === 'agent'
-    if (this.revert) {
+    const inRun = agent || (run !== undefined && !run.parked)
+    if (inRun) {
       const change = diff(code, next)
       // The agent's edit is undone first, then the earlier ones; a user's edit is carried through.
-      this.revert = agent ? change.invert(text(code)).compose(this.revert) : rebase(this.revert, change)
+      run.revert = agent ? change.invert(text(code)).compose(run.revert) : rebase(run.revert, change)
     }
-    this.snap = { code: next, evaluation: { ok: true, node: printed.root, offset: evaluation.offset, end }, source }
-    this.write?.(next, this.revert ? 'none' : 'step')
+    const snap: LiveSnapshot = { code: next, evaluation: { ok: true, node: printed.root, offset: evaluation.offset, end }, source }
+    if (hidden) {
+      // Into the run's own tab, out of sight: the shown tab, the panels and the playing pattern stay as they are.
+      this.write?.(next, 'none', run.tab)
+      run.parked = snap
+      return
+    }
+    this.snap = snap
+    this.write?.(next, inRun ? 'none' : 'step')
     this.emit()
     this.onEdit?.({ code: next, node: printed.root, offset: evaluation.offset })
   }
@@ -161,25 +236,32 @@ export class LiveCode {
    * user's (see rebase). Groups do not nest.
    */
   async group<T>(fn: () => Promise<T>): Promise<T> {
-    if (this.revert) throw new Error('an agent run is already editing the code')
-    this.before = this.snap.code
-    this.revert = ChangeSet.empty(this.before.length)
+    if (this.run) throw new Error('an agent run is already editing the code')
+    const before = this.snap.code
+    const run: Run = { tab: this.tab, before, revert: ChangeSet.empty(before.length) }
+    this.run = run
     try {
       return await fn()
     } finally {
-      const revert = this.revert
-      this.revert = undefined
-      const { before } = this
-      const after = this.snap
-      const user = revert.apply(text(after.code)).toString()
-      if (after.code !== before && this.write) {
-        // Back to the start out of the history, then forward in two steps. All land before the next paint; the
-        // snapshot (with the agent's node ids) is put back after the editor has echoed the texts.
-        this.write(before, 'none')
-        if (user !== before) this.write(user, 'user')
-        if (after.code !== user) this.write(after.code, 'agent')
-        this.snap = after
-        this.emit()
+      this.run = undefined
+      const after = run.parked ?? this.snap
+      const user = run.revert.apply(text(after.code)).toString()
+      // A closed tab is not written to: its id may already name a new tab.
+      if (after.code !== before && this.write && !run.lost) {
+        // Back to the start out of the history, then forward in two steps, all into the run's own tab. In the
+        // shown tab they land before the next paint; the snapshot (with the agent's node ids) is put back after
+        // the editor has echoed the texts.
+        try {
+          this.write(before, 'none', run.tab)
+          if (user !== before) this.write(user, 'user', run.tab)
+          if (after.code !== user) this.write(after.code, 'agent', run.tab)
+        } catch {
+          // The run's tab is no longer open (another song was opened), so there is nothing to write into.
+        }
+        if (!run.parked) {
+          this.snap = after
+          this.emit()
+        }
       }
     }
   }
