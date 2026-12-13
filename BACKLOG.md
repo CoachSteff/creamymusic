@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 233
+next_id: 236
 last_groomed: 2026-12-12
 ---
 
@@ -39,16 +39,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-231) · attempt: 1
 
-### B-219 Walk the demo script end to end in a Playwright spec  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
-- Done when:
-  1. `e2e/demo-path.pw.ts` walks every step of docs/demo.md from a cold load at 1800x1040, devicePixelRatio 2 (muted, 3 browsers) with zero console errors and zero page errors.
-  2. It records the time from the Play click to the first non-zero worklet peak on the production build (vite preview of dist), median of 5 cold runs under 3000 ms, and docs/demo.md states the measured value.
-  3. It runs after B-210 to B-215 have merged; docs/demo.md is updated to match the studio as merged.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-smooth-moss · attempt: 1
-
 ### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
 - Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
 - Done when:
@@ -84,6 +74,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
+### B-234 Give a clicked arrangement clip the keys in Safari  `P3`
+- Added: 2026-12-13 · source: B-219 hand-back (candidate D), lead 8 261213-fleet-trail
+- Done when:
+  1. In webkit, a click on a clip in the Arrange view focuses it, so Alt+Left/Right then moves it, as in chromium (Playwright, 3 browsers, with no explicit focus call in the spec).
+
+### B-235 Name black keys in the piano roll as the code writes them  `P3`
+- Added: 2026-12-13 · source: B-219 hand-back (candidate E), lead 8 261213-fleet-trail
+- Done when:
+  1. With the starter song's Melody (eb5, bb4), the roll's row labels read eb5 and bb4, not d#5 and a#4; a pattern written with sharps keeps sharps (vitest on the label choice plus Playwright).
+
 ### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
 - Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
 - Done when:
@@ -635,6 +635,23 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-219 Walk the demo script end to end in a Playwright spec  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
+- Done when:
+  1. `e2e/demo-path.pw.ts` walks every step of docs/demo.md from a cold load at 1800x1040, devicePixelRatio 2 (muted, 3 browsers) with zero console errors and zero page errors.
+  2. It records the time from the Play click to the first non-zero worklet peak on the production build (vite preview of dist), median of 5 cold runs under 3000 ms, and docs/demo.md states the measured value.
+  3. It runs after B-210 to B-215 have merged; docs/demo.md is updated to match the studio as merged.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: merge of b219 (6393ef1, 9d0fe4c, bb5c32e, 3450a8b) plus the lead's free-port fix for the preview. Criterion 1: demo-path.pw.ts walks docs/demo.md from a cold load at 1800x1040 DPR 2 with 0 console and page errors; the worker's runs passed 9 of 9 (3 browsers x 3), the lead's run on merged main passed in 3 browsers. Criterion 2: the median from Play to first sound on the vite preview of the production build in chromium was 124 ms (110 to 145, lead run), 134 to 168 ms over six worker runs, against a limit of 3000 ms. Criterion 3: B-210 to B-216 and B-218 are merged and docs/demo.md is updated. The worker's full chromium run had 402 passed, 2 failed, 10 skipped; the two failures are now B-233 (fixed) and B-232. Lead review only (deadline).
+
+### B-233 Keep the touch tab-drag test's scrollable window after B-214  `P1`
+- Added: 2026-12-13 · source: B-219 hand-back (candidate A), lead 8 261213-fleet-trail
+- Done when:
+  1. tabs.pw.ts "a tab drags by touch without scrolling the page" passes in chromium and webkit on main, and still starts from a scrolled code canvas (its own precondition, panel scrollTop > 30).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: the cause was B-214 moving the Play row up 24 px, so the 320 px window scrolled only 18 to 30 px (0 of 5 passing for the B-219 worker, 0 of 2 for the lead). The window is now 280 px. `--repeat-each=3` in chromium and webkit: 6 passed (firefox skips, as before). A test-only change, made by the lead.
+
 ### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
 - Done when:
