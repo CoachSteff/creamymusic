@@ -184,6 +184,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
     live.keys = {
       noteOn: (id, note, instrument, source, velocity) => t.noteOn(id, note, instrument, source, velocity),
       noteOff: (id) => t.noteOff(id),
+      onStop: (listener) => t.onStop(listener),
       soundingNotes: () => t.soundingNotes(),
       listSamples: () => t.sampleList(),
     }

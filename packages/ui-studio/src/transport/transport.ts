@@ -73,7 +73,7 @@ export type CreamDebug = {
   decodeTiming: { blocks: number[]; start: number; end: number; worker: boolean; timedOut: boolean }
   /** 'loading' until the bank is fetched and decoded, then 'ready' (or 'failed' if the manifest did not load). */
   samples: SamplesState
-  /** Live notes played on the keyboard panel (B-078), oldest first, up to 200. */
+  /** Live notes played on the keyboard panel (B-078) since the last Stop (B-121), oldest first, up to 200. */
   liveNotes: () => LiveNote[]
   /** Milliseconds from the last Play that started playback to the scheduler's first slice; undefined before. */
   playLatency: number | undefined
@@ -118,6 +118,9 @@ export class Transport {
   private readonly live: LiveNote[] = []
   /** The live notes held now, by id. */
   private readonly held = new Map<string, Omit<LiveNote, 'type'>>()
+  /** Bumped by every stop(): a note-on still waiting for the audio to start when Stop comes is dropped (B-121). */
+  private stops = 0
+  private readonly stopListeners = new Set<() => void>()
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -259,10 +262,11 @@ export class Transport {
     if (this.held.has(id)) this.noteOff(id)
     this.held.set(id, { note, instrument, source })
     this.log({ type: 'on', note, instrument, source })
+    const stops = this.stops
     const startup = this.start()
     if (this.ctx?.state === 'suspended') void this.ctx.resume()
     startup.then(
-      () => this.post({ type: 'note-on', id, params: liveVoice(note, instrument, velocity, this.bank) }),
+      () => stops === this.stops && this.post({ type: 'note-on', id, params: liveVoice(note, instrument, velocity, this.bank) }),
       () => {},
     )
   }
@@ -275,6 +279,12 @@ export class Transport {
     this.log({ type: 'off', ...note })
     // Chained on the same promise as its note-on, so the worklet always gets the two in order.
     this.ready?.then(() => this.post({ type: 'note-off', id }), () => {})
+  }
+
+  /** Calls `listener` on every stop(), which lets go of every held note; returns the unsubscribe. */
+  onStop(listener: () => void) {
+    this.stopListeners.add(listener)
+    return () => void this.stopListeners.delete(listener)
   }
 
   private log(n: LiveNote) {
@@ -313,6 +323,12 @@ export class Transport {
     this.scheduler?.stop()
     this.post({ type: 'stop' })
     this.sounding.clear()
+    // Stop is a panic (B-121): the worklet's new engine has no voices, so every held note is let go here too and
+    // the live-note log starts again. A key still held down sounds again only when it is pressed again.
+    this.stops++
+    this.held.clear()
+    this.live.length = 0
+    for (const listener of this.stopListeners) listener()
   }
 
   audibleTime() {

@@ -1,6 +1,7 @@
 /* The on-screen keyboard (B-078), inside a dense tool panel. The keys are data, so they may be a cockpit, but they
-   use the neutral ramp and the one accent only: white keys on the surface, black keys in ink, a held key in the
-   accent, a key the pattern sounds in the accent tint with the playhead edge (as the sounding token, B-019). */
+   use the neutral ramp and the one accent only: white keys on the surface, black keys in ink (in dark and stage,
+   where ink is light, on the panel chrome, a step darker than the surface: B-124), a held key in the accent, a key
+   the pattern sounds in the accent tint with the playhead edge (as the sounding token, B-019). */
 
 .cm-keys {
   display: flex;
@@ -88,6 +89,10 @@
   border-color: var(--cm-fg);
   border-radius: 0 0 var(--cm-radius) var(--cm-radius);
   background: var(--cm-fg);
+}
+:is(.theme-dark, .theme-stage) .cm-key-black {
+  border-color: var(--cm-border-strong);
+  background: var(--cm-bg-alt);
 }
 .cm-key[data-sounding] {
   background: var(--cm-accent-soft);

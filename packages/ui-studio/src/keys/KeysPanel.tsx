@@ -9,7 +9,7 @@
 
 import { createPlatform, type Capability, type MidiConnection, type MidiPortInfo, type Platform } from '@creamymusic/platform'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import type { LiveCode } from '../grid/live.ts'
+import type { LiveCode, LiveKeys } from '../grid/live.ts'
 import type { NoteSource } from '../transport/transport.ts'
 import { SYNTHS } from '../transport/voices.ts'
 import {
@@ -79,6 +79,28 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     for (const id of [...held.current.keys()]) if (id.startsWith(prefix)) release(id)
   }
 
+  // Stop lets go of every held note (B-121); a pointer still down then plays again only on its next press, not on
+  // dragging into another key. Computer keys repeat with e.repeat set and MIDI sends nothing until its note-off,
+  // so neither restarts while held.
+  const stopped = useRef(new Set<number>())
+  const dropAll = () => {
+    if (held.current.size === 0) return
+    for (const id of held.current.keys()) if (id.startsWith('pointer:')) stopped.current.add(Number(id.slice(8)))
+    held.current.clear()
+    setVersion((v) => v + 1)
+  }
+  const onStop = useRef(dropAll)
+  onStop.current = dropAll
+  // The pointer lets go anywhere, on the keys or off them, or presses anew anywhere: from then on it plays again.
+  useEffect(() => {
+    const free = (e: globalThis.PointerEvent) => void stopped.current.delete(e.pointerId)
+    const events = ['pointerdown', 'pointerup', 'pointercancel'] as const
+    for (const type of events) window.addEventListener(type, free, true)
+    return () => {
+      for (const type of events) window.removeEventListener(type, free, true)
+    }
+  }, [])
+
   // Everything held is released when the panel closes.
   useEffect(() => () => {
     for (const id of held.current.keys()) live.keys?.noteOff(id)
@@ -111,7 +133,15 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   const bedKeys = () => bed.current?.querySelectorAll<HTMLButtonElement>('.cm-key') ?? []
   useEffect(() => {
     let frame = 0
+    // The live panel lends `live.keys` in its own effect, so the Stop subscription follows it frame by frame.
+    let keys: LiveKeys | undefined
+    let unsubscribe: (() => void) | undefined
     const tick = () => {
+      if (live.keys !== keys) {
+        unsubscribe?.()
+        keys = live.keys
+        unsubscribe = keys?.onStop(() => onStop.current())
+      }
       const lit = new Set(live.keys?.soundingNotes() ?? [])
       for (const el of bed.current?.querySelectorAll<HTMLElement>('[data-note]') ?? []) {
         const on = lit.has(Number(el.dataset.note))
@@ -120,7 +150,10 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
       frame = requestAnimationFrame(tick)
     }
     tick()
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      unsubscribe?.()
+    }
   }, [live])
 
   useEffect(() => {
@@ -248,7 +281,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
   }
   const keyEnter = (e: PointerEvent<HTMLButtonElement>, note: number) => {
     // A mouse dragged across the keys plays each one it enters (touch keeps its first key).
-    if (e.pointerType === 'mouse' && e.buttons & 1) press(`pointer:${e.pointerId}`, note, 'pointer')
+    if (e.pointerType === 'mouse' && e.buttons & 1 && !stopped.current.has(e.pointerId)) press(`pointer:${e.pointerId}`, note, 'pointer')
   }
   const keyUp = (e: PointerEvent<HTMLButtonElement>) => release(`pointer:${e.pointerId}`)
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openStudio, reloadStudio, peak } from './studio-page.ts'
+import { openStudio, reloadStudio, peak, waitForFirstEvent } from './studio-page.ts'
 
 // B-078: the on-screen keyboard. Two octaves and a C with octave down and up; pointer, touch, the computer
 // keyboard's A row and MIDI input sound notes through the transport's live path (seen in
@@ -136,6 +136,85 @@ test('a MIDI note-on lights and sounds the key, a note-off releases it', async (
   await send([0x92, 67, 90])
   await send([0x82, 67, 0])
   expect((await notes(page)).map((n) => `${n.type} ${n.note}`)).toEqual(['on 62', 'off 62', 'on 67', 'off 67'])
+})
+
+test('Stop lets go of every held note, and a key still held sounds again only when pressed again', async ({ page }) => {
+  // B-121: Stop rebuilds the worklet's engine, so it is a panic: the pointer, the computer key and the MIDI note
+  // held across it are let go, shown so and silent; the next Play and a new press work as before.
+  await page.addInitScript(() => {
+    const input = Object.assign(new EventTarget(), { id: 'fake-1', name: 'Fake keys', manufacturer: 'Test', type: 'input' })
+    const access = Object.assign(new EventTarget(), { inputs: new Map([['fake-1', input]]), outputs: new Map(), sysexEnabled: false })
+    Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { configurable: true, value: async () => access })
+    ;(window as unknown as { fakeMidi: (b: number[]) => void }).fakeMidi = (bytes) => {
+      const e = new Event('midimessage')
+      Object.defineProperty(e, 'data', { value: new Uint8Array(bytes) })
+      input.dispatchEvent(e)
+    }
+  })
+  await open(page)
+  await panel(page).getByRole('button', { name: 'Connect MIDI input' }).click()
+  await expect(page.getByTestId('keys-midi')).toContainText('MIDI input: Fake keys')
+  const send = (bytes: number[]) => page.evaluate((b) => (window as unknown as { fakeMidi: (b: number[]) => void }).fakeMidi(b), bytes)
+  // A sample instrument, so the worklet's play count shows each note-on that reached it (the pattern plays synths).
+  await panel(page).getByRole('combobox', { name: 'Instrument' }).selectOption('flbass')
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples)).toBe('ready')
+  const played = async () => (await page.evaluate(() => window.__creamDebug!.worklet())).played['flbass:0'] ?? 0
+  const pressed = () => panel(page).locator('.cm-key[aria-pressed="true"]')
+  // Play and Stop are clicked by dispatching the event: a real click would move the held mouse and the focus.
+  const stopButton = page.getByRole('button', { name: 'Stop', exact: true })
+  const playButton = page.getByRole('button', { name: 'Play', exact: true })
+
+  await playButton.dispatchEvent('click')
+  await waitForFirstEvent(page)
+  await key(page, 'C4').hover()
+  await page.mouse.down()
+  await page.keyboard.down('d')
+  await send([0x90, 67, 100])
+  await expect(pressed()).toHaveCount(3)
+  await expect.poll(played).toBe(3)
+  expect((await notes(page)).map((n) => `${n.type} ${n.note} ${n.source}`)).toEqual(['on 60 pointer', 'on 52 key', 'on 67 midi'])
+
+  await stopButton.dispatchEvent('click')
+  await expect(pressed()).toHaveCount(0)
+  expect(await notes(page)).toEqual([])
+  const stoppedAt = await page.evaluate(() => window.__creamDebug!.audioTime)
+  await page.waitForFunction((t) => window.__creamDebug!.audioTime > t + 0.5, stoppedAt)
+  expect(await peak(page)).toBe(0)
+
+  // Still held: the computer key repeats, the mouse drags onto another key, the MIDI key sends nothing. None restarts.
+  for (let i = 0; i < 3; i++) await page.keyboard.down('d')
+  await key(page, 'D4').hover()
+  await expect(pressed()).toHaveCount(0)
+  expect(await notes(page)).toEqual([])
+  expect(await played()).toBe(3)
+  expect(await peak(page)).toBe(0)
+  // Let go off the keyboard; a new press off it, dragged onto a key, plays that key (a new press, not a held one).
+  await page.mouse.move(0, 0)
+  await page.mouse.up()
+  await page.keyboard.up('d')
+  await send([0x80, 67, 0])
+  expect(await notes(page)).toEqual([])
+  const c4 = await key(page, 'C4').boundingBox()
+  await page.mouse.move(c4!.x + c4!.width / 2, c4!.y + c4!.height + 15)
+  await page.mouse.down()
+  await page.mouse.move(c4!.x + c4!.width / 2, c4!.y + c4!.height - 10)
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(played).toBe(4)
+  await page.mouse.move(0, 0)
+  await page.mouse.up()
+  await expect(pressed()).toHaveCount(0)
+  expect((await notes(page)).map((n) => `${n.type} ${n.note} ${n.source}`)).toEqual(['on 60 pointer', 'off 60 pointer'])
+
+  await playButton.dispatchEvent('click')
+  await waitForFirstEvent(page)
+  await focusKeys(page)
+  await page.keyboard.down('f')
+  await expect(key(page, 'F3')).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => (await notes(page)).at(-1)).toEqual({ type: 'on', note: 53, instrument: 'flbass', source: 'key' })
+  await expect.poll(played).toBe(5)
+  await expect.poll(() => peak(page)).toBeGreaterThan(0)
+  await page.keyboard.up('f')
+  await stopButton.dispatchEvent('click')
 })
 
 test('a MIDI input plugged in after Connect plays without Refresh, and one removed lets go of its notes', async ({ page }) => {
@@ -276,4 +355,30 @@ test('the keyboard is also a canvas view, Cmd/Ctrl+5, and plays there', async ({
   await expect(page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: 'Keyboard' })).toHaveAttribute('aria-checked', 'true')
   await canvas.getByRole('button', { name: 'G4', exact: true }).click()
   await expect.poll(() => ons(page)).toEqual([67])
+})
+
+test('in light, dark and stage every sharp key is darker than every natural key', async ({ page }) => {
+  // B-124: piano convention. Relative luminance by the WCAG formula, on each key's computed background, read once
+  // the theme's background transitions have finished.
+  await open(page)
+  const select = page.getByRole('combobox', { name: 'Theme' })
+  for (const t of ['light', 'dark', 'stage'] as const) {
+    await select.selectOption(t)
+    await expect(page.locator('html')).toHaveClass(`theme-${t}`)
+    const { sharps, naturals } = await page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map((a) => a.finished))
+      const lum = (el: Element) => {
+        const [r, g, b] = getComputedStyle(el).backgroundColor.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+          const c = Number(v) / 255
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const of = (sel: string) => [...document.querySelectorAll(`[data-testid="keys-panel"] ${sel}`)].map(lum)
+      return { sharps: of('.cm-key-black'), naturals: of('.cm-key-white') }
+    })
+    expect(sharps, t).toHaveLength(10)
+    expect(naturals, t).toHaveLength(15)
+    expect(Math.max(...sharps), t).toBeLessThan(Math.min(...naturals))
+  }
 })
