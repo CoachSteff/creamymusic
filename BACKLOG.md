@@ -44,13 +44,19 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-111 Recover from a failed CoreMIDI start without restarting the app  `P3`
 - Added: 2026-12-12 · source: B-105 worker 261212-refined-otter (InvalidStateError from Web MIDI persists for the process lifetime)
 - Done when:
-  1. When MIDI access fails, the MIDI panel says in one plain line that MIDI could not start and offers a "Restart MIDI" action that reloads the renderer, or an equivalent that recovers; a desktop e2e with a stubbed failure sees the message.
+  1. When requestMIDIAccess fails (for example InvalidStateError), the MIDI panel says in one plain line that MIDI could not start and offers a "Restart MIDI" button that recovers without restarting the app (renderer reload or a fresh access attempt), and a successful retry lists the ports again.
+  2. A desktop e2e (packages/desktop/e2e/midi.pw.ts) stubs the first access to fail, sees the message and the button, clicks it, and sees the outputs listed; the web build shows the same message under a stubbed failure (Playwright, chromium).
+  3. `npm run desktop:build` and `npm run test:desktop` pass in the worker's worktree (never in the main checkout; never quit Steff's running app).
+- Notes: sharpened in sprint 261213-plain-comet. The desktop app shares the web MIDI layer (packages/platform/src/web.ts).
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-113 Reorder songs and move them between projects in the library  `P3`
 - Added: 2026-12-12 · source: B-075 worker 261212-alert-tiger
 - Done when:
-  1. Songs reorder by drag and by Alt+Shift+Arrow, and a "Move to project" action moves a song; order survives a reload (Playwright, 3 browsers); axe zero violations.
+  1. Songs reorder by pointer drag and by Alt+Shift+Up/Down on a focused song, within a project (packages/ui-studio/src/library/LibraryColumn.tsx and model.ts); a vitest on the model covers reorder at both ends and a no-op.
+  2. A "Move to project" action (menu or button with an accessible name) moves a song to another project and keeps it open if it was open.
+  3. Order and project survive a reload (Playwright in 3 browsers), the moves are announced in a live region, and axe reports zero violations.
+- Notes: sharpened in sprint 261213-plain-comet. A moved song keeps its id, so its tabs and closed-tab stack (B-112, keyed by song id) follow it.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 
 ### B-028 Build the agent eval set  `P3`
@@ -166,9 +172,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-088 Add a browser-safe reopen shortcut and touch dragging for tabs  `P3`
 - Added: 2026-12-12 · source: B-073 worker 261212-eager-salmon
 - Done when:
-  1. Besides Ctrl/Cmd+Shift+T (which desktop browsers keep for themselves), a second binding that browsers pass to
-     the page reopens the last closed tab, shown in the Undo close tooltip; an e2e test uses it.
-  2. Tabs reorder by touch drag without scrolling the page (touch-action set; a Playwright test with hasTouch).
+  1. Besides Ctrl/Cmd+Shift+T, a second binding that Chrome, Firefox and Safari pass to the page (for example Alt+Shift+T; check each browser's documented reserved shortcuts and cite them in the commit) reopens the last closed tab; the Undo close tooltip names both bindings; an e2e test uses the second binding in 3 browsers.
+  2. Tabs reorder by touch drag without scrolling the page (touch-action set on the tab strip; a Playwright test with hasTouch in chromium and webkit drags a tab and checks the order and window.scrollY unchanged).
+- Notes: sharpened in sprint 261213-plain-comet. Tabs live in packages/ui-studio/src/tabs/EditorTabs.tsx; reopen uses the per-song ClosedTabs store in App (B-112).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
@@ -210,10 +216,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-104 Show polymeter in the step grid and piano roll  `P3`
 - Added: 2026-12-12 · source: B-022 and B-023 workers
 - Done when:
-  1. Lanes with different step counts (for example bd*4 and hh*8) show on the least common multiple of their steps,
-     with longer cells for the coarser lane, instead of opening read-only (vitest round trip on 10 polymeter patterns).
-  2. The 32-step cap of the roll is lifted or justified in docs/design.md, and a 64-step pattern stays usable (e2e
-     with horizontal scrolling).
+  1. Lanes with different step counts (for example `bd*4, hh*8` and `bd(3,8), hh*6`) show in the step grid and piano roll on the least common multiple of their steps, with longer cells for the coarser lane, instead of opening read-only; editing a cell writes one B-048 op that keeps each lane's own step count (vitest round trip on 10 polymeter patterns: tree -> view -> tree gives the same events over 4 cycles).
+  2. ROLL_MAX_STEPS (packages/core/src/pianoroll.ts:13, now 32) is raised to 64 or the limit is justified in docs/design.md; a 64-step pattern stays usable with horizontal scrolling and the playhead in view (Playwright in 3 browsers).
+  3. Axe reports zero violations on a polymeter grid and roll; the existing grid and roll e2e specs pass.
+- Notes: sharpened in sprint 261213-plain-comet. An LCM above the view's limit stays read-only with a one-line reason naming the limit (B-166 tracks wrong reasons). Brand colours as in docs/design.md.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-136 Edit a `?` on a whole row or group in the grid and roll  `P3`
