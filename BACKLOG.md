@@ -12,6 +12,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-202 Stop the old song when the song changes while Play is starting  `P2`
+- Added: 2026-12-13 · source: B-192 review (261213-wise-reed, claude-sonnet-5-5)
+- Done when:
+  1. Switching song between pressing Play and the audio start means the old song never starts (today the LivePanel song-switch effect stops only `if (t.playing)`, so the old pattern starts anyway); a vitest or Playwright case presses Play under a held addModule (the play-edit-race.pw.ts method), switches song, releases, and asserts nothing plays.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-calm-summit · attempt: 1
+
+### B-204 Keep playback when New arrangement opens a tab  `P2`
+- Added: 2026-12-13 · source: B-194 worker 261213-mild-ocean (the live.edit swaps the playing pattern to the new, silent arrangement)
+- Done when:
+  1. With a pattern playing, pressing New arrangement opens the new tab and the old pattern keeps sounding until Play or Stop (playedEvents unchanged), Playwright in 3 browsers. Lead call (R24): opening a tab never changes what plays, as with any tab switch.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-rapid-swan · attempt: 1
+
 ### B-208 Keep e2e runs silent on the Mac's speakers  `P1`
 - Added: 2026-12-13 · source: Steff via orchestrator 261212-aware-canyon (10:58: random sounds on her Mac while sprint 19 ran full e2e suites)
 - Done when:
@@ -28,6 +42,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. Screenshots of every screen and canvas view in light, dark and stage at 1280x720, 1440x900 and 1920x1080, taken with muted chromium from a cold load (cleared storage), are in the sprint lead's data folder with an index.
   3. A findings list (Nielsen's 10 heuristics plus a cognitive walkthrough of every demo step) where each finding names the screen, the screenshot, the heuristic, severity 0-4, and a proposed Done-when line; every visible match of /placeholder|not built yet|B-\d{3}|TODO|lorem/i and every console or page error on the demo path is listed.
 - Notes: the lead turns the findings into items. docs/design/*.png is old; judge the running studio only.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-ivory-oak · attempt: 1
 
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
@@ -343,20 +359,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. The e2e dev server's cacheDir is per STUDIO_PORT, and two parallel full runs show no optimise-deps reload in either log.
 
-### B-202 Stop the old song when the song changes while Play is starting  `P3`
-- Added: 2026-12-13 · source: B-192 review (261213-wise-reed, claude-sonnet-5-5)
-- Done when:
-  1. Switching song between pressing Play and the audio start means the old song never starts (today the LivePanel song-switch effect stops only `if (t.playing)`, so the old pattern starts anyway); a vitest or Playwright case presses Play under a held addModule (the play-edit-race.pw.ts method), switches song, releases, and asserts nothing plays.
-
 ### B-203 Let Play try again after the audio failed to start once  `P4`
 - Added: 2026-12-13 · source: B-192 review (261213-wise-reed)
 - Done when:
   1. After one rejected audio start (addModule rejects), a later Play starts the audio when addModule succeeds (transport start() caches the rejected `ready` promise today); vitest.
-
-### B-204 Keep playback when New arrangement opens a tab  `P3`
-- Added: 2026-12-13 · source: B-194 worker 261213-mild-ocean (the live.edit swaps the playing pattern to the new, silent arrangement)
-- Done when:
-  1. With a pattern playing, pressing New arrangement opens the new tab and the old pattern keeps sounding until Play or Stop (playedEvents unchanged), Playwright in 3 browsers. Lead call (R24): opening a tab never changes what plays, as with any tab switch.
 
 ### B-205 Keep a playing arrangement when a grid, roll or mixer edit lands in one of its clip tabs  `P3`
 - Added: 2026-12-13 · source: B-193 worker 261213-deft-wolf (live.onEdit plays the shown tab node, replacing the arrangement)
