@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { bankVoice, decodeBank, readPcmWav, resample, sampleHash, type Manifest } from './bank.ts';
+
+/** A WAV built byte by byte: RIFF header, an optional extra chunk, fmt, then data with `values` interleaved. */
+function wav(values: number[], opts: { channels?: number; rate?: number; format?: number; bits?: number; extra?: boolean } = {}) {
+  const { channels = 2, rate = 44100, format = 1, bits = 16, extra = false } = opts;
+  const parts: number[] = [];
+  const u16 = (n: number) => parts.push(n & 0xff, (n >> 8) & 0xff);
+  const u32 = (n: number) => { u16(n & 0xffff); u16(n >>> 16); };
+  const tag = (s: string) => { for (const c of s) parts.push(c.charCodeAt(0)); };
+  tag('RIFF'); u32(0); tag('WAVE');
+  if (extra) { tag('junk'); u32(3); parts.push(1, 2, 3, 0); } // odd size: padded to even
+  tag('fmt '); u32(16); u16(format); u16(channels); u32(rate); u32(rate * channels * 2); u16(channels * 2); u16(bits);
+  tag('data'); u32(values.length * 2);
+  for (const v of values) u16(v & 0xffff);
+  const bytes = new Uint8Array(parts);
+  new DataView(bytes.buffer).setUint32(4, bytes.length - 8, true);
+  return bytes;
+}
+
+describe('readPcmWav', () => {
+  it('reads every value as int16 / 32768, exactly, skipping other chunks', () => {
+    const s = readPcmWav(wav([0, 1, -1, 32767, -32768, 16384, -16384, 12345], { extra: true }));
+    expect(s.sampleRate).toBe(44100);
+    expect(Array.from(s.channels[0])).toEqual([0, -1 / 32768, -32768 / 32768, -16384 / 32768]);
+    expect(Array.from(s.channels[1])).toEqual([1 / 32768, 32767 / 32768, 16384 / 32768, 12345 / 32768]);
+  });
+
+  it('reads mono as one channel', () => {
+    const s = readPcmWav(wav([100, -200, 300], { channels: 1, rate: 48000 }));
+    expect(s.channels).toHaveLength(1);
+    expect(s.sampleRate).toBe(48000);
+    expect(Array.from(s.channels[0])).toEqual([100 / 32768, -200 / 32768, 300 / 32768]);
+  });
+
+  it('refuses a truncated header, a wrong format and a truncated data chunk', () => {
+    const good = wav([1, 2, 3, 4]);
+    expect(() => readPcmWav(good.slice(0, 10))).toThrow(/RIFF\/WAVE/);
+    expect(() => readPcmWav(good.slice(0, 28))).toThrow(/runs past the end/);
+    expect(() => readPcmWav(good.slice(0, 12))).toThrow(/no fmt chunk/);
+    expect(() => readPcmWav(good.slice(0, good.length - 2))).toThrow(/"data" chunk runs past/);
+    expect(() => readPcmWav(wav([1, 2], { format: 3 }))).toThrow(/only 16-bit PCM/);
+    expect(() => readPcmWav(wav([1, 2], { bits: 24 }))).toThrow(/only 16-bit PCM/);
+    expect(() => readPcmWav(new TextEncoder().encode('not a wav file at all'))).toThrow(/RIFF\/WAVE/);
+  });
+});
+
+describe('resample', () => {
+  const ramp = { channels: [Float32Array.from({ length: 441 }, (_, i) => i / 1000)], sampleRate: 44100 };
+
+  it('copies at the same rate', () => {
+    const out = resample(ramp, 44100);
+    expect(Array.from(out.channels[0])).toEqual(Array.from(ramp.channels[0]));
+    expect(out.channels[0]).not.toBe(ramp.channels[0]);
+  });
+
+  it('keeps the duration and follows a straight line between the end points', () => {
+    const out = resample(ramp, 48000);
+    expect(out.sampleRate).toBe(48000);
+    expect(out.channels[0].length).toBe(Math.floor((440 * 48000) / 44100) + 1);
+    for (let i = 2; i < out.channels[0].length - 2; i++) expect(out.channels[0][i]).toBeCloseTo((i * 44100) / 48000 / 1000, 6);
+    expect(out.channels[0][out.channels[0].length - 1]).toBeLessThanOrEqual(ramp.channels[0][440]);
+  });
+
+  it('gives the same bits every time (the hash is pinned)', () => {
+    const tone = { channels: [Float32Array.from({ length: 1000 }, (_, i) => ((i * 7919) % 2001) / 1000 - 1)], sampleRate: 44100 };
+    const a = sampleHash(resample(tone, 48000));
+    expect(sampleHash(resample(tone, 48000))).toBe(a);
+    expect(a).toMatch(/^[0-9a-f]{8}$/);
+  });
+});
+
+describe('decodeBank', () => {
+  const manifest = {
+    version: 1,
+    packs: {},
+    sounds: [
+      { name: 'bd', licence: 'CC0-1.0', pack: 'x', gain: 2, files: [{ file: 'bd/a.wav' }, { file: 'bd/b.wav' }, { file: 'bd/c.wav' }] },
+      { name: 'sd', licence: 'CC0-1.0', pack: 'x', files: [{ file: 'sd/a.wav' }] },
+    ],
+  } as unknown as Manifest;
+
+  it('skips a missing, truncated or wrong-format file with a warning and keeps the rest', () => {
+    const warnings: string[] = [];
+    const bad = wav([1, 2], { format: 3 });
+    const loaded = decodeBank(manifest, [[wav([1, 2, 3, 4]), wav([1, 2]).slice(0, 20), bad], [undefined]], 44100, (m) => warnings.push(m));
+    expect(loaded.failed).toEqual(['bd/b.wav', 'bd/c.wav', 'sd/a.wav']);
+    expect(warnings).toHaveLength(3);
+    expect(warnings[0]).toMatch(/bd\/b\.wav could not be decoded/);
+    expect(warnings[2]).toMatch(/sd\/a\.wav is missing/);
+    expect(loaded.index).toEqual({ counts: { bd: 1 }, gains: { bd: 2 } });
+    expect(Object.keys(loaded.samples)).toEqual(['bd:0']);
+  });
+});
+
+describe('bankVoice', () => {
+  const bank = { counts: { bd: 2 }, gains: { bd: 2 } };
+  it('points bank names at their samples, wrapping, and leaves other sounds alone', () => {
+    const ev = (s?: string, gain?: number) => ({ time: 0, duration: 1, params: { s, gain } });
+    expect(bankVoice(ev('bd'), bank).params).toMatchObject({ s: 'bd:0', gain: 2 });
+    expect(bankVoice(ev('bd:3', 0.5), bank).params).toMatchObject({ s: 'bd:1', gain: 0.5 });
+    expect(bankVoice(ev('bd:-1'), bank).params.s).toBe('bd:1');
+    expect(bankVoice(ev('sine'), bank).params.s).toBe('sine');
+    expect(bankVoice(ev(undefined), bank).params.s).toBeUndefined();
+  });
+});

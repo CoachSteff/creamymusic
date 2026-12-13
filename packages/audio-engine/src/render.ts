@@ -3,6 +3,7 @@
 // AudioWorklet Engine). Both produce the same samples.
 
 import { assertDocument, query, r, type PatternDocument } from '@creamymusic/core';
+import { bankVoice, type BankIndex } from './bank.ts';
 import { renderInBrowser } from './browser.ts';
 import { renderOffline } from './engine.ts';
 import { soundEvents } from './from-core.ts';
@@ -20,6 +21,8 @@ export type RenderSpec = {
   sampleRate?: number;
   seed?: number;
   samples?: SampleBank;
+  /** The bank `samples` came from: sound names in it play their samples ("bd" is bd:0, see bankVoice). */
+  bank?: BankIndex;
   /** Parameters every event starts from (see soundEvents). */
   defaults?: SoundParams;
   /** Set in the browser: the bundled worklet.ts module. Without it the render runs in-process (Node). */
@@ -44,7 +47,9 @@ export async function render(doc: unknown, spec: RenderSpec): Promise<RenderResu
     throw new RangeError(`sampleRate must be a whole number from 3000 to 768000, got ${sampleRate}`);
   }
   const start = performance.now();
-  const events = soundEvents(query((doc as PatternDocument).root, r(0), r(cycles)), cps, spec.defaults);
+  const { bank } = spec;
+  const sounds = soundEvents(query((doc as PatternDocument).root, r(0), r(cycles)), cps, spec.defaults);
+  const events = bank ? sounds.map((e) => bankVoice(e, bank)) : sounds;
   const opts = { sampleRate, duration: frameCount(cycles, cps, sampleRate) / sampleRate, seed: spec.seed, samples: spec.samples };
   const channels = spec.workletUrl
     ? await renderInBrowser(events, { ...opts, workletUrl: spec.workletUrl })

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import type { Manifest } from '../src/transport/samples.ts'
+import { decodeBank, sampleHash } from '../../audio-engine/src/bank.ts'
+import { DECODE_RATE, type Manifest } from '../src/transport/samples.ts'
 
 // B-013: bd, sd and hh play samples from the studio's own origin, and the studio keeps playing them offline
 // after the first load. Evidence comes from the worklet itself, through __creamDebug.worklet().
@@ -70,4 +71,17 @@ test('plays again offline after one online load, with every sample decoded and n
   for (const s of samples) expect(s).toMatch(/^200 /)
   expect(failed.filter((u) => u.includes('/samples/'))).toEqual([])
   await context.setOffline(false)
+})
+
+test('the browser decodes the bank to the same bits as Node: bd and every other sample hash alike (B-117)', async ({ page }) => {
+  const root = join(import.meta.dirname, '../public/samples')
+  const bytes = manifest.sounds.map((s) => s.files.map((f) => readFileSync(join(root, f.file))))
+  const node = decodeBank(manifest, bytes, DECODE_RATE)
+  expect(node.failed).toEqual([])
+  const expected = Object.fromEntries(Object.entries(node.samples).map(([k, s]) => [k, sampleHash(s)]))
+  await page.goto('/')
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples)).toBe('ready')
+  const hashes = await page.evaluate(() => window.__creamDebug!.sampleHashes)
+  expect(hashes['bd:0']).toBe(expected['bd:0'])
+  expect(hashes).toEqual(expected)
 })

@@ -4,9 +4,9 @@
 // bank is in (or if it fails to load), bd, sd and hh play synth stand-ins, so Play sounds at once (B-089).
 
 import type { SoundEvent, SoundParams } from '@creamymusic/audio-engine'
+import { bankVoice, type BankIndex } from '@creamymusic/audio-engine/bank'
 
-/** What the transport knows about the loaded bank: how many files each name has, and its default gain. */
-export type BankIndex = { counts: Record<string, number>; gains: Record<string, number> }
+export { sampleKey, type BankIndex } from '@creamymusic/audio-engine/bank'
 
 const DRUMS: Record<string, SoundParams> = {
   bd: { s: 'sine', note: 36, gain: 1, attack: 0.001, decay: 0.3, sustain: 0, release: 0.02 },
@@ -15,9 +15,6 @@ const DRUMS: Record<string, SoundParams> = {
 }
 
 const NOTE: SoundParams = { s: 'triangle', gain: 0.4, attack: 0.005, decay: 0.2, sustain: 0.5, release: 0.1 }
-
-/** The engine's key for file `index` of `name`. */
-export const sampleKey = (name: string, index: number) => `${name}:${index}`
 
 export function voice(event: SoundEvent, bank: BankIndex): SoundEvent {
   const s = event.params.s
@@ -33,10 +30,7 @@ export function voice(event: SoundEvent, bank: BankIndex): SoundEvent {
     const set = Object.fromEntries(Object.entries(event.params).filter(([, v]) => v !== undefined))
     return { ...event, params: { ...drum, ...set, s: drum.s } }
   }
-  const n = colon < 0 ? 0 : Math.floor(Number(s.slice(colon + 1))) || 0
-  const params: SoundParams = { ...event.params, s: sampleKey(name, ((n % count) + count) % count) }
-  if (params.gain === undefined && bank.gains[name] !== undefined) params.gain = bank.gains[name]
-  return { ...event, params }
+  return bankVoice(event, bank)
 }
 
 /** The synth voices the keyboard offers (B-078), the pattern's note voice first. */

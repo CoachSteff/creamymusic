@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { tools as brainTools, runTool, type AgentTool, type StudioHost, type ToolResult } from '@creamymusic/agent-brain';
-import { DEFAULT_CPS, encodeWav, render, type RenderResult } from '@creamymusic/audio-engine';
+import { DEFAULT_CPS, encodeWav, render, type LoadedBank, type RenderResult } from '@creamymusic/audio-engine';
 import { makeDocument, type PatternDocument } from '@creamymusic/core';
 
 export const MODERN_VERSIONS = ['2026-07-28'];
@@ -25,9 +25,12 @@ export class HeadlessHost implements StudioHost {
   /** The last render, so the render tool can write it to a WAV without rendering twice. */
   last?: RenderResult;
   readonly cps: number;
-  constructor(doc: PatternDocument = makeDocument({ id: 'root', type: 'silence' }), cps = DEFAULT_CPS) {
+  /** The sample bank, decoded at audio-engine's default render rate; without it drum names render silent. */
+  readonly bank: LoadedBank | undefined;
+  constructor(doc: PatternDocument = makeDocument({ id: 'root', type: 'silence' }), cps = DEFAULT_CPS, bank?: LoadedBank) {
     this.doc = doc;
     this.cps = cps;
+    this.bank = bank;
   }
   getDocument() { return this.doc; }
   setDocument(doc: PatternDocument) { this.doc = doc; }
@@ -35,10 +38,11 @@ export class HeadlessHost implements StudioHost {
   stop(): never { throw new Error(NO_STUDIO); }
   getTempo() { return this.cps; }
   setTempo(): never { throw new Error(NO_STUDIO); }
-  // Node has no sample bank: drum names render silent, so say so instead of listing nothing.
-  listSamples() { return []; }
+  listSamples() {
+    return Object.entries(this.bank?.index.counts ?? {}).map(([name, variants]) => ({ name, variants }));
+  }
   async render(doc: PatternDocument, spec: { cycles: number; cps: number }) {
-    this.last = await render(doc, spec);
+    this.last = await render(doc, { ...spec, samples: this.bank?.samples, bank: this.bank?.index });
     return this.last;
   }
 }
@@ -55,12 +59,14 @@ export function mcpTools(): AgentTool[] {
     if (t.name === 'list_samples') {
       return {
         ...t,
-        async run() {
+        async run(input, host) {
+          const samples = await host.listSamples();
+          if (samples.length) return t.run(input, host);
           return {
             isError: false,
             content: JSON.stringify({
               samples: [],
-              note: 'No sample bank is loaded headlessly, so drum names (bd, hh, ...) render silent. Use note names such as "c3" or "e4".',
+              note: 'No sample bank is loaded, so drum names (bd, hh, ...) render silent. Use note names such as "c3" or "e4".',
             }),
           };
         },
