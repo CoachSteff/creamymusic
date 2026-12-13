@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 155
+next_id: 156
 last_groomed: 2026-12-12
 ---
 
@@ -383,6 +383,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-141 worker 261213-azure-boulder (soundingHighlight closes over LivePanel's playingCode and transport refs; stored EditorStates would read a dead panel's refs if LivePanel ever remounted, the B-139 failure class)
 - Done when:
   1. The highlight extension finds its sources per view (a WeakMap or module source, as CodeEditor's handlers since B-139), and a vitest that remounts LivePanel with a kept EditorState shows the highlight still follows the new panel's transport.
+
+### B-155 Settle the offline status when the service worker never becomes ready  `P4`
+- Added: 2026-12-13 · source: B-142 worker 261213-azure-ember (ui-studio/src/offline.ts:25 awaits `navigator.serviceWorker.ready`, which never settles when registration silently does nothing, as under Playwright's serviceWorkers 'block'; `__creamOffline.state` then stays 'pending' forever)
+- Done when:
+  1. If the worker is not ready within a named bound, `__creamOffline.state` becomes 'unsupported' or 'failed' (the hand-back says which and why), with a vitest using fake timers; a ready worker still ends 'ready' (samples.pw.ts passes in 3 browsers).
 
 ## Open
 
