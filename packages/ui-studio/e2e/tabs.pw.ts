@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-018: editor tabs that survive a reload, each with its own undo history.
 
@@ -15,9 +16,9 @@ async function replaceCode(page: Page, code: string) {
 }
 
 async function fresh(page: Page) {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => localStorage.clear())
-  await page.reload()
+  await reloadStudio(page)
   await expect(tab(page, 'Tab 1')).toHaveAttribute('aria-selected', 'true')
 }
 
@@ -45,7 +46,7 @@ test('three tabs come back after a reload with names, code and the active tab', 
   await expect(tablist(page).getByRole('tab', { name: 'Nope' })).toHaveCount(0)
 
   await tab(page, 'Bass').click()
-  await page.reload()
+  await reloadStudio(page)
 
   await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Bass', 'Tab 3'])
   await expect(tab(page, 'Bass')).toHaveAttribute('aria-selected', 'true')
@@ -163,9 +164,9 @@ const seed = (page: Page, active: string, names: string[]) =>
   )
 
 async function seeded(page: Page, active: string, names: string[]) {
-  await page.goto('/')
+  await openStudio(page)
   await seed(page, active, names)
-  await page.reload()
+  await reloadStudio(page)
   await expect(tablist(page).getByRole('tab')).toHaveText(names)
 }
 
@@ -205,7 +206,7 @@ test('closing the active tab activates its right neighbour, or the left one when
   await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1'])
   await expect(tab(page, 'Tab 1')).toBeFocused()
 
-  await page.reload()
+  await reloadStudio(page)
   await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1'])
 })
 
@@ -278,7 +279,7 @@ test('tabs reorder by drag and drop, and the order survives a reload', async ({ 
   await expect(tablist(page).getByRole('tab')).toHaveText(['C', 'B', 'A'])
   await tab(page, 'B').click()
 
-  await page.reload()
+  await reloadStudio(page)
   await expect(tablist(page).getByRole('tab')).toHaveText(['C', 'B', 'A'])
   await expect(tab(page, 'B')).toHaveAttribute('aria-selected', 'true')
   await expect.poll(() => text(page)).toBe('"B"')
@@ -314,14 +315,14 @@ test('Alt+Shift+Arrow moves the focused tab, and the order, names and active tab
   await page.keyboard.type('Drums')
   await page.keyboard.press('Enter')
 
-  await page.reload()
+  await reloadStudio(page)
   await expect(tablist(page).getByRole('tab')).toHaveText(['Drums', 'B', 'A'])
   await expect(tab(page, 'Drums')).toHaveAttribute('aria-selected', 'true')
   await expect.poll(() => text(page)).toBe('"C"')
 })
 
 test('closing a tab that is not playing does not stop playback', async ({ page }) => {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => {
     localStorage.clear()
     localStorage.setItem(
@@ -329,7 +330,7 @@ test('closing a tab that is not playing does not stop playback', async ({ page }
       JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Beat', code: '"bd hh sd hh"' }, { id: 't2', name: 'Idle', code: '"c3"' }] }),
     )
   })
-  await page.reload()
+  await reloadStudio(page)
   await editor(page).click()
   await page.keyboard.press('Control+Enter')
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.playing)).toBe(true)

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio, reloadStudio } from './studio-page.ts'
 import { CSP_DIST } from './build-for-csp.ts'
 
 // B-102: an agent run drives the studio through agent-brain's StudioHost. The model's replies are recorded
@@ -21,12 +22,12 @@ function offsite(page: Page, origin: string) {
 }
 
 async function open(page: Page, code: string) {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate((c) => {
     localStorage.clear()
     localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: c }] }))
   }, code)
-  await page.reload()
+  await reloadStudio(page)
   await expect(page.locator('.cm-content')).toHaveText(code)
 }
 

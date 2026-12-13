@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio } from './studio-page.ts'
 
 // B-008: type mini-notation, Ctrl+Enter plays it, Ctrl+. stops it. Counts come from window.__creamDebug.
 
@@ -15,7 +16,7 @@ async function typeCode(page: Page, code: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await openStudio(page)
 })
 
 test('Ctrl+Enter plays the code and Ctrl+. stops it', async ({ page }) => {

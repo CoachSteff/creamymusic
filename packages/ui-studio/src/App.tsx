@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { EditorState } from '@codemirror/state'
 import { createPlatform, type Platform } from '@creamymusic/platform'
 import { Capabilities } from './Capabilities.tsx'
@@ -38,6 +38,13 @@ export function App({ platform = defaultPlatform(), editor }: { platform?: Platf
   useLayoutEffect(() => {
     if (lib !== loaded) saveLibrary(storage(), lib)
   }, [lib, loaded])
+
+  // The studio has made its first commit and run its mount effects: e2e tests wait for this before touching the
+  // debug hook (B-116). A passive effect, not a layout one: the code editor and the hook's test extras (agentEdit,
+  // gridOps, runAgent) are set up in children's passive effects, and those run before their parent's.
+  useEffect(() => {
+    if (window.__creamDebug) window.__creamDebug.mounted = true
+  }, [])
 
   // Every song's EditorStates by tab id, for as long as the page is open, so undo survives switching songs.
   const states = useRef(new Map<string, Map<string, EditorState>>())

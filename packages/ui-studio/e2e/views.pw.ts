@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-076: the canvas view control. One main view per song, chosen with a radio group or Cmd/Ctrl+1..9.
 
@@ -9,12 +10,12 @@ const library = (page: Page) => page.evaluate(() => localStorage.getItem('creamy
 const LABELS = ['Code', 'Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard']
 
 async function fresh(page: Page, code = '"bd ~ sd ~, hh*4"') {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate((c) => {
     localStorage.clear()
     localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: c }] }))
   }, code)
-  await page.reload()
+  await reloadStudio(page)
   await expect(radio(page, 'Code')).toHaveAttribute('aria-checked', 'true')
 }
 
@@ -107,12 +108,12 @@ test('3. the active view is kept per song and survives a reload', async ({ page 
 
   await page.getByRole('treeitem', { name: 'Song 1', exact: true }).click()
   await expect(radio(page, 'Piano roll')).toHaveAttribute('aria-checked', 'true')
-  await page.reload()
+  await reloadStudio(page)
   await expect(radio(page, 'Piano roll')).toHaveAttribute('aria-checked', 'true')
   await expect(canvas(page).getByRole('heading', { name: 'Piano roll' })).toBeVisible()
   await page.getByRole('treeitem', { name: 'Song 2', exact: true }).click()
   await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
-  await page.reload()
+  await reloadStudio(page)
   await expect(radio(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true')
 })
 
