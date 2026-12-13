@@ -25,16 +25,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-ready-coral-2 · attempt: 1
 
-### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
-- Done when:
-  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
-  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
-  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
-  4. Playwright in 3 browsers, axe 0 violations.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-slim-swamp · attempt: 1
-
 ### B-214 Scale the canvas views for the demo screen  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
 - Done when:
@@ -634,6 +624,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
+- Done when:
+  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
+  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
+  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
+  4. Playwright in 3 browsers, axe 0 violations.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: plain-words.pw.ts: arp and roll empty states lead with Add an arpeggiator / Try a melody (first child, aria-describedby), syntax last, the buttons write through existing ops (keep: true); keys.pw.ts plus labels.test.ts: plain instrument names, no 'root' or '·' in labels, roots in the tooltip; a new tab focuses the editor with a CodeMirror placeholder that is not saved (doc and stored code ''); lead run on main f64d464 of axe, plain-words, starter, tabs, views, keys specs 345 passed / 0 failed in 3 browsers; worker full 3-browser 912/2 (polymeter B-225 and keys-midi-restart, both pass alone), unit 1309, typecheck 0, licences 0 failing, design 272/0; lead viewed the roll empty state on main at 1800x1040; axe.pw.ts merge conflict resolved by the lead (both case lists); lead review only · commit 492ba64, merge f64d464
+
 ### B-210 Remove the unfinished tells from the studio  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
 - Done when:
