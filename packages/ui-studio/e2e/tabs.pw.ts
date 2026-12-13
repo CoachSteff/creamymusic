@@ -119,9 +119,11 @@ test('the tab strip works from the keyboard', async ({ page }) => {
   await page.getByRole('button', { name: 'New tab' }).click()
   await tab(page, 'Tab 1').click()
 
-  // Tab from the Stop button passes the tempo field and knob (B-109), then lands on the active tab, the only
-  // tab in the tab order.
+  // Tab from the Stop button passes the transport status (B-182), the tempo field and knob (B-109), then lands on
+  // the active tab, the only tab in the tab order.
   await page.getByRole('button', { name: 'Stop' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByTestId('transport-status')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('spinbutton', { name: 'BPM' })).toBeFocused()
   await page.keyboard.press('Tab')
@@ -226,7 +228,7 @@ test('a closed tab comes back at its place with its code and its undo history', 
   await expect(tablist(page).getByRole('tab')).toHaveText(['A', 'C'])
   const undo = page.getByRole('button', { name: 'Undo close' })
   await expect(undo).toBeVisible()
-  await expect(page.getByRole('status')).toHaveText('Closed B')
+  await expect(page.locator('[role="status"]:not([data-testid="transport-status"])')).toHaveText('Closed B')
   // Still there 10 s later.
   await page.clock.fastForward(10_000)
   await expect(undo).toBeVisible()
@@ -299,7 +301,7 @@ test('Alt+Shift+Arrow moves the focused tab, and the order, names and active tab
   await page.keyboard.press('Alt+Shift+ArrowRight')
   await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'A', 'C'])
   await expect(tab(page, 'A')).toBeFocused()
-  await expect(page.getByRole('status')).toHaveText('A moved to position 2 of 3')
+  await expect(page.locator('[role="status"]:not([data-testid="transport-status"])')).toHaveText('A moved to position 2 of 3')
   await page.keyboard.press('Alt+Shift+ArrowRight')
   await page.keyboard.press('Alt+Shift+ArrowRight')
   await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'C', 'A'])
@@ -428,7 +430,7 @@ test.describe('by touch', () => {
     }
 
     await expect(tablist(page).getByRole('tab')).toHaveText(['B', 'C', 'A'])
-    await expect(page.getByRole('status')).toHaveText('A moved to position 3 of 3')
+    await expect(page.locator('[role="status"]:not([data-testid="transport-status"])')).toHaveText('A moved to position 3 of 3')
     expect(await scrolled()).toEqual(before)
   })
 })
