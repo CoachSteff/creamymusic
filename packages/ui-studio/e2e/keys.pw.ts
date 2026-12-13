@@ -159,11 +159,17 @@ test('the notes the pattern sounds light up, on audible time', async ({ page }) 
   await page.evaluate(() => {
     const w = window as unknown as { samples: Sample[]; stopSampling: () => void }
     w.samples = []
-    const id = setInterval(() => {
+    // Sampled once per animation frame, after the panel's own frame callback (registered earlier), so each sample
+    // pairs the keys the panel just painted with the audible time of that frame. A 25 ms timer could fire between
+    // frames and pair a fresh clock with the previous frame's paint, which under machine load is far behind (B-100).
+    let id = 0
+    const sample = () => {
       const lit = [...document.querySelectorAll('[data-testid="keys-panel"] [data-sounding]')].map((e) => e.getAttribute('aria-label')).join('|')
       w.samples.push({ t: window.__creamDebug!.audibleTime(), lit })
-    }, 25)
-    w.stopSampling = () => clearInterval(id)
+      id = requestAnimationFrame(sample)
+    }
+    id = requestAnimationFrame(sample)
+    w.stopSampling = () => cancelAnimationFrame(id)
   })
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.marks().length)).toBeGreaterThan(0)
@@ -178,7 +184,7 @@ test('the notes the pattern sounds light up, on audible time', async ({ page }) 
   await expect(panel(page).locator('[data-sounding]')).toHaveCount(0)
 
   // Over two cycles: c3 for the first half of each, e3 for the third quarter, g3 for the last; nothing before it
-  // starts. A sample within 30 ms of an edge (a rAF frame plus the sampling interval) may show either side.
+  // starts. A sample within 30 ms of an edge may show either side.
   const TOLERANCE = 0.03
   const seen: Record<string, number> = {}
   for (const s of samples.filter((s) => s.t < t0 + 2)) {
