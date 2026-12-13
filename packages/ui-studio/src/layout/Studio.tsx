@@ -283,6 +283,8 @@ function Panel({
 
 function ThemeControl() {
   const [theme, setTheme] = useState<Theme>(() => currentTheme(document.documentElement))
+  // index.html sets the theme's class before first paint; this adds the package's data-theme to match (B-248).
+  useEffect(() => applyTheme(document.documentElement, currentTheme(document.documentElement)), [])
   function choose(t: Theme) {
     applyTheme(document.documentElement, t)
     try {

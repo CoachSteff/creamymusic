@@ -14,6 +14,9 @@ export function currentTheme(root: Element): Theme {
   return themes.find((t) => root.classList.contains(`theme-${t}`)) ?? 'light'
 }
 
+// B-248: the design-system package keys its dark values (the menu shadow) on data-theme, so <html> carries it too;
+// stage is a dark theme.
 export function applyTheme(root: Element, theme: Theme): void {
   for (const t of themes) root.classList.toggle(`theme-${t}`, t === theme)
+  root.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark')
 }

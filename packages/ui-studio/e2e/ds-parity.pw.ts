@@ -66,9 +66,14 @@ const styleOf = (page: Page, selector: string) =>
     return Object.fromEntries(props.map((p) => [p, s.getPropertyValue(p)]))
   }, [...PROPS])
 
-/** Border colours count only on a side that has a border. */
+/**
+ * Border colours count only on a side that has a border. The self-hosted fonts register as "Inter Variable" and
+ * "Fraunces Variable" (@fontsource-variable), the names the studio puts in front of the package's stacks; the
+ * templates load the same files here under the package's names, so that one leading name is not a difference.
+ */
 function compare(t: Record<string, string>, s: Record<string, string>) {
   const out: string[] = []
+  s = { ...s, 'font-family': s['font-family']!.replace(/^"?(Inter|Fraunces) Variable"?, /, '') }
   for (const p of PROPS) {
     const side = p.match(/^border-(top|right|bottom|left)-color$/)?.[1]
     if (side && t[`border-${side}-width`] === '0px' && s[`border-${side}-width`] === '0px') continue

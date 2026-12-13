@@ -381,6 +381,12 @@ Exceptions, each with its reason:
 5. **The library tree** indents a song under its project with a margin (the package has no tree), and the column's
    title keeps the body's leading: at the package's heading leading Fraunces' descenders are cut.
 6. **The tempo field** is 5rem wide; the package's `.input` fills its row.
+7. **The font's name.** The self-hosted fonts register as "Inter Variable" and "Fraunces Variable"
+   (`@fontsource-variable`), and the studio puts those names in front of the package's stacks (B-248 part A); the
+   templates load the same files under the package's names. The spec drops that one leading name before comparing.
+
+`<html>` also carries the package's `data-theme` (`light`, or `dark` for dark and stage), set with the theme's class
+(`src/layout/theme.ts`), because the package keys its dark menu and dialog shadow on it.
 
 Not yet followed, though the package has a rule, because they change the screen's structure the evening before the
 demo (each stays in the list above): the canvas is still a card in an 8 px padded view (the package's view is the
