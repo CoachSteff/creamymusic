@@ -57,6 +57,18 @@ describe('loading the library', () => {
     expect(lib).toEqual({ active: 's1', seq: 2, projects: [{ id: 'p1', name: 'Untitled project', songs: [{ id: 's1', name: 'One', cps: 0.5, tabs: tabs('"bd"') }] }] })
   })
 
+  it('opens a song stored with an out-of-range tempo at the default tempo (B-129)', () => {
+    // Hand-written JSON, as found in localStorage: 1e999 parses to Infinity.
+    for (const cps of ['0', '0.049999999', '4.000000001', '5e-324', '1e308', '1e999', '-0.5', '"1"', 'null']) {
+      const raw = `{"active":"s1","seq":2,"projects":[{"id":"p1","name":"A","songs":[{"id":"s1","name":"B","cps":${cps},"tabs":${JSON.stringify(tabs('"x"'))}}]}]}`
+      expect(activeSong(loadLibrary(memory({ [LIBRARY_KEY]: raw }), '"bd"')).cps).toBe(0.5)
+    }
+    for (const cps of [0.05, 4]) {
+      const raw = { active: 's1', seq: 2, projects: [{ id: 'p1', name: 'A', songs: [{ id: 's1', name: 'B', cps, tabs: tabs('"x"') }] }] }
+      expect(activeSong(loadLibrary(memory({ [LIBRARY_KEY]: JSON.stringify(raw) }), '"bd"')).cps).toBe(cps)
+    }
+  })
+
   it('round-trips through storage, and the library key wins over the old tabs', () => {
     const store = memory({ [TABS_KEY]: JSON.stringify(tabs('"old"')) })
     let lib = createProject(loadLibrary(store, '')).lib

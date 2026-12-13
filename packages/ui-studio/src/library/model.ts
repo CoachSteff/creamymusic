@@ -2,6 +2,7 @@
 // Kept in localStorage under its own key. Undo histories are not stored; they live in memory per song tab.
 // On a first load without a library, the tabs of B-018 (`creamymusic.tabs.v1`) become the first song.
 
+import { isValidCps } from '@creamymusic/core'
 import { loadTabs, type TabsState } from '../tabs/model.ts'
 
 export const LIBRARY_KEY = 'creamymusic.library.v1'
@@ -65,7 +66,7 @@ export function loadLibrary(store: Store | undefined, fallbackCode: string): Lib
       if (!s || typeof s !== 'object') continue
       const song = s as Partial<Song>
       if (!fresh(song.id)) continue
-      const cps = typeof song.cps === 'number' && Number.isFinite(song.cps) && song.cps > 0 ? song.cps : DEFAULT_CPS
+      const cps = isValidCps(song.cps) ? song.cps : DEFAULT_CPS
       const view = typeof song.view === 'string' && song.view ? { view: song.view } : {}
       kept.push({ id: song.id, name: label(song.name, 'Untitled song'), cps, tabs: readTabs(song.tabs, fallbackCode), ...view })
     }
