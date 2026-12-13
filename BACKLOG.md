@@ -44,17 +44,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-steady-swan · worker: 261213-azure-boulder · attempt: 1
 
-### B-143 Sample in step with the app's paint in every e2e spec that times the DOM  `P3`
-- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (keys and highlight flaked because a 25 ms setInterval paired a fresh audibleTime with the previous frame's paint; 12 setInterval calls remain in e2e/) and B-132 worker 261213-slim-maple (Firefox stalls short main-thread tasks for 40-200 ms at load 100+)
-- Done when:
-  1. Every e2e spec that compares DOM state with audio time samples inside a requestAnimationFrame callback registered after the app's own, as keys.pw.ts and highlight.pw.ts do since B-100. No tolerance is widened and no retry or timeout is raised (`git diff main -- packages/ui-studio/e2e` shows it).
-  2. The hand-back lists every remaining `setInterval`, `waitForTimeout` and `expect.poll` in packages/ui-studio/e2e (`grep -rn` output pasted) with one line each on why it does not pair audio time with a painted frame.
-  3. Each changed spec passes `--repeat-each=20` in chromium, firefox and webkit with load average 100 or more at the start of the run (uptime line and pass counts in the hand-back).
-- Notes: sharpened in sprint 261213-steady-swan. The 12 setInterval calls (views, grid, roll, agent) count `playing` flips, a transport flag, not paint; judge each, do not convert them blindly. Look also for specs that read audibleTime or `__creamDebug` timing beside a DOM read (arp, grid, roll, mounted use rAF already). Model: keys.pw.ts and highlight.pw.ts. Load burners: own `yes` pids only, stop exactly those.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-witty-obsidian · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -576,6 +565,17 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-143 Sample in step with the app's paint in every e2e spec that times the DOM  `P3`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (keys and highlight flaked because a 25 ms setInterval paired a fresh audibleTime with the previous frame's paint; 12 setInterval calls remain in e2e/) and B-132 worker 261213-slim-maple (Firefox stalls short main-thread tasks for 40-200 ms at load 100+)
+- Done when:
+  1. Every e2e spec that compares DOM state with audio time samples inside a requestAnimationFrame callback registered after the app's own, as keys.pw.ts and highlight.pw.ts do since B-100. No tolerance is widened and no retry or timeout is raised (`git diff main -- packages/ui-studio/e2e` shows it).
+  2. The hand-back lists every remaining `setInterval`, `waitForTimeout` and `expect.poll` in packages/ui-studio/e2e (`grep -rn` output pasted) with one line each on why it does not pair audio time with a painted frame.
+  3. Each changed spec passes `--repeat-each=20` in chromium, firefox and webkit with load average 100 or more at the start of the run (uptime line and pass counts in the hand-back).
+- Notes: sharpened in sprint 261213-steady-swan. The 12 setInterval calls (views, grid, roll, agent) count `playing` flips, a transport flag, not paint; judge each, do not convert them blindly. Look also for specs that read audibleTime or `__creamDebug` timing beside a DOM read (arp, grid, roll, mounted use rAF already). Model: keys.pw.ts and highlight.pw.ts. Load burners: own `yes` pids only, stop exactly those.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: audit, no code change needed (`git diff main -- packages/ui-studio/e2e` empty on b143): only keys.pw.ts:225 and highlight.pw.ts:49 pair a DOM read with audio time and both already sample in rAF after the app's paint (B-100); lead spot-checked live, tempo, tempo-change, views (audio time vs scheduler data only). Inventory of all 143 setInterval/waitForTimeout/expect.poll lines with reasons: lead session data b143-inventory.txt; the 4 setInterval calls count `playing` flips. Load: both rAF tests --repeat-each=20 x 3 browsers = 120/120 at load 139 to 224. Gemini 3.1 Pro (read-only audit of every spec): PASS, 0 findings · no commit
+
 ### B-147 Refuse to send to an unplugged MIDI output  `P3`
 - Added: 2026-12-13 · source: B-138 worker 261213-wise-diamond and gemini probe of B-138 (confirmed: platform/src/web.ts `send` looks the id up in `access.outputs` without the `present` filter, so a port that is unplugged but still in Chromium's map is sent to)
 - Done when:
