@@ -13,6 +13,12 @@ export interface Tab {
 export interface TabsState {
   active: string
   tabs: Tab[]
+  /**
+   * The number of the next new tab id (B-035): every id `t<n>` with n below it has been given out, so an id is never
+   * used again in the song, not even after its tab is closed and the page reloads. A clip names its tab by id, so a
+   * new tab must never take over a closed one's clips. Left out by older saves; read from the ids then.
+   */
+  seq?: number
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>
@@ -38,8 +44,17 @@ export function loadTabs(store: Store | undefined, fallbackCode: string): TabsSt
   const unique = tabs.filter((t, i) => tabs.findIndex((u) => u.id === t.id) === i)
   if (unique.length === 0) return defaultTabs(fallbackCode)
   const active = unique.some((t) => t.id === r?.active) ? (r!.active as string) : unique[0].id
-  return { active, tabs: unique.map(({ id, name, code }) => ({ id, name: name.trim() || 'Untitled', code })) }
+  const seq = Number.isSafeInteger(r?.seq) && (r!.seq as number) > 0 ? { seq: r!.seq as number } : {}
+  return { active, tabs: unique.map(({ id, name, code }) => ({ id, name: name.trim() || 'Untitled', code })), ...seq }
 }
+
+const idNumber = (id: string) => {
+  const m = /^t(\d+)$/.exec(id)
+  return m ? Number(m[1]) : 0
+}
+
+/** The number of the next new tab id: past `seq` and every id in use (an older save has no seq). */
+export const nextSeq = (state: TabsState) => Math.max(state.seq ?? 1, state.tabs.length + 1, ...state.tabs.map((t) => idNumber(t.id) + 1))
 
 export function saveTabs(store: Store | undefined, state: TabsState): void {
   try {
@@ -49,32 +64,42 @@ export function saveTabs(store: Store | undefined, state: TabsState): void {
   }
 }
 
-/** A tab named "Tab N" with the smallest N not in use, and an id not in use. */
+/** A tab named "Tab N" with the smallest N not in use, and an id never given out in this song (see seq). */
 export function newTab(state: TabsState, code = ''): Tab {
   const names = new Set(state.tabs.map((t) => t.name))
   const ids = new Set(state.tabs.map((t) => t.id))
   let n = 1
   while (names.has(`Tab ${n}`)) n++
-  let i = state.tabs.length + 1
+  let i = nextSeq(state)
   while (ids.has(`t${i}`)) i++
   return { id: `t${i}`, name: `Tab ${n}`, code }
 }
 
-/** Closes a tab. The active tab hands over to its right neighbour, or the left one when it was last. */
+/** `state` with `tab` (made by newTab) added at the end, its id counted as given out. */
+export const addTab = (state: TabsState, tab: Tab): TabsState =>
+  ({ ...state, tabs: [...state.tabs, tab], seq: Math.max(nextSeq(state), idNumber(tab.id) + 1) })
+
+/**
+ * Closes a tab. The active tab hands over to its right neighbour, or the left one when it was last. The closed id
+ * stays given out (seq), so no new tab takes it and the closed tab can come back with it.
+ */
 export function closeTab(state: TabsState, id: string): { state: TabsState; index: number } | undefined {
   const index = state.tabs.findIndex((t) => t.id === id)
   if (index < 0 || state.tabs.length < 2) return undefined
   const tabs = state.tabs.filter((t) => t.id !== id)
   const active = state.active === id ? tabs[Math.min(index, tabs.length - 1)].id : state.active
-  return { state: { active, tabs }, index }
+  return { state: { active, tabs, seq: nextSeq(state) }, index }
 }
 
-/** Puts a closed tab back at its old position (or the end, if the strip got shorter) and makes it active. */
+/**
+ * Puts a closed tab back at its old position (or the end, if the strip got shorter) and makes it active, with its
+ * own id, so the clips that name it play it again. Only an id taken meanwhile (an older save) gets a new one.
+ */
 export function reopenTab(state: TabsState, tab: Tab, index: number): TabsState {
   const free = state.tabs.some((t) => t.id === tab.id) ? newTab(state).id : tab.id
   const tabs = [...state.tabs]
   tabs.splice(Math.min(Math.max(index, 0), tabs.length), 0, { ...tab, id: free })
-  return { active: free, tabs }
+  return { active: free, tabs, seq: Math.max(nextSeq(state), idNumber(free) + 1) }
 }
 
 /** Moves a tab to position `to`, clamped to the strip. */

@@ -2,7 +2,7 @@
 // `lookahead` seconds past the clock, and hands the events on with their start times on the same clock.
 // Cycle positions are exact Rationals at millisecond-of-cycle resolution, so slices abut without gaps.
 
-import { isValidCps, onsets, query, r, trackIndex, type PatternNode, type Rational } from '@creamymusic/core'
+import { isValidCps, onsets, query, r, trackIndex, type PatternNode, type QueryOptions, type Rational } from '@creamymusic/core'
 import { soundEvents, type SoundEvent } from '@creamymusic/audio-engine'
 import type { Mark } from './sounding.ts'
 
@@ -26,6 +26,8 @@ export const validCps = (cps: number) => isValidCps(cps)
 export class Scheduler {
   private readonly opts: Required<SchedulerOptions>
   private pattern: PatternNode | undefined
+  /** How the pattern's clips find the tabs they play (B-035). */
+  private options: QueryOptions = {}
   /** The mixer track of each node of the pattern (B-033), so every event carries its strip's index. */
   private tracks = new Map<string, number>()
   private origin = 0
@@ -47,9 +49,10 @@ export class Scheduler {
     return this.opts.cps
   }
 
-  /** Swaps the pattern; when stopped, starts from cycle 0 a short moment from now. */
-  play(pattern: PatternNode) {
+  /** Swaps the pattern; when stopped, starts from cycle 0 a short moment from now. `options` resolve its clips. */
+  play(pattern: PatternNode, options: QueryOptions = {}) {
     this.pattern = pattern
+    this.options = options
     this.tracks = trackIndex(pattern)
     if (this.playing) return
     this.origin = this.opts.now() + 0.05
@@ -92,7 +95,7 @@ export class Scheduler {
     const target = (this.opts.now() + lookahead - this.origin) * cps
     const end = r(BigInt(Math.floor(target * Number(RES))), RES)
     if (!this.cursor.lt(end)) return
-    const heard = onsets(query(this.pattern, this.cursor, end))
+    const heard = onsets(query(this.pattern, this.cursor, end, this.options))
     const events = soundEvents(heard, cps)
     this.cursor = end
     if (events.length === 0) return

@@ -5,7 +5,7 @@
 // B-109: the transport bar shows that tempo and changes it, while playing too.
 
 import type { EditorState } from '@codemirror/state'
-import { query, r, type PatternNode } from '@creamymusic/core'
+import { query, r, type PatternNode, type QueryOptions } from '@creamymusic/core'
 import type { Midi } from '@creamymusic/platform'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { evaluate, type Evaluation } from '../transport/evaluate.ts'
@@ -20,6 +20,7 @@ import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 import { samplesJustLoaded, statusText } from './status.ts'
 import { runStudioAgent } from '../agent/host.ts'
 import { runOutOfHistory, songWrite } from '../tabs/write.ts'
+import { refKey, tabResolver, type TabLookup } from '../arrange/resolve.ts'
 
 export const INITIAL = '"bd hh sd hh"'
 
@@ -39,11 +40,13 @@ export type LivePanelProps = {
   view?: ReactNode
   /** The platform's MIDI layer, lent to the agent's MIDI tools (B-151). */
   midi?: Midi
+  /** Every song's tabs by song and tab id, so an arrangement's clips play other tabs (B-035). */
+  lookup?: (song: string, tab: string) => { code: string; name: string; songName: string } | undefined
 }
 
-export function LivePanel({ live, song, states, closed, onTabs, onCps, view, midi }: LivePanelProps) {
-  const latest = useRef({ song, onCps })
-  latest.current = { song, onCps }
+export function LivePanel({ live, song, states, closed, onTabs, onCps, view, midi, lookup }: LivePanelProps) {
+  const latest = useRef({ song, onCps, lookup })
+  latest.current = { song, onCps, lookup }
   const transport = useRef<Transport>(null)
   // The open song's tempo is set as soon as the transport exists, before the first commit, so a tempo set
   // through __creamDebug right after load is not overwritten. Tempo changes go to whichever song is open.
@@ -77,6 +80,16 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   }, [])
   const playingCode = useRef<PlayingCode>(undefined)
   const playedNode = useRef<PatternNode>(undefined)
+  const playedOptions = useRef<QueryOptions>({})
+  // What an arrangement's clips play (B-035): every tab as it is now, read once per Play or edit. The shown tab's
+  // code is the live one, which the stored tabs may not have caught up with yet.
+  const queryOptions = useCallback((): QueryOptions => {
+    const { song: open, lookup: find } = latest.current
+    const shown = live.tabKey
+    const read: TabLookup = (s, t) =>
+      `${s}/${t}` === shown ? live.snapshot().code : find ? find(s, t)?.code : s === open.id ? open.tabs.tabs.find((x) => x.id === t)?.code : undefined
+    return { resolve: tabResolver(read, open.id), base: shown }
+  }, [live])
   const highlight = useRef<ReturnType<typeof soundingHighlight>>(null)
   highlight.current ??= soundingHighlight({
     code: () => playingCode.current,
@@ -108,14 +121,15 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
       if (!transport.current!.playing) return
       playingCode.current = { text, spans: spanIndex(node, offset) }
       playedNode.current = node
-      void transport.current!.play(node)
+      playedOptions.current = queryOptions()
+      void transport.current!.play(node, playedOptions.current)
     }
     const debug = window.__creamDebug
     if (debug) {
       debug.gridOps = () => [...live.applied]
       debug.playedEvents = (cycles) => {
         const node = playedNode.current
-        return node ? query(node, r(0), r(cycles)).map((e) => `${e.whole.begin}-${e.whole.end} ${e.value}`) : []
+        return node ? query(node, r(0), r(cycles), playedOptions.current).map((e) => `${e.whole.begin}-${e.whole.end} ${e.value}`) : []
       }
       // An agent run against recorded model replies, no network: each llm.call answers with the next reply.
       // With `hold`, that call waits for releaseAgent(), so a test can type or click while the run is open.
@@ -149,7 +163,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         delete debug.releaseAgent
       }
     }
-  }, [live, midi])
+  }, [live, midi, queryOptions])
 
   const start = useCallback((text: string, result: Extract<Evaluation, { ok: true }>) => {
     setError(null)
@@ -157,11 +171,12 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     playingCode.current = { text, spans: spanIndex(result.node, result.offset) }
     setPlaying(true)
     playedNode.current = result.node
-    transport.current!.play(result.node).catch((e: unknown) => {
+    playedOptions.current = queryOptions()
+    transport.current!.play(result.node, playedOptions.current).catch((e: unknown) => {
       setPlaying(false)
       setError(`Audio could not start: ${e instanceof Error ? e.message : String(e)}`)
     })
-  }, [])
+  }, [queryOptions])
 
   const run = useCallback((text: string) => {
     code.current = text
@@ -207,7 +222,23 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     }
     live.playhead = () => (playingCode.current?.text === live.snapshot().code ? t.cycle() : undefined)
     live.mixer = { levels: () => t.trackLevels() }
+    live.arrange = {
+      sources: () => {
+        const { song: open } = latest.current
+        return open.tabs.tabs.filter((x) => `${open.id}/${x.id}` !== live.tabKey).map((x) => ({ ref: x.id, name: x.name }))
+      },
+      name: (ref) => {
+        const { song: open, lookup: find } = latest.current
+        const key = refKey(ref, live.tabKey, open.id)
+        const at = key.indexOf('/')
+        const [s, tab] = [key.slice(0, at), key.slice(at + 1)]
+        if (s === open.id) return open.tabs.tabs.find((x) => x.id === tab)?.name
+        const found = find?.(s, tab)
+        return found && `${found.songName} / ${found.name}`
+      },
+    }
     return () => {
+      live.arrange = undefined
       live.mixer = undefined
       live.controls = undefined
       live.keys = undefined

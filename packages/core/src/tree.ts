@@ -48,6 +48,20 @@ export type MuteNode = Base<'mute'> & { child: PatternNode };
 /** In the stack that holds it, directly or under other strip nodes, only soloed layers play. */
 export type SoloNode = Base<'solo'> & { child: PatternNode };
 
+/** Arrangement nodes (B-035): a timeline of clips on tracks, in bars (one bar is one cycle). arrange.ts has the spec. */
+/**
+ * Plays its tracks side by side, like a stack (solo included), and loops them over its length: the end of its last
+ * clip, in bars. Each child is a track, directly or under mixer strip nodes (^mute, ^solo, ^gain, ^pan).
+ */
+export type ArrangeNode = Base<'arrange'> & { children: PatternNode[] };
+/** One lane of an arrangement: clips that never overlap. */
+export type TrackNode = Base<'track'> & { children: ClipNode[] };
+/**
+ * Plays the pattern of another tab, `ref` (a tab id such as "t2", or a song and tab id such as "s1/t2"), from its
+ * cycle 0, over bars `start` to `start + length`. Query resolves `ref` through QueryOptions.resolve.
+ */
+export type ClipNode = Base<'clip'> & { ref: string; start: number; length: number };
+
 export type Transform =
   | { op: 'fast'; factor: RationalString }
   | { op: 'slow'; factor: RationalString }
@@ -56,16 +70,18 @@ export type Transform =
 export type PatternNode =
   | AtomNode | SilenceNode | SeqNode | StackNode | AlternateNode
   | EuclidNode | FastNode | SlowNode | RevNode | EveryNode | DegradeNode | ArpNode
-  | GainNode | PanNode | MuteNode | SoloNode;
+  | GainNode | PanNode | MuteNode | SoloNode
+  | ArrangeNode | TrackNode | ClipNode;
 
 export type NodeType = PatternNode['type'];
-export type ListNode = SeqNode | StackNode | AlternateNode;
+export type ListNode = SeqNode | StackNode | AlternateNode | ArrangeNode | TrackNode;
 
 /** What is stored and exchanged: the tree plus the schema version it follows. */
 export type PatternDocument = { $schema?: typeof SCHEMA_ID; version: typeof SCHEMA_VERSION; root: PatternNode };
 
 export const NODE_TYPES = [
   'atom', 'silence', 'seq', 'stack', 'alternate', 'euclid', 'fast', 'slow', 'rev', 'every', 'degrade', 'arp', 'gain', 'pan', 'mute', 'solo',
+  'arrange', 'track', 'clip',
 ] as const satisfies readonly NodeType[];
 
 export const isListNode = (node: PatternNode): node is ListNode => 'children' in node;

@@ -3,8 +3,8 @@
 
 import { queryArp } from './arp.ts';
 import { parseRational, r, Rational } from './rational.ts';
-import { depthIssue, ValidationError } from './schema.ts';
-import type { PatternNode, Transform, Value } from './tree.ts';
+import { depthIssue, trackUnder, ValidationError } from './schema.ts';
+import type { ArrangeNode, ClipNode, PatternNode, Transform, Value } from './tree.ts';
 
 export type Span = { begin: Rational; end: Rational };
 /**
@@ -45,7 +45,7 @@ const mapEvent = (e: Event, f: (t: Rational) => Rational): Event => ({
 });
 
 /** Plays `children` side by side in each cycle, each squeezed into its weighted slot. */
-function querySlots(children: PatternNode[], weights: Rational[], span: Span): Event[] {
+function querySlots(children: PatternNode[], weights: Rational[], span: Span, ctx: Ctx): Event[] {
   const total = weights.reduce((a, w) => a.add(w), r(0));
   const out: Event[] = [];
   for (const { cycle, span: s } of perCycle(span)) {
@@ -61,7 +61,7 @@ function querySlots(children: PatternNode[], weights: Rational[], span: Span): E
       const width = slotEnd.sub(slotBegin);
       const toInner = (t: Rational) => c.add(t.sub(slotBegin).div(width));
       const toOuter = (t: Rational) => slotBegin.add(t.sub(c).mul(width));
-      for (const e of queryTree(child, { begin: toInner(begin), end: toInner(end) })) {
+      for (const e of queryTree(child, { begin: toInner(begin), end: toInner(end) }, ctx)) {
         out.push(mapEvent(e, toOuter));
       }
     });
@@ -112,11 +112,78 @@ export function chance(seed: number, t: Rational): number {
 
 const SILENCE: PatternNode = { id: '', type: 'silence' };
 
+/**
+ * Finds the pattern a clip (B-035) plays. `ref` is the clip's ref and `base` the key of the tab whose tree holds the
+ * clip (QueryOptions.base for the root), so a relative ref such as "t2" can mean that tab's song. Returns the tab's
+ * own key (the same for every ref that names it) with its tree, or undefined when there is no such tab.
+ */
+export type Resolver = (ref: string, base: string | undefined) => { key: string; node: PatternNode } | undefined;
+
+export type QueryOptions = {
+  /** Resolves clip refs; without it every clip is silent. */
+  resolve?: Resolver;
+  /** The key of the tab the queried tree belongs to, so a clip naming that tab is a loop and stays silent. */
+  base?: string;
+};
+
+/** The query's context: the resolver and the tabs being resolved, outermost first, to stop a clip loop. */
+type Ctx = { resolve?: Resolver; chain: readonly (string | undefined)[] };
+
+/** The length of an arrangement in bars (cycles): where its last clip ends. */
+export function arrangementLength(node: ArrangeNode): number {
+  let end = 0;
+  for (const c of node.children) {
+    const track = trackUnder(c);
+    for (const clip of track?.children ?? []) end = Math.max(end, clip.start + clip.length);
+  }
+  return end;
+}
+
+/** The tracks side by side, as in a stack (solo included), looped over the arrangement's length. */
+function queryArrange(node: ArrangeNode, span: Span, ctx: Ctx): Event[] {
+  const length = BigInt(arrangementLength(node));
+  if (length === 0n) return [];
+  const soloed = node.children.filter(isSoloed);
+  const tracks = soloed.length ? soloed : node.children;
+  const out: Event[] = [];
+  const L = new Rational(length);
+  for (let k = span.begin.div(L).floor(); new Rational(k * length).lt(span.end); k++) {
+    const shift = new Rational(k * length);
+    const begin = span.begin.max(shift).sub(shift);
+    const end = span.end.min(shift.add(L)).sub(shift);
+    if (!begin.lt(end)) continue;
+    for (const t of tracks) for (const e of queryTree(t, { begin, end }, ctx)) out.push(mapEvent(e, (x) => x.add(shift)));
+  }
+  return out;
+}
+
+/**
+ * The clip's tab from its cycle 0, shifted to bar `start` and cut at the clip's end, whole events included, so a
+ * note does not ring past it. Every event carries the clip's node id, so it sounds on the clip's track and
+ * highlights the clip. A ref that resolves to no tab, or to a tab already being resolved (a loop), is silent.
+ */
+function queryClip(node: ClipNode, span: Span, ctx: Ctx): Event[] {
+  const found = ctx.resolve?.(node.ref, ctx.chain[ctx.chain.length - 1]);
+  if (!found || ctx.chain.includes(found.key)) return [];
+  const start = r(node.start);
+  const stop = r(node.start + node.length);
+  const begin = span.begin.max(start);
+  const end = span.end.min(stop);
+  if (!begin.lt(end)) return [];
+  const inner: Ctx = { resolve: ctx.resolve, chain: [...ctx.chain, found.key] };
+  const deep = depthIssue(found.node);
+  if (deep) throw new ValidationError([deep]);
+  return queryTree(found.node, { begin: begin.sub(start), end: end.sub(start) }, inner).map((e) => {
+    const shifted = mapEvent(e, (t) => t.add(start));
+    return { ...shifted, whole: { begin: shifted.whole.begin, end: shifted.whole.end.min(stop) }, nodeId: node.id };
+  });
+}
+
 function withTransform(t: Transform, child: PatternNode, id: string): PatternNode {
   return t.op === 'rev' ? { id, type: 'rev', child } : { id, type: t.op, factor: t.factor, child };
 }
 
-function queryTree(node: PatternNode, span: Span): Event[] {
+function queryTree(node: PatternNode, span: Span, ctx: Ctx): Event[] {
   if (!span.begin.lt(span.end)) return [];
   switch (node.type) {
     case 'silence':
@@ -131,30 +198,39 @@ function queryTree(node: PatternNode, span: Span): Event[] {
       }));
 
     case 'seq':
-      return querySlots(node.children, node.children.map((_, i) => parseRational(node.weights?.[i] ?? '1')), span);
+      return querySlots(node.children, node.children.map((_, i) => parseRational(node.weights?.[i] ?? '1')), span, ctx);
 
     case 'stack': {
       // Solo (B-033): once any layer is soloed, only the soloed layers play.
       const soloed = node.children.filter(isSoloed);
-      return (soloed.length ? soloed : node.children).flatMap((c) => queryTree(c, span));
+      return (soloed.length ? soloed : node.children).flatMap((c) => queryTree(c, span, ctx));
     }
 
     case 'gain': {
       const amount = parseRational(node.amount).toNumber();
-      return queryTree(node.child, span).map((e) => ({ ...e, gain: (e.gain ?? 1) * amount }));
+      return queryTree(node.child, span, ctx).map((e) => ({ ...e, gain: (e.gain ?? 1) * amount }));
     }
 
     case 'pan': {
       // The pan nearest the sound wins: a step's own pan stays when its whole layer is panned.
       const amount = parseRational(node.amount).toNumber();
-      return queryTree(node.child, span).map((e) => (e.pan === undefined ? { ...e, pan: amount } : e));
+      return queryTree(node.child, span, ctx).map((e) => (e.pan === undefined ? { ...e, pan: amount } : e));
     }
 
     case 'mute':
       return [];
 
     case 'solo':
-      return queryTree(node.child, span);
+      return queryTree(node.child, span, ctx);
+
+    case 'arrange':
+      return queryArrange(node, span, ctx);
+
+    case 'track':
+      return node.children.flatMap((c) => queryTree(c, span, ctx));
+
+    case 'clip':
+      return queryClip(node, span, ctx);
 
     case 'alternate': {
       const n = BigInt(node.children.length);
@@ -163,28 +239,28 @@ function queryTree(node: PatternNode, span: Span): Event[] {
         // The chosen child plays its own cycle number `own`, so nested alternations advance in turn.
         const own = (cycle - index) / n;
         const shift = new Rational(cycle - own);
-        return queryTree(node.children[Number(index)], mapSpan(s, (t) => t.sub(shift)))
+        return queryTree(node.children[Number(index)], mapSpan(s, (t) => t.sub(shift)), ctx)
           .map((e) => mapEvent(e, (t) => t.add(shift)));
       });
     }
 
     case 'euclid': {
       const bits = rotateRight(bjorklund(node.pulses, node.steps), node.rotation);
-      return querySlots(bits.map((on) => (on ? node.child : SILENCE)), bits.map(() => ONE), span);
+      return querySlots(bits.map((on) => (on ? node.child : SILENCE)), bits.map(() => ONE), span, ctx);
     }
 
     case 'fast':
     case 'slow': {
       const k = parseRational(node.factor);
       const f = node.type === 'fast' ? k : ONE.div(k);
-      return queryTree(node.child, mapSpan(span, (t) => t.mul(f))).map((e) => mapEvent(e, (t) => t.div(f)));
+      return queryTree(node.child, mapSpan(span, (t) => t.mul(f)), ctx).map((e) => mapEvent(e, (t) => t.div(f)));
     }
 
     case 'rev':
       return perCycle(span).flatMap(({ cycle, span: s }) => {
         const mirror = new Rational(2n * cycle + 1n);
         const reflect = (t: Rational) => mirror.sub(t);
-        return queryTree(node.child, { begin: reflect(s.end), end: reflect(s.begin) }).map((e) => ({
+        return queryTree(node.child, { begin: reflect(s.end), end: reflect(s.begin) }, ctx).map((e) => ({
           ...e,
           whole: { begin: reflect(e.whole.end), end: reflect(e.whole.begin) },
           part: { begin: reflect(e.part.end), end: reflect(e.part.begin) },
@@ -193,17 +269,17 @@ function queryTree(node: PatternNode, span: Span): Event[] {
 
     case 'degrade': {
       const amount = parseRational(node.amount).toNumber();
-      return queryTree(node.child, span).filter((e) => chance(node.seed, e.whole.begin) >= amount);
+      return queryTree(node.child, span, ctx).filter((e) => chance(node.seed, e.whole.begin) >= amount);
     }
 
     case 'arp':
-      return queryArp(node, span, (s) => queryTree(node.child, s));
+      return queryArp(node, span, (s) => queryTree(node.child, s, ctx));
 
     case 'every': {
       const n = BigInt(node.n);
       const transformed = withTransform(node.transform, node.child, `${node.id}~t`);
       return perCycle(span).flatMap(({ cycle, span: s }) =>
-        queryTree(((cycle % n) + n) % n === 0n ? transformed : node.child, s));
+        queryTree(((cycle % n) + n) % n === 0n ? transformed : node.child, s, ctx));
     }
   }
 }
@@ -230,15 +306,15 @@ export function defragment(events: Event[]): Event[] {
 }
 
 /** Events of `node` in `span`, as fragments. Throws ValidationError if the tree is deeper than MAX_TREE_DEPTH. */
-export function queryNode(node: PatternNode, span: Span): Event[] {
+export function queryNode(node: PatternNode, span: Span, options: QueryOptions = {}): Event[] {
   const deep = depthIssue(node);
   if (deep) throw new ValidationError([deep]);
-  return queryTree(node, span);
+  return queryTree(node, span, { resolve: options.resolve, chain: [options.base] });
 }
 
 /** The public entry point. Fragments cut by internal cycle boundaries are rejoined. */
-export function query(node: PatternNode, begin: Rational, end: Rational): Event[] {
-  return defragment(queryNode(node, { begin, end }));
+export function query(node: PatternNode, begin: Rational, end: Rational, options?: QueryOptions): Event[] {
+  return defragment(queryNode(node, { begin, end }, options));
 }
 
 /** Onsets only: events whose start lies in the query (the ones a synth should trigger). */

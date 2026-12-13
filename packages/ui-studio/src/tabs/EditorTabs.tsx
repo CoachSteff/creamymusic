@@ -12,7 +12,7 @@ import { isolateHistory } from '@codemirror/commands'
 import { Transaction, type EditorState, type Extension } from '@codemirror/state'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { CodeEditor, type EditorApi } from '../editor/CodeEditor.tsx'
-import { closeTab, moveTab, newTab, reopenTab, type ClosedTabs, type Tab, type TabsState } from './model.ts'
+import { addTab, closeTab, moveTab, newTab, reopenTab, type ClosedTabs, type Tab, type TabsState } from './model.ts'
 import type { WriteHistory } from '../grid/live.ts'
 import { writeSpec } from './write.ts'
 
@@ -158,7 +158,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
 
   const add = () => {
     const tab = newTab(latest.current)
-    latest.current = { ...latest.current, tabs: [...latest.current.tabs, tab] }
+    latest.current = addTab(latest.current, tab)
     setState(latest.current)
     activate(tab.id)
     focusTab(tab.id)

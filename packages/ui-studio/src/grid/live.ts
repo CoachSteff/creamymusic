@@ -17,7 +17,7 @@ export type LiveSnapshot = {
   code: string
   evaluation: Evaluation
   /** Who made this snapshot: typing (or a tab switch, an undo), a step grid, piano roll, arpeggiator or mixer edit, or the agent. */
-  source: 'code' | 'grid' | 'roll' | 'arp' | 'mixer' | 'agent'
+  source: 'code' | 'grid' | 'roll' | 'arp' | 'mixer' | 'arrange' | 'agent'
 }
 
 export type LiveEdit = { code: string; node: PatternNode; offset: number }
@@ -90,6 +90,14 @@ export type LiveMixer = {
   levels(): Promise<Record<number, number>>
 }
 
+/** The Arrange view's line to the song's tabs (B-035), lent by the live panel. */
+export type LiveArrange = {
+  /** The open song's tabs a clip can play, in tab order, by tab id; the shown tab is left out. */
+  sources(): { ref: string; name: string }[]
+  /** The name to show on a clip of `ref`: the tab's name, with its song's for another song; undefined when missing. */
+  name(ref: string): string | undefined
+}
+
 /** A tree without its ids and spans: equal shapes play and print alike. */
 const shape = (node: PatternNode) => JSON.stringify(node, (k, v) => (k === 'id' || k === 'span' ? undefined : v))
 
@@ -129,6 +137,8 @@ export class LiveCode {
   keys?: LiveKeys
   /** Track levels for the mixer's meters; set by the live panel. */
   mixer?: LiveMixer
+  /** The song's tabs for the Arrange view; set by the live panel. */
+  arrange?: LiveArrange
   /** The cycle position heard now while the shown tab's code plays, else undefined (B-104); set by the live panel. */
   playhead?: () => number | undefined
   /** The tab the snapshot belongs to, as the editor names it in setCode; undefined without tabs. */
@@ -159,6 +169,11 @@ export class LiveCode {
   }
 
   snapshot = () => this.snap
+
+  /** The shown tab, as the editor names it in setCode (`${song}/${tab}`); undefined without tabs. */
+  get tabKey() {
+    return this.tab
+  }
 
   /**
    * The shown tab's code, after typing, an undo or a tab switch. `tab` names the shown tab (left out, it stays
@@ -235,7 +250,7 @@ export class LiveCode {
   }
 
   /** Applies one operation to the current tree and writes the result back. Throws if the code does not evaluate. */
-  edit(op: Operation, source: 'grid' | 'roll' | 'arp' | 'mixer' = 'grid') {
+  edit(op: Operation, source: 'grid' | 'roll' | 'arp' | 'mixer' | 'arrange' = 'grid') {
     const { code, evaluation } = this.snap
     if (!evaluation.ok) throw new Error('The code does not evaluate, so the grid cannot edit it')
     const doc = apply(makeDocument(evaluation.node), op)

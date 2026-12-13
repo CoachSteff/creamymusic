@@ -1,0 +1,156 @@
+/* The Arrange view (B-035): track headers on the left, one lane per track, a bar ruler above and a playhead over
+   the lanes. Every bar is --cm-bar wide, so a clip's place is its start and length times that. Colour lives on data
+   (docs/design.md): a track's colour is the 4 px stripe of its swatch and of each of its clips; the rest is the
+   --cm-* theme tokens. */
+
+.cm-arrange {
+  --cm-bar: 40px;
+  --cm-arrange-head: 150px;
+  --cm-arrange-lane: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-gap);
+}
+.cm-arrange-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: calc(var(--cm-gap) * 2);
+}
+.cm-arrange-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cm-arrange-number {
+  width: 5.5em;
+  padding: 0 8px;
+  cursor: text;
+}
+.cm-arrange-notice {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 13px;
+  color: var(--cm-fg-soft);
+}
+.cm-arrange-help {
+  margin: 0;
+  font-size: 13px;
+}
+.cm-arrange-scroll {
+  overflow-x: auto;
+  padding: 3px;
+  margin: -3px;
+}
+.cm-arrange-rows {
+  position: relative;
+  width: max-content;
+}
+.cm-arrange-row {
+  display: flex;
+  align-items: stretch;
+}
+.cm-arrange-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  width: var(--cm-arrange-head);
+  padding-inline-end: 8px;
+  border-block-end: 1px solid var(--cm-border);
+}
+.cm-arrange-swatch {
+  flex: none;
+  width: 4px;
+  height: 20px;
+  background: var(--cm-track-colour);
+}
+.cm-arrange-swatch-new {
+  background: transparent;
+  border-inline-start: 1px dashed var(--cm-border-strong);
+}
+.cm-arrange-name {
+  flex: 1;
+  font-size: 13px;
+  color: var(--cm-fg);
+  white-space: nowrap;
+}
+.cm-arrange-buttons {
+  display: flex;
+  gap: 4px;
+}
+.cm-arrange-toggle {
+  min-height: 28px;
+  padding: 0 8px;
+}
+.cm-arrange-lane {
+  position: relative;
+  flex: none;
+  width: calc(var(--cm-bars) * var(--cm-bar));
+  height: var(--cm-arrange-lane);
+  border-block-end: 1px solid var(--cm-border);
+  background-color: var(--cm-surface);
+  /* A line at every bar, a stronger one every four. */
+  background-image:
+    repeating-linear-gradient(to right, var(--cm-border-strong) 0 1px, transparent 1px calc(var(--cm-bar) * 4)),
+    repeating-linear-gradient(to right, var(--cm-border) 0 1px, transparent 1px var(--cm-bar));
+  cursor: copy;
+}
+.cm-arrange-ruler .cm-arrange-lane {
+  height: 22px;
+  background-color: transparent;
+  cursor: default;
+}
+.cm-arrange-ruler .cm-arrange-head {
+  border-block-end-color: transparent;
+}
+.cm-arrange-bar {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--cm-start) * var(--cm-bar));
+  padding-inline-start: 4px;
+  font-family: var(--cm-font-mono, ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace);
+  font-size: 11px;
+  line-height: 22px;
+  color: var(--cm-fg-soft);
+}
+.cm-clip {
+  position: absolute;
+  inset-block: 3px;
+  left: calc(var(--cm-start) * var(--cm-bar) + 1px);
+  width: calc(var(--cm-length) * var(--cm-bar) - 2px);
+  overflow: hidden;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--cm-border-strong);
+  border-inline-start: 4px solid var(--cm-track-colour);
+  border-radius: 3px;
+  background: var(--cm-bg-alt);
+  color: var(--cm-fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+}
+.cm-clip[data-dragging] {
+  z-index: 1;
+  cursor: grabbing;
+}
+.cm-clip:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--cm-playhead);
+  outline-offset: 1px;
+}
+.cm-arrange-playhead {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--cm-arrange-head) + var(--cm-at, 0) * var(--cm-bar));
+  width: 2px;
+  background: var(--cm-playhead);
+  pointer-events: none;
+}
+.cm-arrange-playhead[hidden] {
+  display: none;
+}

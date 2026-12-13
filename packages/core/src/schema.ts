@@ -1,11 +1,12 @@
 // Checks untrusted JSON (a loaded song, an agent's edit) against schema/pattern-tree.v1.json, plus the rules
 // a JSON Schema cannot express: unique ids, factors > 0, pulses <= steps, one weight per child, amounts <= 1,
-// arp gates <= 1, gains >= 0, pans from 0 to 1.
+// arp gates <= 1, gains >= 0, pans from 0 to 1, and the arrangement rules (B-035): an arrangement holds tracks,
+// a track sits only in an arrangement, a clip only on a track, and a track's clips never overlap.
 
 import type { ErrorObject } from 'ajv/dist/2020.js';
 import schema from '../schema/pattern-tree.v1.json' with { type: 'json' };
 import { parseRational } from './rational.ts';
-import { MAX_TREE_DEPTH, tooDeep, walk, type PatternDocument, type PatternNode } from './tree.ts';
+import { MAX_TREE_DEPTH, tooDeep, walk, type PatternDocument, type PatternNode, type TrackNode } from './tree.ts';
 import * as generated from './validators.generated.ts';
 
 export { schema };
@@ -104,11 +105,35 @@ export function nodeIssues(node: PatternNode): Issue[] {
       if (!ok) add('amount', 'must be a rational from 0 to 1');
       break;
     }
+    case 'arrange':
+      node.children.forEach((c, i) => {
+        if (!trackUnder(c)) add(`children.${i}`, 'must be a track (^track), directly or under ^mute, ^solo, ^gain or ^pan');
+      });
+      break;
+    case 'track': {
+      const clips = [...node.children].sort((a, b) => a.start - b.start);
+      for (let i = 1; i < clips.length; i++) {
+        const before = clips[i - 1];
+        if (clips[i].start < before.start + before.length) {
+          add(`children.${node.children.indexOf(clips[i])}`, `overlaps clip ${before.id} (bars ${before.start} to ${before.start + before.length})`);
+        }
+      }
+      break;
+    }
     case 'every':
       if (node.transform.op !== 'rev' && !isPositive(node.transform.factor)) add('transform.factor', 'must be a rational > 0');
       break;
   }
   return out;
+}
+
+const STRIPS = new Set(['gain', 'pan', 'mute', 'solo']);
+
+/** The track `node` is, directly or under mixer strip nodes, else undefined. */
+export function trackUnder(node: PatternNode): TrackNode | undefined {
+  let n = node;
+  while (STRIPS.has(n.type)) n = (n as { child: PatternNode }).child;
+  return n.type === 'track' ? n : undefined;
 }
 
 /**
@@ -133,10 +158,19 @@ export function validateDocument(data: unknown): Issue[] {
   if (!validateDoc(data)) return schemaIssues(data, validateDoc.errors);
   const out: Issue[] = [];
   const seen = new Set<string>();
-  for (const { node } of walk((data as PatternDocument).root)) {
+  const placed = new Set<PatternNode>();
+  const tracks: PatternNode[] = [];
+  for (const { node, parent } of walk((data as PatternDocument).root)) {
+    // A clip has a time only on a track (B-035), and only there can the code write it.
+    if (node.type === 'clip' && parent?.type !== 'track') out.push({ nodeId: node.id, field: '(node)', message: 'a clip belongs on a track (^track)' });
     if (seen.has(node.id)) out.push({ nodeId: node.id, field: 'id', message: 'duplicate id' });
     seen.add(node.id);
     out.push(...nodeIssues(node));
+    if (node.type === 'arrange') for (const c of node.children) { const t = trackUnder(c); if (t) placed.add(t); }
+    if (node.type === 'track') tracks.push(node);
+  }
+  for (const t of tracks) {
+    if (!placed.has(t)) out.push({ nodeId: t.id, field: '(node)', message: 'a track belongs in an arrangement (^arrange)' });
   }
   return out;
 }

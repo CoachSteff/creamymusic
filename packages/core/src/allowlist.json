@@ -17,7 +17,10 @@
     "gain",
     "pan",
     "mute",
-    "solo"
+    "solo",
+    "arrange",
+    "track",
+    "clip"
   ],
   "operations": [
     "insert",
@@ -102,6 +105,18 @@
     ],
     "solo": [
       "span"
+    ],
+    "arrange": [
+      "span"
+    ],
+    "track": [
+      "span"
+    ],
+    "clip": [
+      "span",
+      "ref",
+      "start",
+      "length"
     ]
   },
   "nodeFields": {
@@ -216,6 +231,26 @@
       "type",
       "span",
       "child"
+    ],
+    "arrange": [
+      "id",
+      "type",
+      "span",
+      "children"
+    ],
+    "track": [
+      "id",
+      "type",
+      "span",
+      "children"
+    ],
+    "clip": [
+      "id",
+      "type",
+      "span",
+      "ref",
+      "start",
+      "length"
     ]
   },
   "operationFields": {

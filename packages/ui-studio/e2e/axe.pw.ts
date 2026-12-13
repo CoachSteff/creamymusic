@@ -19,7 +19,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -91,6 +91,18 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
             tabs: [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Tab ${n}`, code: n === 2 ? '"bd*4^gain(0.5), hh*8^pan(0.25)^mute, [c3 e3]^solo"' : `"bd*${n}"` })),
           }))
           localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { mixer: true }, sizes: { mixer: 420 } }))
+        })
+      // B-035: the Arrange view of an arrangement with two tracks, one muted and one soloed, and a clip of a missing tab.
+      if (panels === 'canvas arrange')
+        await page.evaluate(() => {
+          localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({
+            active: 't2',
+            tabs: [1, 2, 3].map((n) => ({
+              id: `t${n}`,
+              name: `Tab ${n}`,
+              code: n === 2 ? '"^arrange(^track(^clip(t1,0,4) ^clip(t3,4,2))^mute, ^track(^clip(t9,2,4))^solo)"' : `"bd*${n}"`,
+            })),
+          }))
         })
       // B-075: the library column open with two projects, the second song open and a project focused.
       if (panels === 'library' || panels === 'library move menu' || panels === 'library undo move')
@@ -174,12 +186,17 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await page.keyboard.press('Tab')
         await expect(page.getByTestId('transport-status')).toBeFocused()
       }
-      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard' }[panels as string]
+      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange' }[panels as string]
       if (canvasView) {
         await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
         await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()
         if (panels === 'canvas step grid') await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
         if (panels === 'canvas piano roll') await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
+        if (panels === 'canvas arrange') {
+          await expect(page.getByRole('button', { name: 'Mute Track 1' })).toHaveAttribute('aria-pressed', 'true')
+          await expect(page.getByRole('button', { name: /^t9 \(missing\)/ })).toBeVisible()
+          await page.getByRole('button', { name: /^Tab 3, bars 5 to 6/ }).focus()
+        }
       }
       await expect(page.getByTestId('capabilities')).toBeVisible()
       // In another canvas view the code tabs are hidden with the editor.
