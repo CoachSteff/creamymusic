@@ -12,6 +12,50 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-210 Remove the unfinished tells from the studio  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
+- Done when:
+  1. A new `e2e/no-tells.pw.ts` opens every screen of the audit capture list (each canvas view, each panel, About, the library open, every panel open) in light, dark and stage and scans the visible text plus every title, aria-label and placeholder attribute for /placeholder|not built yet|B-\d{3}|TODO|lorem/i: 0 matches, in 3 browsers.
+  2. While the agent chat is not built, no Agent column shows. The capability list moves into the About dialog under a "This browser" heading, in plain words: no visible "cross-origin", "UDP", "buffers" or "AI model available". "Show MIDI outputs" moves with it.
+  3. The Panels group has no Timeline toggle, because Arrange is the timeline, and the Timeline placeholder panel is gone from the code.
+  4. Full e2e in 3 browsers 0 failed (specs that used the Agent column, the capabilities or MIDI outputs follow them to their new place), axe 0 violations, design-check PASS.
+- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-onyx-nova · attempt: 1
+
+### B-211 Show each mixer strip whole at the panel's default height  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-04, F-13, F-14), lead 8 261213-fleet-trail
+- Done when:
+  1. Opening Mixer from a cold load at 1280x720, 1440x900 and 1920x1080 shows every strip whole (name, meter, fader, pan, Mute, Solo all inside the panel's box, no scrolling), and still does after a click on Mute (the panel body's scrollTop stays 0); Playwright, 3 browsers.
+  2. Each strip shows its name once, and its controls read "Level" and "Pan" on screen (accessible names may still name the track).
+  3. A 40 px fader drag from 0 dB moves the level by at most 6 dB (Playwright measures the gain after the drag).
+  4. Full e2e 0 failed, axe 0 violations, design-check PASS.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-keen-bear · attempt: 1
+
+### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
+- Done when:
+  1. While playing, Play shows an active state that differs visibly from stopped in light, dark and stage, and exposes it (aria-pressed true while playing, false when stopped); Playwright, 3 browsers.
+  2. In every canvas view, with the focus outside a text field (a grid cell, a roll note, a keyboard key), Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops; an e2e presses them with a grid cell focused, 3 browsers.
+  3. On macOS the status hint says Cmd (or the command symbol) for both shortcuts, elsewhere Ctrl (a vitest case for both platforms).
+  4. While the editor text differs from what is playing, a note beside the transport says so (for example "Edited: Cmd+Enter to hear it"), and it goes away on Cmd+Enter (e2e).
+  5. Full e2e 0 failed, axe 0 violations, design-check PASS.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-fine-diamond · attempt: 1
+
+### B-213 Open a cold first load on a starter song that fills every view  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
+- Done when:
+  1. With empty storage the studio opens on a named starter song whose named tabs include a beat, a melody with notes, a bass line and an arrangement that places them over at least 8 bars; on that cold load the step grid, piano roll, mixer and Arrange view each show content (Playwright cold-load spec, 3 browsers).
+  2. Play on the cold load sounds at once, uses only bundled samples and built-in voices, and has no parse error and no sample failure (`__creamDebug.sampleFailures` empty); the arrangement tab plays events from every clip (playedEvents).
+  3. A visitor with a saved library keeps it unchanged: the starter only seeds an empty library (e2e with seeded storage).
+  4. The rest of the e2e suite keeps its known start state (for example the config seeds a storage flag that the starter spec clears), and the full e2e in 3 browsers has 0 failed.
+  5. docs/demo.md is updated to the starter song's names and walked once in muted chromium with 0 console or page errors.
+- Notes: The song must sound good to Steff; her rehearsal is the last check. Content only: no engine or notation change.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-coral-lark · attempt: 1
+
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
 - Done when:
@@ -24,42 +68,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
-### B-210 Remove the unfinished tells from the studio  `P1`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
-- Done when:
-  1. A new `e2e/no-tells.pw.ts` opens every screen of the audit capture list (each canvas view, each panel, About, the library open, every panel open) in light, dark and stage and scans the visible text plus every title, aria-label and placeholder attribute for /placeholder|not built yet|B-\d{3}|TODO|lorem/i: 0 matches, in 3 browsers.
-  2. While the agent chat is not built, no Agent column shows. The capability list moves into the About dialog under a "This browser" heading, in plain words: no visible "cross-origin", "UDP", "buffers" or "AI model available". "Show MIDI outputs" moves with it.
-  3. The Panels group has no Timeline toggle, because Arrange is the timeline, and the Timeline placeholder panel is gone from the code.
-  4. Full e2e in 3 browsers 0 failed (specs that used the Agent column, the capabilities or MIDI outputs follow them to their new place), axe 0 violations, design-check PASS.
-- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay.
-
-### B-211 Show each mixer strip whole at the panel's default height  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-04, F-13, F-14), lead 8 261213-fleet-trail
-- Done when:
-  1. Opening Mixer from a cold load at 1280x720, 1440x900 and 1920x1080 shows every strip whole (name, meter, fader, pan, Mute, Solo all inside the panel's box, no scrolling), and still does after a click on Mute (the panel body's scrollTop stays 0); Playwright, 3 browsers.
-  2. Each strip shows its name once, and its controls read "Level" and "Pan" on screen (accessible names may still name the track).
-  3. A 40 px fader drag from 0 dB moves the level by at most 6 dB (Playwright measures the gain after the drag).
-  4. Full e2e 0 failed, axe 0 violations, design-check PASS.
-
-### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
-- Done when:
-  1. While playing, Play shows an active state that differs visibly from stopped in light, dark and stage, and exposes it (aria-pressed true while playing, false when stopped); Playwright, 3 browsers.
-  2. In every canvas view, with the focus outside a text field (a grid cell, a roll note, a keyboard key), Cmd/Ctrl+Enter plays and Cmd/Ctrl+. stops; an e2e presses them with a grid cell focused, 3 browsers.
-  3. On macOS the status hint says Cmd (or the command symbol) for both shortcuts, elsewhere Ctrl (a vitest case for both platforms).
-  4. While the editor text differs from what is playing, a note beside the transport says so (for example "Edited: Cmd+Enter to hear it"), and it goes away on Cmd+Enter (e2e).
-  5. Full e2e 0 failed, axe 0 violations, design-check PASS.
-
-### B-213 Open a cold first load on a starter song that fills every view  `P1`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
-- Done when:
-  1. With empty storage the studio opens on a named starter song whose named tabs include a beat, a melody with notes, a bass line and an arrangement that places them over at least 8 bars; on that cold load the step grid, piano roll, mixer and Arrange view each show content (Playwright cold-load spec, 3 browsers).
-  2. Play on the cold load sounds at once, uses only bundled samples and built-in voices, and has no parse error and no sample failure (`__creamDebug.sampleFailures` empty); the arrangement tab plays events from every clip (playedEvents).
-  3. A visitor with a saved library keeps it unchanged: the starter only seeds an empty library (e2e with seeded storage).
-  4. The rest of the e2e suite keeps its known start state (for example the config seeds a storage flag that the starter spec clears), and the full e2e in 3 browsers has 0 failed.
-  5. docs/demo.md is updated to the starter song's names and walked once in muted chromium with 0 console or page errors.
-- Notes: The song must sound good to Steff; her rehearsal is the last check. Content only: no engine or notation change.
-
 ### B-214 Scale the canvas views for a projector  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
 - Done when:
