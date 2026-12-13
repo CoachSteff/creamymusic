@@ -222,7 +222,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange', 'canvas arrange open': 'Arrange', 'canvas arpeggiator empty': 'Arpeggiator', 'canvas piano roll empty': 'Piano roll', 'canvas step grid read-only rows': 'Step grid' }[panels as string]
       if (canvasView) {
         await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
-        await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()
+        await expect(page.getByTestId('panel-code').getByRole('region', { name: `${canvasView} view`, exact: true })).toBeVisible()
         if (panels === 'canvas step grid') await page.getByRole('button', { name: 'bd, step 1', exact: true }).focus()
         if (panels === 'canvas piano roll') await page.getByRole('button', { name: 'e3, step 2', exact: true }).focus()
         if (panels === 'canvas arpeggiator empty') await expect(page.getByTestId('arp-empty')).toBeVisible()

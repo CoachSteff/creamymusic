@@ -132,7 +132,10 @@ test('5. the sidebar folds to its rail and back, by its button and by Cmd/Ctrl+B
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()
   await expect(shell).toHaveAttribute('data-sidebar', 'rail')
   const nav = page.getByRole('navigation', { name: 'Main' })
-  for (const name of ['New song', 'Projects', 'Code', 'Settings']) await expect(nav.getByRole(name === 'Code' ? 'radio' : 'button', { name, exact: true }).locator('svg').first()).toBeVisible()
+  // Folded, each nav item shows only its icon; its title still names it.
+  for (const title of ['Projects', 'Settings']) await expect(nav.locator(`.nav-item[title="${title}"] svg`).first()).toBeVisible()
+  await expect(nav.locator('.nav-item--create svg')).toBeVisible()
+  await expect(nav.getByRole('radio', { name: 'Code' }).locator('svg')).toBeVisible()
   await page.getByRole('button', { name: 'Expand sidebar' }).click()
   await expect(shell).not.toHaveAttribute('data-sidebar', 'rail')
   await page.keyboard.press('ControlOrMeta+b')

@@ -592,3 +592,9 @@
 .shell__view {
   min-width: 22rem;
 }
+/* Stage (B-249): the package knows light and dark; the shell's grounds take the stage theme's own, so Stage keeps its
+   darker, charcoal look in the sidebar, top bar, view and status bar. */
+.theme-stage .shell {
+  --color-paper: var(--cm-bg);
+  --color-paper-alt: var(--cm-bg-alt);
+}

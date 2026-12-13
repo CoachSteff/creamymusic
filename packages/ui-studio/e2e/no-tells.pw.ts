@@ -8,7 +8,8 @@ const TELLS = /placeholder|not built yet|B-\d{3}|TODO|lorem/i
 const MELODY = '"c3 e3 g3 b3, c2 ~ g2 ~"'
 const PANELS = ['Step grid', 'Piano roll', 'Arpeggiator', 'Keyboard', 'Mixer']
 
-const panels = (page: Page) => page.getByRole('group', { name: 'Panels' })
+// B-249: the tool panels open from their rails on the right.
+const panels = (page: Page) => page.locator('.rails')
 const canvas = (page: Page, name: string) => page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name, exact: true })
 const about = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings' })
 
@@ -25,6 +26,8 @@ async function play(page: Page) {
 
 const screens: Record<string, (page: Page, browserName: string) => Promise<void>> = {
   'cold code': async () => {},
+  // B-249: the Assistant panel says what the assistant will do, with no tell.
+  'assistant open': (page) => panels(page).getByRole('button', { name: 'Assistant' }).click(),
   'code playing': play,
   'code error': (page) => typeCode(page, '"bd hh [sd hh"'),
   'code two tabs': (page) => page.getByRole('button', { name: 'New tab' }).click(),
@@ -102,11 +105,11 @@ for (const theme of ['light', 'dark', 'stage'] as const)
       if (name.includes('playing')) await page.getByRole('button', { name: 'Stop', exact: true }).click()
     })
 
-test('the Panels group has no Timeline toggle and the studio no Agent column; About holds what this browser can do', async ({ page }) => {
+test('the rails have no Timeline and end with the Assistant; Settings holds what this browser can do', async ({ page }) => {
   await openStudio(page)
-  await expect(panels(page).getByRole('button')).toHaveText(PANELS)
+  await expect(panels(page).getByRole('button')).toHaveText([...PANELS, 'Assistant'])
   await expect(page.getByTestId('panel-chat')).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Agent', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('complementary', { name: 'Assistant' })).toHaveCount(0)
   await expect(page.getByTestId('capabilities')).toBeHidden()
   await about(page).click()
   const dialog = page.getByRole('dialog', { name: 'Settings' })

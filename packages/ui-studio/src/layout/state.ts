@@ -14,6 +14,8 @@ export interface LayoutState {
   library: boolean
   /** The Assistant panel, on the far right; closed, it is a rail. */
   assistant: boolean
+  /** The Projects pane at the left of the view (the library column of B-075 before B-249). */
+  projects: boolean
   sizes: Record<SizeKey, number>
 }
 
@@ -37,6 +39,7 @@ export const defaultLayout: LayoutState = {
   open: { grid: false, pianoRoll: false, arp: false, keys: false, mixer: false },
   library: true,
   assistant: false,
+  projects: false,
   sizes: { chat: 320, library: 240, grid: 480, pianoRoll: 480, arp: 480, keys: 480, mixer: 480 },
 }
 
@@ -52,7 +55,7 @@ export function clampSize(key: SizeKey, px: number): number {
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 
-/** The v1 key (before B-249): only which panels were open carries over; its heights and its folded library do not. */
+/** The v1 key (before B-249): which panels were open and whether the library was open carry over; its heights do not. */
 export const LAYOUT_KEY_V1 = 'creamymusic.layout.v1'
 
 export function loadLayout(store: Store | undefined): LayoutState {
@@ -61,8 +64,9 @@ export function loadLayout(store: Store | undefined): LayoutState {
   try {
     raw = JSON.parse(store?.getItem(LAYOUT_KEY) ?? 'null')
     if (raw === null) {
-      const v1 = JSON.parse(store?.getItem(LAYOUT_KEY_V1) ?? 'null') as { open?: unknown } | null
-      if (v1 && typeof v1 === 'object') raw = { open: v1.open }
+      // v1's open library column is v2's open Projects pane.
+      const v1 = JSON.parse(store?.getItem(LAYOUT_KEY_V1) ?? 'null') as { open?: unknown; library?: unknown } | null
+      if (v1 && typeof v1 === 'object') raw = { open: v1.open, projects: v1.library }
     }
   } catch {
     return fallback
@@ -71,8 +75,9 @@ export function loadLayout(store: Store | undefined): LayoutState {
   const { open, sizes, library } = raw as Partial<Record<'open' | 'sizes', Record<string, unknown>>> & { library?: unknown }
   for (const p of toolPanels) if (typeof open?.[p] === 'boolean') fallback.open[p] = open[p] as boolean
   if (typeof library === 'boolean') fallback.library = library
-  const assistant = (raw as { assistant?: unknown }).assistant
+  const { assistant, projects } = raw as { assistant?: unknown; projects?: unknown }
   if (typeof assistant === 'boolean') fallback.assistant = assistant
+  if (typeof projects === 'boolean') fallback.projects = projects
   for (const k of Object.keys(limits) as SizeKey[]) {
     const v = sizes?.[k]
     if (typeof v === 'number' && Number.isFinite(v) && v !== formerDefaults[k]) fallback.sizes[k] = clampSize(k, v)

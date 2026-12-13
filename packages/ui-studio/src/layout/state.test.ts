@@ -14,7 +14,7 @@ describe('layout state', () => {
 
   it('round-trips through storage', () => {
     const store = memory()
-    const layout = { open: { grid: true, pianoRoll: true, arp: true, keys: true, mixer: true }, library: false, assistant: true, sizes: { chat: 400, library: 300, grid: 300, pianoRoll: 350, arp: 380, keys: 420, mixer: 600 } }
+    const layout = { open: { grid: true, pianoRoll: true, arp: true, keys: true, mixer: true }, library: false, assistant: true, projects: true, sizes: { chat: 400, library: 300, grid: 300, pianoRoll: 350, arp: 380, keys: 420, mixer: 600 } }
     saveLayout(store, layout)
     expect(loadLayout(store)).toEqual(layout)
   })
@@ -52,10 +52,12 @@ describe('layout state', () => {
     expect(l.sizes).toEqual(defaultLayout.sizes)
   })
 
-  it('carries over which panels were open from the v1 key, but not its heights or folded library (B-249)', () => {
+  it('carries over which panels were open and the open library (as Projects) from the v1 key, not its heights (B-249)', () => {
     const store = memory()
     store.setItem('creamymusic.layout.v1', JSON.stringify({ open: { mixer: true }, library: false, sizes: { mixer: 272 } }))
     expect(loadLayout(store)).toEqual({ ...defaultLayout, open: { ...defaultLayout.open, mixer: true } })
+    store.setItem('creamymusic.layout.v1', JSON.stringify({ library: true }))
+    expect(loadLayout(store).projects).toBe(true)
   })
 
   it('rounds to whole pixels', () => {

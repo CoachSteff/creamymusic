@@ -72,7 +72,8 @@ export function Studio({
     if (layout !== loaded) saveLayout(browserStorage(), layout)
   }, [layout, loaded])
   // The Projects pane: the tree of projects and songs, at the left of the view, beside the song it opens.
-  const [projects, setProjects] = useState(false)
+  const projects = layout.projects
+  const setProjects = (open: boolean) => setLayout((l) => ({ ...l, projects: open }))
 
   const setOpen = (p: ToolPanel, open: boolean) => setLayout((l) => ({ ...l, open: { ...l.open, [p]: open } }))
   const setSize = (k: SizeKey, px: number) =>
