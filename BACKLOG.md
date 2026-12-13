@@ -12,6 +12,34 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-235 Name black keys in the piano roll as the code writes them  `P3`
+- Added: 2026-12-13 · source: B-219 hand-back (candidate E), lead 8 261213-fleet-trail
+- Done when:
+  1. With the starter song's Melody (eb5, bb4), the roll's row labels read eb5 and bb4, not d#5 and a#4; a pattern written with sharps keeps sharps (vitest on the label choice plus Playwright).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: pending-b · attempt: 1
+
+### B-222 Colour piano-roll notes by track and centre the step numbers  `P3`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-24), lead 8 261213-fleet-trail
+- Done when:
+  1. Each layer's notes in the roll carry their track colour (docs/design.md, Track colours), and every step number is centred over its column (Playwright measure, 3 browsers, design-check PASS).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: pending-b · attempt: 1
+
+### B-230 Give the About dialog the raised surface and one link style  `P3`
+- Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
+- Done when:
+  1. The About dialog uses --cm-raised as docs/design.md says for dialogs, and Show MIDI outputs uses the same link style as the other links in it; design-check PASS, axe 0.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: pending-a · attempt: 1
+
+### B-224 Keep Cmd/Ctrl+Enter from playing behind an open dialog  `P3`
+- Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
+- Done when:
+  1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: pending-a · attempt: 1
+
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
 - Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
 - Done when:
@@ -70,11 +98,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. In webkit, a click on a clip in the Arrange view focuses it, so Alt+Left/Right then moves it, as in chromium (Playwright, 3 browsers, with no explicit focus call in the spec).
 
-### B-235 Name black keys in the piano roll as the code writes them  `P3`
-- Added: 2026-12-13 · source: B-219 hand-back (candidate E), lead 8 261213-fleet-trail
-- Done when:
-  1. With the starter song's Melody (eb5, bb4), the roll's row labels read eb5 and bb4, not d#5 and a#4; a pattern written with sharps keeps sharps (vitest on the label choice plus Playwright).
-
 ### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
 - Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
 - Done when:
@@ -97,11 +120,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   3. design-check PASS.
 - Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 
-### B-224 Keep Cmd/Ctrl+Enter from playing behind an open dialog  `P3`
-- Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
-- Done when:
-  1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
-
 ### B-226 Tell the visitor how to allow MIDI when the browser refuses it  `P3`
 - Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
 - Done when:
@@ -112,20 +130,10 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. With every panel open at 1440x900, no docked panel is below 120 px while the mixer keeps 272 px; the mixer shrinks first or the total is capped (Playwright measure, 3 browsers).
 
-### B-230 Give the About dialog the raised surface and one link style  `P3`
-- Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
-- Done when:
-  1. The About dialog uses --cm-raised as docs/design.md says for dialogs, and Show MIDI outputs uses the same link style as the other links in it; design-check PASS, axe 0.
-
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
 - Done when:
   1. A parse error marks its line and column in the editor, and while it stands the status says the last good code plays on (Playwright, 3 browsers, axe 0).
-
-### B-222 Colour piano-roll notes by track and centre the step numbers  `P3`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-24), lead 8 261213-fleet-trail
-- Done when:
-  1. Each layer's notes in the roll carry their track colour (docs/design.md, Track colours), and every step number is centred over its column (Playwright measure, 3 browsers, design-check PASS).
 
 ### B-223 Set New arrangement apart from the clip form  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-28), lead 8 261213-fleet-trail
