@@ -141,9 +141,12 @@ export function decodeBank(manifest: Manifest, bytes: (Uint8Array | ArrayBuffer 
  */
 export function* decodeSteps(manifest: Manifest, bytes: (Uint8Array | ArrayBuffer | undefined)[][], rate: number,
   warn: (message: string) => void = () => {}, chunk = Infinity): Generator<void, LoadedBank, void> {
-  const index: BankIndex = { counts: {}, gains: {}, roots: {} };
+  // Null-prototype maps: a sound named "__proto__" is then an ordinary key, not a prototype to set (B-156).
+  // A structured clone of them is a plain object again, but one whose "__proto__" is an own key, so readers stay
+  // safe as long as they use Object.hasOwn (B-098) and never Object.assign onto a plain object.
+  const index: BankIndex = { counts: Object.create(null), gains: Object.create(null), roots: Object.create(null) };
   const roots: Record<string, number> = index.roots!;
-  const samples: SampleBank = {};
+  const samples: SampleBank = Object.create(null);
   const failed: string[] = [];
   for (const [i, sound] of manifest.sounds.entries()) {
     const ok: Sample[] = [];

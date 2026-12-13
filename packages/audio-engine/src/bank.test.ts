@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bankVoice, decodeBank, decodeSteps, readPcmWav, resample, sampleHash, sampleHashSteps, type Manifest } from './bank.ts';
+import { sampleList } from './sample-list.ts';
 
 /** A WAV built byte by byte: RIFF header, an optional extra chunk, fmt, then data with `values` interleaved. */
 function wav(values: number[], opts: { channels?: number; rate?: number; format?: number; bits?: number; extra?: boolean } = {}) {
@@ -196,6 +197,46 @@ describe('bankVoice', () => {
       for (const b of [{ counts: {}, gains: {} }, bank]) {
         expect(bankVoice({ time: 0, duration: 1, params: { s } }, b).params).toEqual({ s });
       }
+    }
+  });
+});
+
+describe('sound names that are Object.prototype members (B-156)', () => {
+  const names = ['__proto__', 'constructor', 'toString'];
+  const manifest = {
+    version: 1,
+    packs: {},
+    sounds: names.map((name, i) => ({ name, licence: 'CC0-1.0', pack: 'x', gain: i + 2, root: 36 + i, files: [{ file: `${i}.wav` }] })),
+  } as unknown as Manifest;
+  const load = () => decodeBank(manifest, names.map(() => [wav([1, 2, 3, 4])]), 48000);
+
+  it('stores each as an ordinary own key and changes no prototype', () => {
+    const { index, samples } = load();
+    for (const o of [index.counts, index.gains, index.roots!, samples]) {
+      const proto = Object.getPrototypeOf(o);
+      expect(proto === null || proto === Object.prototype).toBe(true);
+    }
+    names.forEach((name, i) => {
+      expect(Object.hasOwn(index.counts, name), name).toBe(true);
+      expect(index.counts[name]).toBe(1);
+      expect(Object.hasOwn(index.gains, name), name).toBe(true);
+      expect(index.gains[name]).toBe(i + 2);
+      expect(index.roots![`${name}:0`]).toBe(36 + i);
+      expect(Object.hasOwn(samples, `${name}:0`)).toBe(true);
+    });
+    expect(Object.keys(index.counts)).toEqual(names);
+    expect(Object.getPrototypeOf({})).toBe(Object.prototype);
+  });
+
+  it('plays and lists them, also after the structured clone a decode Worker sends', () => {
+    const loaded = load();
+    for (const { index } of [loaded, structuredClone(loaded)]) {
+      expect(sampleList(index).map((e) => [e.name, e.variants, (e.root as { midi: number }).midi])).toEqual(
+        names.map((name, i) => [name, 1, 36 + i]));
+      names.forEach((name, i) => {
+        const p = bankVoice({ time: 0, duration: 1, params: { s: name, note: 60 } }, index).params;
+        expect(p).toEqual({ s: `${name}:0`, note: 60 + 24 - i, gain: i + 2 });
+      });
     }
   });
 });
