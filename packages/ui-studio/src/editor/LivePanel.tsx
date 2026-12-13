@@ -20,7 +20,7 @@ import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 import { samplesJustLoaded, statusText } from './status.ts'
 import { runStudioAgent } from '../agent/host.ts'
 import { runOutOfHistory, songWrite } from '../tabs/write.ts'
-import { refKey, tabResolver, type TabLookup } from '../arrange/resolve.ts'
+import { refKey, tabResolver, type TabLookup, type TabResolver } from '../arrange/resolve.ts'
 
 export const INITIAL = '"bd hh sd hh"'
 
@@ -80,16 +80,33 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   }, [])
   const playingCode = useRef<PlayingCode>(undefined)
   const playedNode = useRef<PatternNode>(undefined)
-  const playedOptions = useRef<QueryOptions>({})
+  const playedOptions = useRef<QueryOptions & { resolve?: TabResolver }>({})
   // What an arrangement's clips play (B-035): every tab as it is now, read once per Play or edit. The shown tab's
   // code is the live one, which the stored tabs may not have caught up with yet.
-  const queryOptions = useCallback((): QueryOptions => {
+  const reader = useCallback((): TabLookup => {
     const { song: open, lookup: find } = latest.current
     const shown = live.tabKey
-    const read: TabLookup = (s, t) =>
+    return (s, t) =>
       `${s}/${t}` === shown ? live.snapshot().code : find ? find(s, t)?.code : s === open.id ? open.tabs.tabs.find((x) => x.id === t)?.code : undefined
-    return { resolve: tabResolver(read, open.id), base: shown }
   }, [live])
+  const queryOptions = useCallback(
+    () => ({ resolve: tabResolver(reader(), latest.current.song.id), base: live.tabKey }),
+    [live, reader],
+  )
+  // B-193: while it plays, an edit in a tab one of its clips plays is heard on the next cycle, as any edit is; the
+  // transport goes on. An edit in any other tab leaves the playing pattern as it is.
+  const refreshClips = useCallback(() => {
+    const t = transport.current!
+    const { resolve } = playedOptions.current
+    if (!t.playing || !playedNode.current || !resolve) return
+    const next = resolve.refresh(reader())
+    if (!next) return
+    playedOptions.current = { ...playedOptions.current, resolve: next }
+    void t.play(playedNode.current, playedOptions.current)
+  }, [reader])
+  // Typing in the shown tab, and every change to the stored tabs (a hidden tab's write included).
+  useEffect(() => live.subscribe(refreshClips), [live, refreshClips])
+  useEffect(refreshClips, [song, refreshClips])
   const highlight = useRef<ReturnType<typeof soundingHighlight>>(null)
   highlight.current ??= soundingHighlight({
     code: () => playingCode.current,
