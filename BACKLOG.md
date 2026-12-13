@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 172
+next_id: 177
 last_groomed: 2026-12-12
 ---
 
@@ -11,45 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-033 Add the mixer with channel strips and meters  `P3`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  1. A Mixer panel shows one strip per track, a track being one layer of the shown tab's top-level stack (each comma-separated part), with gain, pan, mute and solo; each control change is exactly one B-048 operation, and the printed code parses back to the same tree (vitest round trip on 5 stacks; Playwright in 3 browsers sees the code change).
-  2. Muting one track removes only that track's events from the rendered output, and solo keeps only the soloed tracks (vitest on queried events and a Playwright check of the event log with __creamDebug, 3 browsers); un-muting restores the original code exactly.
-  3. Each strip's meter (packages/ui-studio/src/controls/Meter.tsx, B-016) follows that track's own signal through a per-track AnalyserNode or worklet level: a silent track reads -Infinity dB (or the meter floor) while a playing one moves (Playwright, chromium).
-  4. Axe reports zero violations on the mixer in light, dark and stage; strips are keyboard-operable (Fader and Knob already are).
-- Notes: sharpened in sprint 261213-plain-comet. How mute and solo appear in code is the worker's call, but they must round-trip through the mini/tree printer and use names in the allow-list (packages/core/src/allowlist.json), or add them through its documented process. The look-ahead limiter from the B-081 note is out of scope; file it. Brand colours as in docs/design.md. Engine changes are clean-room (docs/clean-room.md).
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-- Notes (2026-12-12, B-081 worker 261212-silver-lion): the master soft clipper (B-081) is memoryless and per channel, so dense mixes distort rather than duck; a deterministic look-ahead limiter on the master bus belongs with this mixer. Hard-panned voices at gain 1 already reach the clipper knee.
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-sleek-cosmos · attempt: 1
-
-### B-136 Edit a `?` on a whole row or group in the grid and roll  `P3`
-- Added: 2026-12-13 · source: B-114 worker 261213-airy-coyote (`bd*4?` or `[bd sd]?` stay read-only; only single-step `?` is editable)
-- Done when:
-  1. The grid and roll show a row- or group-level `?` (its probability visible on the row header) and keep it through cell edits, so `"bd*4?"` and `"[bd sd]?"` are editable and print back with the `?` and amount kept (vitest round-trip, Playwright in 3 browsers).
-- Notes: sharpened in sprint 261213-plain-comet. B-104 just merged polymeter (span per lane) and B-103 roll edits; single-step `?` is a LaneCell `degrade` (B-114). Toggling a cell in a row-level `?` lane keeps the row's `?`; an e2e test shows the row header's probability, with axe zero violations.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Restated: "`[bd sd]?` is editable" -> "`[bd sd]?, hh*4` and `[bd sd bd sd]?` are editable", because a single 2-step row is read-only in the grid for every pattern (4, 8 or 16 steps, B-022), with or without `?`; the `?` rule itself is unchanged.
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-broad-current · attempt: 1
-
-### B-162 Let `freq` transpose a sample as `note` does  `P4`
-- Added: 2026-12-13 · source: B-087 worker 261213-fresh-spruce (only `note` moves a sample from its root; `freq` on a bank sound does nothing)
-- Done when:
-  1. `s("flbass") freq(130.81)` renders at 130.81 Hz within 1 % (the B-087 pitch test pattern), and `freq` with `note` on the same event follows one documented precedence (vitest).
-- Notes: sharpened in sprint 261213-plain-comet. B-087 put bankVoice (audio-engine bank.ts) in charge of a sample's transposition from its root; freq maps to a note via 12*log2(f/440)+69 there. Clean-room applies.
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-new-marble · attempt: 1
-
-### B-164 Add a channel argument and an all-notes-off tool to the agent's MIDI tools  `P4`
-- Added: 2026-12-13 · source: B-151 worker 261213-deft-zenith
-- Done when:
-  1. send_midi_note takes an optional channel 1..16 (default 1; anything else is an "Error: ..." result) and a new tool sends all-notes-off (CC123) on an output, vitest with the fake MIDIAccess; the studio host connects MIDI once per run rather than per call.
-- Notes: sharpened in sprint 261213-plain-comet. Tools live in packages/agent-brain/src/tools.ts (B-151); the studio host wiring is ui-studio/src/agent/host.ts. The tool count in adapters.contract.test.ts changes; the recorded provider fixtures check the tool list, so update their expectations without re-recording (no paid runs) and say so in the hand-back.
-- Started: 2026-12-13
-- Sprint: 261213-plain-comet · worker: 261213-focal-gold · attempt: 1
 
 ## Ready
 
@@ -334,6 +295,31 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. In a horizontally scrolled roll, the pitch labels stay visible (a separate key column), and the step grid shows a playhead while the shown code plays, kept in view as the roll's is (Playwright, 3 browsers, rAF sampling); axe zero violations.
   2. A polymeter grid's column header numbers each row's own steps, or shows beats, instead of 1..LCM for every row (vitest on the header model).
 
+### B-172 Let the grid and piano roll see through mixer nodes  `P3`
+- Added: 2026-12-13 · source: B-033 worker 261213-sleek-cosmos (a layer with ^gain, ^pan, ^mute or ^solo opens read-only in the grid and roll, pointing to the mixer)
+- Done when:
+  1. `"bd*4^gain(0.5), hh*8^mute"` opens editable in the step grid and `"[c3 e3]^solo"` in the piano roll; a cell or note edit keeps every mixer node and its value (vitest round trip on 8 patterns; Playwright in 3 browsers).
+
+### B-173 Add a deterministic look-ahead limiter on the master bus  `P4`
+- Added: 2026-12-13 · source: B-081 note, carried by B-033
+- Done when:
+  1. A dense mix (8 layers at ^gain(1)) renders with a true peak at or below -1 dBFS and no added distortion below the threshold (offline render vitest: THD of a single sine below the threshold unchanged within 0.1 %); the golden renders below the threshold are unchanged.
+
+### B-174 Tell the agent about the mixer nodes  `P4`
+- Added: 2026-12-13 · source: B-033 worker 261213-sleek-cosmos (the schema and allow-list know ^gain, ^pan, ^mute and ^solo, the prompt does not)
+- Done when:
+  1. The agent can set a track's gain, pan, mute and solo, either through a dedicated tool or a documented apply_operation use in the tool description, vitest with the fake host; the recorded provider fixtures are not re-recorded (no paid runs), so any prompt change must leave their request bodies valid or wait for Steff.
+
+### B-175 Give the agent a general MIDI control-change and program-change tool  `P4`
+- Added: 2026-12-13 · source: B-164 worker 261213-focal-gold
+- Done when:
+  1. A send_midi_cc tool (controller 0..127, value 0..127, channel) and a send_midi_program tool send the right bytes to the chosen output, with the B-151 errors for unknown or unplugged ids (vitest with the fake MIDIAccess), and an e2e spec drives all-notes-off through the studio agent with the scripted stub.
+
+### B-176 Edit a `?` over stacked layers, and say when a note leaves a `?` layer  `P4`
+- Added: 2026-12-13 · source: B-136 worker 261213-broad-current
+- Done when:
+  1. `"[bd*4, hh*8]?"` opens editable with the `?` shown on every row and kept through edits (vitest round trip), and moving a roll note out of a `?` layer says in the status line that it no longer plays at random (Playwright, 3 browsers).
+
 ## Open
 
 ### B-148 Choose which MIDI output the studio sends to  `P4`
@@ -504,6 +490,45 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-033 Add the mixer with channel strips and meters  `P3`
+- Added: 2026-12-12 · source: PRD section 5
+- Done when:
+  1. A Mixer panel shows one strip per track, a track being one layer of the shown tab's top-level stack (each comma-separated part), with gain, pan, mute and solo; each control change is exactly one B-048 operation, and the printed code parses back to the same tree (vitest round trip on 5 stacks; Playwright in 3 browsers sees the code change).
+  2. Muting one track removes only that track's events from the rendered output, and solo keeps only the soloed tracks (vitest on queried events and a Playwright check of the event log with __creamDebug, 3 browsers); un-muting restores the original code exactly.
+  3. Each strip's meter (packages/ui-studio/src/controls/Meter.tsx, B-016) follows that track's own signal through a per-track AnalyserNode or worklet level: a silent track reads -Infinity dB (or the meter floor) while a playing one moves (Playwright, chromium).
+  4. Axe reports zero violations on the mixer in light, dark and stage; strips are keyboard-operable (Fader and Knob already are).
+- Notes: sharpened in sprint 261213-plain-comet. How mute and solo appear in code is the worker's call, but they must round-trip through the mini/tree printer and use names in the allow-list (packages/core/src/allowlist.json), or add them through its documented process. The look-ahead limiter from the B-081 note is out of scope; file it. Brand colours as in docs/design.md. Engine changes are clean-room (docs/clean-room.md).
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Notes (2026-12-12, B-081 worker 261212-silver-lion): the master soft clipper (B-081) is memoryless and per channel, so dense mixes distort rather than duck; a deterministic look-ahead limiter on the master bus belongs with this mixer. Hard-panned voices at gain 1 already reach the clipper knee.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: Mixer panel with one strip per top-level stack layer (stripe, code, Meter, level Fader, pan Knob, Mute, Solo); new tree nodes gain, pan, mute, solo written as ^gain(x), ^pan(x), ^mute, ^solo (schema, validators and allow-list regenerated through gen:validators and gen:allowlist); mixer edits splice only the touched text and fall back to a full print if the splice does not parse back; engine SoundParams postgain and track with per-track dry peaks via a worklet 'levels' message. Lead re-run: vitest mixer, ui-studio mixer and roundtrip 37/37; e2e/mixer.pw.ts 7 passed, 2 skipped (meter test chromium only, by design); typecheck 0; axe 129/129 after merging with B-136's case; worker: 31 vitest and 6 chromium e2e/axe fail with the implementation reverted. Gemini 3.1 Pro: PASS, 0 findings; probes 15/15 pass, deleted · commit 5106311, merge 7b77456
+
+### B-136 Edit a `?` on a whole row or group in the grid and roll  `P3`
+- Added: 2026-12-13 · source: B-114 worker 261213-airy-coyote (`bd*4?` or `[bd sd]?` stay read-only; only single-step `?` is editable)
+- Done when:
+  1. The grid and roll show a row- or group-level `?` (its probability visible on the row header) and keep it through cell edits, so `"bd*4?"` and `"[bd sd]?"` are editable and print back with the `?` and amount kept (vitest round-trip, Playwright in 3 browsers).
+- Notes: sharpened in sprint 261213-plain-comet. B-104 just merged polymeter (span per lane) and B-103 roll edits; single-step `?` is a LaneCell `degrade` (B-114). Toggling a cell in a row-level `?` lane keeps the row's `?`; an e2e test shows the row header's probability, with axe zero violations.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Restated: "`[bd sd]?` is editable" -> "`[bd sd]?, hh*4` and `[bd sd bd sd]?` are editable", because a single 2-step row is read-only in the grid for every pattern (4, 8 or 16 steps, B-022), with or without `?`; the `?` rule itself is unchanged.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: core reads a whole-lane `?` as Lane.degrade (bd*4?, [bd sd bd sd]?, bd(3,8)?, nested amounts), outerId(lane) keeps the `?` through lane delete and stack rebuilds, pianoroll operation() rewraps rewritten lanes; grid row header shows ?0.3 with sr-only 'drops 30% at random', roll shows a per-layer chance line. Lead re-run: row-degrade.test.ts 34/34; e2e row-chance and grid 42/42 in 3 browsers; worker: 216 passed across row-chance, axe, grid, roll, polymeter; 33 vitest and 18 Playwright fail with src reverted. Restated test input (see Restated line). Gemini 3.1 Pro: PASS, 0 findings; probes 11/11 pass, deleted · commit 2c2f300, merge a5a7982
+
+### B-164 Add a channel argument and an all-notes-off tool to the agent's MIDI tools  `P4`
+- Added: 2026-12-13 · source: B-151 worker 261213-deft-zenith
+- Done when:
+  1. send_midi_note takes an optional channel 1..16 (default 1; anything else is an "Error: ..." result) and a new tool sends all-notes-off (CC123) on an output, vitest with the fake MIDIAccess; the studio host connects MIDI once per run rather than per call.
+- Notes: sharpened in sprint 261213-plain-comet. Tools live in packages/agent-brain/src/tools.ts (B-151); the studio host wiring is ui-studio/src/agent/host.ts. The tool count in adapters.contract.test.ts changes; the recorded provider fixtures check the tool list, so update their expectations without re-recording (no paid runs) and say so in the hand-back.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: send_midi_note takes channel 1..16 (default 1; 0, 17, 1.5 and '2' return an Error and send nothing); new send_midi_all_notes_off sends CC123 on one channel or all 16; shared connectedOutput() error; studioHost caches the connect promise per run and retries after a failed connect; MCP still leaves MIDI tools out. Lead re-run: vitest agent-brain and ui-studio/src/agent 43/43; worker: e2e agent-midi 3/3 browsers, 6 tests fail on HEAD, the host test fails with 4 connects instead of 2; no fixture re-recorded (the contract test takes its tool list from tools). Gemini 3.1 Pro: PASS, 0 findings; probes 4/4 pass, deleted · commit 6445631, merge 39b5077
+
+### B-162 Let `freq` transpose a sample as `note` does  `P4`
+- Added: 2026-12-13 · source: B-087 worker 261213-fresh-spruce (only `note` moves a sample from its root; `freq` on a bank sound does nothing)
+- Done when:
+  1. `s("flbass") freq(130.81)` renders at 130.81 Hz within 1 % (the B-087 pitch test pattern), and `freq` with `note` on the same event follows one documented precedence (vitest).
+- Notes: sharpened in sprint 261213-plain-comet. B-087 put bankVoice (audio-engine bank.ts) in charge of a sample's transposition from its root; freq maps to a note via 12*log2(f/440)+69 there. Clean-room applies.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: audio-engine bankVoice turns a positive finite freq into note 12*log2(f/440)+69 before the B-087 root shift; freq wins over note (as for synths), documented in bankVoice and params.ts; 0, negative, NaN and Infinity are ignored. Lead re-run: vitest bank.test.ts and pitch.test.ts 22/22 (flbass freq 130.81 renders at 130.81 Hz within 1 %, flbass:1 freq 261.63 at 261.63 Hz, freq with note 60 renders 130.81 Hz); worker: the 2 new tests fail with bank.ts reverted. Gemini 3.1 Pro: PASS, 0 findings; probes 12/12 pass, deleted · commit 615ef47, merge de8c8a8
+
 ### B-104 Show polymeter in the step grid and piano roll  `P3`
 - Added: 2026-12-12 · source: B-022 and B-023 workers
 - Done when:
