@@ -12,15 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-192 Keep a mixer or grid edit made while Play is starting  `P2`
-- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (LivePanel onEdit returns while transport.playing is still false, so playedNode is not updated; the likely cause of a one-off mixer.pw.ts flake)
-- Done when:
-  1. An edit made between pressing Play and the first audible event is heard on the next cycle (`__creamDebug.playedEvents` follows the edited code), Playwright in 3 browsers with an artificially slow audio start, and mixer.pw.ts passes 20 repeats in chromium.
-- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: an edit must never be lost to a race, so the fix is to keep the latest tree whenever it arrives (LivePanel onEdit while `transport.playing` is still false) and hand it to the transport once it starts, not to retry. Primary: packages/ui-studio/src/editor/LivePanel.tsx (onEdit, playedNode, start), transport.ts play(). Method: a test-only delay hook on the audio start (window.__creamDebug or a query flag, never shipped behaviour) so the race is reproducible. Extra criterion: a vitest or e2e case that fails on main without the fix. Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
-- Evidence (lead 261213-light-coast, 13 Dec 09:58): solo-move.pw.ts and solo-new-row.pw.ts fail in chromium under the full e2e load (4 of 770 in the B-035 gate, 3 in the first B-182 gate) and 1 in 50 alone with --repeat-each 10; the played events keep the pre-edit pattern, consistent with LivePanel.tsx:121 (`if (!transport.current!.playing) return`). Added criterion: solo-move.pw.ts and solo-new-row.pw.ts also pass --repeat-each 20 in chromium.
-- Started: 2026-12-13
-- Sprint: 261213-light-coast · worker: 261213-fluid-boulder · attempt: 1
-
 ### B-193 Hear edits to a clip's tab while an arrangement plays  `P3`
 - Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a playing arrangement resolves the other tabs once per Play or edit, so typing in a clip's tab is heard only after the next Play)
 - Done when:
@@ -547,6 +538,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-192 Keep a mixer or grid edit made while Play is starting  `P2`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (LivePanel onEdit returns while transport.playing is still false, so playedNode is not updated; the likely cause of a one-off mixer.pw.ts flake)
+- Done when:
+  1. An edit made between pressing Play and the first audible event is heard on the next cycle (`__creamDebug.playedEvents` follows the edited code), Playwright in 3 browsers with an artificially slow audio start, and mixer.pw.ts passes 20 repeats in chromium.
+- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: an edit must never be lost to a race, so the fix is to keep the latest tree whenever it arrives (LivePanel onEdit while `transport.playing` is still false) and hand it to the transport once it starts, not to retry. Primary: packages/ui-studio/src/editor/LivePanel.tsx (onEdit, playedNode, start), transport.ts play(). Method: a test-only delay hook on the audio start (window.__creamDebug or a query flag, never shipped behaviour) so the race is reproducible. Extra criterion: a vitest or e2e case that fails on main without the fix. Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
+- Evidence (lead 261213-light-coast, 13 Dec 09:58): solo-move.pw.ts and solo-new-row.pw.ts fail in chromium under the full e2e load (4 of 770 in the B-035 gate, 3 in the first B-182 gate) and 1 in 50 alone with --repeat-each 10; the played events keep the pre-edit pattern, consistent with LivePanel.tsx:121 (`if (!transport.current!.playing) return`). Added criterion: solo-move.pw.ts and solo-new-row.pw.ts also pass --repeat-each 20 in chromium.
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-fluid-boulder · attempt: 1
+- Done: 2026-12-13 · evidence: attempt 1 (18dc70c), merge 7926b1a. Review gpt-6.2-astra not completed (ChatGPT Plus usage limit at 10:20); fallback review claude-sonnet-5-5 (261213-wise-reed): PASS, 2 minor pre-existing findings (filed as B-202, B-203), probes 10/10. Worker: play-edit-race.pw.ts fails on main and passes in 3 browsers; mixer+solo-move+solo-new-row chromium --repeat-each 20 160/160; webkit mixer:64+solo-move --repeat-each 10 40/40. Lead re-run: transport vitest 87/87. Main gate on 7926b1a: 1288 unit, typecheck 0, licences 311/0, third-party 0, design PASS, e2e 773/0/40, 0 flaky.
+
 ### B-035 Add the arrangement timeline  `P3`
 - Added: 2026-12-12 · source: PRD section 5
 - Done when:
