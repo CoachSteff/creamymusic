@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-109: the tempo control in the transport bar, a BPM field and the B-016 knob (BPM = cps × 240).
 
@@ -12,9 +13,9 @@ const songCps = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.library.v1') ?? 'null')?.projects[0].songs[0].cps)
 
 async function fresh(page: Page) {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => localStorage.clear())
-  await page.reload()
+  await reloadStudio(page)
 }
 
 async function typeCode(page: Page, code: string) {
@@ -103,7 +104,7 @@ test('5. the tempo is saved per song and survives a reload', async ({ page }) =>
   await tree.getByRole('treeitem', { name: 'Song 1', exact: true }).click()
   await expect(field(page)).toHaveValue('90')
   expect(await cps(page)).toBe(0.375)
-  await page.reload()
+  await reloadStudio(page)
   await expect(field(page)).toHaveValue('90')
   await page.getByRole('tree', { name: 'Projects and songs' }).getByRole('treeitem', { name: 'Song 2', exact: true }).click()
   await expect(field(page)).toHaveValue('150')
@@ -121,12 +122,12 @@ const accepted = new Set(
 for (const theme of ['light', 'dark', 'stage'] as const) {
   test(`6. axe: ${theme}, tempo field focused and refusing a value`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/')
+    await openStudio(page)
     await page.evaluate((t) => {
       localStorage.clear()
       localStorage.setItem('creamymusic.theme.v1', t)
     }, theme)
-    await page.reload()
+    await reloadStudio(page)
     await field(page).fill('0')
     await expect(page.getByTestId('tempo')).toContainText('12 to 960 BPM')
     const { violations } = await new AxeBuilder({ page }).analyze()

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-077: the arpeggiator panel shows the arp in the code with the B-016 knobs and a mode selector, every change
 // writes one tree operation and the code view shows it within one animation frame, and an arp built in the panel
@@ -7,13 +8,13 @@ import { expect, test, type Page } from '@playwright/test'
 type Op = { op: string; id?: string; param?: string; value?: unknown; node?: { type: string } }
 
 async function open(page: Page, code: string) {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate((c) => {
     localStorage.clear()
     localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: c }] }))
     localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { arp: true }, sizes: { arp: 240 } }))
   }, code)
-  await page.reload()
+  await reloadStudio(page)
   await expect(page.getByTestId('panel-arp')).toBeVisible()
 }
 

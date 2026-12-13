@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-075: the library column of projects and songs.
 
@@ -14,9 +15,9 @@ const cps = (page: Page) => page.evaluate(() => window.__creamDebug!.cps)
 const library = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('creamymusic.library.v1') ?? 'null'))
 
 async function fresh(page: Page) {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => localStorage.clear())
-  await page.reload()
+  await reloadStudio(page)
   await page.getByRole('button', { name: 'Show library' }).click()
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
 }
@@ -70,7 +71,7 @@ test('1. projects and songs are created, renamed and deleted, and a delete can b
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1', 'Song 2'])
 
   // The column stays open after a reload (its state is in the layout).
-  await page.reload()
+  await reloadStudio(page)
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1', 'Song 2'])
 })
 
@@ -140,7 +141,7 @@ test('2. switching songs A, B, C, A finds each one\'s code, tabs, tempo and undo
   await expect.poll(() => text(page)).toBe('"bd hh"')
 
   // Code, tabs and tempo also survive a reload (undo histories live in memory only).
-  await page.reload()
+  await reloadStudio(page)
   await expect(item(page, 'B')).toHaveAttribute('aria-current', 'true')
   await expect(tablist(page).getByRole('tab')).toHaveText(['Tab 1', 'Tab 2'])
   await expect.poll(() => text(page)).toBe('"bd hh"')
@@ -148,9 +149,9 @@ test('2. switching songs A, B, C, A finds each one\'s code, tabs, tempo and undo
 })
 
 test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state and width survive a reload', async ({ page }) => {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => localStorage.clear())
-  await page.reload()
+  await reloadStudio(page)
   // A new session shows the library as a rail (docs/design.md, "Notebook is the default").
   const rail = page.getByTestId('library-rail')
   await expect(rail).toBeVisible()
@@ -169,7 +170,7 @@ test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state a
   await expect(sep).toHaveAttribute('aria-valuenow', '304')
   expect(Math.round((await page.getByTestId('panel-library').boundingBox())!.width)).toBe(304)
 
-  await page.reload()
+  await reloadStudio(page)
   await expect(page.getByTestId('panel-library')).toBeVisible()
   expect(Math.round((await page.getByTestId('panel-library').boundingBox())!.width)).toBe(304)
 
@@ -177,7 +178,7 @@ test('3. a button and Ctrl/Cmd+B collapse the column to a rail and back; state a
   await editor(page).click()
   await page.keyboard.press('ControlOrMeta+b')
   await expect(rail).toBeVisible()
-  await page.reload()
+  await reloadStudio(page)
   await expect(rail).toBeVisible()
   await page.keyboard.press('ControlOrMeta+b')
   await expect(page.getByTestId('panel-library')).toBeVisible()
@@ -224,7 +225,7 @@ test('4. arrow keys move through the list and Enter opens a song', async ({ page
 })
 
 test('5. tabs stored by an older version land in a default project on first load', async ({ page }) => {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => {
     localStorage.clear()
     localStorage.setItem(
@@ -232,7 +233,7 @@ test('5. tabs stored by an older version land in a default project on first load
       JSON.stringify({ active: 't2', tabs: [{ id: 't1', name: 'Drums', code: '"bd sd"' }, { id: 't2', name: 'Bass', code: '"c2 e2"' }] }),
     )
   })
-  await page.reload()
+  await reloadStudio(page)
   await page.getByRole('button', { name: 'Show library' }).click()
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
@@ -268,12 +269,12 @@ test('6. switching songs while playing stops the transport, and nothing is sched
 })
 
 test('6b. a corrupt library falls back to a default project', async ({ page }) => {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => {
     localStorage.clear()
     localStorage.setItem('creamymusic.library.v1', '{"projects": [nope')
   })
-  await page.reload()
+  await reloadStudio(page)
   await page.getByRole('button', { name: 'Show library' }).click()
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
   await expect.poll(() => text(page)).toBe('"bd hh sd hh"')

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio } from './studio-page.ts'
 
 // B-089: Play sounds at once. The bank is fetched and decoded at page load, so Play never waits for it;
 // while it is still loading, drums play synth stand-ins and the status says so.
@@ -19,7 +20,7 @@ async function typeAndPlay(page: Page, code: string) {
 const latency = (page: Page) => page.evaluate(() => window.__creamDebug!.playLatency)
 
 test('the bank is decoded before Play, and Play schedules its first event within 150 ms', async ({ page }) => {
-  await page.goto('/')
+  await openStudio(page)
   // Decoded with no gesture at all: nothing has been clicked or typed yet.
   await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples)).toBe('ready')
   expect(await page.evaluate(() => window.__creamDebug!.audioState)).toBe('none')
@@ -41,7 +42,7 @@ test('with the manifest held back, Play starts at once on synth drums and says s
     await held
     await route.continue()
   })
-  await page.goto('/')
+  await openStudio(page)
   await expect(page.getByTestId('transport-status')).toContainText('Loading samples')
 
   await typeAndPlay(page, '"bd hh sd hh"')

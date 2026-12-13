@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { CSP_DIST } from './build-for-csp.ts'
+import { openStudio } from './studio-page.ts'
 
 // B-063: the built studio runs under script-src 'self' with no 'unsafe-eval'. Only the inline theme script in
 // index.html is allowed by its hash, as the desktop shell does. Each worker serves dist-e2e/ on a free port.
@@ -55,7 +56,7 @@ test('the built studio plays under a CSP without unsafe-eval', async ({ page }) 
   page.on('pageerror', (e) => errors.push(e.message))
   const violations = () => page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)
 
-  const response = await page.goto(`${origin}/`)
+  const response = await openStudio(page, `${origin}/`)
   expect(response!.headers()['content-security-policy']).toMatch(/^script-src 'self'/)
   await page.locator('.cm-content').click()
   await page.keyboard.press('ControlOrMeta+a')

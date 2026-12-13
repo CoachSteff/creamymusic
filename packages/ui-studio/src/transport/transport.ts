@@ -51,6 +51,11 @@ export type CreamDebug = {
     requests: number
     results: { name: string; isError: boolean; content: string }[]
   }>
+  /**
+   * False until the studio's first commit, then true (set in App's mount effect, after every child's). The e2e helper openStudio
+   * waits for it, so a test's first call (setCps, say) comes after every mount effect and is not overwritten (B-116).
+   */
+  mounted: boolean
   /** Asks the worklet what it holds: frames per sample key, and events received per sample key (B-013). */
   worklet: () => Promise<{ frames: Record<string, number>; played: Record<string, number> }>
   /** Sample files that failed to load or decode, empty when the whole bank is in. */
@@ -124,6 +129,7 @@ export class Transport {
       window.addEventListener('keydown', warm, true)
       const t = this
       window.__creamDebug = {
+        mounted: false,
         get scheduled() { return t.total + (t.scheduler?.scheduled ?? 0) },
         get eventTimes() { return [...t.eventTimes] },
         get audioTime() { return t.ctx?.currentTime ?? 0 },

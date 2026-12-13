@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-078: the on-screen keyboard. Two octaves and a C with octave down and up; pointer, touch, the computer
 // keyboard's A row and MIDI input sound notes through the transport's live path (seen in
@@ -6,13 +7,13 @@ import { expect, test, type Page } from '@playwright/test'
 // MIDI input is a fake MIDIAccess injected before the page loads, since this Mac has no MIDI input to play.
 
 async function open(page: Page, code = '"c3 [e3 g3]"') {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate((c) => {
     localStorage.clear()
     localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: c }] }))
     localStorage.setItem('creamymusic.layout.v1', JSON.stringify({ open: { keys: true }, sizes: { keys: 280 } }))
   }, code)
-  await page.reload()
+  await reloadStudio(page)
   await expect(page.getByTestId('panel-keys')).toBeVisible()
 }
 
@@ -192,9 +193,9 @@ test('the notes the pattern sounds light up, on audible time', async ({ page }) 
 })
 
 test('the keyboard is also a canvas view, Cmd/Ctrl+5, and plays there', async ({ page }) => {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => localStorage.clear())
-  await page.reload()
+  await reloadStudio(page)
   await page.locator('.cm-content').click()
   await page.keyboard.press('ControlOrMeta+5')
   const canvas = page.getByTestId('panel-code')

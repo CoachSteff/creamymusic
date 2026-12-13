@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openStudio } from './studio-page.ts'
 
 // B-019: while a pattern plays, the editor marks each token while it is heard. Samples are taken in the page
 // every 25 ms: the audible time from window.__creamDebug.audibleTime() and the text of every .cm-sounding mark.
@@ -35,7 +36,7 @@ async function stopSampling(page: Page): Promise<Sample[]> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await openStudio(page)
   await page.evaluate(() => window.__creamDebug!.setCps(1))
 })
 
