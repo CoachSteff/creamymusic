@@ -268,3 +268,41 @@ test('3. a clip names its tab by id: closed it is silent, a new tab never takes 
   await page.getByRole('button', { name: 'New tab' }).click()
   await expect.poll(ids).toEqual(['t1', 't2', 't3', 't4', 't6'])
 })
+
+test('B-193: while an arrangement plays, an edit in a clip\'s tab is heard on the next cycle; a parse error keeps the last good pattern', async ({ page }) => {
+  await open(page, '"^arrange(^track(^clip(t2,0,1)))"')
+  const radio = (name: string) => page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name, exact: true })
+  const tab = (name: string) => page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab', { name, exact: true })
+  const retype = async (code: string) => {
+    await page.locator('.cm-content').click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type(code)
+  }
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => played(page, 1)).toEqual(['0-1/2 bd', '1/2-1 sd'])
+
+  // The clip's tab, Beat, edited in the Code view while the arrangement in Song plays on: no Play pressed.
+  await radio('Code').click()
+  await tab('Beat').click()
+  await retype('"cp cp cp"')
+  await expect.poll(() => played(page, 1)).toEqual(['0-1/3 cp', '1/3-2/3 cp', '2/3-1 cp'])
+  // And it is heard: the claps reach the audio, and the transport plays on.
+  const claps = async () => Object.entries((await page.evaluate(() => window.__creamDebug!.worklet())).played)
+    .reduce((n, [key, count]) => (key.split(':')[0] === 'cp' ? n + count : n), 0)
+  await expect.poll(claps).toBeGreaterThan(0)
+  await expect(page.getByTestId('transport-status')).toHaveText(/Playing/)
+
+  // Code that does not parse, half typed: the last good pattern plays on. Finished, it is heard.
+  await retype('"hh')
+  await page.waitForTimeout(300)
+  expect(await played(page, 1)).toEqual(['0-1/3 cp', '1/3-2/3 cp', '2/3-1 cp'])
+  await page.keyboard.type(' hh"')
+  await expect.poll(() => played(page, 1)).toEqual(['0-1/2 hh', '1/2-1 hh'])
+
+  // An edit in a tab no clip plays leaves the playing pattern as it is.
+  await tab('Claps').click()
+  await retype('"sd*4"')
+  await page.waitForTimeout(300)
+  expect(await played(page, 1)).toEqual(['0-1/2 hh', '1/2-1 hh'])
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+})
