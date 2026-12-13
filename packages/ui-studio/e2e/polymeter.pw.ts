@@ -123,27 +123,31 @@ test('a 64-step roll scrolls sideways and keeps the playhead in view while it pl
   await page.locator('.cm-content').click()
   await page.keyboard.press('Control+Enter')
   await expect(page.getByTestId('roll-playhead')).toHaveCount(1)
-  // Sampled in an animation frame registered after the app's own, for 2.2 cycles.
+  // B-225: sampled by time, every 20 ms for 2.2 cycles, not once per animation frame: a loaded browser draws only a
+  // few frames a second, so a frame count measured the machine, not the roll. A timer task runs between React's
+  // commits, so each sample sees a playhead and a scroll position from the same render.
   const samples = await page.evaluate(
     () =>
-      new Promise<{ step: number; inView: boolean; scrollLeft: number }[]>((done) => {
-        const out: { step: number; inView: boolean; scrollLeft: number }[] = []
-        const end = performance.now() + 2200
-        const frame = () => {
+      new Promise<{ t: number; step: number; inView: boolean; scrollLeft: number }[]>((done) => {
+        const out: { t: number; step: number; inView: boolean; scrollLeft: number }[] = []
+        const start = performance.now()
+        const sample = () => {
           const box = document.querySelector<HTMLElement>('[data-testid="roll-scroll"]')!
           const mark = document.querySelector<HTMLElement>('[data-testid="roll-playhead"]')
+          const t = performance.now() - start
           if (mark) {
             const [b, m] = [box.getBoundingClientRect(), mark.getBoundingClientRect()]
-            out.push({ step: Number(mark.dataset.step), inView: m.left >= b.left - 1 && m.right <= b.right + 1, scrollLeft: box.scrollLeft })
+            out.push({ t, step: Number(mark.dataset.step), inView: m.left >= b.left - 1 && m.right <= b.right + 1, scrollLeft: box.scrollLeft })
           }
-          if (performance.now() < end) requestAnimationFrame(frame)
+          if (t < 2200) setTimeout(sample, 20)
           else done(out)
         }
-        requestAnimationFrame(() => requestAnimationFrame(frame))
+        sample()
       }),
   )
   await page.keyboard.press('Control+.')
-  expect(samples.length).toBeGreaterThan(20)
+  // The samples cover the two cycles, and in every one of them the playhead is inside the visible part.
+  expect(samples[samples.length - 1].t - samples[0].t).toBeGreaterThanOrEqual(2000)
   expect(samples.filter((s) => !s.inView)).toEqual([])
   const steps = new Set(samples.map((s) => s.step))
   expect([...steps].some((s) => s < 16)).toBe(true)
