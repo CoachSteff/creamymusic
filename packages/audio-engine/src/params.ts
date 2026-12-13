@@ -5,7 +5,7 @@ export type Oscillator = 'sine' | 'sawtooth' | 'square' | 'triangle' | 'noise' |
 export type SoundParams = {
   /** A built-in source (see Oscillator) or the name of a sample in the bank. */
   s?: string;
-  /** Pitch as a MIDI note number (fractions allowed). Ignored when `freq` is set. */
+  /** Pitch as a MIDI note number (fractions allowed). Ignored when `freq` is set, for samples too. */
   note?: number;
   /** Pitch in Hz. */
   freq?: number;
