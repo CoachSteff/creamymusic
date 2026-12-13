@@ -9,6 +9,7 @@ import { Scheduler, validCps } from './scheduler.ts'
 import { liveVoice, voice, type BankIndex } from './voices.ts'
 import type { Message, Reply } from './worklet.ts'
 import { decodeTiming, loadBank, type LoadedBank } from './samples.ts'
+import { sampleList, type SampleEntry } from '@creamymusic/audio-engine/sample-list'
 import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
 export type CreamDebug = {
@@ -311,10 +312,10 @@ export class Transport {
   }
 
   /** The sample names the bank holds and how many variants each has, once it has loaded; empty if it failed. */
-  async sampleList(): Promise<{ name: string; variants: number }[]> {
+  async sampleList(): Promise<SampleEntry[]> {
     const loaded = await this.loading
     if (!loaded) return []
-    return Object.entries(loaded.index.counts).map(([name, variants]) => ({ name, variants }))
+    return sampleList(loaded.index)
   }
 
   stop() {

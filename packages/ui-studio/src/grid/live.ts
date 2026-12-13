@@ -10,6 +10,7 @@ import { apply, makeDocument, type Operation, type PatternNode } from '@creamymu
 import { printMini } from '@creamymusic/mini'
 import { evaluate, type Evaluation } from '../transport/evaluate.ts'
 import { stripTexts } from '../mixer/text.ts'
+import type { SampleEntry } from '@creamymusic/audio-engine/sample-list'
 import type { NoteSource } from '../transport/transport.ts'
 
 export type LiveSnapshot = {
@@ -69,7 +70,7 @@ export type LiveControls = {
   stop(): void
   getTempo(): number
   setTempo(cps: number): void
-  listSamples(): Promise<{ name: string; variants: number }[]>
+  listSamples(): Promise<SampleEntry[]>
 }
 
 /** The keyboard panel's line to the transport (B-078), lent by the live panel. */
@@ -80,7 +81,7 @@ export type LiveKeys = {
   onStop(listener: () => void): () => void
   /** The MIDI notes the playing pattern sounds now, following the audible time. */
   soundingNotes(): number[]
-  listSamples(): Promise<{ name: string; variants: number }[]>
+  listSamples(): Promise<SampleEntry[]>
 }
 
 /** The mixer's line to the transport (B-033), lent by the live panel. */

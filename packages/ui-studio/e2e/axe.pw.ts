@@ -137,6 +137,8 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
       // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
       if (panels === 'keyboard') {
         await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Keyboard' }).click()
+        // B-163: a rooted sample chosen, so its root label and tooltip are checked too.
+        await page.getByLabel('Instrument').selectOption('flbass')
         await page.getByRole('button', { name: 'C4', exact: true }).hover()
         await page.mouse.down()
         await expect(page.getByRole('button', { name: 'C4', exact: true })).toHaveAttribute('aria-pressed', 'true')

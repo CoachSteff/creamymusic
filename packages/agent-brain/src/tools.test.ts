@@ -4,6 +4,7 @@ import { makeDocument, operationIssues, schema as treeSchema, validateDocument }
 import { applyOperationSchema, runTool, tools } from './index.ts';
 import { createWebPlatform } from '@creamymusic/platform';
 import { beat, fakeHost } from './fake-host.test-util.ts';
+import { sampleList } from '@creamymusic/audio-engine';
 import { FakeMidiPort, fakeMidiAccess, plugOutput } from '../../platform/src/fakes.test-util.ts';
 
 const TOOL_NAMES = [
@@ -116,6 +117,26 @@ describe('tool calls', () => {
     expect(host.actions).toEqual(['play', 'tempo 0.75', 'stop']);
     expect(JSON.parse((await runTool('list_samples', {}, host)).content).samples).toEqual([{ name: 'bd', variants: 4 }, { name: 'hh', variants: 2 }]);
     expect(JSON.parse((await runTool('get_tree', {}, host)).content)).toEqual(beat());
+  });
+
+  it('list_samples reports each rooted sound\'s root as a MIDI number and note name, and none for the rest (B-163)', async () => {
+    const index = {
+      counts: { bd: 2, flbass: 2, sub: 1, pad: 2 }, gains: {},
+      roots: { 'flbass:0': 36, 'flbass:1': 48, 'sub:0': 36, 'pad:0': 61, 'pad:1': 61 },
+    };
+    const host = { ...fakeHost(), listSamples: () => sampleList(index) };
+    expect(JSON.parse((await runTool('list_samples', {}, host)).content).samples).toEqual([
+      { name: 'bd', variants: 2 },
+      { name: 'flbass', variants: 2, root: [{ midi: 36, note: 'C2' }, { midi: 48, note: 'C3' }] },
+      { name: 'sub', variants: 1, root: { midi: 36, note: 'C2' } },
+      { name: 'pad', variants: 2, root: { midi: 61, note: 'C#4' } },
+    ]);
+    // A sound with one rooted file and one at C4 lists both, by variant.
+    expect(sampleList({ counts: { b: 2 }, gains: {}, roots: { 'b:1': 48 } })).toEqual([
+      { name: 'b', variants: 2, root: [{ midi: 60, note: 'C4' }, { midi: 48, note: 'C3' }] },
+    ]);
+    expect(sampleList({ counts: { bd: 1 }, gains: {} })).toEqual([{ name: 'bd', variants: 1 }]);
+    expect(tools.find((t) => t.name === 'list_samples')!.description).toMatch(/C4 = 60/);
   });
 
   it('explains events by node id with exact times', async () => {

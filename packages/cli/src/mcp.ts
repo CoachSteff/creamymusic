@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { tools as brainTools, runTool, type AgentTool, type StudioHost, type ToolResult } from '@creamymusic/agent-brain';
-import { DEFAULT_CPS, encodeWav, render, type LoadedBank, type RenderResult } from '@creamymusic/audio-engine';
+import { DEFAULT_CPS, encodeWav, render, sampleList, type LoadedBank, type RenderResult } from '@creamymusic/audio-engine';
 import { isValidCps, makeDocument, MAX_CPS, MIN_CPS, type PatternDocument } from '@creamymusic/core';
 
 export const MODERN_VERSIONS = ['2026-07-28'];
@@ -40,7 +40,7 @@ export class HeadlessHost implements StudioHost {
   getTempo() { return this.cps; }
   setTempo(): never { throw new Error(NO_STUDIO); }
   listSamples() {
-    return Object.entries(this.bank?.index.counts ?? {}).map(([name, variants]) => ({ name, variants }));
+    return this.bank ? sampleList(this.bank.index) : [];
   }
   async render(doc: PatternDocument, spec: { cycles: number; cps: number }) {
     this.last = await render(doc, { ...spec, samples: this.bank?.samples, bank: this.bank?.index });

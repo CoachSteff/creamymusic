@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { noteName } from '@creamymusic/core'
+import type { Manifest } from '../src/transport/samples.ts'
 import { openStudio, reloadStudio, peak, waitForFirstEvent } from './studio-page.ts'
 
 // B-078: the on-screen keyboard. Two octaves and a C with octave down and up; pointer, touch, the computer
@@ -478,4 +482,26 @@ test('in light, dark and stage every sharp key is darker than every natural key'
     expect(naturals, t).toHaveLength(15)
     expect(Math.max(...sharps), t).toBeLessThan(Math.min(...naturals))
   }
+})
+
+// B-163: each sample in the instrument list shows the note its files were recorded at, as the manifest says.
+test('the sample list shows each rooted sound with its root note, with C4 = 60 in the tooltip', async ({ page }) => {
+  const manifest = JSON.parse(readFileSync(join(import.meta.dirname, '../public/samples/manifest.json'), 'utf8')) as Manifest
+  const label = (m: number) => noteName(m).toUpperCase()
+  const expected = manifest.sounds.map((s) => {
+    const roots = s.files.map((f) => f.root ?? s.root ?? 60)
+    if (roots.every((r) => r === 60)) return s.name
+    return `${s.name} · root ${(roots.every((r) => r === roots[0]) ? [roots[0]] : roots).map(label).join(', ')}`
+  })
+  expect(expected).toContain('flbass · root C2, C3')
+  await open(page)
+  const select = panel(page).getByLabel('Instrument')
+  const samples = select.locator('optgroup[label="Samples"] option')
+  await expect(samples).toHaveText(expected)
+  const flbass = samples.filter({ hasText: 'flbass' })
+  await expect(flbass).toHaveAttribute('title', 'flbass is recorded at C2, C3, so a key plays it transposed from there (C4 = 60, middle C)')
+  await expect(samples.filter({ hasText: /^bd$/ })).not.toHaveAttribute('title')
+  await expect(select).not.toHaveAttribute('title')
+  await select.selectOption('flbass')
+  await expect(select).toHaveAttribute('title', /recorded at C2, C3.*C4 = 60/)
 })
