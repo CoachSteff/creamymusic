@@ -31,33 +31,43 @@ const theme = EditorView.theme({
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--cm-accent-soft)' },
 })
 
+type Handlers = Pick<CodeEditorProps, 'onRun' | 'onStop' | 'onChange'>
+
+// The handlers of the editor component that owns each view. A state outlives its view (the tabs and songs keep
+// theirs), and a new editor may take it on, so the state's keys and listener look the handlers up by the view they
+// run in rather than closing over the component that made the state (B-139).
+const handlersOf = new WeakMap<EditorView, { current: Handlers }>()
+const run = (view: EditorView) => (handlersOf.get(view)?.current.onRun(view.state.doc.toString()), true)
+const stop = (view: EditorView) => (handlersOf.get(view)?.current.onStop(), true)
+const keys = Prec.highest(keymap.of([
+  { key: 'Ctrl-Enter', run },
+  { key: 'Mod-Enter', run },
+  { key: 'Ctrl-.', run: stop },
+  { key: 'Mod-.', run: stop },
+]))
+const changes = EditorView.updateListener.of((u) => {
+  if (u.docChanged) handlersOf.get(u.view)?.current.onChange?.(u.state.doc.toString())
+})
+
 export function CodeEditor({ initial, onRun, onStop, onChange, onReady, extensions: more = [] }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null)
-  const handlers = useRef({ onRun, onStop, onChange })
+  const handlers = useRef<Handlers>({ onRun, onStop, onChange })
   handlers.current = { onRun, onStop, onChange }
 
   useEffect(() => {
-    const run = (view: EditorView) => (handlers.current.onRun(view.state.doc.toString()), true)
-    const stop = () => (handlers.current.onStop(), true)
     const extensions = [
-          Prec.highest(keymap.of([
-            { key: 'Ctrl-Enter', run },
-            { key: 'Mod-Enter', run },
-            { key: 'Ctrl-.', run: stop },
-            { key: 'Mod-.', run: stop },
-          ])),
+          keys,
           lineNumbers(),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           EditorView.contentAttributes.of({ 'aria-label': 'Code editor' }),
           theme,
-          EditorView.updateListener.of((u) => {
-            if (u.docChanged) handlers.current.onChange?.(u.state.doc.toString())
-          }),
+          changes,
           more,
     ]
     const createState = (doc: string) => EditorState.create({ doc, extensions })
     const view = new EditorView({ parent: host.current!, state: createState(initial) })
+    handlersOf.set(view, handlers)
     onReady?.({ view, createState })
     return () => view.destroy()
     // The editor owns its text after the first render.

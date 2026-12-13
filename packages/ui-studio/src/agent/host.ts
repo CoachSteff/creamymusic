@@ -41,7 +41,7 @@ export function studioHost(live: LiveCode): StudioHost {
 
 /**
  * Runs the agent on the live code of the shown tab; everything it changes in that tab is one undo step. Once that
- * tab is closed, the run stops: its tool calls answer with an error and its next model request fails.
+ * tab or its song is closed, the run stops: its tool calls answer with an error and its model request fails.
  */
 export async function runStudioAgent(live: LiveCode, options: Omit<RunAgentOptions, 'host'>): Promise<AgentRun> {
   const { runAgent } = await import('@creamymusic/agent-brain')
@@ -51,7 +51,10 @@ export async function runStudioAgent(live: LiveCode, options: Omit<RunAgentOptio
   const llm: RunAgentOptions['llm'] = {
     call: async (request) => {
       check()
-      const reply = await options.llm.call(request)
+      // Once the run's tab or song is closed, a pending request is given up at once (B-139).
+      const signal = live.stopSignal
+      const stopped = new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(new Error(live.stopped)), { once: true }))
+      const reply = await Promise.race([options.llm.call(request), stopped])
       check()
       return reply
     },

@@ -279,3 +279,18 @@ test('6b. a corrupt library falls back to a default project', async ({ page }) =
   await expect(tree(page).getByRole('treeitem')).toHaveText(['▾My project', 'Song 1'])
   await expect.poll(() => text(page)).toBe('"bd hh sd hh"')
 })
+
+test('6c. typing in a song opened for the second time is stored, and survives a reload (B-139)', async ({ page }) => {
+  await fresh(page)
+  await page.getByRole('button', { name: 'New song in My project' }).click()
+  await item(page, 'Song 1').click()
+  await expect.poll(() => text(page)).toBe('"bd hh sd hh"')
+  await item(page, 'Song 2').click()
+  await item(page, 'Song 1').click()
+  await editor(page).click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type(' ')
+  await expect.poll(async () => (await library(page)).projects[0].songs[0].tabs.tabs[0].code).toBe('"bd hh sd hh" ')
+  await reloadStudio(page)
+  await expect.poll(() => text(page)).toBe('"bd hh sd hh" ')
+})
