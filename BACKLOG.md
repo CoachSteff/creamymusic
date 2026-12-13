@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 182
+next_id: 186
 last_groomed: 2026-12-12
 ---
 
@@ -11,46 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-177 Keep a new grid row audible under a soloed layer  `P3`
-- Added: 2026-12-13 · source: B-172 worker 261213-young-creek (adding a row to `[c3 e3]^solo` makes the new layer a stack sibling, so it is silent while solo is on)
-- Done when:
-  1. Adding a row in the grid or a layer in the roll while some layer is soloed either makes the new row audible (it plays in `__creamDebug.playedEvents`) or shows a status-line hint that solo is on and names the soloed layer; the choice is stated in the hand-back (vitest on the operation, Playwright in 3 browsers).
-- Notes: sharpened in sprint 261213-lively-glass (sprint 17). A musician expects a newly added row to be heard; prefer making it audible (for example adding the new layer inside the soloed group, or soloing it too) over a hint, unless that changes code the user did not touch; say which in the hand-back. Solo semantics are core/src/mixer.ts and the engine's stack rule (only soloed layers play when any is soloed). Do not rename or add mixer words. Grid add-row is core/src/grid.ts; roll add is pianoroll.ts. Show for each new test that it fails without the fix.
-- Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-fine-gust · attempt: 1
-
-### B-167 Give the keyboard's MIDI input the same failure message and Restart MIDI  `P4`
-- Added: 2026-12-13 · source: B-111 worker 261213-sharp-quasar (keys/KeysPanel.tsx connectMidi still shows the raw browser error and offers no restart)
-- Done when:
-  1. A failed MIDI-input start in the keyboard panel shows "MIDI could not start." and the B-111 Restart MIDI action (Playwright with a stubbed failure, 3 browsers), and a Restart MIDI that has to reload the page warns first that undo history will be lost.
-- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Reuse what B-111 built for MidiOutputs (the message, the Restart MIDI action: a fresh attempt first, then a page reload); do not duplicate it, share it. The reload warning must name the loss plainly (undo history) and let the user cancel; nothing else is lost because songs persist. KeysPanel.tsx connectMidi catches at about line 231. Stubbed failure the way B-111's spec does it.
-- Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-swift-fountain · attempt: 1
-
-### B-168 Reorder projects, and undo a song move  `P4`
-- Added: 2026-12-13 · source: B-113 worker 261213-dynamic-fox
-- Done when:
-  1. Projects reorder by drag and Alt+Shift+Up/Down, and the last song or project move can be undone the way a delete can (Playwright, 3 browsers; order survives a reload; axe zero violations).
-- Notes: sharpened in sprint 261213-lively-glass (sprint 17). B-113 built moveSong with drag, Alt+Shift+Up/Down and a Move menu; mirror those for projects (a moveProject in the library model, persisted the same way). The undo should follow the existing delete-undo notice pattern in the library. Keyboard reorder must announce the new position to screen readers.
-- Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-early-ruby · attempt: 1
-
-### B-170 Stop the transport status line from shifting the layout in a narrow window  `P4`
-- Added: 2026-12-13 · source: B-088 worker 261213-tall-ruby (at 900 px the "Loading samples..." note wraps to about 5 lines and shrinks when samples load, moving the tab strip about 75 px)
-- Done when:
-  1. At 900x360 the tab strip's top does not move by more than 2 px between page load and samples loaded (Playwright, 3 browsers).
-- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Primary material: measure first at 900x360 in chromium (record the tab strip's top before and after samples load). Fix by reserving space or truncating the status line with a full-text tooltip, not by hiding the status from screen readers; the status keeps its live region. Brand colours as in docs/design.md.
-- Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-keen-obsidian · attempt: 1
-
-### B-156 Store sample names so `__proto__` cannot reach the prototype  `P4`
-- Added: 2026-12-13 · source: B-098 worker 261213-agile-boulder (worklet.ts `Object.assign(this.bank, data.samples)` and audio-engine bank.ts decodeBank `index.counts[sound.name] = ...` set the prototype for a sound named `__proto__`, so that name is dropped silently)
-- Done when:
-  1. A manifest or sample set with a sound named `__proto__` either loads it as an ordinary own key or refuses it with a named error, and no object's prototype changes (vitest on decodeBank and on the worklet's bank merge, via a null-prototype object, defineProperty or a Map).
-- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Engine work: clean-room (docs/clean-room.md). Check every place a sound name becomes an object key: audio-engine bank.ts decodeBank (index.counts, roots), worklet.ts bank merge, and the sampleList from B-163. Prefer Map or null-prototype objects over a deny-list; `constructor` and `toString` must also work as plain sound names (B-098 used Object.hasOwn for lookup).
-- Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-wise-lake · attempt: 1
 
 ## Ready
 
@@ -299,6 +259,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-033 worker 261213-sleek-cosmos (the schema and allow-list know ^gain, ^pan, ^mute and ^solo, the prompt does not)
 - Done when:
   1. The agent can set a track's gain, pan, mute and solo, either through a dedicated tool or a documented apply_operation use in the tool description, vitest with the fake host; the recorded provider fixtures are not re-recorded (no paid runs), so any prompt change must leave their request bodies valid or wait for Steff.
+- Notes (2026-12-13, Steff via orchestrator 261212-aware-canyon, 07:54): the mixer words ^gain, ^pan, ^mute and ^solo are approved as named; the naming hold is lifted and features may build on them.
 
 ### B-175 Give the agent a general MIDI control-change and program-change tool  `P4`
 - Added: 2026-12-13 · source: B-164 worker 261213-focal-gold
@@ -314,6 +275,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-172 worker 261213-young-creek (`[bd*4, hh*8]^mute` and `bd^gain(0.5)*4` stay read-only; the second gives the misleading reason "A sped-up group…")
 - Done when:
   1. `"[bd*4, hh*8]^mute"` opens editable with the mute shown on every row and kept through edits (vitest round trip), and `"bd^gain(0.5)*4"` either opens editable or gets a reason that names the mixer node (vitest per reason). No mixer word is renamed or added.
+- Notes (2026-12-13, Steff via orchestrator 261212-aware-canyon, 07:54): the mixer words ^gain, ^pan, ^mute and ^solo are approved as named; the naming hold is lifted and features may build on them.
 
 ### B-179 Let Space and Enter work the Sustain button  `P4`
 - Added: 2026-12-13 · source: B-160 worker 261213-proud-plateau (the button is out of the Tab order, but a screen reader in browse mode can still reach it, and Space/Enter do nothing)
@@ -329,6 +291,26 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-163 worker 261213-agile-iron (BankIndex stores only roots other than 60, so an explicit `root: 60` is not shown or reported)
 - Done when:
   1. A manifest file with `root: 60` shows "root C4" in the sample list and reports {midi: 60, note: "C4"} from list_samples, while a file with no root still shows none (vitest on decodeBank and sampleList; the bank.test.ts pin is updated with a Restated line).
+
+### B-182 Announce the transport status, and keep its full text reachable by keyboard  `P3`
+- Added: 2026-12-13 · source: B-170 worker 261213-keen-obsidian and the Gemini review of B-170 (no live region on the status line; since B-170 its truncated text is only in a mouse tooltip)
+- Done when:
+  1. Play, Stop and sample-loading changes are announced politely by a screen reader (a role=status or aria-live region that the test sees update), and at 900x360 a keyboard-only user can read the full status text (for example a focusable status with the text in an accessible description, or no truncation of the part that matters); Playwright in 3 browsers, axe zero violations, and status-line.pw.ts still passes.
+
+### B-183 Keep moved, lengthened and added notes audible under solo and mute  `P3`
+- Added: 2026-12-13 · source: B-177 worker 261213-fine-gust and Gemini probes of B-177 (moving `c3` out of `[c3 e3]^solo` gives `[~ e3]^solo, ~ c3`, silent; a resize gives `c3@2` outside the solo; a new step can land in a free step of a ^mute layer)
+- Done when:
+  1. moveNote and resizeNote under solo keep the note in a soloed lane or wrap its new lane in ^solo, and grid toggles and roll adds prefer an unmuted lane over a free step in a ^mute layer (vitest; the two failing Gemini probes kept in the sprint data folder as b177-solo-new-lane.gemini.test.ts pass once renamed to *.test.ts); Playwright in 3 browsers sees the moved note in `__creamDebug.playedEvents`. No mixer word renamed or added.
+
+### B-184 Keep keyboard focus when MIDI fails to start  `P4`
+- Added: 2026-12-13 · source: B-167 worker 261213-swift-fountain (the clicked Connect MIDI input or Show MIDI outputs button disappears on failure and the focus is lost)
+- Done when:
+  1. After a stubbed failed start in the keyboard panel and in the MIDI outputs list, document.activeElement is the Restart MIDI button or the failure message, never body (Playwright in 3 browsers, axe zero violations).
+
+### B-185 Run one Restart MIDI attempt at a time  `P4`
+- Added: 2026-12-13 · source: Gemini review of B-167 (confirmed: Restart MIDI stays clickable while its fresh attempt runs, so repeated clicks queue attempts and can show the reload warning twice)
+- Done when:
+  1. While a Restart MIDI attempt is pending, the button is disabled or ignores clicks, and three quick clicks on a stubbed slow failure show the reload warning once, in both panels (Playwright in 3 browsers).
 
 ## Open
 
@@ -501,6 +483,46 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-167 Give the keyboard's MIDI input the same failure message and Restart MIDI  `P4`
+- Added: 2026-12-13 · source: B-111 worker 261213-sharp-quasar (keys/KeysPanel.tsx connectMidi still shows the raw browser error and offers no restart)
+- Done when:
+  1. A failed MIDI-input start in the keyboard panel shows "MIDI could not start." and the B-111 Restart MIDI action (Playwright with a stubbed failure, 3 browsers), and a Restart MIDI that has to reload the page warns first that undo history will be lost.
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Reuse what B-111 built for MidiOutputs (the message, the Restart MIDI action: a fresh attempt first, then a page reload); do not duplicate it, share it. The reload warning must name the loss plainly (undo history) and let the user cancel; nothing else is lost because songs persist. KeysPanel.tsx connectMidi catches at about line 231. Stubbed failure the way B-111's spec does it.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: new shared ui-studio/src/midi-restart.tsx (MIDI_FAILED, RELOAD_WARNING, midiFailure, RestartMidi) used by MidiOutputs and KeysPanel; a failed MIDI-input start shows 'MIDI could not start.' with Restart MIDI (an UnavailableError still says 'MIDI did not connect'); a reload needs window.confirm naming lost undo history, and cancel keeps the message and Restart MIDI, in both panels. Lead re-run: e2e keys-midi-restart and midi-restart 18/18 in 3 browsers; worker: 15/18 fail with src reverted (the 3 passing are B-111's unchanged first test), wider keys/midi/axe run 255/0. Gemini 3.1 Pro: FAIL on 1 minor finding with the criterion met: Restart MIDI stays clickable during its attempt, so repeated clicks can show the warning twice; confirmed, pre-existing in B-111's panel, filed as B-185. Probes 11/11 pass (lead re-ran them), deleted · commit dabd038, merge 9131df2
+
+### B-156 Store sample names so `__proto__` cannot reach the prototype  `P4`
+- Added: 2026-12-13 · source: B-098 worker 261213-agile-boulder (worklet.ts `Object.assign(this.bank, data.samples)` and audio-engine bank.ts decodeBank `index.counts[sound.name] = ...` set the prototype for a sound named `__proto__`, so that name is dropped silently)
+- Done when:
+  1. A manifest or sample set with a sound named `__proto__` either loads it as an ordinary own key or refuses it with a named error, and no object's prototype changes (vitest on decodeBank and on the worklet's bank merge, via a null-prototype object, defineProperty or a Map).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Engine work: clean-room (docs/clean-room.md). Check every place a sound name becomes an object key: audio-engine bank.ts decodeBank (index.counts, roots), worklet.ts bank merge, and the sampleList from B-163. Prefer Map or null-prototype objects over a deny-list; `constructor` and `toString` must also work as plain sound names (B-098 used Object.hasOwn for lookup).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: audio-engine decodeSteps builds counts, gains, roots and samples as Object.create(null); the worklet's bank and played maps are null-prototype, so Object.assign merges `__proto__` as an own key; also fixed played counts for constructor/toString, which read Object.prototype members. Lead re-run: vitest bank.test.ts and worklet.test.ts 20/20; worker: 3 fail without the fix, samples and sample-loading e2e 6/6 chromium, each test asserts Object.prototype unchanged. Gemini 3.1 Pro: PASS, 0 findings; its probe run hung (it could not run them); lead run 8/11 pass, 3 refuted: chunk size 0 loops forever but every caller passes CHUNK or Infinity; one probe's expected `{ '__proto__': 1 }` literal sets the prototype instead of a key; one assumes decodeSteps never yields; deleted · commit 9c2d884, merge 7896bb7
+
+### B-168 Reorder projects, and undo a song move  `P4`
+- Added: 2026-12-13 · source: B-113 worker 261213-dynamic-fox
+- Done when:
+  1. Projects reorder by drag and Alt+Shift+Up/Down, and the last song or project move can be undone the way a delete can (Playwright, 3 browsers; order survives a reload; axe zero violations).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). B-113 built moveSong with drag, Alt+Shift+Up/Down and a Move menu; mirror those for projects (a moveProject in the library model, persisted the same way). The undo should follow the existing delete-undo notice pattern in the library. Keyboard reorder must announce the new position to screen readers.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: library model moveProject plus drag and Alt+Shift+Up/Down on projects, announced 'Moved <name>, n of m projects'; 'Undo move' undoes the last song or project move until the next change; order persists. Lead re-run: e2e library.pw.ts 42/42 in 3 browsers (tests 11 and 12 reload and check the order); worker: axe library cases 27/27 incl. 'library undo move', unit 1210/1210, 3 unit and 5 e2e fail against HEAD's source. Gemini 3.1 Pro: PASS, 0 findings; probes 13/14 pass, 1 refuted (moveProject(-Infinity) goes to the end; no caller passes a non-integer, and moveSong from B-113 behaves the same), deleted · commit 04b6c04, merge 4014855
+
+### B-177 Keep a new grid row audible under a soloed layer  `P3`
+- Added: 2026-12-13 · source: B-172 worker 261213-young-creek (adding a row to `[c3 e3]^solo` makes the new layer a stack sibling, so it is silent while solo is on)
+- Done when:
+  1. Adding a row in the grid or a layer in the roll while some layer is soloed either makes the new row audible (it plays in `__creamDebug.playedEvents`) or shows a status-line hint that solo is on and names the soloed layer; the choice is stated in the hand-back (vitest on the operation, Playwright in 3 browsers).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). A musician expects a newly added row to be heard; prefer making it audible (for example adding the new layer inside the soloed group, or soloing it too) over a hint, unless that changes code the user did not touch; say which in the hand-back. Solo semantics are core/src/mixer.ts and the engine's stack rule (only soloed layers play when any is soloed). Do not rename or add mixer words. Grid add-row is core/src/grid.ts; roll add is pianoroll.ts. Show for each new test that it fails without the fix.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: chose audible: under solo a new grid row or roll note goes into a free step of a soloed layer, else into a new layer wrapped in ^solo; the user's soloed layer stays as typed; without solo nothing changes (core grid.ts isSoloedLane/newLane/toggleCell, pianoroll.ts addNote); the B-172 test that pinned the silent new layer now expects it soloed. Lead re-run: vitest solo-new-lane, mixer-lanes and core 143/143; e2e solo-new-row and mixer-lanes 12/12 in 3 browsers (playedEvents carry '0-1/4 cp' and '0-1/2 g3'); worker: 7 vitest and 6 e2e fail without the fix. Gemini 3.1 Pro: PASS, 0 findings; probes 2/4 pass, the 2 failures (move or resize of a soloed note into a plain lane goes silent) are outside the criterion and filed as B-183 with the probe file kept for it · commit 92fd671, merge a8e1b76
+
+### B-170 Stop the transport status line from shifting the layout in a narrow window  `P4`
+- Added: 2026-12-13 · source: B-088 worker 261213-tall-ruby (at 900 px the "Loading samples..." note wraps to about 5 lines and shrinks when samples load, moving the tab strip about 75 px)
+- Done when:
+  1. At 900x360 the tab strip's top does not move by more than 2 px between page load and samples loaded (Playwright, 3 browsers).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 17). Primary material: measure first at 900x360 in chromium (record the tab strip's top before and after samples load). Fix by reserving space or truncating the status line with a full-text tooltip, not by hiding the status from screen readers; the status keeps its live region. Brand colours as in docs/design.md.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: LivePanel.tsx status line is one line (Tailwind truncate) with the full text as title; measured first: the tab strip moved 80 px in 3 browsers at 900x360 when samples loaded. Lead re-run: e2e/status-line.pw.ts 3/3 (3 browsers); worker: 3/3 fail without the fix ('Received: 80'), live, play-latency, axe and reopen 159/159. Gemini 3.1 Pro: FAIL on 2 findings, both confirmed but outside the criterion (which it marks met): no live region (pre-existing; the lead's brief note was wrong) and truncated text reachable only by mouse tooltip; both filed as B-182. Probes 9/9 pass (lead re-ran them), deleted · commit 6568bde, merge 82e2b90
+
 ### B-152 Skip unplugged MIDI inputs when listening  `P4`
 - Added: 2026-12-13 · source: B-147 worker 261213-airy-woods (platform/src/web.ts onMessage(inputId) looks the input up without the `present` filter, so listening on an unplugged input succeeds silently)
 - Done when:
