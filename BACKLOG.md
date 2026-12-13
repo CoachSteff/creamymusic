@@ -12,13 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-202 Stop the old song when the song changes while Play is starting  `P2`
-- Added: 2026-12-13 · source: B-192 review (261213-wise-reed, claude-sonnet-5-5)
-- Done when:
-  1. Switching song between pressing Play and the audio start means the old song never starts (today the LivePanel song-switch effect stops only `if (t.playing)`, so the old pattern starts anyway); a vitest or Playwright case presses Play under a held addModule (the play-edit-race.pw.ts method), switches song, releases, and asserts nothing plays.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-calm-summit · attempt: 1
-
 ### B-204 Keep playback when New arrangement opens a tab  `P2`
 - Added: 2026-12-13 · source: B-194 worker 261213-mild-ocean (the live.edit swaps the playing pattern to the new, silent arrangement)
 - Done when:
@@ -557,6 +550,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-202 Stop the old song when the song changes while Play is starting  `P2`
+- Added: 2026-12-13 · source: B-192 review (261213-wise-reed, claude-sonnet-5-5)
+- Done when:
+  1. Switching song between pressing Play and the audio start means the old song never starts (today the LivePanel song-switch effect stops only `if (t.playing)`, so the old pattern starts anyway); a vitest or Playwright case presses Play under a held addModule (the play-edit-race.pw.ts method), switches song, releases, and asserts nothing plays.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: play-switch-race.pw.ts holds addModule, presses Play, switches song: nothing plays (worker: failed before the fix at playing true), next Play plays Song 2's 4 hh events; lead run of play-switch-race, library, play-edit-race, play-stop-race in 3 browsers 50/1 then library.pw.ts firefox --repeat-each=3 42/42 (a load flake); worker full chromium e2e 269/0/10, unit 1295, typecheck 0; lead review only (8-line change: Transport.starting, switch effect stops a starting Play) · commit ce65085, merge d2a4096
+
 ### B-208 Keep e2e runs silent on the Mac's speakers  `P1`
 - Added: 2026-12-13 · source: Steff via orchestrator 261212-aware-canyon (10:58: random sounds on her Mac while sprint 19 ran full e2e suites)
 - Done when:
