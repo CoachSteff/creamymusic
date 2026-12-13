@@ -103,6 +103,8 @@ export class Transport {
   /** Called when the bank finishes loading or fails. */
   onSamples: ((state: SamplesState) => void) | undefined
   private playStarted: number | undefined
+  /** Bumped by every play() and stop(); a play() that finds it moved on after an await gives way (B-130). */
+  private generation = 0
   private playLatency: number | undefined
   private readonly replies: ((r: Reply) => void)[] = []
   private readonly live: LiveNote[] = []
@@ -209,10 +211,13 @@ export class Transport {
   }
 
   async play(pattern: PatternNode) {
+    const generation = ++this.generation
     if (!this.scheduler?.playing) this.playStarted ??= performance.now()
     const startup = this.start()
     if (this.ctx?.state === 'suspended') void this.ctx.resume()
     await startup
+    // A Stop, or a later Play, came in while the audio was starting: that one wins, so this one does nothing.
+    if (generation !== this.generation) return
     if (!this.scheduler || (!this.scheduler.playing && this.scheduler.cps !== this.cps)) {
       this.total += this.scheduler?.scheduled ?? 0
       this.scheduler = new Scheduler({
@@ -294,6 +299,7 @@ export class Transport {
   }
 
   stop() {
+    this.generation++
     this.playStarted = undefined
     this.scheduler?.stop()
     this.post({ type: 'stop' })
