@@ -153,3 +153,71 @@ test('axe: the keyboard panel with a roving key focused has no violations', asyn
   const { violations } = await new AxeBuilder({ page }).include('[data-testid="keys-panel"]').analyze()
   expect(violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(' ')) }))).toEqual([])
 })
+
+// Attempt 2: a note held by Space or Enter is let go however the hold ends, so none is left sounding.
+/** Every note-on in the log has a later note-off for the same note. */
+const balanced = (log: string[]) => {
+  const open = new Map<number, number>()
+  for (const entry of log) {
+    const [type, note] = entry.split(' ')
+    open.set(Number(note), (open.get(Number(note)) ?? 0) + (type === 'on' ? 1 : -1))
+  }
+  return [...open.values()].every((n) => n === 0)
+}
+const enterKeys = async (page: Page) => {
+  await open(page)
+  await panel(page).getByRole('button', { name: 'Connect MIDI input' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(key(page, 'C4')).toBeFocused()
+}
+
+test('a held Space is let go by an octave shift, and its keyup after the shift sounds nothing more', async ({ page }) => {
+  await enterKeys(page)
+  await page.keyboard.down(' ')
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('x')
+  await expect(page.getByTestId('keys-range')).toHaveText('C4 to C6')
+  await page.keyboard.up(' ')
+  const log = await notes(page)
+  expect(log).toEqual(['on 60 key', 'off 60 key'])
+  expect(balanced(log)).toBe(true)
+  await expect(panel(page).locator('[aria-pressed="true"]')).toHaveCount(0)
+
+  await page.keyboard.down('Enter')
+  await page.keyboard.press('z')
+  await page.keyboard.up('Enter')
+  expect(await notes(page)).toEqual(['on 60 key', 'off 60 key', 'on 72 key', 'off 72 key'])
+})
+
+test('a held Space is let go when a pointer presses another key', async ({ page }) => {
+  await enterKeys(page)
+  await page.keyboard.down(' ')
+  await key(page, 'G4').click()
+  await page.keyboard.up(' ')
+  const log = await notes(page)
+  expect(log.slice(0, 2)).toEqual(['on 60 key', 'off 60 key'])
+  expect(balanced(log)).toBe(true)
+  await expect(panel(page).locator('[aria-pressed="true"]')).toHaveCount(0)
+})
+
+test('a held Space or Enter is let go by Tab out of the keyboard and by the window losing focus', async ({ page }) => {
+  await enterKeys(page)
+  await page.keyboard.down(' ')
+  await page.keyboard.press('Tab')
+  expect(await inKeys(page)).toBe(false)
+  await page.keyboard.up(' ')
+  expect(await notes(page)).toEqual(['on 60 key', 'off 60 key'])
+
+  await page.keyboard.press('Shift+Tab')
+  await expect(key(page, 'C4')).toBeFocused()
+  await page.keyboard.down('Enter')
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'true')
+  // The keyup lands in another window, so the page never sees it.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  const log = await notes(page)
+  expect(log).toEqual(['on 60 key', 'off 60 key', 'on 60 key', 'off 60 key'])
+  expect(balanced(log)).toBe(true)
+  await expect(key(page, 'C4')).toHaveAttribute('aria-pressed', 'false')
+  await page.keyboard.up('Enter')
+  expect(await notes(page)).toHaveLength(4)
+})

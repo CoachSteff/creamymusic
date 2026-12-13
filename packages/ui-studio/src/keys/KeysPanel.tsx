@@ -160,7 +160,23 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     setMidi({ state: 'connected', inputs: inputs.map((i) => i.name || i.id) })
   }
 
-  const shift = (by: number) => setOctave((o) => clampOctave(o + by))
+  // A key held by Space or Enter is held by that physical key, not by the button under focus, whose note an octave
+  // shift changes; a shift lets it go.
+  const buttonHold = (key: string) => `button:${key === ' ' ? 'Space' : 'Enter'}`
+  const shift = (by: number) => {
+    releaseAll('button:')
+    setOctave((o) => clampOctave(o + by))
+  }
+
+  // A keyup lost to another window would leave a note sounding, so leaving the window lets go of the keys.
+  useEffect(() => {
+    const leave = () => {
+      releaseAll('key:')
+      releaseAll('button:')
+    }
+    window.addEventListener('blur', leave)
+    return () => window.removeEventListener('blur', leave)
+  })
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -172,15 +188,13 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
       const at = Number(target.dataset.index)
       const to = e.key === 'Home' ? 0 : e.key === 'End' ? KEY_COUNT - 1 : Math.min(KEY_COUNT - 1, Math.max(0, at + (e.key === 'ArrowLeft' ? -1 : 1)))
       if (to === at) return
-      // A key held by Space or Enter is let go: its keyup will land on the key focus moves to.
-      releaseAll('button:')
       setRoving(to)
       bedKeys()[to]?.focus()
       return
     }
     if (keyNote !== undefined && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault()
-      if (!e.repeat) press(`button:${keyNote}`, Number(keyNote), 'key')
+      if (!e.repeat && !held.current.has(buttonHold(e.key))) press(buttonHold(e.key), Number(keyNote), 'key')
       return
     }
     const offset = COMPUTER_KEYS[e.code]
@@ -192,8 +206,7 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
     else if (!held.current.has(`key:${e.code}`)) press(`key:${e.code}`, lowestNote(current.current.octave) + offset, 'key')
   }
   const onKeyUp = (e: KeyboardEvent<HTMLDivElement>) => {
-    const keyNote = (e.target as HTMLElement).dataset.note
-    if (keyNote !== undefined && (e.key === 'Enter' || e.key === ' ')) release(`button:${keyNote}`)
+    if (e.key === 'Enter' || e.key === ' ') release(buttonHold(e.key))
     release(`key:${e.code}`)
   }
 
@@ -301,7 +314,11 @@ export function KeysPanel({ live, platform = defaultPlatform() }: { live: LiveCo
             aria-pressed={notesHeld.has(k.note)}
             data-note={k.note}
             data-index={i}
-            onFocus={() => setRoving(i)}
+            onFocus={() => {
+              // Focus moving to another key lets go of a key held by Space or Enter.
+              releaseAll('button:')
+              setRoving(i)
+            }}
             onPointerDown={(e) => keyDown(e, k.note)}
             onPointerEnter={(e) => keyEnter(e, k.note)}
             onPointerUp={keyUp}
