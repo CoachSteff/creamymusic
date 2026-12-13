@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 199
+next_id: 200
 last_groomed: 2026-12-12
 ---
 
@@ -12,18 +12,41 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-035 Add the arrangement timeline  `P3`
-- Added: 2026-12-12 · source: PRD section 5
+### B-192 Keep a mixer or grid edit made while Play is starting  `P2`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (LivePanel onEdit returns while transport.playing is still false, so playedNode is not updated; the likely cause of a one-off mixer.pw.ts flake)
 - Done when:
-  1. An Arrange view (in the view switcher, B-076) shows track headers (name, colour, mute, solo), a bar ruler, clips on horizontal lanes and a playhead that follows the transport (Playwright in 3 browsers, rAF sampling for the playhead).
-  2. Placing 3 clips on 2 tracks writes an arrangement node into the tree that plays them in order, as one B-048 operation per placement, verified by `query` over 8 cycles in vitest; the printed code parses back to the same tree.
-  3. A clip is a reference to an existing tab's pattern (by tab or song-tab id) with a start bar and a length in bars; moving a clip by drag or Alt+Left/Right is one operation; axe zero violations in light, dark and stage.
-- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Expert gap: a DAW arranger snaps to bars, shows clip names, and lets keyboard users move clips. Engine and tree changes are clean-room (docs/clean-room.md): design the arrangement node from first principles in packages/core (schema v1 extension through the documented allow-list and validator generation, gen:validators and gen:allowlist as B-033 did). Mute/solo on track headers may reuse ^mute and ^solo (approved names). Keep the first version small: no clip resizing beyond whole bars, no automation.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
+  1. An edit made between pressing Play and the first audible event is heard on the next cycle (`__creamDebug.playedEvents` follows the edited code), Playwright in 3 browsers with an artificially slow audio start, and mixer.pw.ts passes 20 repeats in chromium.
+- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: an edit must never be lost to a race, so the fix is to keep the latest tree whenever it arrives (LivePanel onEdit while `transport.playing` is still false) and hand it to the transport once it starts, not to retry. Primary: packages/ui-studio/src/editor/LivePanel.tsx (onEdit, playedNode, start), transport.ts play(). Method: a test-only delay hook on the audio start (window.__creamDebug or a query flag, never shipped behaviour) so the race is reproducible. Extra criterion: a vitest or e2e case that fails on main without the fix. Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
+- Evidence (lead 261213-light-coast, 13 Dec 09:58): solo-move.pw.ts and solo-new-row.pw.ts fail in chromium under the full e2e load (4 of 770 in the B-035 gate, 3 in the first B-182 gate) and 1 in 50 alone with --repeat-each 10; the played events keep the pre-edit pattern, consistent with LivePanel.tsx:121 (`if (!transport.current!.playing) return`). Added criterion: solo-move.pw.ts and solo-new-row.pw.ts also pass --repeat-each 20 in chromium.
 - Started: 2026-12-13
-- Sprint: 261213-light-coast · worker: 261213-alert-cherry · attempt: 2
-- Gate pending: Gemini 402 since 08:09 (review not done, probes not run). Lead re-run of the criteria on b035 (49f43a0): vitest core and mini arrange.test.ts plus ui-studio views 20/20; e2e arrange.pw.ts and views.pw.ts 27/27 in 3 browsers; axe 'canvas arrange' 9/9, zero violations; typecheck 0; licences 311/0. Worker: 8 unit and 7 chromium e2e fail without the fix. Note for the reviewer: Arrange takes view slot 2, so Ctrl/Cmd+2..6 shift by one (Keyboard is now Cmd+6). Needs: Gemini review and probes, then merge (it was cut from e288566; expect axe.pw.ts and views conflicts with B-182 and B-032).
-- Review gpt-6.2-astra (261213-alert-fern, 49f43a0): FAIL, 3 findings (3 confirmed: recycled tab ids retarget clips; a clip outside a track passes validation; a 129+ char ref parses), probes 3/7. Sent back, attempt 2.
+- Sprint: 261213-light-coast · worker: 261213-fluid-boulder · attempt: 1
+
+### B-193 Hear edits to a clip's tab while an arrangement plays  `P3`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a playing arrangement resolves the other tabs once per Play or edit, so typing in a clip's tab is heard only after the next Play)
+- Done when:
+  1. With an arrangement playing, an edit in a tab one of its clips references reaches the playing pattern on the next cycle (Playwright in 3 browsers, playedEvents).
+- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: re-resolve only when a tab that a clip references changes, not on every keystroke in any tab, and never restart the transport (the swap happens at the next cycle like any edit). Primary: packages/ui-studio/src/arrange/resolve.ts (tabResolver), LivePanel.tsx (built once per Play or edit), core query `resolve`. Extra criteria: an edit in an unrelated tab does not rebuild the playing arrangement (vitest on the resolver invalidation), and a parse error in the clip's tab keeps the last good pattern playing. Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-deft-wolf · attempt: 1
+
+### B-194 Add a "new arrangement" action to the Arrange view  `P3`
+- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a tab holding a pattern opens read-only in Arrange with a hint; there is no way to start an arrangement from the view)
+- Done when:
+  1. The Arrange view offers a button that opens a new tab holding an empty arrangement (one B-048 operation), keyboard-reachable and announced (Playwright in 3 browsers, axe zero violations).
+- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: the new arrangement must be playable at once and say what to do next (an empty state with "add a clip"), and the new tab gets a never-reused id (B-035 seq). Primary: packages/ui-studio/src/arrange/ArrangeView.tsx (the read-only hint), tabs/model.ts addTab. Extra criteria: the button is in the Arrange view and in the tab's hint; the new tab's code parses back to the same tree; the announcement uses the tab strip's existing notice region (no third role=status). Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-mild-ocean · attempt: 1
+
+### B-094 Give each e2e run its own build folder  `P3`
+- Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
+- Done when:
+  1. build-for-csp.ts (Playwright globalSetup) builds into a folder named after STUDIO_PORT (for example
+     dist-e2e-4152/, git-ignored), and csp.pw.ts serves that folder.
+  2. Two full `npm run test:e2e` runs in one worktree on two ports, started 10 s apart, both pass.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Notes: sharpened in sprint 261213-light-coast (sprint 19). Expert gap: also clean up: the folder is per port so parallel runs never share files, and dist-e2e-*/ is git-ignored. Primary: packages/ui-studio/e2e/build-for-csp.ts, csp.pw.ts, playwright.config. Extra criterion: `git status` is clean after both runs. Every worker runs the FULL `STUDIO_PORT=<its port> npm run test:e2e` on its branch before hand-back, not only its own spec (B-182 broke tabs.pw.ts that way).
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
 
@@ -131,14 +154,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. `npm run licences` shows the runtime package count dropping by the Meyda tree (about 30 entries today:
      @rollup/plugin-node-resolve, node-getopt and wav arrive as runtime dependencies).
 - Notes: optional; only worth doing if the own code stays under about 300 lines.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
-### B-094 Give each e2e run its own build folder  `P3`
-- Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
-- Done when:
-  1. build-for-csp.ts (Playwright globalSetup) builds into a folder named after STUDIO_PORT (for example
-     dist-e2e-4152/, git-ignored), and csp.pw.ts serves that folder.
-  2. Two full `npm run test:e2e` runs in one worktree on two ports, started 10 s apart, both pass.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-101 Support Azure Entra ID sign-in for Azure OpenAI  `P3`
@@ -309,21 +324,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. A moved or lengthened note in a silent lane stays silent, as a grid row does, or the status line says it now plays; the choice is stated in the hand-back (vitest on moveNote and resizeNote, Playwright in 3 browsers).
 
-### B-192 Keep a mixer or grid edit made while Play is starting  `P3`
-- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (LivePanel onEdit returns while transport.playing is still false, so playedNode is not updated; the likely cause of a one-off mixer.pw.ts flake)
-- Done when:
-  1. An edit made between pressing Play and the first audible event is heard on the next cycle (`__creamDebug.playedEvents` follows the edited code), Playwright in 3 browsers with an artificially slow audio start, and mixer.pw.ts passes 20 repeats in chromium.
-
-### B-193 Hear edits to a clip's tab while an arrangement plays  `P3`
-- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a playing arrangement resolves the other tabs once per Play or edit, so typing in a clip's tab is heard only after the next Play)
-- Done when:
-  1. With an arrangement playing, an edit in a tab one of its clips references reaches the playing pattern on the next cycle (Playwright in 3 browsers, playedEvents).
-
-### B-194 Add a "new arrangement" action to the Arrange view  `P3`
-- Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (a tab holding a pattern opens read-only in Arrange with a hint; there is no way to start an arrangement from the view)
-- Done when:
-  1. The Arrange view offers a button that opens a new tab holding an empty arrangement (one B-048 operation), keyboard-reachable and announced (Playwright in 3 browsers, axe zero violations).
-
 ### B-195 Let the agent render and explain an arrangement  `P4`
 - Added: 2026-12-13 · source: B-035 worker 261213-alert-cherry (agent-brain render and explain_events query without a resolver, so an arrangement renders silent)
 - Done when:
@@ -343,6 +343,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-032 review 2 (261213-first-boulder, gpt-6.2-astra), reproduced by lead 261213-light-coast
 - Done when:
   1. A lockfile with a build-only MPL-2.0 registry `widget@1.0.0` and a runtime MIT local `widget@1.0.0` renders both rows with their own licence and scope (scripts/third-party.mjs:55 dedupes on name and version only), vitest.
+
+### B-199 Tell an out-of-range clip start from an overlap in the Arrange view  `P4`
+- Added: 2026-12-13 · source: B-035 review 2 (261213-copper-gem, gpt-6.2-astra)
+- Done when:
+  1. Entering a start bar past the arrangement limit (MAX_BARS, ArrangeView.tsx:100,255) on an empty track says the bar is out of range, not that it overlaps, and the input caps at the limit (vitest and Playwright in 3 browsers).
 
 ### B-079 Check every studio screen against Designed by CoachSteff  `P2`
 - Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
@@ -531,6 +536,19 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-035 Add the arrangement timeline  `P3`
+- Added: 2026-12-12 · source: PRD section 5
+- Done when:
+  1. An Arrange view (in the view switcher, B-076) shows track headers (name, colour, mute, solo), a bar ruler, clips on horizontal lanes and a playhead that follows the transport (Playwright in 3 browsers, rAF sampling for the playhead).
+  2. Placing 3 clips on 2 tracks writes an arrangement node into the tree that plays them in order, as one B-048 operation per placement, verified by `query` over 8 cycles in vitest; the printed code parses back to the same tree.
+  3. A clip is a reference to an existing tab's pattern (by tab or song-tab id) with a start bar and a length in bars; moving a clip by drag or Alt+Left/Right is one operation; axe zero violations in light, dark and stage.
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Expert gap: a DAW arranger snaps to bars, shows clip names, and lets keyboard users move clips. Engine and tree changes are clean-room (docs/clean-room.md): design the arrangement node from first principles in packages/core (schema v1 extension through the documented allow-list and validator generation, gen:validators and gen:allowlist as B-033 did). Mute/solo on track headers may reuse ^mute and ^solo (approved names). Keep the first version small: no clip resizing beyond whole bars, no automation.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-13
+- Sprint: 261213-light-coast · worker: 261213-alert-cherry · attempt: 2
+- Review gpt-6.2-astra (261213-alert-fern, 49f43a0): FAIL, 3 findings (3 confirmed: recycled tab ids retarget clips; a clip outside a track passes validation; a 129+ char ref parses), probes 3/7. Sent back, attempt 2.
+- Done: 2026-12-13 · evidence: attempt 2 (56af637), merge 7f19e46. Review gpt-6.2-astra: attempt 1 FAIL, 3 findings (3 confirmed, fixed: recycled tab ids, clip off a track, 129-char ref); attempt 2 PASS, 1 minor out-of-scope finding (filed as B-199), probes 6/6. Lead re-run: core+mini+ui-studio vitest 814/814, arrange.pw.ts+views.pw.ts 30/30 and axe canvas arrange 9/9 in 3 browsers. Main gate on 7f19e46: 1285 unit, typecheck 0, licences 311/0, third-party 0, design PASS; e2e 766/4/40, then a retry at 769/1/40. Every failure was chromium solo-move/solo-new-row, a pre-existing race (it failed in the B-182 gate before B-035 merged; 1 in 50 alone), tracked as B-192.
+
 ### B-182 Announce the transport status, and keep its full text reachable by keyboard  `P3`
 - Added: 2026-12-13 · source: B-170 worker 261213-keen-obsidian and the Gemini review of B-170 (no live region on the status line; since B-170 its truncated text is only in a mouse tooltip)
 - Done when:
