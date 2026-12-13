@@ -8,12 +8,13 @@ import { expect, test, type Page } from '@playwright/test'
 const THEMES = ['light', 'dark', 'stage'] as const
 type Theme = (typeof THEMES)[number]
 
-// Expected values come from the generated tokens.css, so the test follows docs/design/tokens.json.
-const css = readFileSync(new URL('../src/theme/tokens.css', import.meta.url), 'utf8')
+// Expected values are the resolved hexes in docs/design/specimen.html, generated from docs/design/tokens.json and
+// checked by scripts/design-check.mjs (src/theme/tokens.css holds var() references since B-240).
+const css = readFileSync(new URL('../../../docs/design/specimen.html', import.meta.url), 'utf8')
 function token(theme: Theme, name: string): string {
   const block = css.match(new RegExp(`\\.theme-${theme}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
   const hex = block.match(new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6});`))?.[1]
-  if (!hex) throw new Error(`${name} missing for ${theme} in tokens.css`)
+  if (!hex) throw new Error(`${name} missing for ${theme} in docs/design/specimen.html`)
   return hex.toUpperCase()
 }
 const rgb = (hex: string) =>

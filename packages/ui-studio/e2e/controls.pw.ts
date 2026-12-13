@@ -93,9 +93,10 @@ test('loads the specimen with zero console errors', async ({ page }) => {
 })
 
 // The brand pairs Steff accepted (scripts/design-check.mjs, B-067): blue text on any ground and white on the
-// blue fill. Read from the generated theme CSS so they follow the tokens. Nothing else is excused.
+// blue fill. Read from the resolved hexes in docs/design/specimen.html (generated, and checked by
+// scripts/design-check.mjs; src/theme/tokens.css holds var() references since B-240). Nothing else is excused.
 function acceptedPairs(): Set<string> {
-  const css = readFileSync(new URL('../src/theme/tokens.css', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../../../docs/design/specimen.html', import.meta.url), 'utf8')
   const pairs = new Set<string>()
   for (const [, body] of css.matchAll(/\.theme-\w+\s*\{([^}]*)\}/g)) {
     const t = Object.fromEntries([...body.matchAll(/(--cm-[\w-]+):\s*(#[0-9a-f]{6})/gi)].map(([, k, v]) => [k, v.toLowerCase()]))

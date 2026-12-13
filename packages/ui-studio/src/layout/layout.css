@@ -1,18 +1,21 @@
-/* The docked studio (B-017). Colours come only from the --cm-* theme tokens (src/theme/tokens.css).
+/* The docked studio (B-017). Colours come only from the --cm-* theme tokens (src/theme/tokens.css,
+   which takes the design-system values from @coachsteff/designed-by-coachsteff).
    Density tokens follow docs/design.md, "Dense mode": the chrome is comfort, tool panels carry `.dense`. */
 
 .cm-studio {
   --cm-font-display: Fraunces, "Iowan Old Style", Georgia, "Times New Roman", serif;
   --cm-font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --cm-text: 14px;
-  --cm-leading: 1.6;
-  --cm-row: 32px;
-  --cm-control: 32px;
-  --cm-pad: 16px;
-  --cm-gap: 12px;
-  --cm-radius: 10px;
-  --cm-radius-lg: 16px;
-  --cm-touch: 44px;
+  /* B-240: from the design-system package. Where Tailwind defines a token of the same name (and would shadow the
+     package's), tokens.css re-exports the package's value as --cm-ds-<name>. */
+  --cm-text: var(--cm-ds-text-sm);
+  --cm-leading: var(--leading-body);
+  --cm-row: var(--space-8);
+  --cm-control: var(--space-8);
+  --cm-pad: var(--space-4);
+  --cm-gap: var(--space-3);
+  --cm-radius: var(--cm-ds-radius-md);
+  --cm-radius-lg: var(--cm-ds-radius-lg);
+  --cm-touch: var(--touch-min);
   --cm-ease: cubic-bezier(0.2, 0, 0, 1);
   /* B-215: what squeezed panels keep, the canvas its header and Play row, a docked panel its header. */
   --cm-canvas-min: 176px;
@@ -31,13 +34,13 @@
 }
 
 .dense {
-  --cm-text: 12px;
-  --cm-leading: 1.35;
-  --cm-row: 24px;
-  --cm-control: 24px;
-  --cm-pad: 8px;
-  --cm-gap: 4px;
-  --cm-radius: 6px;
+  --cm-text: var(--cm-ds-text-xs);
+  --cm-leading: var(--cm-ds-leading-snug);
+  --cm-row: var(--space-6);
+  --cm-control: var(--space-6);
+  --cm-pad: var(--space-2);
+  --cm-gap: var(--space-1);
+  --cm-radius: var(--cm-ds-radius-sm);
   font-size: var(--cm-text);
   line-height: var(--cm-leading);
 }
@@ -70,14 +73,14 @@
   flex: none;
 }
 /* B-079: the app framework's shell sizes (designed-by-coachsteff v2.0.0): top bar 3.25rem, status bar 2rem in
-   12 px type, each including its hairline. docs/design.md, "The app framework", maps every region. */
+   12 px type, each including its hairline; B-240 takes them from the package (--topbar-height, --statusbar-height). docs/design.md, "The app framework", maps every region. */
 .cm-topbar {
-  height: 3.25rem;
+  height: var(--topbar-height);
   padding-block: 0;
   border-bottom: 1px solid var(--cm-border);
 }
 .cm-footer {
-  height: 2rem;
+  height: var(--statusbar-height);
   padding-block: 0;
   font-size: 12px;
   border-top: 1px solid var(--cm-border);
@@ -370,7 +373,7 @@
 }
 /* B-079: the framework's rail is 3.5rem, its hairline included. */
 .cm-library-rail {
-  width: 3.5rem;
+  width: var(--sidebar-width-compact);
   align-items: center;
   padding: 8px 0;
 }
