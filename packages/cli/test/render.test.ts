@@ -148,7 +148,7 @@ describe('cream render', () => {
     }
     expect((await forms(render, '--cps', '-.5')).code).toBe(2);
     // A negative seed is a valid seed: both forms render.
-    const seeded = await run(...render, '--cycles', '1', '--seed', '-1');
+    const seeded = await forms([...render, '--cycles', '1'], '--seed', '-1');
     expect(seeded.stderr).toBe('');
     expect(seeded.code).toBe(0);
 
