@@ -103,11 +103,12 @@ describe('the piano roll opens layers with mixer nodes', () => {
     const src = '[c3 e3 g3 ~]^gain(0.5)^solo, [c2 ~ ~ ~]^mute';
     keeps(src, (doc) => ok(moveNote(doc.root, roll(doc.root), { lane: 1, step: 0 }, { pitch: 38, step: 2 })));
     keeps(src, (doc) => ok(addNote(doc.root, roll(doc.root), { pitch: 67, step: 3 })));
-    // c3 cannot grow over e3 in its own layer, so it moves to a new one: the whole stack is written again.
+    // c3 cannot grow over e3 in its own layer, so it moves to a new one, soloed so it is still heard (B-183): the
+    // whole stack is written again.
     keeps(src, (doc) => {
       const op = ok(resizeNote(doc.root, roll(doc.root), { lane: 0, step: 0 }, 4));
       expect(op.op).toBe('replace');
       return op;
-    }, 1);
+    }, 1, true);
   });
 });
