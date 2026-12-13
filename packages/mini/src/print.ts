@@ -166,6 +166,10 @@ export function printMini(root: PatternNode, options: PrintOptions = {}): { text
       case 'arrange': {
         // One track per line, indented, so the code reads as the timeline does (B-035).
         out += '^arrange(';
+        if (node.children.length === 0) {
+          out += ')';
+          return { ...node, span: { start, end: out.length } };
+        }
         const children = node.children.map((c, i) => {
           out += i > 0 ? ',\n  ' : '\n  ';
           return step(c);

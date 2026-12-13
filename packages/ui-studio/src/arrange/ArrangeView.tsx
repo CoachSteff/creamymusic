@@ -3,12 +3,14 @@
 // and while the tab plays a playhead follows the transport. Every edit is one tree operation through LiveCode
 // (core/src/arrange.ts): clicking a lane, or the New clip form, places a clip; dragging a clip or Alt+Left/Right
 // moves it by whole bars; Delete removes it. Mute and Solo are the mixer's ^mute and ^solo on the track.
+// B-194: New arrangement, here and in the read-only hint, opens a new tab holding an empty arrangement (one
+// operation, printed as ^arrange()), announced in the tab strip's notice, and puts the focus on the New clip form.
 
 import {
-  arrangementLength, arrangementOf, canArrange, moveClip, placeClip, removeClip, setMute, setSolo, stripsOf,
+  arrangementLength, arrangementOf, canArrange, moveClip, newArrangement, placeClip, removeClip, setMute, setSolo, stripsOf,
   type ClipNode, type Operation, type PatternNode, type Strip, type TrackNode,
 } from '@creamymusic/core'
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import type { ViewProps } from '../views/views.ts'
 import './arrange.css'
 
@@ -31,6 +33,8 @@ export function ArrangeView({ live }: ViewProps) {
   const [drag, setDrag] = useState<Drag>()
   const lanes = useRef<HTMLDivElement>(null)
   const playhead = useRef<HTMLDivElement>(null)
+  const clipOf = useRef<HTMLSelectElement>(null)
+  const [opened, setOpened] = useState(false)
   const span = useRef(0)
   const ids = useId()
 
@@ -66,12 +70,38 @@ export function ArrangeView({ live }: ViewProps) {
     return () => cancelAnimationFrame(raf)
   }, [live])
 
+  // After New arrangement the hint (or nothing) gave way to the form: what to do next is to add a clip.
+  useEffect(() => {
+    if (!opened) return
+    setOpened(false)
+    clipOf.current?.focus()
+  }, [opened])
+
+  /** Opens a new tab and makes its empty tree an empty arrangement, as one operation. */
+  const create = () => {
+    const name = live.arrange?.openTab('Arrangement', (n) => `Opened ${n}, an empty arrangement. Add a clip to it.`)
+    if (!name) return
+    const { evaluation: now } = live.snapshot()
+    const op = now.ok ? newArrangement(now.node) : undefined
+    if (!op) return
+    setNotice('')
+    live.edit(op, 'arrange')
+    setOpened(true)
+  }
+  const newButton = (
+    <button type="button" className="cm-button" data-testid="arrange-new" onClick={create}>
+      New arrangement
+    </button>
+  )
+
   if (!root) {
     return <ReadOnly reason="The code has an error; fix it to use the arrangement." />
   }
   if (!canArrange(root)) {
     return (
-      <ReadOnly reason="This tab holds a pattern. An arrangement goes in a tab of its own: add an empty tab, then place clips of this one there." />
+      <ReadOnly reason="This tab holds a pattern. An arrangement goes in a tab of its own: start a new arrangement, then place clips of this one there.">
+        {newButton}
+      </ReadOnly>
     )
   }
 
@@ -216,7 +246,7 @@ export function ArrangeView({ live }: ViewProps) {
       >
         <label className="cm-arrange-field">
           <span className="cm-control-label">Clip of</span>
-          <select className="cm-select" value={chosen?.ref ?? ''} disabled={!chosen} onChange={(e) => setSource(e.target.value)}>
+          <select ref={clipOf} className="cm-select" value={chosen?.ref ?? ''} disabled={!chosen} onChange={(e) => setSource(e.target.value)}>
             {sources.length === 0 && <option value="">No other tab</option>}
             {sources.map((s) => (
               <option key={s.ref} value={s.ref}>
@@ -260,10 +290,17 @@ export function ArrangeView({ live }: ViewProps) {
         <button type="submit" className="cm-button">
           Place clip
         </button>
+        {newButton}
       </form>
       <p className="cm-arrange-notice" role="status" data-testid="arrange-notice">
         {notice || (sources.length === 0 ? 'Add another tab first: a clip plays the pattern of another tab.' : '')}
       </p>
+      {strips.length === 0 && (
+        <p className="cm-arrange-empty" data-testid="arrange-empty">
+          <span className="cm-section-label">Empty arrangement</span> Add a clip: choose a tab under Clip of and press Place clip, or click
+          the New track lane at the bar where it should start. Play plays the arrangement as it grows.
+        </p>
+      )}
       <div className="cm-arrange-scroll">
         <div ref={lanes} className="cm-arrange-rows" role="group" aria-label={`Arrangement, ${strips.length} ${strips.length === 1 ? 'track' : 'tracks'}, ${total} bars`} aria-describedby={`${ids}-help`} style={{ '--cm-bars': bars } as CSSProperties}>
           <div className="cm-arrange-row cm-arrange-ruler" aria-hidden="true" data-testid="arrange-ruler">
@@ -288,11 +325,14 @@ export function ArrangeView({ live }: ViewProps) {
   )
 }
 
-function ReadOnly({ reason }: { reason: string }) {
+function ReadOnly({ reason, children }: { reason: string; children?: ReactNode }) {
   return (
-    <p data-testid="arrange-readonly" className="cm-grid-readonly">
-      <span className="cm-section-label">Read only</span> {reason}
-    </p>
+    <div className="cm-arrange-readonly">
+      <p data-testid="arrange-readonly" className="cm-grid-readonly">
+        <span className="cm-section-label">Read only</span> {reason}
+      </p>
+      {children}
+    </div>
   )
 }
 

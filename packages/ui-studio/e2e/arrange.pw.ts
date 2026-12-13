@@ -268,3 +268,67 @@ test('3. a clip names its tab by id: closed it is silent, a new tab never takes 
   await page.getByRole('button', { name: 'New tab' }).click()
   await expect.poll(ids).toEqual(['t1', 't2', 't3', 't4', 't6'])
 })
+
+// B-194: New arrangement opens a new tab holding an empty arrangement, made by one operation and printed as
+// ^arrange(); the tab strip's notice says so, and the view shows what to do next with the focus on the New clip form.
+const tabsNotice = (page: Page) => page.getByTestId('tabs-notice')
+const tab = (page: Page, id: string) => page.locator(`#code-tab-${id}`)
+
+test('B-194. from a pattern tab, New arrangement by keyboard opens a new tab with an empty arrangement that plays', async ({ page, browserName }) => {
+  await open(page, '"bd sd"', false)
+  // Reached with Tab from the transport (Option+Tab in WebKit, whose Tab skips buttons as Safari's does), and
+  // pressed with Enter.
+  await page.getByTestId('transport-status').focus()
+  const button = page.getByRole('button', { name: 'New arrangement' })
+  const next = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  for (let i = 0; i < 20 && !(await button.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press(next)
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  // A new tab, shown, with an id never used in the song (t1 to t4 exist), holding the printed empty arrangement.
+  await expect(tab(page, 't5')).toHaveText('Arrangement 1')
+  await expect(tab(page, 't5')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => editorText(page)).toBe('^arrange()')
+  const ops = await gridOps(page)
+  expect(ops.map((o) => [o.op, o.node?.type])).toEqual([['replace', 'arrange']])
+  // Announced in the tab strip's own notice; the status regions are the three there were: the transport's, the tab
+  // strip's and the Arrange view's.
+  await expect(tabsNotice(page)).toHaveText('Opened Arrangement 1, an empty arrangement. Add a clip to it.')
+  await expect(page.getByRole('status')).toHaveCount(3)
+  expect(await page.locator('[role=status]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))).toEqual(['transport-status', 'arrange-notice', 'tabs-notice'])
+  // The empty state says what to do next, and the focus is where that starts.
+  await expect(view(page).getByTestId('arrange-empty')).toContainText('Add a clip')
+  const form = view(page).getByRole('form', { name: 'New clip' })
+  await expect(form.getByLabel('Clip of')).toBeFocused()
+  // The pattern tab is untouched and is the first clip on offer.
+  await expect(form.getByLabel('Clip of').locator('option:checked')).toHaveText('Song')
+
+  // Playable at once: silent, without an error, and a clip placed while it plays is heard.
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(page.getByTestId('editor-error')).toHaveCount(0)
+  await expect.poll(() => played(page, 2)).toEqual([])
+  await form.getByLabel('Bars').fill('1')
+  await form.getByLabel('Bars').press('Enter')
+  await expect.poll(() => editorText(page)).toBe('^arrange(\n  ^track(^clip(t1,0,1))\n)')
+  await expect.poll(() => played(page, 1)).toEqual(['0-1/2 bd', '1/2-1 sd'])
+  await expect(view(page).getByTestId('arrange-empty')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+})
+
+test('B-194. New arrangement in the Arrange view adds another tab each time, and an empty one survives a reload', async ({ page }) => {
+  await open(page)
+  const button = view(page).getByRole('button', { name: 'New arrangement' })
+  await button.click()
+  await expect(tab(page, 't5')).toHaveText('Arrangement 1')
+  await expect.poll(() => editorText(page)).toBe('^arrange()')
+  await button.click()
+  await expect(tab(page, 't6')).toHaveText('Arrangement 2')
+  await expect(tab(page, 't6')).toHaveAttribute('aria-selected', 'true')
+  await expect(tabsNotice(page)).toHaveText('Opened Arrangement 2, an empty arrangement. Add a clip to it.')
+  expect((await gridOps(page)).map((o) => [o.op, o.node?.type])).toEqual([['replace', 'arrange'], ['replace', 'arrange']])
+  // The code parses back: after a reload the tab still holds the empty arrangement, open for editing.
+  await reloadStudio(page)
+  await expect(view(page).getByTestId('arrange-empty')).toBeVisible()
+  await expect.poll(() => editorText(page)).toBe('^arrange()')
+  await expect(page.getByTestId('editor-error')).toHaveCount(0)
+})

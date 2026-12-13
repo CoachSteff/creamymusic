@@ -19,7 +19,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange', 'canvas arrange new'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -186,7 +186,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await page.keyboard.press('Tab')
         await expect(page.getByTestId('transport-status')).toBeFocused()
       }
-      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange' }[panels as string]
+      const canvasView = { 'canvas step grid': 'Step grid', 'canvas piano roll': 'Piano roll', 'canvas arpeggiator': 'Arpeggiator', 'canvas keyboard': 'Keyboard', 'canvas arrange': 'Arrange', 'canvas arrange new': 'Arrange' }[panels as string]
       if (canvasView) {
         await page.getByRole('radiogroup', { name: 'Canvas view' }).getByRole('radio', { name: canvasView }).click()
         await expect(page.getByTestId('panel-code').getByRole('heading', { name: canvasView })).toBeVisible()
@@ -196,6 +196,12 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
           await expect(page.getByRole('button', { name: 'Mute Track 1' })).toHaveAttribute('aria-pressed', 'true')
           await expect(page.getByRole('button', { name: /^t9 \(missing\)/ })).toBeVisible()
           await page.getByRole('button', { name: /^Tab 3, bars 5 to 6/ }).focus()
+        }
+        // B-194: New arrangement from a pattern tab's hint: a new tab with an empty arrangement and its empty state.
+        if (panels === 'canvas arrange new') {
+          await page.getByRole('button', { name: 'New arrangement' }).click()
+          await expect(page.getByTestId('arrange-empty')).toBeVisible()
+          await expect(page.getByTestId('tabs-notice')).toHaveText('Opened Arrangement 1, an empty arrangement. Add a clip to it.')
         }
       }
       await expect(page.getByTestId('capabilities')).toBeVisible()

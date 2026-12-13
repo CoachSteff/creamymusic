@@ -78,6 +78,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
     show(t.samples)
     return () => { t.onSamples = undefined }
   }, [])
+  const opener = useRef<(base: string, say: (name: string) => string) => string>(undefined)
   const playingCode = useRef<PlayingCode>(undefined)
   const playedNode = useRef<PatternNode>(undefined)
   const playedOptions = useRef<QueryOptions>({})
@@ -236,6 +237,7 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         const found = find?.(s, tab)
         return found && `${found.songName} / ${found.name}`
       },
+      openTab: (base, say) => opener.current?.(base, say),
     }
     return () => {
       live.arrange = undefined
@@ -288,8 +290,11 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
         </div>
       </div>
       {view && <div data-testid="canvas-view" className="min-w-0">{view}</div>}
-      <div hidden={!!view} className="flex flex-col gap-3">
+      {/* The tabs stay mounted under another view; only their notice is left in the accessibility tree (B-194). */}
+      <div className={view ? 'contents' : 'flex flex-col gap-3'}>
       <EditorTabs
+        hidden={!!view}
+        onOpener={(open) => void (opener.current = open)}
         key={song.id}
         tabs={song.tabs}
         states={states}

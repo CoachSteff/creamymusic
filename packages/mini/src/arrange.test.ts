@@ -4,7 +4,7 @@
 // tree, and the result plays the clips in order over 8 cycles.
 
 import { describe, expect, it } from 'vitest';
-import { apply, makeDocument, placeClip, query, r, walk, type PatternNode, type Resolver } from '@creamymusic/core';
+import { apply, makeDocument, newArrangement, placeClip, query, r, walk, type PatternNode, type Resolver } from '@creamymusic/core';
 import { MiniSyntaxError, parseMini, printMini } from './index.ts';
 
 /** The tree without ids (and spans, if `spans` is false), keys sorted, so field order does not count. */
@@ -103,5 +103,18 @@ describe('the arrangement in mini-notation (B-035)', () => {
     expect(error).toBeInstanceOf(MiniSyntaxError);
     expect((error as MiniSyntaxError).reason).toBe('a clip ref can be at most 128 characters long, this one has 129');
     expect((error as MiniSyntaxError).offset).toBe(at);
+  });
+});
+
+describe('an empty arrangement in mini-notation (B-194)', () => {
+  it('prints as ^arrange(), which parses back to the same tree and plays nothing', () => {
+    const empty = parseMini('');
+    const root = apply(makeDocument(empty), newArrangement(empty)!).root;
+    const printed = printMini(root);
+    expect(printed.text).toBe('^arrange()');
+    expect(shape(parseMini(printed.text))).toBe(shape(printed.root));
+    expect(noSpans(printed.root)).toBe(noSpans(root));
+    expect(parseMini(' ^arrange(  ) ').type).toBe('arrange');
+    expect(query(parseMini('^arrange()'), r(0), r(4), { resolve })).toEqual([]);
   });
 });

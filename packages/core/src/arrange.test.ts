@@ -3,7 +3,7 @@
 // over the arrangement's length. Every edit is one operation.
 
 import { describe, expect, it } from 'vitest';
-import { findClip, moveClip, placeClip, removeClip, type Placement } from './arrange.ts';
+import { findClip, moveClip, newArrangement, placeClip, removeClip, type Placement } from './arrange.ts';
 import { setMute, setSolo, stripsOf } from './mixer.ts';
 import { apply, OperationError, type Operation } from './ops.ts';
 import { arrangementLength, query, type Resolver } from './query.ts';
@@ -206,5 +206,24 @@ describe('the arrangement node (B-035)', () => {
     const { root } = build({ ref: 't9', track: 0, start: 0, length: 1 });
     expect(query(root, r(3, 4), r(5, 4), { resolve, base: 's1/t1' }).map((e) => `${e.value} ${e.part.begin}-${e.part.end}`))
       .toEqual(['hh 3/4-1', 'bd 1-5/4']);
+  });
+});
+
+describe('a new, empty arrangement (B-194)', () => {
+  it('is one replace of an empty tab, valid, silent, and takes clips like any arrangement', () => {
+    const op = newArrangement(EMPTY);
+    expect(op).toEqual({ op: 'replace', id: 'n1', node: { id: expect.any(String), type: 'arrange', children: [] } });
+    const root = step(EMPTY, op);
+    expect(root.type).toBe('arrange');
+    expect(validateDocument(makeDocument(root))).toEqual([]);
+    expect(arrangementLength(root as ArrangeNode)).toBe(0);
+    expect(play(root)).toEqual([]);
+    const placed = step(root, placeClip(root, { ref: 't2', track: 0, start: 0, length: 1 }));
+    expect(play(placed, 2)).toEqual(['0-1/2 bd', '1/2-1 sd', '1-3/2 bd', '3/2-2 sd']);
+  });
+
+  it('is not made over a pattern', () => {
+    expect(newArrangement(seq('p', 'bd'))).toBeUndefined();
+    expect(newArrangement(step(EMPTY, newArrangement(EMPTY)))).toBeUndefined();
   });
 });

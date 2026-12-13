@@ -41,6 +41,16 @@ export type EditorTabsProps = {
    * or not (an agent run bound to its tab, B-135); it throws if no open tab has that id.
    */
   onEditor?: (write: (code: string, history?: WriteHistory, tab?: string) => void) => void
+  /**
+   * Hands out an opener that adds an empty tab named `base` N at the end, shows it, says `say(name)` in the tab
+   * strip's notice and returns the name (the Arrange view's New arrangement, B-194).
+   */
+  onOpener?: (open: (base: string, say: (name: string) => string) => string) => void
+  /**
+   * True while another canvas view is shown (B-076): the strip and the editor are hidden, but the strip's notice
+   * stays in the accessibility tree, out of sight, so what a view does to the tabs is still announced (B-194).
+   */
+  hidden?: boolean
 }
 
 const PANEL_ID = 'code-tabpanel'
@@ -55,7 +65,7 @@ const UNDO_CLOSE_MS = 15_000
 export type ClosedTab = { tab: Tab; index: number; editorState?: EditorState }
 type Notice = { text: string; undo: boolean }
 
-export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, onStop, onChange, onClose, extensions, onEditor }: EditorTabsProps) {
+export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, onStop, onChange, onClose, extensions, onEditor, onOpener, hidden }: EditorTabsProps) {
   const [loaded] = useState<TabsState>(tabs)
   const [state, setState] = useState(loaded)
   const [editing, setEditing] = useState<string | null>(null)
@@ -156,13 +166,25 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
     if (id !== latest.current.active) apply({ ...latest.current, active: id })
   }
 
-  const add = () => {
-    const tab = newTab(latest.current)
+  const add = (base?: string) => {
+    const tab = newTab(latest.current, '', base)
     latest.current = addTab(latest.current, tab)
     setState(latest.current)
     activate(tab.id)
-    focusTab(tab.id)
+    return tab
   }
+
+  const addRef = useRef(add)
+  addRef.current = add
+  useEffect(() => {
+    onOpener?.((base, say) => {
+      const tab = addRef.current(base)
+      setNotice({ text: say(tab.name), undo: false })
+      return tab.name
+    })
+    // Handed out once, like onEditor; the opener reads the latest state through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const close = (id: string) => {
     const current = latest.current
@@ -296,12 +318,13 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
   const activeTab = state.tabs.find((t) => t.id === state.active)!
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-end gap-1 border-b border-[var(--cm-border)]">
+    // Hidden, the root and the strip leave the layout (contents, sr-only), so the notice is the only thing left of it.
+    <div className={hidden ? 'contents' : 'flex flex-col gap-2'}>
+      <div className={hidden ? 'sr-only' : 'flex items-end gap-1 border-b border-[var(--cm-border)]'}>
         {/* The tablist holds only tabs (ARIA), so the close buttons live in a sibling and CSS order puts each
             one right after its tab. Both containers are display: contents, so they share one flex row. */}
         {/* touch-action: a finger on a tab drags it instead of panning the page, which would cancel the pointer. */}
-        <div className="flex min-w-0 touch-none flex-wrap">
+        <div hidden={hidden} className="flex min-w-0 touch-none flex-wrap">
           <div role="tablist" aria-label="Code tabs" className="contents" onKeyDown={onKeyDown}>
             {state.tabs.map((t, i) =>
               editing === t.id ? (
@@ -352,7 +375,8 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
         </div>
         <button
           type="button"
-          onClick={add}
+          onClick={() => focusTab(add().id)}
+          hidden={hidden}
           aria-label="New tab"
           title="New tab"
           className="mb-1 rounded-md px-2 py-0.5 text-sm text-[var(--cm-fg-soft)]"
@@ -360,8 +384,8 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
           +
         </button>
         <div className="mb-1 ml-auto flex items-center gap-2 text-sm text-[var(--cm-fg-soft)]">
-          <span role="status">{notice?.text}</span>
-          {notice?.undo && (
+          <span role="status" data-testid="tabs-notice">{notice?.text}</span>
+          {notice?.undo && !hidden && (
             <button
               type="button"
               onClick={reopen}
@@ -373,7 +397,7 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
           )}
         </div>
       </div>
-      <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(state.active)}>
+      <div hidden={hidden} role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(state.active)}>
         <CodeEditor
           initial={activeTab.code}
           onRun={onRun}
