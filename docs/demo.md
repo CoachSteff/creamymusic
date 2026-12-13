@@ -42,18 +42,18 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 
 - **Do:** click **Play**.
 - **Audience hears:** the beat, at once (first sound about 0.2 s after the click, measured).
-- **Audience sees:** the status says "Playing"; the tokens that sound are underlined in the code as they play.
-- **Fragile:** Play itself does not change look while playing (F-07); point at the moving underline instead.
+- **Audience sees:** Play looks pressed and the status says "Playing"; the tokens that sound are underlined in the
+  code as they play.
 
 ### 3. Live coding: add a layer (45 s)
 
 - **Do:** click at the end of the code, just before the closing `"`, and type `, ~ ~ ~ oh`. Then press
   **Cmd+Enter**.
 - **Audience hears:** nothing changes while you type; on Cmd+Enter an open hi-hat joins on beat 4.
-- **Audience sees:** `"bd bd bd bd, ~ hh ~ hh ~ hh ~ hh, ~ sd ~ sd, ~ ~ ~ oh"`; a fourth layer.
-- **Fragile:** typed code is only heard after Cmd+Enter, and nothing on screen says so (F-08). Say "Cmd+Enter
-  sends it". The status hint says Ctrl+Enter; on a Mac, Cmd+Enter works too (F-06). A typo such as a missing `]`
-  shows a red message under the editor on Cmd+Enter and the old beat plays on: fix it and press Cmd+Enter again.
+- **Audience sees:** while you type, "Edited: Cmd+Enter to hear it" beside Stop; after Cmd+Enter the note goes and
+  the code reads `"bd bd bd bd, ~ hh ~ hh ~ hh ~ hh, ~ sd ~ sd, ~ ~ ~ oh"`: a fourth layer.
+- **Fragile:** a typo such as a missing `]` shows a red message under the editor on Cmd+Enter and the old beat
+  plays on: fix it and press Cmd+Enter again.
 
 ### 4. Code to grid (40 s)
 
@@ -61,8 +61,7 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 - **Audience hears:** a quick run of three hi-hats at the end of the bar.
 - **Audience sees:** rows bd, hh, sd and oh over eight steps; the bd, sd and oh rows have four wider steps each,
   the hh row eight. The cell turns dark.
-- **Fragile:** click the switcher, not Cmd+3 (Chrome may take Cmd+1..8 for its own tabs; F-33). Cmd+Enter does
-  not work in this view; use the Play and Stop buttons outside the code view (F-05).
+- **Fragile:** click the switcher, not Cmd+3 (Chrome may take Cmd+1..8 for its own tabs; F-33).
 
 ### 5. Grid to code, and back (40 s)
 
@@ -77,7 +76,8 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 ### 6. The melody in the piano roll (60 s)
 
 - **Do:** click **Code**, then the **Melody** tab, then **Piano roll** in the view switcher. Click **Play** (Play
-  plays the open tab). Click the empty cell of **d5** at step **16** (top right, where the melody rests).
+  plays the open tab; beside Stop, "Another tab is playing" says so until then). Click the empty cell of **d5** at
+  step **16** (top right, where the melody rests).
 - **Audience hears:** the melody alone; then it gains a last note that leads back to the first.
 - **Audience sees:** notes by pitch and step, long notes as longer bars; the new note appears; under the roll
   "Added d5, step 16.". Back in Code the Melody tab ends `bb4 d5"`.

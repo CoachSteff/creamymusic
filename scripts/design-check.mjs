@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Creamymusic design check (B-014). Pure Node, no dependencies.
    Resolves docs/design/tokens.json into hexes per theme, then checks:
-   [1] the recorded CS-Workx base values match the local ui-design-system (skipped if absent),
+   [1] the recorded CS-Workx base values match the local designed-by-coachsteff (skipped if absent),
    [2] WCAG AA on every text pair (4.5:1) and UI pair (3:1) we ship, in all three themes; the CS-Workx brand
        pairs (white on the blue fill, blue text on any ground) are listed as accepted by Steff, not gated (B-067),
    [3] docs/design/specimen.html declares exactly the resolved hexes,
@@ -9,7 +9,7 @@
    Run: node scripts/design-check.mjs            (exit 0 = pass)
         node scripts/design-check.mjs --css      (print the theme CSS blocks for the specimen)
         node scripts/design-check.mjs --table    (print the token table for docs/design.md)
-   Same WCAG 2.x maths as ui-design-system/scripts/check.mjs. */
+   Same WCAG 2.x maths as designed-by-coachsteff/scripts/check.mjs. */
 
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -79,10 +79,10 @@ const ok = (m) => { console.log("  ✓ " + m); passes++; };
 const fail = (m) => { console.log("  ✗ " + m); fails++; };
 
 /* [1] base values against the CS-Workx master ----------------------------- */
-console.log("[1] CS-Workx base values match ui-design-system/tokens/variables.css");
-const dsPath = process.env.CSWORKX_DS || join(homedir(), "Developer/ui-design-system");
+console.log("[1] CS-Workx base values match designed-by-coachsteff/tokens/variables.css");
+const dsPath = process.env.CSWORKX_DS || join(homedir(), "Developer/designed-by-coachsteff");
 const varsFile = join(dsPath, "tokens/variables.css");
-if (!existsSync(varsFile)) console.log("  · skipped: ui-design-system not found (set CSWORKX_DS)");
+if (!existsSync(varsFile)) console.log("  · skipped: designed-by-coachsteff not found (set CSWORKX_DS)");
 else {
   const css = readFileSync(varsFile, "utf8");
   const vars = {};
