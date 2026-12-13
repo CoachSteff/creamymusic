@@ -163,6 +163,23 @@ test('a row can be added, and its first step starts a new lane', async ({ page }
   await expect(page.getByRole('rowheader')).toHaveText(['bd', 'sd', 'cp'])
 })
 
+test('a step written with ? stays editable and keeps its ? (B-114)', async ({ page }) => {
+  await open(page, '"bd? ~ sd?0.25 ~, hh*4"')
+  await expect(page.getByTestId('grid-readonly')).toHaveCount(0)
+  const random = (sound: string, step: number) => page.getByRole('button', { name: `${sound}, step ${step}, plays at random`, exact: true })
+  await expect(random('bd', 1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(random('bd', 1)).toHaveAttribute('data-random', 'true')
+  await expect(random('sd', 3)).toHaveAttribute('aria-pressed', 'true')
+  // Another step of the row: the ? steps keep theirs.
+  await cell(page, 'bd', 2).click()
+  await expect.poll(() => editorText(page)).toBe(shown('"bd? bd sd?0.25 ~,\n hh*4"'))
+  // A ? step turned off becomes a plain rest.
+  await random('sd', 3).click()
+  await expect.poll(() => editorText(page)).toBe(shown('"bd? bd ~ ~,\n hh*4"'))
+  expect((await gridOps(page)).map((o) => o.op)).toEqual(['replace', 'replace'])
+  await expect(page.getByTestId('grid-readonly')).toHaveCount(0)
+})
+
 // One test per case, so each case's two page loads get the whole test budget under machine load (B-100).
 for (const [code, reason] of [
   ['"<bd sd> hh hh hh"', /^Read only Alternation/],

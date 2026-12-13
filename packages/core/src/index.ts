@@ -9,7 +9,7 @@ export type { Operation, InsertOp, ReplaceOp, SetParamOp, MoveOp, DeleteOp, Para
 export { validateNames, levenshtein, closest, allowlist } from './allowlist.ts'
 export type { NameIssue, NameKind, ValidateNamesOptions } from './allowlist.ts'
 export { treeToGrid, gridToTree, toggleCell, freshIds, readLanes, GRID_STEPS } from './grid.ts'
-export type { Grid, GridRow, GridSteps, GridView, Lane, LaneCell, LaneView } from './grid.ts'
+export type { CellDegrade, Grid, GridRow, GridSteps, GridView, Lane, LaneCell, LaneView } from './grid.ts'
 export { noteNumber, noteName } from './notes.ts'
 export { treeToRoll, rollToTree, moveNote, pitchOf, valueAt, ROLL_MAX_STEPS } from './pianoroll.ts'
 export type { Roll, RollNote, RollView, RollMove } from './pianoroll.ts'

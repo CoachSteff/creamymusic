@@ -166,6 +166,23 @@ test('arrow keys move the selected note, Shift moves it an octave', async ({ pag
   await expect(note(page, 'e3', 3)).toBeFocused()
 })
 
+test('a note written with ? stays editable and keeps its ? (B-114)', async ({ page }) => {
+  await open(page, '"c3? e3 g3?0.25 c4"')
+  await expect(page.getByTestId('roll-readonly')).toHaveCount(0)
+  const random = (name: string, step: number) => page.getByRole('button', { name: `${name}, step ${step}, plays at random`, exact: true })
+  await expect(random('c3', 1)).toHaveAttribute('data-random', 'true')
+  await expect(note(page, 'e3', 2)).not.toHaveAttribute('data-random', /.*/)
+  // Up a semitone, then right a step: the note takes its ? along.
+  await random('c3', 1).focus()
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(() => editorText(page)).toBe('"c#3? e3 g3?0.25 c4"')
+  await random('c#3', 1).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => editorText(page)).toBe('"~ e3 g3?0.25 c4,\n ~ c#3? ~ ~"'.replace(/\n/g, ''))
+  expect((await gridOps(page)).map((o) => o.op)).toEqual(['set-param', 'replace'])
+  await expect(random('c#3', 2)).toBeVisible()
+})
+
 // One test per case, so each case's two page loads get the whole test budget under machine load (B-100).
 for (const [code, reason] of [
   ['"c3 bd e3 g3"', /^Read only bd is not a note/],

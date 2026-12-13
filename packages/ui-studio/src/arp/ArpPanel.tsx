@@ -43,7 +43,7 @@ export function ArpPanel({ live }: { live: LiveCode }) {
     try {
       printMini(snap.evaluation.node)
     } catch {
-      return { ok: false as const, reason: 'The code holds something the panel cannot write back yet, such as rev or ?.' }
+      return { ok: false as const, reason: 'The code holds something the panel cannot write back yet, such as rev or every.' }
     }
     return { ok: true as const, arps: arpsOf(snap.evaluation.node) }
   }, [snap])

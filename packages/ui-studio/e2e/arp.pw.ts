@@ -135,9 +135,14 @@ test('an arp built in the panel plays the same events over 4 cycles as the arp w
   expect(built.slice(0, 6)).toEqual(['0-1/16 g5', '1/12-7/48 e5', '1/6-11/48 c5', '1/4-5/16 g4', '1/3-19/48 e4', '5/12-23/48 c4'])
 })
 
-test('code the panel cannot write back is read-only, and code without an arp offers one', async ({ page }) => {
-  await open(page, '"[c,e,g]?"')
-  await expect(panel(page).getByTestId('arp-readonly')).toContainText('cannot write back')
+test('code with ? stays editable (B-114), and code without an arp offers one', async ({ page }) => {
+  // Random drops (?) used to make the panel read-only, because the printer could not write them back.
+  await open(page, '"[c,e,g]^arp(up,2,8,1/2)? c?0.25"')
+  await expect(panel(page).getByTestId('arp-readonly')).toHaveCount(0)
+  await knob(page, 'Octaves').focus()
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(() => editorText(page)).toBe('"[c, e, g]^arp(up,3,8,1/2)? c?0.25"')
+  expect((await gridOps(page)).map((o) => [o.op, o.param, o.value])).toEqual([['set-param', 'octaves', 3]])
   await page.locator('.cm-content').click()
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('"c e g"')

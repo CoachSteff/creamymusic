@@ -57,6 +57,8 @@ export function StepGrid({ live }: { live: LiveCode }) {
 
   const { steps } = view.grid
   const on = (sound: Value, step: number) => view.grid.rows.find((r) => r.sound === sound)?.cells[step] ?? false
+  // A step written with ? (B-114) plays on some cycles only.
+  const random = (sound: Value, step: number) => view.lanes.some((l) => l.cells[step].value === sound && l.cells[step].degrade)
   const [fr, fc] = [Math.min(focus[0], sounds.length - 1), Math.min(focus[1], steps - 1)]
 
   const toggle = (row: number, step: number) => {
@@ -140,7 +142,8 @@ export function StepGrid({ live }: { live: LiveCode }) {
                     className="cm-cell"
                     data-cell={`${r}:${c}`}
                     aria-pressed={on(sound, c)}
-                    aria-label={`${label(sound)}, step ${c + 1}`}
+                    data-random={random(sound, c) || undefined}
+                    aria-label={`${label(sound)}, step ${c + 1}${random(sound, c) ? ', plays at random' : ''}`}
                     tabIndex={r === fr && c === fc ? 0 : -1}
                     onClick={() => toggle(r, c)}
                     onFocus={() => (r !== fr || c !== fc) && setFocus([r, c])}
