@@ -4,7 +4,8 @@ export const SOURCE_URL = 'https://github.com/CoachSteff/creamymusic'
 export const LICENCE = 'MIT'
 
 // The About dialog (B-032): the licence and where the source lives. A native modal dialog, so Escape closes it,
-// the rest of the page is inert while it is open, and the focus returns to the About button.
+// the rest of the page is inert while it is open, and the focus returns to the About button. The links open in a new
+// window: the desktop app blocks in-window navigation and sends window-open requests to the system browser.
 export function About({ title }: { title: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
@@ -28,15 +29,15 @@ export function About({ title }: { title: string }) {
         <dl>
           <dt>Licence</dt>
           <dd>
-            <a href={`${SOURCE_URL}/blob/main/LICENSE`}>{LICENCE}</a>, free and open source
+            <a target="_blank" rel="noopener noreferrer" href={`${SOURCE_URL}/blob/main/LICENSE`}>{LICENCE}</a>, free and open source
           </dd>
           <dt>Source code</dt>
           <dd>
-            <a href={SOURCE_URL}>{SOURCE_URL.replace(/^https:\/\//, '')}</a>
+            <a target="_blank" rel="noopener noreferrer" href={SOURCE_URL}>{SOURCE_URL.replace(/^https:\/\//, '')}</a>
           </dd>
           <dt>Third-party licences</dt>
           <dd>
-            <a href={`${SOURCE_URL}/blob/main/docs/third-party.md`}>docs/third-party.md</a>
+            <a target="_blank" rel="noopener noreferrer" href={`${SOURCE_URL}/blob/main/docs/third-party.md`}>docs/third-party.md</a>
           </dd>
         </dl>
         <form method="dialog">

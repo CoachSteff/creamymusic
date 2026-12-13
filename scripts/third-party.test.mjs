@@ -1,18 +1,20 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { render, thirdPartyRows } from './third-party.mjs';
 
+const licences = fileURLToPath(new URL('./licences.mjs', import.meta.url));
+
 const script = fileURLToPath(new URL('./third-party.mjs', import.meta.url));
 const fixture = (name) => fileURLToPath(new URL(`./fixtures/${name}.json`, import.meta.url));
 const lock = (name) => JSON.parse(readFileSync(fixture(name), 'utf8'));
 
-function run(args) {
+function run(args, file = script) {
   try {
-    return { code: 0, err: execFileSync('node', [script, ...args], { encoding: 'utf8', stdio: 'pipe' }) };
+    return { code: 0, err: execFileSync('node', [file, ...args], { encoding: 'utf8', stdio: 'pipe' }) };
   } catch (e) {
     return { code: e.status, err: e.stderr };
   }
@@ -40,12 +42,41 @@ describe('docs/third-party.md (B-032)', () => {
 
   it('keeps one row per release, runtime if any copy ships, failing if any copy fails', () => {
     const rows = thirdPartyRows({
+      lockfileVersion: 3,
       packages: {
         'node_modules/a': { version: '1.0.0', license: 'MPL-2.0', dev: true },
         'node_modules/x/node_modules/a': { version: '1.0.0', license: 'MPL-2.0' },
       },
     });
     expect(rows).toEqual([expect.objectContaining({ name: 'a', scope: 'runtime', ok: false })]);
+  });
+
+  it('fails, like npm run licences, on a GPL local file: package that is not a workspace', () => {
+    expect(run([fixture('local-gpl')], licences).code).toBe(1);
+    const text = render(lock('local-gpl'));
+    expect(text).toContain('**FAIL**, 1 package(s) break the rule');
+    expect(text).toContain('| widget | 1.0.0 | GPL-3.0-only |');
+    expect(text).not.toContain('@fixture/app');
+    const out = join(mkdtempSync(join(tmpdir(), 'third-party-')), 'third-party.md');
+    expect(run(['--lock', fixture('local-gpl'), '--out', out]).code).toBe(1);
+    expect(run(['--check', '--lock', fixture('local-gpl'), '--out', out]).code).toBe(1);
+  });
+
+  it('fails a failing workspace package too, since npm run licences checks it', () => {
+    const l = lock('pass');
+    l.packages['packages/app'].license = 'AGPL-3.0-only';
+    expect(render(l)).toContain('| @fixture/app | 0.0.0 | AGPL-3.0-only |');
+    expect(render(l)).toContain('**FAIL**');
+  });
+
+  it('rejects a lockfile without a "packages" map, as npm run licences does, and writes nothing', () => {
+    expect(run([fixture('lockfile-v1')], licences).code).toBe(1);
+    expect(() => render(lock('lockfile-v1'))).toThrow('needs lockfile version 2 or 3');
+    const dir = mkdtempSync(join(tmpdir(), 'third-party-'));
+    const r = run(['--lock', fixture('lockfile-v1'), '--out', join(dir, 'third-party.md')]);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('needs lockfile version 2 or 3');
+    expect(existsSync(join(dir, 'third-party.md'))).toBe(false);
   });
 
   it('writes the report, and --check fails until it is current', () => {

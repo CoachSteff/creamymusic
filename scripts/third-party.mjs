@@ -12,8 +12,21 @@ import { checkLockfile } from './licences.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-// The workspace packages are this repo's own code under the MIT licence, not third-party.
-const firstParty = (row) => !row.path.includes('node_modules/');
+// The declared workspace packages (the root entry's "workspaces", copied from package.json) are this repo's own
+// code under the MIT licence, so the inventory leaves them out. Any other path, such as a file: dependency, stays in.
+function workspaceMatcher(lock) {
+  const globs = lock.packages?.['']?.workspaces ?? [];
+  const list = Array.isArray(globs) ? globs : globs.packages ?? [];
+  const escape = (part) => part.replace(/[.+?^$()|[\]{}\\]/g, '\\$&');
+  const res = list.map((g) => new RegExp('^' + g.replace(/\/+$/, '').split('*').map(escape).join('[^/]+') + '$'));
+  return (row) => res.some((re) => re.test(row.path));
+}
+
+// npm run licences rejects a lockfile without a "packages" map, so the report does too.
+export function assertSupported(lock) {
+  if (!(lock.lockfileVersion >= 2) || !lock.packages || typeof lock.packages !== 'object')
+    throw new Error('needs lockfile version 2 or 3 (a "packages" map); run npm install with npm 7 or later');
+}
 
 const cell = (s) => String(s).replace(/\|/g, '\\|');
 
@@ -31,8 +44,10 @@ function counts(rows) {
 
 // One row per name and version: npm can install the same release at several paths.
 export function thirdPartyRows(lock) {
+  assertSupported(lock);
+  const workspace = workspaceMatcher(lock);
   const seen = new Map();
-  for (const r of checkLockfile(lock).filter((r) => !firstParty(r))) {
+  for (const r of checkLockfile(lock).filter((r) => !workspace(r))) {
     const key = `${r.name}@${r.version}`;
     const prev = seen.get(key);
     // A release that ships at runtime anywhere counts as runtime, and a failing copy is never hidden by a passing one.
@@ -42,11 +57,17 @@ export function thirdPartyRows(lock) {
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 }
 
+// The verdict comes from every row npm run licences checks, workspace packages included, so the two always agree.
+export function failing(lock) {
+  assertSupported(lock);
+  return checkLockfile(lock).filter((r) => !r.ok);
+}
+
 export function render(lock) {
   const rows = thirdPartyRows(lock);
   const runtime = rows.filter((r) => r.scope === 'runtime');
   const dev = rows.filter((r) => r.scope === 'dev');
-  const bad = rows.filter((r) => !r.ok);
+  const bad = failing(lock);
   return [
     '# Third-party licences',
     '',
@@ -84,8 +105,14 @@ function main(argv) {
   const lockPath = arg(argv, '--lock', `${root}package-lock.json`);
   const outPath = arg(argv, '--out', `${root}docs/third-party.md`);
   const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  try {
+    assertSupported(lock);
+  } catch (e) {
+    console.error(`${lockPath}: ${e.message}`);
+    return 1;
+  }
   const text = render(lock);
-  const failing = thirdPartyRows(lock).filter((r) => !r.ok).length;
+  const bad = failing(lock).length;
   if (argv.includes('--check')) {
     let current = '';
     try {
@@ -101,8 +128,8 @@ function main(argv) {
     writeFileSync(outPath, text);
     console.error(`wrote ${outPath}`);
   }
-  if (failing) console.error(`${failing} package(s) break the licence rule; run npm run licences for details`);
-  return failing ? 1 : 0;
+  if (bad) console.error(`${bad} package(s) break the licence rule; run npm run licences for details`);
+  return bad ? 1 : 0;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));

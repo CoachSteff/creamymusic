@@ -1,0 +1,6 @@
+{
+  "name": "fixture",
+  "lockfileVersion": 1,
+  "requires": true,
+  "dependencies": { "widget": { "version": "1.0.0" } }
+}

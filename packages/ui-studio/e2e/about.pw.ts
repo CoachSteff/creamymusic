@@ -21,6 +21,14 @@ test('About in the footer opens a dialog with the MIT licence and the source URL
     'href',
     'https://github.com/CoachSteff/creamymusic/blob/main/docs/third-party.md',
   )
+  // The desktop app cancels in-window navigation (desktop/src/window.ts), so every link asks for a new window,
+  // which its window-open handler hands to the system browser.
+  const links = dialog.getByRole('link')
+  await expect(links).toHaveCount(3)
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  }
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
 })
 

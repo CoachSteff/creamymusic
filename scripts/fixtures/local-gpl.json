@@ -1,0 +1,13 @@
+{
+  "name": "fixture",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": { "name": "fixture", "license": "MIT", "dependencies": { "widget": "file:vendor/widget" }, "workspaces": ["packages/*"] },
+    "node_modules/ok-runtime": { "version": "1.0.0", "license": "MIT" },
+    "node_modules/widget": { "resolved": "vendor/widget", "link": true },
+    "vendor/widget": { "name": "widget", "version": "1.0.0", "license": "GPL-3.0-only" },
+    "packages/app": { "name": "@fixture/app", "version": "0.0.0", "license": "MIT" },
+    "node_modules/@fixture/app": { "resolved": "packages/app", "link": true }
+  }
+}
