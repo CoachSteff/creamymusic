@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 246
+next_id: 247
 last_groomed: 2026-12-12
 ---
 
@@ -22,7 +22,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: follow the design system's README, "An existing app that carries a copy of the tokens" (capture before, install the pinned tag, diff the copy against the package, replace it with the import, keep the app's own tokens after it). Its CHANGELOG 2.0.0 changed the active nav item to a raised card without the left blue bar. The CoachSteff logos stay out; the signature in the status bar stays. Astryx (@astryxdesign/core) stays unless the design system replaces it; say so if it overlaps. Demo on 14 Dec: this merges only when the demo path is unchanged or better, otherwise it waits for after the demo.
 - Restated: 2026-12-13 · lead 9: criterion 3's accent is #00BFFF in all themes. B-067 (acc86bc, 18:21) restored the CS-Workx colours after B-066 (18:15); found by worker 261213-apt-rainbow. The rule is unchanged: the studio's own decided colours win.
 - Started: 2026-12-13
-- Sprint: 261213-pure-blossom · worker: 261213-apt-rainbow · attempt: 1
+- Review 1: 2026-12-13 · ChatGPT pi/gpt-6.2-astra (261213-quiet-sequoia): FAIL, 3 findings (3 confirmed by lead): criterion 2 literal copies left in layout.css, controls.css, astryx.css; capture-tokens.ts skips resolved-only changes; design-check generator modes skip the version guard. Probes 5/7. Screenshots 25/25 byte-identical confirmed.
+- Sprint: 261213-pure-blossom · worker: 261213-apt-rainbow · attempt: 2
 
 ### B-079 Check every studio screen against Designed by CoachSteff  `P1`
 - Added: 2026-12-12 · source: Steff; reference named by Steff on 13 Dec 2026
@@ -426,6 +427,12 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. `[^arrange()]` and `"a, ^arrange()"` fail validateDocument with "an arrangement must be the root" (or the documented rule), and apply refuses the same insert; vitest in core and mini.
 
 ## Open
+
+### B-246 Settle the studio's font stacks and motion curve against the design-system package  `P3`
+- Added: 2026-12-13 · source: B-240 worker 261213-apt-rainbow; after the 14 Dec demo
+- Done when:
+  1. --cm-font-display, --cm-font-body and --cm-ease either take the package's values (font stacks; --ease cubic-bezier(0.2,0.6,0.2,1)) with before/after screenshots, or docs/design.md records why the studio keeps its own (Iowan Old Style first; system-ui before -apple-system; cubic-bezier(0.2,0,0,1)).
+- Checked: 2026-12-13
 
 ### B-241 Show the app's state on the left of the status bar  `P3`
 - Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa (framework differences recorded in docs/design.md); after the 14 Dec demo
