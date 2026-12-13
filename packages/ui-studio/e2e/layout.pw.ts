@@ -90,8 +90,8 @@ test('3. open panels, their sizes and the folded sidebar survive a reload', asyn
   await drag(page, page.getByRole('separator', { name: 'Resize mixer' }), -40, 0)
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()
   await expect(page.locator('.shell')).toHaveAttribute('data-sidebar', 'rail')
-  // The fold is animated; measure once the sidebar is the rail.
-  await expect.poll(async () => (await box(page.getByRole('navigation', { name: 'Main' }))).width).toBeLessThan(60)
+  // The fold is animated; measure once the sidebar is the whole rail (3.5rem), not on the animation's last frames.
+  await expect.poll(async () => (await box(page.getByRole('navigation', { name: 'Main' }))).width).toBeLessThanOrEqual(56.5)
 
   const ids = ['panel-code', 'panel-piano-roll', 'panel-mixer']
   const measure = async () => Promise.all(ids.map((id) => box(page.getByTestId(id))))
