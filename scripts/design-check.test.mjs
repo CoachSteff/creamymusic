@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -38,7 +38,9 @@ describe('scripts/design-check.mjs version guard (B-240)', () => {
   });
 
   it('generates when the pin matches the installed version', () => {
-    const r = scratch('github:CoachSteff/designed-by-coachsteff#v2.0.0')(['--app-css']);
+    // The pin the repo has, so a version bump (B-249: v3.0.0) does not need this test edited.
+    const pin = JSON.parse(readFileSync(join(root, 'packages/ui-studio/package.json'), 'utf8')).dependencies['@coachsteff/designed-by-coachsteff'];
+    const r = scratch(pin)(['--app-css']);
     expect(r.status).toBe(0);
     expect(r.stdout).toContain('--cm-bg: var(--color-paper);');
   });
