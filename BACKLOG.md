@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 186
+next_id: 192
 last_groomed: 2026-12-12
 ---
 
@@ -12,14 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-183 Keep moved, lengthened and added notes audible under solo and mute  `P3`
-- Added: 2026-12-13 · source: B-177 worker 261213-fine-gust and Gemini probes of B-177 (moving `c3` out of `[c3 e3]^solo` gives `[~ e3]^solo, ~ c3`, silent; a resize gives `c3@2` outside the solo; a new step can land in a free step of a ^mute layer)
-- Done when:
-  1. moveNote and resizeNote under solo keep the note in a soloed lane or wrap its new lane in ^solo, and grid toggles and roll adds prefer an unmuted lane over a free step in a ^mute layer (vitest; the two failing Gemini probes kept in the sprint data folder as b177-solo-new-lane.gemini.test.ts pass once renamed to *.test.ts); Playwright in 3 browsers sees the moved note in `__creamDebug.playedEvents`. No mixer word renamed or added.
-- Notes: sharpened in sprint 261213-lively-glass (sprint 18). B-177 added isSoloedLane/newLane in core grid.ts and an allowed-lanes filter for relocate in pianoroll.ts; reuse them. The mixer words are approved as named (Steff, 13 Dec 2026). Start by renaming the kept probe file to *.test.ts under packages/mini/src and watch it fail.
-- Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-clear-bear · attempt: 1
-
 ### B-182 Announce the transport status, and keep its full text reachable by keyboard  `P3`
 - Added: 2026-12-13 · source: B-170 worker 261213-keen-obsidian and the Gemini review of B-170 (no live region on the status line; since B-170 its truncated text is only in a mouse tooltip)
 - Done when:
@@ -27,6 +19,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-lively-glass (sprint 18). The status span is in packages/ui-studio/src/editor/LivePanel.tsx (B-170 truncates it). A polite live region must not announce every playhead tick: only state changes (playing, stopped, samples loading/loaded/failed). Prefer showing the full text on focus or in a visible expanded form over a tabIndex on a non-interactive span if axe objects. Brand colours as in docs/design.md.
 - Started: 2026-12-13
 - Sprint: 261213-lively-glass · worker: 261213-true-crow · attempt: 1
+- Gate pending: Gemini 402 since 08:09 (review done: FAIL on 1 finding, refuted by the lead because status-line.pw.ts passes 12/12 in 3 browsers; probes not run). Lead re-run of the criterion: status-line.pw.ts 12/12 in 3 browsers on b182 (c237869); worker: axe incl. 'status focused' zero violations. Needs: Gemini probes, then merge.
 
 ### B-035 Add the arrangement timeline  `P3`
 - Added: 2026-12-12 · source: PRD section 5
@@ -52,18 +45,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 - Started: 2026-12-13
 - Sprint: 261213-lively-glass · worker: 261213-young-sapphire · attempt: 1
-
-### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
-- Added: 2026-12-12 · source: orchestrator 261212-aware-canyon (decision on the B-013 808 question, R24; Steff may overrule)
-- Done when:
-  1. An 808-style kit (bd, sd, hh, oh, cp at least) is in the sample bank, and its manifest entry links the
-     rights holder's own CC0 or public-domain dedication, or states that the one-shots were rendered by our engine (MIT).
-  2. docs/samples.md lists it like the other packs, and the sha256 manifest test passes.
-- Notes: tidalcycles/sounds-tr808-fischer does not qualify: the public-domain claim comes from the collection maintainer,
-- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Prefer synthesising: render bd, sd, hh, oh and cp one-shots with our own engine or a small offline script in this repo (MIT), commit the WAVs plus the script that made them, and state that in the manifest. Do not use any third-party 808 samples. Engine code is clean-room; general DSP literature on analogue drum synthesis (sine with pitch envelope for the kick, noise plus tone for the snare, filtered noise for hats, clap as staggered noise bursts) is allowed input. Name the pack so it does not suggest a trademark (no 'Roland' or 'TR-808' in names).
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-13
-- Sprint: 261213-lively-glass · worker: 261213-silent-cascade · attempt: 1
+- Gate pending: Gemini 402 since 08:09 (review not done, probes not run). Lead re-run of the criteria: `npm run licences` 311/0, `npm run third-party -- --check` exit 0, e2e/about.pw.ts 6/6 in 3 browsers on b032 (fea9850). Needs: Gemini review and probes, then merge.
 
 ## Ready
 
@@ -304,6 +286,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. Space or Enter held on the focused Sustain button sustains like Shift until released, and its aria-pressed follows (Playwright in 3 browsers, axe zero violations).
 
 ### B-180 Regenerate the keys-panel screenshots in docs/design with the Sustain button  `P4`
+- Notes (2026-12-13, B-032 worker): the footer also gains an About button once B-032 merges; regenerate those PNGs too.
 - Added: 2026-12-13 · source: B-160 worker 261213-proud-plateau
 - Done when:
   1. The docs/design PNGs that show the keyboard panel show the Sustain button, regenerated by the repo's screenshot script, and `node scripts/design-check.mjs` passes.
@@ -322,6 +305,31 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: Gemini review of B-167 (confirmed: Restart MIDI stays clickable while its fresh attempt runs, so repeated clicks queue attempts and can show the reload warning twice)
 - Done when:
   1. While a Restart MIDI attempt is pending, the button is disabled or ignores clicks, and three quick clicks on a stubbed slow failure show the reload warning once, in both panels (Playwright in 3 browsers).
+
+### B-186 Let a pattern pick the analogue kit for bd, sd, hh, oh and cp  `P4`
+- Added: 2026-12-13 · source: B-090 worker 261213-silent-cascade (the kit is reachable only as an_bd ... an_cp)
+- Done when:
+  1. A documented bank choice (for example a `bank` param) plays the analogue kit for `bd sd hh oh cp` while the default stays the VCSL set, vitest on the voice lookup and a CLI render that differs between the two banks; clean-room applies.
+
+### B-187 Group the instrument list's samples by pack  `P4`
+- Added: 2026-12-13 · source: B-090 worker 261213-silent-cascade (the Samples group now has 11 entries)
+- Done when:
+  1. The keyboard panel's instrument list shows one group per sample pack, named from the manifest, with the B-163 root labels kept (Playwright in 3 browsers, axe zero violations).
+
+### B-188 Add the third-party licence report check to the merge gate  `P4`
+- Added: 2026-12-13 · source: B-032 worker 261213-young-sapphire
+- Done when:
+  1. The documented main gate in CONTRIBUTING.md runs `npm run third-party -- --check`, and a lockfile change without a regenerated docs/third-party.md makes it fail (shown once in the hand-back).
+
+### B-189 Find why the agent.pw.ts B-139 test can time out in Firefox under load  `P4`
+- Added: 2026-12-13 · source: B-182 worker 261213-true-crow (agent.pw.ts:216 hit its 30 s timeout once in Firefox while waiting on a `typeof ... === "function"` check; 4/4 on rerun)
+- Done when:
+  1. The cause is named in the item and the test waits on an app signal instead of polling for a function, with 20 repeats in Firefox passing (`--repeat-each=20 --project=firefox`), and no timeout raised.
+
+### B-190 Decide whether moving a silent note may make it audible  `P4`
+- Added: 2026-12-13 · source: B-183 worker 261213-clear-bear (a note in an unsoloed or muted lane, moved, may land in a heard lane and start sounding; B-177 keeps a silent grid row silent)
+- Done when:
+  1. A moved or lengthened note in a silent lane stays silent, as a grid row does, or the status line says it now plays; the choice is stated in the hand-back (vitest on moveNote and resizeNote, Playwright in 3 browsers).
 
 ## Open
 
@@ -473,6 +481,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12
 
 ## Blocked
+### B-191 Choose the conduct and security contact for the public repo  `P3`
+- Added: 2026-12-13 · source: B-032 worker 261213-young-sapphire (CODE_OF_CONDUCT.md points to the CoachSteff GitHub profile; SECURITY.md to a private GitHub advisory with no reply time)
+- Done when:
+  1. CODE_OF_CONDUCT.md and SECURITY.md name the contact Steff chose, and SECURITY.md states her reply time or says none is promised.
+- Waiting on: Steff. Which email address or form should people use to report conduct or security problems, and do you want to promise a reply time?
+- Checked: 2026-12-13.
+
 
 ### B-041 Deploy the hosted web app to creamymusic.coachsteff.live  `P2`
 - Added: 2026-12-12 · source: Steff (hosted web app; address chosen 12 Dec 2026)
@@ -494,6 +509,26 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
+- Added: 2026-12-12 · source: orchestrator 261212-aware-canyon (decision on the B-013 808 question, R24; Steff may overrule)
+- Done when:
+  1. An 808-style kit (bd, sd, hh, oh, cp at least) is in the sample bank, and its manifest entry links the
+     rights holder's own CC0 or public-domain dedication, or states that the one-shots were rendered by our engine (MIT).
+  2. docs/samples.md lists it like the other packs, and the sha256 manifest test passes.
+- Notes: tidalcycles/sounds-tr808-fischer does not qualify: the public-domain claim comes from the collection maintainer,
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Prefer synthesising: render bd, sd, hh, oh and cp one-shots with our own engine or a small offline script in this repo (MIT), commit the WAVs plus the script that made them, and state that in the manifest. Do not use any third-party 808 samples. Engine code is clean-room; general DSP literature on analogue drum synthesis (sine with pitch envelope for the kick, noise plus tone for the snare, filtered noise for hats, clap as staggered noise bursts) is allowed input. Name the pack so it does not suggest a trademark (no 'Roland' or 'TR-808' in names).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: synthesised: packages/ui-studio/scripts/analogue-kit.ts (MIT, pure arithmetic, encodeWav) renders public/samples/analogue an_bd, an_sd, an_hh, an_oh, an_cp (233,948 bytes); new manifest pack `analogue` (licence MIT, source = the script, new optional `rendered` statement), sw cache name regenerated; no Roland or TR-808 names; docs/samples.md lists it. Lead re-run: vitest samples.test.ts 23/23 (names, MIT, byte-identical re-render, kick 40-60 Hz, hats above 8 kHz ZCR, sha256 manifest); e2e samples and first-visit 5/5 chromium; worker: 3 fail with HEAD's manifest, a flipped byte fails sha256, npm test 1230, CLI render -15.8 dBFS RMS. Gemini 3.1 Pro: PASS, 0 findings; probes 5/5 pass (lead re-ran them), deleted with a stray scripts/test-noise.ts · commit 2a202cb, merge 0f3fa5d
+
+### B-183 Keep moved, lengthened and added notes audible under solo and mute  `P3`
+- Added: 2026-12-13 · source: B-177 worker 261213-fine-gust and Gemini probes of B-177 (moving `c3` out of `[c3 e3]^solo` gives `[~ e3]^solo, ~ c3`, silent; a resize gives `c3@2` outside the solo; a new step can land in a free step of a ^mute layer)
+- Done when:
+  1. moveNote and resizeNote under solo keep the note in a soloed lane or wrap its new lane in ^solo, and grid toggles and roll adds prefer an unmuted lane over a free step in a ^mute layer (vitest; the two failing Gemini probes kept in the sprint data folder as b177-solo-new-lane.gemini.test.ts pass once renamed to *.test.ts); Playwright in 3 browsers sees the moved note in `__creamDebug.playedEvents`. No mixer word renamed or added.
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). B-177 added isSoloedLane/newLane in core grid.ts and an allowed-lanes filter for relocate in pianoroll.ts; reuse them. The mixer words are approved as named (Steff, 13 Dec 2026). Start by renaming the kept probe file to *.test.ts under packages/mini/src and watch it fail.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: core grid.ts isHeardLane (not ^mute, and soloed or no layer soloed) drives toggleCell; pianoroll.ts audible treats muted lanes as silent; moveNote and resizeNote of a heard note pass it as relocate's allowed filter and solo the new lane; addNote skips muted lanes. The kept B-177 probes are now packages/mini/src/solo-move.test.ts with two Restated expectations recorded in the file (resize prints [c3@2]^solo because c3@2^solo is a step-level solo the roll refuses; a probe that expected a muted cp now also asserts cp plays), both still asserting the note plays. Lead re-run: vitest mini and core 792/792 (one unreproduced failure in a run started alongside the gate; 4 reruns clean); e2e solo-move and solo-new-row 15/15 in 3 browsers; worker: 11 vitest and 9 e2e fail without the fix. Gemini 3.1 Pro: PASS, 0 findings; probes 11/11 pass (lead re-ran them), deleted · commit b48277b, merge 77eec76
+
 ### B-167 Give the keyboard's MIDI input the same failure message and Restart MIDI  `P4`
 - Added: 2026-12-13 · source: B-111 worker 261213-sharp-quasar (keys/KeysPanel.tsx connectMidi still shows the raw browser error and offers no restart)
 - Done when:
