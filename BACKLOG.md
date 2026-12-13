@@ -337,20 +337,28 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-141 Let the agent's play tool play the run's own tab  `P3`
 - Added: 2026-12-13 · source: B-135 worker 261213-windy-opal (the play tool plays the tab on screen, not the tab the run started in)
 - Done when:
-  1. During a run started in tab A with tab B on screen, the agent's play tool plays A's code (`__creamDebug.playedEvents` matches A), or refuses with an "Error: ..." result that names the reason; the choice is recorded in the hand-back (vitest and one Playwright test).
+  1. During a run started in tab A with tab B on screen, the agent's play tool either plays A's code (`__creamDebug.playedEvents` matches A's events, not B's) or returns an "Error: ..." result naming the reason; the hand-back says which and why.
+  2. A vitest covers that path at the tool level and one Playwright test covers it in chromium, firefox and webkit, with a scripted LLM stub (no paid model).
+  3. With the run's tab on screen, the play tool behaves exactly as before (existing agent.pw.ts passes unchanged).
+- Notes: sharpened in sprint 261213-steady-swan. `live.runSnapshot()` and the parked-tab write path from B-135 (grid/live.ts) say which tab the run owns; `__creamDebug.runAgent({hold})` lets a test switch tabs mid-run. Do B-141 first, then B-149, two commits on one branch.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-142 Bypass the service worker in e2e specs that do not test offline use  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (even after the B-100 fix, a dev-server page load under the worker costs about 1.4x one without it)
 - Done when:
-  1. Specs that do not test offline behaviour run with `serviceWorkers: 'block'` (Playwright), the offline and caching specs keep the worker, and a full web e2e run is no slower than before (two runs each way, wall time and load at start in the hand-back).
+  1. Every spec that does not test offline or caching runs with `serviceWorkers: 'block'`; samples.pw.ts (offline) and any spec that checks sw.js keep the worker, and the hand-back lists which keep it and why.
+  2. A full web e2e run stays green (0 failed, results.json counts in the hand-back).
+  3. Four full web e2e runs alternating old and new (A B A B), with wall time from results.json and load average at each start, show the new setting no slower on average.
+- Notes: sharpened in sprint 261213-steady-swan. Set it per project or per file (`test.use({ serviceWorkers: 'block' })`) in packages/ui-studio/playwright.config.ts; only samples.pw.ts names offline today. A full run is heavy: run them one at a time and never at the same time as the lead's main gate.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-143 Sample in step with the app's paint in every e2e spec that times the DOM  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (keys and highlight flaked because a 25 ms setInterval paired a fresh audibleTime with the previous frame's paint; 12 setInterval calls remain in e2e/) and B-132 worker 261213-slim-maple (Firefox stalls short main-thread tasks for 40-200 ms at load 100+)
 - Done when:
-  1. Every e2e spec that compares DOM state with audio time samples inside a requestAnimationFrame callback registered after the app's own, as keys.pw.ts and highlight.pw.ts do since B-100; the hand-back lists each remaining setInterval and why it is safe. No tolerance is widened.
-  2. Each changed spec passes `--repeat-each=20` in 3 browsers at a load of 100 or more.
+  1. Every e2e spec that compares DOM state with audio time samples inside a requestAnimationFrame callback registered after the app's own, as keys.pw.ts and highlight.pw.ts do since B-100. No tolerance is widened and no retry or timeout is raised (`git diff main -- packages/ui-studio/e2e` shows it).
+  2. The hand-back lists every remaining `setInterval`, `waitForTimeout` and `expect.poll` in packages/ui-studio/e2e (`grep -rn` output pasted) with one line each on why it does not pair audio time with a painted frame.
+  3. Each changed spec passes `--repeat-each=20` in chromium, firefox and webkit with load average 100 or more at the start of the run (uptime line and pass counts in the hand-back).
+- Notes: sharpened in sprint 261213-steady-swan. The 12 setInterval calls (views, grid, roll, agent) count `playing` flips, a transport flag, not paint; judge each, do not convert them blindly. Look also for specs that read audibleTime or `__creamDebug` timing beside a DOM read (arp, grid, roll, mounted use rAF already). Model: keys.pw.ts and highlight.pw.ts. Load burners: own `yes` pids only, stop exactly those.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-144 Keep only the last 20 e2e run folders  `P4`
@@ -368,14 +376,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-147 Refuse to send to an unplugged MIDI output  `P3`
 - Added: 2026-12-13 · source: B-138 worker 261213-wise-diamond and gemini probe of B-138 (confirmed: platform/src/web.ts `send` looks the id up in `access.outputs` without the `present` filter, so a port that is unplugged but still in Chromium's map is sent to)
 - Done when:
-  1. `send()` to a port whose state is 'disconnected' throws the same error as an unknown id, without calling the port's send (vitest with the fake); the OSC and MIDI agent tools return an "Error: ..." result for it.
+  1. platform/src/web.ts `send()` to an output whose state is 'disconnected' throws the same error as an unknown id and never calls that port's send (vitest with the fake MIDIAccess, both a never-known id and a known-then-unplugged port).
+  2. The agent's MIDI send tool returns an "Error: ..." tool result for that port instead of throwing out of the run (vitest).
+  3. A port that is plugged back in (state 'connected' again) is sent to again (vitest).
+- Notes: sharpened in sprint 261213-steady-swan. Reuse the existing `present` filter at platform/src/web.ts:65; the desktop path (packages/desktop) has its own MIDI code, check whether it has the same hole and file it if so. No new dependency.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-149 Retire the stale-song guard and pin that editor extensions hold no unmounted state  `P4`
 - Added: 2026-12-13 · source: B-139 worker 261213-steady-horizon (LivePanel.tsx:234 'the song this agent run started in is not open' is now only a safety net; a CodeMirror extension that closes over component state breaks across a song reopen, as the editor's change listener did before B-139)
 - Done when:
-  1. The guard either goes, or says the same as closeSong ('... was closed'), with a vitest for whichever path remains.
-  2. A test reopens a song and checks that typing, Ctrl+Enter, Ctrl+. and the sounding highlight all act on the reopened editor (Playwright, 3 browsers).
+  1. The guard at ui-studio/src/editor/LivePanel.tsx:234 either goes, or throws the same message as closeSong ('the song this agent run started in was closed'), with a vitest for whichever path remains.
+  2. A Playwright test (chromium, firefox, webkit) opens song A, opens song B, reopens A, and checks in A that typing is stored in the library, Ctrl+Enter plays it, Ctrl+. stops it, and the sounding highlight moves (sampled in rAF as in highlight.pw.ts).
+- Notes: sharpened in sprint 261213-steady-swan. Same worker as B-141 (both touch LivePanel.tsx). The B-139 WeakMap handler lookup in CodeEditor is the pattern; a grep for extensions built inside component bodies goes in the hand-back.
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ### B-150 Use the peak helpers in the desktop play test  `P4`
