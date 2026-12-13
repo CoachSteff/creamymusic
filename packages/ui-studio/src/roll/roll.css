@@ -1,6 +1,7 @@
-/* The piano roll (B-023), inside a dense tool panel. Neutral ramp, like the step grid: a note is filled with the
-   ink, the selected note with the accent (selection, docs/design.md); black-key rows sit on the alternate ground
-   and every fourth step starts a beat. */
+/* The piano roll (B-023), inside a dense tool panel. Neutral ramp, like the step grid, except the notes: since
+   B-222 a note is filled with its layer's track colour (docs/design.md, Track colours; each clears 3:1 on the
+   surface and the alternate ground), the selected note with the accent (selection); black-key rows sit on the
+   alternate ground and every fourth step starts a beat. */
 
 .cm-roll-wrap {
   --cm-roll-row: 16px;
@@ -12,6 +13,12 @@
   display: grid;
   width: max-content;
   max-width: 100%;
+}
+.cm-roll-head {
+  align-self: end;
+  color: var(--cm-fg-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .cm-roll-key {
   padding-inline-end: 8px;
@@ -39,9 +46,9 @@
   z-index: 1;
   margin: 1px;
   padding: 0;
-  border: 1px solid var(--cm-fg);
+  border: 1px solid var(--cm-note-colour, var(--cm-fg));
   border-radius: 3px;
-  background: var(--cm-fg);
+  background: var(--cm-note-colour, var(--cm-fg));
   cursor: grab;
   touch-action: none;
   transition: background-color 180ms var(--cm-ease), border-color 180ms var(--cm-ease);
