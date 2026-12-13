@@ -418,11 +418,14 @@ export function KeysPanel({
           title="Sustain: hold Shift, or hold this button, and the notes you let go of keep sounding until you let go"
           onPointerDown={(e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return
+            // The button keeps the pointer until it lifts (B-232), so the bar moving under a still pointer, or the
+            // pointer sliding off, does not lift the sustain: only letting go does, wherever that is.
+            e.currentTarget.setPointerCapture(e.pointerId)
             holdSustain(`pointer:${e.pointerId}`, true)
           }}
           onPointerUp={(e) => holdSustain(`pointer:${e.pointerId}`, false)}
-          onPointerLeave={(e) => holdSustain(`pointer:${e.pointerId}`, false)}
           onPointerCancel={(e) => holdSustain(`pointer:${e.pointerId}`, false)}
+          onLostPointerCapture={(e) => holdSustain(`pointer:${e.pointerId}`, false)}
           onContextMenu={(e) => e.preventDefault()}
         >
           Sustain

@@ -79,8 +79,16 @@ test('Shift holds a key let go of by the mouse, and one played by Space on a foc
   expect(await level(page)).toBe(0)
 })
 
+const sustainX = async (page: Page) => (await sustainButton(page).boundingBox())!.x
+// The bank's sounds join the instrument list after the synths (B-163), so its Samples group is there once they have.
+const samplesLoaded = (page: Page) => expect(panel(page).locator('select optgroup[label="Samples"]')).toHaveCount(1)
+
 test('the Sustain button held by a pointer sustains as Shift does', async ({ page }) => {
   await open(page)
+  // B-232: the sounds arriving do not move Sustain (the instrument list keeps one width).
+  const x = await sustainX(page)
+  await samplesLoaded(page)
+  expect(await sustainX(page)).toBe(x)
   await sustainButton(page).hover()
   await page.mouse.down()
   await expect(sustainButton(page)).toHaveAttribute('aria-pressed', 'true')
@@ -89,6 +97,30 @@ test('the Sustain button held by a pointer sustains as Shift does', async ({ pag
   await page.keyboard.up('f')
   await audioWait(page, 0.3)
   expect(await log(page)).toEqual(['on 53'])
+  await page.mouse.up()
+  await expect(sustainButton(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(() => log(page)).toEqual(['on 53', 'off 53'])
+})
+
+test('a held Sustain button keeps sustaining when the bar moves under the pointer or the pointer slides off', async ({ page }) => {
+  // B-232: the button keeps its pointer until it lifts, so nothing but letting go lifts the sustain. No wait for the
+  // sounds to load: the bar is moved on purpose while the pointer is down.
+  await open(page)
+  await sustainButton(page).hover()
+  await page.mouse.down()
+  await expect(sustainButton(page)).toHaveAttribute('aria-pressed', 'true')
+  const x = await sustainX(page)
+  await panel(page).locator('select').evaluate((s) => (s.style.width = '30em'))
+  await expect.poll(() => sustainX(page)).toBeGreaterThan(x + 50)
+  await page.keyboard.down('f')
+  await page.keyboard.up('f')
+  await audioWait(page, 0.3)
+  expect(await log(page)).toEqual(['on 53'])
+  await expect(sustainButton(page)).toHaveAttribute('aria-pressed', 'true')
+  await page.mouse.move(0, 0)
+  await audioWait(page, 0.3)
+  expect(await log(page)).toEqual(['on 53'])
+  await expect(sustainButton(page)).toHaveAttribute('aria-pressed', 'true')
   await page.mouse.up()
   await expect(sustainButton(page)).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(() => log(page)).toEqual(['on 53', 'off 53'])
