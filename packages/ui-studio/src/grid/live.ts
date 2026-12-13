@@ -20,7 +20,11 @@ export type LiveSnapshot = {
   source: 'code' | 'grid' | 'roll' | 'arp' | 'mixer' | 'arrange' | 'agent'
 }
 
-export type LiveEdit = { code: string; node: PatternNode; offset: number }
+/**
+ * An edit of the shown tab's tree. `keep`: the playing pattern stays as it is, as with a tab switch, because the
+ * edit only fills a tab that was just opened (New arrangement, B-204).
+ */
+export type LiveEdit = { code: string; node: PatternNode; offset: number; keep?: boolean }
 
 /**
  * How a write lands in the editor's undo history. 'step': one undo step of its own (a grid click). 'none': not
@@ -254,8 +258,11 @@ export class LiveCode {
     return this.run?.parked ?? this.snap
   }
 
-  /** Applies one operation to the current tree and writes the result back. Throws if the code does not evaluate. */
-  edit(op: Operation, source: 'grid' | 'roll' | 'arp' | 'mixer' | 'arrange' = 'grid') {
+  /**
+   * Applies one operation to the current tree and writes the result back. Throws if the code does not evaluate.
+   * With `keep`, a playing pattern is not swapped for the result (B-204).
+   */
+  edit(op: Operation, source: 'grid' | 'roll' | 'arp' | 'mixer' | 'arrange' = 'grid', { keep = false } = {}) {
     const { code, evaluation } = this.snap
     if (!evaluation.ok) throw new Error('The code does not evaluate, so the grid cannot edit it')
     const doc = apply(makeDocument(evaluation.node), op)
@@ -273,11 +280,11 @@ export class LiveCode {
         this.snap = { code: next, evaluation: result, source }
         this.write?.(next, 'step')
         this.emit()
-        this.onEdit?.({ code: next, node: result.node, offset: result.offset })
+        this.onEdit?.({ code: next, node: result.node, offset: result.offset, keep })
         return
       }
     }
-    this.replace(doc.root, source)
+    this.replace(doc.root, source, keep)
   }
 
   /**
@@ -285,7 +292,7 @@ export class LiveCode {
    * and swaps a playing pattern. Throws if the current code does not evaluate, since then there is no place to
    * print into.
    */
-  replace(root: PatternNode, source: LiveSnapshot['source']) {
+  replace(root: PatternNode, source: LiveSnapshot['source'], keep = false) {
     if (source === 'agent' && this.run?.lost) throw new Error(this.run.lost)
     const run = this.live
     const agent = run !== undefined && source === 'agent'
@@ -313,7 +320,7 @@ export class LiveCode {
     this.snap = snap
     this.write?.(next, inRun ? 'none' : 'step')
     this.emit()
-    this.onEdit?.({ code: next, node: printed.root, offset: evaluation.offset })
+    this.onEdit?.({ code: next, node: printed.root, offset: evaluation.offset, keep })
   }
 
   /**
