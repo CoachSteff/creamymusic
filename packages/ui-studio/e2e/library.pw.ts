@@ -347,7 +347,8 @@ test('7. Ctrl/Cmd+Shift+T reopens the last tab closed in the open song, not in a
 
 // B-113: songs reorder and move between projects.
 const order = (page: Page) => tree(page).getByRole('treeitem')
-const status = (page: Page) => page.locator('.cm-library-notice[role="status"]')
+// The announcement, without the Undo button that sits in the same live region.
+const status = (page: Page) => page.locator('.cm-library-notice[role="status"] > span')
 
 async function drag(page: Page, from: string, to: string, half: 'top' | 'bottom') {
   const a = (await item(page, from).boundingBox())!
@@ -480,4 +481,111 @@ test('10. a drag cancelled with Escape moves nothing, and the next click on a so
   await expect(item(page, 'Song 2')).toHaveAttribute('aria-current', 'true')
   await item(page, 'Song 1').click()
   await expect(item(page, 'Song 1')).toHaveAttribute('aria-current', 'true')
+})
+
+// B-168: projects reorder like songs, and the last move of either can be undone.
+test('11. projects reorder by Alt+Shift+Up/Down and by drag, announced, undoable, and the order survives a reload (B-168)', async ({ page }) => {
+  await fresh(page)
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'New project' }).click()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 1', 'Song 1', '▾Project 2', 'Song 1'])
+
+  // Project 2 up twice to the top, a third time does nothing; its songs go with it and the open song stays open.
+  await item(page, 'Project 2').click()
+  await expect(item(page, 'Project 2')).toBeFocused()
+  await page.keyboard.press('Alt+Shift+ArrowUp')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 2', 'Song 1', '▾Project 1', 'Song 1'])
+  await expect(status(page)).toHaveText('Moved Project 2, 2 of 3 projects')
+  await page.keyboard.press('Alt+Shift+ArrowUp')
+  await page.keyboard.press('Alt+Shift+ArrowUp')
+  await expect(order(page)).toHaveText(['▾Project 2', 'Song 1', '▾My project', 'Song 1', '▾Project 1', 'Song 1'])
+  await expect(status(page)).toHaveText('Moved Project 2, 1 of 3 projects')
+  await expect(item(page, 'Project 2')).toBeFocused()
+  await expect(item(page, 'Project 2')).toHaveAttribute('aria-posinset', '1')
+  await expect(item(page, 'Song 1').first()).toHaveAttribute('aria-current', 'true')
+
+  // Undo puts it back where the last move took it from, and gives the focus back to it.
+  await page.getByRole('button', { name: 'Undo move' }).click()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 2', 'Song 1', '▾Project 1', 'Song 1'])
+  await expect(status(page)).toContainText('Move undone')
+  await expect(item(page, 'Project 2')).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Undo move' })).toHaveCount(0)
+
+  // Drag My project onto the bottom half of Project 1: it lands last, marked under Project 1's last song.
+  {
+    const a = (await item(page, 'My project').boundingBox())!
+    const b = (await item(page, 'Project 1').boundingBox())!
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.75, { steps: 5 })
+    await expect(tree(page).getByRole('treeitem', { name: 'Song 1', exact: true }).nth(2)).toHaveClass(/cm-drop-after/)
+    await expect(item(page, 'Project 1')).not.toHaveClass(/cm-drop/)
+    await page.mouse.up()
+  }
+  await expect(order(page)).toHaveText(['▾Project 2', 'Song 1', '▾Project 1', 'Song 1', '▾My project', 'Song 1'])
+  await expect(status(page)).toContainText('Moved My project, 3 of 3 projects')
+  // Drag it onto the top half of Project 2: it lands first, and the drop opens nothing.
+  await drag(page, 'My project', 'Project 2', 'top')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 2', 'Song 1', '▾Project 1', 'Song 1'])
+  await expect(item(page, 'Song 1').nth(1)).toHaveAttribute('aria-current', 'true')
+  await expect(page.locator('.cm-drop-before, .cm-drop-after, .cm-drop-end')).toHaveCount(0)
+  // A project dragged onto a song of another project lands after that project, marked under its last song.
+  const songs = tree(page).getByRole('treeitem', { name: 'Song 1', exact: true })
+  const a = (await item(page, 'Project 1').boundingBox())!
+  const b = (await songs.first().boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 })
+  await expect(songs.first()).toHaveClass(/cm-drop-after/)
+  await page.mouse.up()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 1', 'Song 1', '▾Project 2', 'Song 1'])
+
+  // A new action ends the undo; the order is kept through a reload.
+  await page.getByRole('button', { name: 'Undo move' }).waitFor()
+  await page.getByRole('button', { name: 'New song in Project 1' }).click()
+  await expect(page.getByRole('button', { name: 'Undo move' })).toHaveCount(0)
+  await reloadStudio(page)
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', '▾Project 1', 'Song 1', 'Song 2', '▾Project 2', 'Song 1'])
+  expect((await library(page)).projects.map((p: { name: string }) => p.name)).toEqual(['My project', 'Project 1', 'Project 2'])
+})
+
+test('12. the last song move, by keys, drag or menu, can be undone until the next change (B-168)', async ({ page }) => {
+  await fresh(page)
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'New song in My project' }).click()
+  await page.getByRole('button', { name: 'New project' }).click()
+  await item(page, 'Song 3').click()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', 'Song 3', '▾Project 1', 'Song 1'])
+
+  // By keys: two moves, and undo takes back only the last.
+  await page.keyboard.press('Alt+Shift+ArrowUp')
+  await page.keyboard.press('Alt+Shift+ArrowUp')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 3', 'Song 1', 'Song 2', '▾Project 1', 'Song 1'])
+  await page.getByRole('button', { name: 'Undo move' }).click()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 3', 'Song 2', '▾Project 1', 'Song 1'])
+  await expect(status(page)).toContainText('Move undone')
+  await expect(item(page, 'Song 3')).toBeFocused()
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-current', 'true')
+
+  // By drag.
+  await drag(page, 'Song 2', 'Song 3', 'top')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', 'Song 3', '▾Project 1', 'Song 1'])
+  await page.getByRole('button', { name: 'Undo move' }).click()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 3', 'Song 2', '▾Project 1', 'Song 1'])
+
+  // By menu, to another project, then undone from the keyboard: the Undo button is in the tab order after the tree.
+  await item(page, 'Song 3').click()
+  await page.getByRole('button', { name: 'Move Song 3 to project' }).click()
+  await page.getByRole('menuitem', { name: 'Project 1' }).click()
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', '▾Project 1', 'Song 1', 'Song 3'])
+  await page.getByRole('button', { name: 'Undo move' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 3', 'Song 2', '▾Project 1', 'Song 1'])
+  await expect(item(page, 'Song 3')).toHaveAttribute('aria-current', 'true')
+
+  // Any other change ends the undo.
+  await page.keyboard.press('Alt+Shift+ArrowDown')
+  await expect(page.getByRole('button', { name: 'Undo move' })).toBeVisible()
+  await renameFocused(page, 'Chorus')
+  await expect(page.getByRole('button', { name: 'Undo move' })).toHaveCount(0)
+  await reloadStudio(page)
+  await expect(order(page)).toHaveText(['▾My project', 'Song 1', 'Song 2', 'Chorus', '▾Project 1', 'Song 1'])
 })

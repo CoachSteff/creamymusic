@@ -193,3 +193,16 @@ export function moveSong(lib: Library, songId: string, projectId: string, index:
     projects: lib.projects.map((p) => (p === to ? { ...p, songs } : p === from ? { ...p, songs: p.songs.filter((s) => s !== song) } : p)),
   }
 }
+
+/**
+ * Moves a project, with its songs, to place `index` among the projects (B-168). The index is clamped to the ends; the
+ * open song stays open. A move that changes nothing returns `lib` itself.
+ */
+export function moveProject(lib: Library, projectId: string, index: number): Library {
+  const project = lib.projects.find((p) => p.id === projectId)
+  if (!project) return lib
+  const rest = lib.projects.filter((p) => p !== project)
+  const at = Math.max(0, Math.min(Number.isFinite(index) ? Math.trunc(index) : rest.length, rest.length))
+  if (lib.projects.indexOf(project) === at) return lib
+  return { ...lib, projects: [...rest.slice(0, at), project, ...rest.slice(at)] }
+}
