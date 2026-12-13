@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 224
+next_id: 225
 last_groomed: 2026-12-12
 ---
 
@@ -102,6 +102,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. A Playwright check on those screens finds no clipped text (no text element with scrollWidth > clientWidth unless it is meant to truncate) and a cumulative layout shift under 0.1 from cold load to Play.
   3. design-check PASS.
 - Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+
+### B-224 Keep Cmd/Ctrl+Enter from playing behind an open dialog  `P3`
+- Added: 2026-12-13 · source: B-212 worker 261213-fine-diamond
+- Done when:
+  1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
 
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
