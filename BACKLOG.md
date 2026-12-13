@@ -12,26 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-098 Look up sound names with own-property checks only  `P3`
-- Added: 2026-12-12 · source: Gemini probe of B-093 (confirmed by the lead: `s: 'constructor'` maps to "constructor:NaN")
-- Done when:
-  1. voices.ts (`bank.counts[name]` at :24, `DRUMS[name]` at :26), worklet.ts:67 (`this.bank[s]`) and audio-engine/src/bank.ts:171-175 look names up with `Object.hasOwn` or a Map, so `constructor`, `valueOf`, `__proto__`, `toString` and `hasOwnProperty` play nothing and produce no `:NaN` key (vitest over those five names, with an empty and a loaded bank).
-  2. `npm test` passes; the CLI render of `s("constructor")` gives silence, not an error (vitest on the render path).
-- Notes: sharpened in sprint 261213-steady-swan. audio-engine is an engine package: clean-room applies (docs/clean-room.md).
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-agile-boulder · attempt: 1
-
-### B-097 Keep note defaults when a pattern passes an undefined parameter  `P3`
-- Added: 2026-12-12 · source: B-093 worker 261212-pearl-marsh
-- Done when:
-  1. The note path in packages/ui-studio/src/transport/voices.ts:21 drops undefined values before merging over NOTE, as the drum path does at :30 since B-093, so `gain: undefined` keeps NOTE's gain 0.4 and `attack: undefined` keeps 0.005 (vitest).
-  2. `npm test` passes and the targeted web e2e (live, keys, samples) pass in 3 browsers.
-- Notes: sharpened in sprint 261213-steady-swan. Same worker as B-098 (both voices.ts).
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-agile-boulder · attempt: 1
-
 ### B-124 Keep sharps darker than naturals on the keyboard in every theme  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (in dark and stage the "black" keys use --cm-fg and read light)
 - Done when:
@@ -41,7 +21,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-steady-swan. Brand colours exactly as written in docs/design.md; no contrast proposals.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-fresh-grove · attempt: 1
+- Sprint: 261213-steady-swan · worker: 261213-fresh-grove · attempt: 2
 
 ### B-121 Keep keyboard-held notes sounding across Stop  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (Stop rebuilds the worklet engine, silencing held keys that still show as pressed)
@@ -51,7 +31,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-steady-swan. Chosen path: Stop releases (Stop rebuilds the worklet engine, so keeping notes alive would need them re-sent into a new engine; DAWs treat Stop as panic). Held-key state lives in transport.ts `t.live` (:170) and KeysPanel's held map (B-123). Same worker as B-124.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-fresh-grove · attempt: 1
+- Sprint: 261213-steady-swan · worker: 261213-fresh-grove · attempt: 2
 
 ## Ready
 
@@ -544,6 +524,26 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-098 Look up sound names with own-property checks only  `P3`
+- Added: 2026-12-12 · source: Gemini probe of B-093 (confirmed by the lead: `s: 'constructor'` maps to "constructor:NaN")
+- Done when:
+  1. voices.ts (`bank.counts[name]` at :24, `DRUMS[name]` at :26), worklet.ts:67 (`this.bank[s]`) and audio-engine/src/bank.ts:171-175 look names up with `Object.hasOwn` or a Map, so `constructor`, `valueOf`, `__proto__`, `toString` and `hasOwnProperty` play nothing and produce no `:NaN` key (vitest over those five names, with an empty and a loaded bank).
+  2. `npm test` passes; the CLI render of `s("constructor")` gives silence, not an error (vitest on the render path).
+- Notes: sharpened in sprint 261213-steady-swan. audio-engine is an engine package: clean-room applies (docs/clean-room.md).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: Object.hasOwn in voices.ts (counts, DRUMS), worklet.ts count(), audio-engine bank.ts bankVoice (counts, gains) and voice.ts:112 (the real crash: with no bank render() threw for all five names); vitests over constructor, valueOf, __proto__, toString, hasOwnProperty with empty and loaded banks (bank, transport, render, cli render: exit 0, peak 0), new tests fail unfixed. Lead re-run as B-097. Gemini: see B-097. Follow-up B-156 · commit 6a4898c
+
+### B-097 Keep note defaults when a pattern passes an undefined parameter  `P3`
+- Added: 2026-12-12 · source: B-093 worker 261212-pearl-marsh
+- Done when:
+  1. The note path in packages/ui-studio/src/transport/voices.ts:21 drops undefined values before merging over NOTE, as the drum path does at :30 since B-093, so `gain: undefined` keeps NOTE's gain 0.4 and `attack: undefined` keeps 0.005 (vitest).
+  2. `npm test` passes and the targeted web e2e (live, keys, samples) pass in 3 browsers.
+- Notes: sharpened in sprint 261213-steady-swan. Same worker as B-098 (both voices.ts).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: voices.ts `defined()` drops undefined on the note and drum paths; vitest `{note:64, gain:undefined, attack:undefined}` keeps 0.4/0.005/0.2/0.5/0.1, explicit gain wins (fails without the fix). Lead re-run: `npx vitest run transport.test.ts packages/audio-engine packages/cli` 86/86; worker: npm test 967/967, live+keys+samples e2e 53 passed, 1 skipped in 3 browsers. Gemini 3.1 Pro: PASS, 0 findings, probes 14/14, deleted · commit 5927ea6, merge on main
+
 ### B-120 Rename the topbar "View" group to "Panels"  `P3`
 - Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand ("View" and "Canvas view" read as the same thing)
 - Done when:
