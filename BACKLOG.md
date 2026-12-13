@@ -12,6 +12,23 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
+- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
+- Done when:
+  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count.
+  2. library.pw.ts:78 "switching songs A, B, C, A" (a 30 s timeout in firefox under load, twice on 13 Dec) is split or made cheaper so it no longer comes near 30 s; no timeout raised, no retries added.
+  3. Three full 3-browser e2e runs in a row (E2E_WORKERS=4) have 0 failed, with the machine loaded by at least one other worker's suite.
+- Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-noble-bluff · attempt: 1
+
+### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
+- Done when:
+  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-clear-moor · attempt: 1
+
 ### B-215 Tidy the studio shell for a first-time audience  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
 - Done when:
@@ -70,11 +87,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   4. `CHANGELOG.md` follows Keep a Changelog, package.json carries the version, and a first annotated tag with a GitHub release exists (`release` skill); `AGENTS.md` points to the release process.
 - Notes: Cream is the exception to the educational-example rule (Steff, 13 Dec 2026): CONTRIBUTING.md with DCO stays and issues stay on. From now on, a sprint ends with a release cut by the sprint lead (sprint skill, step 6). Lead 8: remote tags and GitHub releases were still Steff's call at 12:57 (orchestrator 261213-mild-ravine); confirm before the first one.
 
-### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
-- Done when:
-  1. With `"bd hh sd hh, ~ cp bd cp, hh*8"` the step grid draws every row it can, read only where it must, with the reason above them; the canvas is never empty while the code parses (vitest on the view builder plus Playwright, 3 browsers).
-
 ### B-217 Put a clicked piano-roll note into the layer the user means  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-10), lead 8 261213-fleet-trail
 - Done when:
@@ -101,13 +113,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
 
-### B-225 Make the two firefox load flakes reliable without raising timeouts  `P1`
-- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova; lead 8 main gates on f52abf0 and 2dc1a4e
-- Done when:
-  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count.
-  2. library.pw.ts:78 "switching songs A, B, C, A" (a 30 s timeout in firefox under load, twice on 13 Dec) is split or made cheaper so it no longer comes near 30 s; no timeout raised, no retries added.
-  3. Three full 3-browser e2e runs in a row (E2E_WORKERS=4) have 0 failed, with the machine loaded by at least one other worker's suite.
-- Restated: 2026-12-13 · P3 -> P1 and library.pw.ts:78 added, because these two flakes failed 2 of the last 3 main gates and block every close that needs 0 failed (lead 8).
 ### B-226 Tell the visitor how to allow MIDI when the browser refuses it  `P3`
 - Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
 - Done when:
