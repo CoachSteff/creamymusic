@@ -17,7 +17,7 @@ import type { TabsState } from '../tabs/model.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 import { runStudioAgent } from '../agent/host.ts'
-import { runOutOfHistory } from '../tabs/write.ts'
+import { runOutOfHistory, songWrite } from '../tabs/write.ts'
 
 export const INITIAL = '"bd hh sd hh"'
 
@@ -235,12 +235,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
         }}
         onClose={(tab) => live.closeTab(`${song.id}/${tab}`)}
         onEditor={(write) => {
-          // LiveCode names a tab by its song too, since tab ids repeat from song to song.
-          const prefix = `${song.id}/`
-          live.write = (text, history, tab) => {
-            if (tab !== undefined && !tab.startsWith(prefix)) throw new Error('the song this agent run started in is not open')
-            write(text, history, tab?.slice(prefix.length))
-          }
+          live.write = songWrite(song.id, write)
         }}
         extensions={[highlight.current, runOutOfHistory(live)]}
       />

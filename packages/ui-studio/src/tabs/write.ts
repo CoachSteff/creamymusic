@@ -32,3 +32,17 @@ export const runOutOfHistory = (live: LiveCode) =>
     live.running && tr.docChanged && !tr.isUserEvent('undo') && !tr.isUserEvent('redo')
       ? { annotations: Transaction.addToHistory.of(false) }
       : null)
+
+/**
+ * LiveCode's write for the open song's editor: LiveCode names a tab `${song}/${tab}`, since tab ids repeat from
+ * song to song. A write named for another song's tab is refused rather than landing in a same-named tab here. An
+ * agent run's song is closed (LiveCode.closeSong) before another opens, so this is only a safety net, with the
+ * same reason the run is stopped with (B-149).
+ */
+export function songWrite(song: string, write: (code: string, history?: WriteHistory, tab?: string) => void): NonNullable<LiveCode['write']> {
+  const prefix = `${song}/`
+  return (code, history, tab) => {
+    if (tab !== undefined && !tab.startsWith(prefix)) throw new Error('the song this agent run started in was closed')
+    write(code, history, tab?.slice(prefix.length))
+  }
+}
