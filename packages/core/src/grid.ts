@@ -49,6 +49,16 @@ export type LaneStrip = { id: string; type: 'gain' | 'pan' | 'mute' | 'solo'; am
 /** The node that stands for `lane` in its stack: its outermost mixer node, else its `?`, else the lane itself. */
 export const outerId = (lane: Lane) => lane.strips?.[0]?.id ?? lane.degrade?.id ?? lane.id;
 
+/** Whether `lane` is soloed (a ^solo around the whole layer); once one layer is, only soloed layers play. */
+export const isSoloedLane = (lane: Lane) => !!lane.strips?.some((s) => s.type === 'solo');
+
+/**
+ * A new lane `node` among `lanes`, soloed when `solo` and another layer is (B-177): under solo an unsoloed new
+ * layer would be silent, and soloing it too leaves the code the user wrote as it was.
+ */
+export const newLane = (lanes: Lane[], node: PatternNode, id: () => string, solo = true): PatternNode =>
+  solo && lanes.some(isSoloedLane) ? { id: id(), type: 'solo', child: node } : node;
+
 /** `node`, the lane's sequence, inside the lane's `?` and mixer nodes, as the code had them. */
 export function wrapLane(lane: Lane, node: PatternNode): PatternNode {
   let out = node;
@@ -392,10 +402,16 @@ export function toggleCell(
     if (alone && view.stacked && view.lanes.length > 1) return { op: 'delete', id: outerId(playing) };
     return flip(playing, null);
   }
+  // Under solo (B-177) a new row, or one heard now, is kept audible: its step goes into a soloed lane, else into a
+  // new lane soloed too. A row only in unsoloed (silent) lanes stays where it is.
+  const home = view.lanes.filter((l) => l.cells.some((c) => c.value === sound));
+  const heard = home.length === 0 || home.some(isSoloedLane);
+  const soloOn = view.lanes.some(isSoloedLane);
   const free = lanes.filter((l) => l.cells[at].value === null);
-  const target = free.find((l) => l.cells.some((c) => c.value === sound)) ?? free[0];
+  const target = free.find((l) => l.cells.some((c) => c.value === sound)) ?? free.find((l) => !soloOn || !heard || isSoloedLane(l));
   if (target) return flip(target, sound);
-  const lane = seqOf(Array.from({ length: view.grid.steps / span }, (_, i) => (i === at ? sound : null)), id);
+  const seq = seqOf(Array.from({ length: view.grid.steps / span }, (_, i) => (i === at ? sound : null)), id);
+  const lane = newLane(view.lanes, seq, id, heard);
   if (view.stacked) return { op: 'insert', parentId: view.rootId, index: view.lanes.length, node: lane };
   return { op: 'replace', id: root.id, node: { id: id(), type: 'stack', children: [root, lane] } };
 }

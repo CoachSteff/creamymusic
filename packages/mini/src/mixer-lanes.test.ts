@@ -30,19 +30,21 @@ const ok = (move: RollMove) => {
 };
 
 /** Applies the one operation `op` makes and checks every mixer node and its value is still in the printed code. */
-function keeps(src: string, op: (doc: PatternDocument) => Operation, newLanes = 0) {
+function keeps(src: string, op: (doc: PatternDocument) => Operation, newLanes = 0, soloNew = false) {
   const doc = makeDocument(parseMini(src));
   const before = printMini(doc.root).text;
   const next = apply(doc, op(doc));
   expect(validateDocument(next)).toEqual([]);
   const after = printMini(next.root).text;
   expect(after).not.toBe(before);
-  expect(tokens(after)).toEqual(tokens(before));
+  expect(tokens(after)).toEqual([...tokens(before), ...(soloNew ? ['^solo'] : [])]);
   expect(tokens(before).length).toBeGreaterThan(0);
   const was = strips(doc.root);
   const now = strips(next.root);
-  // A new layer has no mixer settings; every layer the code had keeps its own.
+  // A new layer has no mixer settings, but a solo when another layer is soloed (B-177); every layer the code had
+  // keeps its own.
   expect(now.slice(0, was.length)).toEqual(was);
+  for (const added of now.slice(was.length)) expect(added).toEqual({ gain: undefined, pan: undefined, mute: false, solo: soloNew });
   expect(now.length).toBe(was.length + newLanes);
   // What was written parses back to the same mixer settings.
   expect(strips(parseMini(after))).toEqual(now);
@@ -68,8 +70,8 @@ describe('the step grid opens layers with mixer nodes', () => {
       // Step 2 (index 1) is off in every case: on, then off again from a step that plays.
       keeps(src, (doc) => toggleCell(doc.root, grid(doc.root), sound, 1));
       keeps(src, (doc) => toggleCell(doc.root, grid(doc.root), sound, 0));
-      // A new row is a new layer beside them.
-      keeps(src, (doc) => toggleCell(doc.root, grid(doc.root), 'cp', 0), 1);
+      // A new row is a new layer beside them, soloed too when one of them is (B-177).
+      keeps(src, (doc) => toggleCell(doc.root, grid(doc.root), 'cp', 0), 1, src.includes('^solo'));
     });
   }
 
