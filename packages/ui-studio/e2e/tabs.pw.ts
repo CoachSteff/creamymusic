@@ -7,7 +7,13 @@ const INITIAL = '"bd hh sd hh"'
 const tablist = (page: Page) => page.getByRole('tablist', { name: 'Code tabs' })
 const tab = (page: Page, name: string) => tablist(page).getByRole('tab', { name, exact: true })
 const editor = (page: Page) => page.locator('.cm-content')
-const text = (page: Page) => editor(page).evaluate((el) => (el as HTMLElement).innerText.replace(/\n$/, ''))
+// B-218: an empty tab shows a placeholder, which is not code, so its text is left out.
+const text = (page: Page) =>
+  editor(page).evaluate((el) => {
+    const hint = el.querySelector('.cm-placeholder') as HTMLElement | null
+    const all = (el as HTMLElement).innerText
+    return (hint ? all.replace(hint.innerText, '') : all).replace(/\n$/, '')
+  })
 
 async function replaceCode(page: Page, code: string) {
   await editor(page).click()
