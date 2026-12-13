@@ -6,6 +6,8 @@ All notable changes to Creamymusic are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
 ### Added
 
 - Every studio screen is checked against the Designed by CoachSteff templates (v2.0.0): screenshots side by side in docs/design/, axe and clipped-text checks on each screen in all three themes, and each remaining difference recorded with its reason in docs/design.md (B-079).
@@ -59,6 +61,7 @@ before releases began; each item's evidence is in BACKLOG.md.
 - Playback, transport and e2e reliability fixes up to this release; see the Done section of BACKLOG.md
   (B-095, B-130, B-192, B-202, B-204, B-208, B-216, B-224, B-237).
 
-[Unreleased]: https://github.com/CoachSteff/creamymusic/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/CoachSteff/creamymusic/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/CoachSteff/creamymusic/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/CoachSteff/creamymusic/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CoachSteff/creamymusic/releases/tag/v0.1.0
