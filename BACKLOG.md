@@ -76,7 +76,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: sharpened in sprint 261213-ready-lagoon. Keep B-105's CoreMIDI global-setup as it is; failure reports stay in packages/desktop/e2e-reports.
 - Promoted: 2026-12-12 · by: sprint 261212-jade-heath
 - Started: 2026-12-13
-- Sprint: 261213-ready-lagoon · worker: 261213-active-rose · attempt: 1
+- Notes: attempt 1 (76050d1): lines 1-2 met on the lead re-run (9 passed, profile ls -lTR diff empty); line 3 failed, two concurrent runs at load 105-213 each 7/9 (midi capability test timed out in both; osc EADDRINUSE 57120 or timeout).
+- Sprint: 261213-ready-lagoon · worker: 261213-active-rose · attempt: 2
 
 ### B-117 Load the sample bank in Node so headless renders play drums  `P3`
 - Added: 2026-12-13 · source: B-052 worker 261212-polished-willow (`cream render` and the MCP server render drum names silent; list_samples returns [])
