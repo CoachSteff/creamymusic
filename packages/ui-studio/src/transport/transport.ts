@@ -44,6 +44,8 @@ export type CreamDebug = {
     model: string
     prompt: string
     replies: unknown[]
+    /** The model call for reply number `hold` (from 0) waits until releaseAgent() is called (B-107). */
+    hold?: number
   }) => Promise<{
     status: string
     text: string
@@ -52,6 +54,8 @@ export type CreamDebug = {
     requests: number
     results: { name: string; isError: boolean; content: string }[]
   }>
+  /** Lets a held agent run (runAgent's `hold`) go on; set while one is waiting. */
+  releaseAgent?: () => void
   /**
    * False until the studio's first commit, then true (set in App's mount effect, after every child's). The e2e helper openStudio
    * waits for it, so a test's first call (setCps, say) comes after every mount effect and is not overwritten (B-116).

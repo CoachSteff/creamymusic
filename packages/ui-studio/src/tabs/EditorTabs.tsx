@@ -11,6 +11,8 @@ import { Transaction, type EditorState, type Extension } from '@codemirror/state
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { CodeEditor, type EditorApi } from '../editor/CodeEditor.tsx'
 import { closeTab, moveTab, newTab, reopenTab, type Tab, type TabsState } from './model.ts'
+import type { WriteHistory } from '../grid/live.ts'
+import { writeSpec } from './write.ts'
 
 export type EditorTabsProps = {
   /** The tabs as stored, read once on mount. */
@@ -27,9 +29,10 @@ export type EditorTabsProps = {
   extensions?: Extension[]
   /**
    * Hands out a writer that puts new code into the active tab as one undo step of its own (the step grid, B-022),
-   * or with history 'none' outside the undo history (the steps of an agent run, B-102).
+   * with history 'none' outside the undo history (the steps of an agent run, B-102), or 'agent' as the agent
+   * run's one undo step, with userEvent input.agent (B-107).
    */
-  onEditor?: (write: (code: string, history?: 'step' | 'none') => void) => void
+  onEditor?: (write: (code: string, history?: WriteHistory) => void) => void
 }
 
 const PANEL_ID = 'code-tabpanel'
@@ -78,22 +81,10 @@ export function EditorTabs({ tabs, onTabs, states: stored, onRun, onStop, onChan
 
   useEffect(() => {
     changed.current?.(latest.current.tabs.find((t) => t.id === latest.current.active)!.code)
-    // Only the changed stretch is replaced, so the cursor and the sounding highlight stay where they were.
-    onEditor?.((code: string, history: 'step' | 'none' = 'step') => {
+    onEditor?.((code: string, history: WriteHistory = 'step') => {
       const view = api.current?.view
-      if (!view) return
-      const old = view.state.doc.toString()
-      let from = 0
-      while (from < old.length && from < code.length && old[from] === code[from]) from++
-      let tail = 0
-      while (tail < old.length - from && tail < code.length - from && old[old.length - 1 - tail] === code[code.length - 1 - tail]) tail++
-      if (from === old.length && from === code.length) return
-      view.dispatch({
-        changes: { from, to: old.length - tail, insert: code.slice(from, code.length - tail) },
-        annotations: history === 'none'
-          ? [Transaction.addToHistory.of(false), Transaction.userEvent.of('input.agent')]
-          : [isolateHistory.of('full'), Transaction.userEvent.of('input.grid')],
-      })
+      const spec = view && writeSpec(view.state.doc, code, history)
+      if (spec) view.dispatch(spec)
     })
     const debug = window.__creamDebug
     if (!debug) return
