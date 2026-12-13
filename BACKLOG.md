@@ -19,7 +19,7 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. If it is an app bug, a held pointer on Sustain keeps a played note sounding until the pointer lifts, in all 3 browsers; if it is a test race, the test waits on state rather than time and keeps what it proves. No timeout raised, no retries.
   3. keys-sustain.pw.ts --repeat-each=10 in all 3 browsers has 0 failed under load, and the full chromium e2e has 0 failed.
 - Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: pending · attempt: 1
+- Sprint: 261213-fleet-trail · worker: 261213-fleet-sand · attempt: 1
 
 ### B-231 Let the Code view use the canvas width on the demo screen  `P2`
 - Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
