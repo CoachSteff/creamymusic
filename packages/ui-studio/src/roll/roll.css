@@ -102,3 +102,11 @@
   background: var(--cm-accent-soft);
   border-inline-start: 2px solid var(--cm-playhead);
 }
+
+/* B-218: a tab without notes leads with Try a melody. */
+.cm-roll-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cm-gap);
+}

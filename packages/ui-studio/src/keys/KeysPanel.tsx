@@ -35,14 +35,7 @@ import {
 } from './keyboard.ts'
 import { confirmReload, midiFailure, RestartMidi } from '../midi-restart.tsx'
 import './keys.css'
-
-const synthLabels: Record<(typeof SYNTHS)[number], string> = {
-  triangle: 'Triangle (the note voice)',
-  sine: 'Sine',
-  sawtooth: 'Sawtooth',
-  square: 'Square',
-  fm: 'FM',
-}
+import { soundLabel, synthLabel } from './labels.ts'
 
 type Midi =
   | { state: 'checking' }
@@ -390,7 +383,7 @@ export function KeysPanel({
             <optgroup label="Synths">
               {SYNTHS.map((s) => (
                 <option key={s} value={s}>
-                  {synthLabels[s]}
+                  {synthLabel(s)}
                 </option>
               ))}
             </optgroup>
@@ -398,7 +391,7 @@ export function KeysPanel({
               <optgroup label="Samples">
                 {samples.map((s) => (
                   <option key={s.name} value={s.name} title={rootTitle(s)}>
-                    {s.root ? `${s.name} · root ${rootLabel(s.root)}` : s.name}
+                    {soundLabel(s.name)}
                   </option>
                 ))}
               </optgroup>

@@ -37,7 +37,8 @@ test('1. one control in the canvas header swaps the main view between Code and e
   await expect(canvas(page).getByRole('button', { name: 'Play' })).toBeVisible()
 
   await radio(page, 'Piano roll').click()
-  await expect(canvas(page).getByTestId('piano-roll').or(canvas(page).getByTestId('roll-readonly'))).toBeVisible()
+  // B-218: code of sounds only shows the roll's empty state, which leads with Try a melody.
+  await expect(canvas(page).getByTestId('roll-empty').getByRole('button', { name: 'Try a melody' })).toBeVisible()
   await expect(canvas(page).getByRole('grid')).toHaveCount(0)
   await radio(page, 'Arpeggiator').click()
   await expect(canvas(page).getByRole('heading', { name: 'Arpeggiator' })).toBeVisible()

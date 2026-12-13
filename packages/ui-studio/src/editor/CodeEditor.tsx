@@ -27,6 +27,7 @@ const theme = EditorView.theme({
   '&': { backgroundColor: 'var(--cm-surface)', color: 'var(--cm-fg)', fontSize: '14px' },
   '.cm-content': { fontFamily: MONO, caretColor: 'var(--cm-fg)', padding: '12px 0' },
   '.cm-gutters': { backgroundColor: 'var(--cm-surface)', color: 'var(--cm-fg-soft)', border: 'none' },
+  '.cm-placeholder': { color: 'var(--cm-fg-soft)', fontStyle: 'italic' },
   '&.cm-focused': { outline: '2px solid var(--cm-accent)' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'var(--cm-accent-soft)' },
 })

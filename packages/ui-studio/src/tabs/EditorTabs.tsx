@@ -375,7 +375,11 @@ export function EditorTabs({ tabs, onTabs, states: stored, closed, song, onRun, 
         </div>
         <button
           type="button"
-          onClick={() => focusTab(add().id)}
+          // B-218: the new tab is empty, so the focus goes to its editor, where the placeholder says what to type.
+          onClick={() => {
+            add()
+            api.current?.view.focus()
+          }}
           hidden={hidden}
           aria-label="New tab"
           title="New tab"

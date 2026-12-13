@@ -7,7 +7,8 @@
 // each is one operation and one undo step too. Layers of different step counts (polymeter, B-104) share the steps
 // of the least common multiple of their counts, so a note of a coarser layer moves and grows by its layer's step.
 // A roll wider than its panel scrolls sideways, and while the shown code plays a playhead marks the step heard now
-// and the roll scrolls to keep it in view.
+// and the roll scrolls to keep it in view. Since B-218 a tab without notes leads with "Try a melody", which writes a
+// short tune into a new tab (or into this one, when it is empty) through one replace operation.
 
 import {
   addNote, deleteNote, mixerWords, moveNote, noteName, resizeNote, treeToRoll, type RollMove, type RollNote, type RollView, type Value,
@@ -16,6 +17,7 @@ import type { PatternNode } from '@creamymusic/core'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
 import { chanceMark, chanceWords } from '../grid/chance.ts'
 import type { LiveCode, LiveSnapshot } from '../grid/live.ts'
+import { hasNotes, melodyOp } from './melody.ts'
 import './roll.css'
 
 type Spot = { pitch: number; step: number }
@@ -39,6 +41,8 @@ type Shown = Extract<RollView, { ok: true }>
 /** A drag of a note (`move`) or of its right end (`length`); `w` is the width of one step. */
 type Drag = { mode: 'move' | 'length'; note: RollNote; x: number; y: number; w: number; h: number; to: Spot; length: number }
 const steps = (n: number) => `${n} ${n === 1 ? 'step' : 'steps'}`
+/** The first note of Try a melody (c4 on step 1), which takes the focus. */
+const FIRST: Spot = { pitch: 60, step: 0 }
 
 export function PianoRoll({ live }: { live: LiveCode }) {
   const snap = useSyncExternalStore(live.subscribe, live.snapshot)
@@ -47,6 +51,7 @@ export function PianoRoll({ live }: { live: LiveCode }) {
     [snap],
   )
   const help = useId()
+  const emptyHelp = useId()
   const [selected, setSelected] = useState<Spot | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [ghost, setGhost] = useState<(Spot & { length: number }) | null>(null)
@@ -108,6 +113,48 @@ export function PianoRoll({ live }: { live: LiveCode }) {
     refocus.current = null
     plane.current?.querySelector<HTMLButtonElement>(`[data-note="${to.pitch}:${to.step}"]`)?.focus()
   })
+
+  /** Writes the tune into the shown tab when it is empty, else into a new tab, and puts the focus on its first note. */
+  const tryMelody = () => {
+    const { code, evaluation } = live.snapshot()
+    if (!evaluation.ok) return
+    if (code.trim() === '') {
+      refocus.current = FIRST
+      setSelected(FIRST)
+      live.edit(melodyOp(evaluation.node), 'roll')
+      return setNote('Added a short melody. Press Play to hear it.')
+    }
+    // Opening a tab never changes what plays (B-204), so the tune waits for Play, as New arrangement does.
+    const name = live.arrange?.openTab('Melody', (n) => `Opened ${n}, a short melody. Press Play to hear it.`)
+    const { evaluation: now } = live.snapshot()
+    if (!name || !now.ok) return
+    refocus.current = FIRST
+    setSelected(FIRST)
+    setNote(null)
+    live.edit(melodyOp(now.node), 'roll', { keep: true })
+  }
+  const melodyButton = (
+    <button type="button" className="cm-button" aria-describedby={emptyHelp} onClick={tryMelody}>
+      Try a melody
+    </button>
+  )
+
+  // Code of sounds only, or no code at all (B-218): the button first, the code for notes only as a second way in.
+  if (!view.ok && snap.evaluation.ok && !hasNotes(snap.evaluation.node)) {
+    return (
+      <div className="cm-roll-empty" data-testid="roll-empty">
+        {melodyButton}
+        <p id={emptyHelp} className="cm-soft">
+          {snap.code.trim() === ''
+            ? 'This tab is empty. Try a melody writes a short tune into it, to play and change here.'
+            : 'This tab has no notes for the piano roll to show. Try a melody opens a new tab with a short tune, to play and change here.'}
+        </p>
+        <p className="cm-soft">
+          Or write notes in the code, such as <code>c3 e3 g3 c4</code>.
+        </p>
+      </div>
+    )
+  }
 
   if (!view.ok) {
     return (
@@ -331,7 +378,17 @@ export function PianoRoll({ live }: { live: LiveCode }) {
           </p>
         ) : null
       })}
-      {notes.length === 0 && <p className="cm-soft">No notes yet. Write notes such as "c3 e3 g3 ~" in the code.</p>}
+      {notes.length === 0 && (
+        <div className="cm-roll-empty" data-testid="roll-empty">
+          {melodyButton}
+          <p id={emptyHelp} className="cm-soft">
+            No notes yet. Click a cell to add one, or try a melody in a new tab.
+          </p>
+          <p className="cm-soft">
+            Or write notes in the code, such as <code>c3 e3 g3 c4</code>.
+          </p>
+        </div>
+      )}
       <span role="status" className="cm-soft">
         {note}
       </span>
