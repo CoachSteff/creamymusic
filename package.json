@@ -9,7 +9,7 @@
   "repository": "github:CoachSteff/creamymusic",
   "homepage": "https://creamymusic.coachsteff.live",
   "engines": {
-    "node": ">=22"
+    "node": "^22.18.0 || >=23.6.0"
   },
   "workspaces": [
     "packages/*"

@@ -9,7 +9,7 @@ them with you. The engine is original, clean-room work (see [docs/clean-room.md]
 
 ## Getting started
 
-Node 22 or later.
+Node 22.18 or later on the 22 line, or 23.6 or later: the `cream` CLI runs its TypeScript source directly, and those are the first releases that strip types without a flag.
 
 ```bash
 npm ci
