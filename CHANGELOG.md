@@ -6,6 +6,13 @@ All notable changes to Creamymusic are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
+### Changed
+
+- The studio shell is the Designed by CoachSteff v3.0.0 template's own markup: a sidebar with New song, Projects, the views, recent songs and Settings; a top bar with the song, its tempo and parts and the theme switch; tool panels and the Assistant on side rails; and a status bar with the audio and sample state and the signature. The package's shell audit passes in light and dark (B-249).
+- The demo route in docs/demo.md follows the new shell: views open from the sidebar, panels from the rails (B-249).
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed
@@ -72,7 +79,8 @@ before releases began; each item's evidence is in BACKLOG.md.
 - Playback, transport and e2e reliability fixes up to this release; see the Done section of BACKLOG.md
   (B-095, B-130, B-192, B-202, B-204, B-208, B-216, B-224, B-237).
 
-[Unreleased]: https://github.com/CoachSteff/creamymusic/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/CoachSteff/creamymusic/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/CoachSteff/creamymusic/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CoachSteff/creamymusic/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/CoachSteff/creamymusic/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/CoachSteff/creamymusic/compare/v0.1.0...v0.2.0

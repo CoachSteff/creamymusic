@@ -12,18 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-249 Build the studio shell from the template's markup (designed-by-coachsteff v3.0.0)  `P1`
-- Added: 2026-12-13 · source: Steff via designed-by-coachsteff session 261213-wise-moor (18:00): the studio after B-248 is "far from her other CoachSteff apps"; B-248's criteria could not catch missing elements or the studio's own shell standing in for the template
-- Done when:
-  1. The pin is github:CoachSteff/designed-by-coachsteff#v3.0.0; npm ci, licences and third-party --check pass.
-  2. The shell map of APP_FRAMEWORK.md section 0 is filled in docs/design.md with the studio's nouns; every audit option used (for example --no-account) is listed with its reason.
-  3. `node node_modules/@coachsteff/designed-by-coachsteff/scripts/audit-shell.mjs <built studio url>` says "Shell audit PASS" in light and dark, and an e2e spec loads components/html/shell-audit.js and asserts CoachSteffShellAudit().failures is empty (3 browsers).
-  4. Screenshots of the studio at 1440x900, light and dark, sit beside docs/reference/canvas-studio-*.png, and the lead has looked at them.
-  5. docs/demo.md and e2e/demo-path.pw.ts follow the new shell's route; demo-path green in 3 browsers; design-screens (clipped text, CLS < 0.1, axe 0) green; full gate and full muted 3-browser e2e 0 failed.
-- Notes: folds in most of B-241, B-242, B-243 and B-245. The computed-style comparison (ds-parity.pw.ts) may stay but is not proof on its own. Demo rule (lead 9): enters a demo build only if criterion 5 holds; Steff then rehearses the new route.
-- Started: 2026-12-13
-- Sprint: 261213-pure-blossom · worker: 261213-rapid-mesa (worktree cream-b249, branch b249) · attempt: 1
-
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
 - Done when:
@@ -586,6 +574,19 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+
+### B-249 Build the studio shell from the template's markup (designed-by-coachsteff v3.0.0)  `P1`
+- Added: 2026-12-13 · source: Steff via designed-by-coachsteff session 261213-wise-moor (18:00): the studio after B-248 is "far from her other CoachSteff apps"; B-248's criteria could not catch missing elements or the studio's own shell standing in for the template
+- Done when:
+  1. The pin is github:CoachSteff/designed-by-coachsteff#v3.0.0; npm ci, licences and third-party --check pass.
+  2. The shell map of APP_FRAMEWORK.md section 0 is filled in docs/design.md with the studio's nouns; every audit option used (for example --no-account) is listed with its reason.
+  3. `node node_modules/@coachsteff/designed-by-coachsteff/scripts/audit-shell.mjs <built studio url>` says "Shell audit PASS" in light and dark, and an e2e spec loads components/html/shell-audit.js and asserts CoachSteffShellAudit().failures is empty (3 browsers).
+  4. Screenshots of the studio at 1440x900, light and dark, sit beside docs/reference/canvas-studio-*.png, and the lead has looked at them.
+  5. docs/demo.md and e2e/demo-path.pw.ts follow the new shell's route; demo-path green in 3 browsers; design-screens (clipped text, CLS < 0.1, axe 0) green; full gate and full muted 3-browser e2e 0 failed.
+- Notes: folds in most of B-241, B-242, B-243 and B-245. The computed-style comparison (ds-parity.pw.ts) may stay but is not proof on its own. Demo rule (lead 9): enters a demo build only if criterion 5 holds; Steff then rehearses the new route.
+- Started: 2026-12-13
+- Sprint: 261213-pure-blossom · worker: 261213-rapid-mesa (worktree cream-b249, branch b249) · attempt: 1
+- Done: 2026-12-13 · evidence: pin v3.0.0 (lock 33defc6), licences 312/0, third-party --check; shell map in docs/design.md with --no-account and 8 recorded exceptions; audit-shell "Shell audit PASS" light and dark; e2e/shell-audit.pw.ts green in 3 browsers; docs/design/shell/app-light.png and app-dark.png at 1440x900 viewed beside docs/reference/canvas-studio-*.png by the lead (sessions/261213-pure-blossom/data/shots/template-vs-b249.png); docs/demo.md and demo-path.pw.ts on the new route, green in 3 browsers; B-248 fix intents kept through the merge (About wraps, library on narrow windows via the package menu, panel ground, rail icon, dialog heading, signature), library-narrow.pw.ts and ds-parity.pw.ts adapted; full main gate on a991c4b: unit 1344/1344, typecheck, licences, third-party, design-check PASS, e2e 3 browsers 1594/0/233 · commits through 6dbc3b1 (merge of main 9fea296); merge a991c4b
 
 ### B-247 Load the self-hosted Fraunces and Inter in the studio, not only in the specimen  `P2`
 - Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa; the studio renders in Iowan Old Style and the system font because only src/specimen/specimen.css imports @fontsource-variable/fraunces and /inter (DESIGN_RULES rule 6: self-host). After the 14 Dec demo: it changes text widths on the demo screen.
