@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 247
+next_id: 248
 last_groomed: 2026-12-12
 ---
 
@@ -429,6 +429,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. `[^arrange()]` and `"a, ^arrange()"` fail validateDocument with "an arrangement must be the root" (or the documented rule), and apply refuses the same insert; vitest in core and mini.
 
 ## Open
+
+### B-247 Load the self-hosted Fraunces and Inter in the studio, not only in the specimen  `P2`
+- Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa; the studio renders in Iowan Old Style and the system font because only src/specimen/specimen.css imports @fontsource-variable/fraunces and /inter (DESIGN_RULES rule 6: self-host). After the 14 Dec demo: it changes text widths on the demo screen.
+- Done when:
+  1. The studio's computed font-family resolves to Fraunces (display) and Inter (body), served from the app's own bundle with no network request outside it, under the production CSP (Playwright, 3 browsers: document.fonts.check passes).
+  2. No clipped text and CLS < 0.1 at 1800x1169, 1800x1040 and 1440x900; demo-path.pw.ts, axe 0 and design-check pass; before/after screenshots in docs/design.md.
+- Checked: 2026-12-13
 
 ### B-246 Settle the studio's font stacks and motion curve against the design-system package  `P3`
 - Added: 2026-12-13 · source: B-240 worker 261213-apt-rainbow; after the 14 Dec demo
