@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { history, isolateHistory, redo, undo, undoDepth } from '@codemirror/commands'
+import { history, isolateHistory, redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
 import { EditorState, Transaction } from '@codemirror/state'
 import { apply, makeDocument, onsets, query, r, toggleCell, treeToGrid, type GridView, type Operation } from '@creamymusic/core'
 import { describe, expect, it, vi } from 'vitest'
 import { runStudioAgent } from '../agent/host.ts'
-import { writeSpec } from '../tabs/write.ts'
+import { runOutOfHistory, writeSpec } from '../tabs/write.ts'
 import { LiveCode } from './live.ts'
 
 const ok = (live: LiveCode) => {
@@ -56,7 +56,7 @@ describe('LiveCode', () => {
 /** A LiveCode wired to a real CodeMirror state with history, as EditorTabs wires it (B-107). */
 function editor(code: string) {
   const live = new LiveCode(code)
-  let state = EditorState.create({ doc: code, extensions: [history()] })
+  let state = EditorState.create({ doc: code, extensions: [history(), runOutOfHistory(live)] })
   const log: { userEvent?: string; inHistory: boolean; isolate?: string; text: string }[] = []
   const dispatch = (tr: Transaction) => {
     state = tr.state
@@ -78,9 +78,11 @@ function editor(code: string) {
     text: () => state.doc.toString(),
     /** The user types `insert` at `at`, as CodeMirror's input handler does. */
     type: (at: number, insert: string) => dispatch(state.update({ changes: { from: at, insert }, userEvent: 'input.type' })),
+    delete: (from: number, to: number) => dispatch(state.update({ changes: { from, to }, userEvent: 'delete' })),
     undo: () => undo({ state, dispatch }),
     redo: () => redo({ state, dispatch }),
     undoDepth: () => undoDepth(state),
+    redoDepth: () => redoDepth(state),
   }
 }
 
@@ -182,6 +184,110 @@ describe('LiveCode.group keeps user edits out of the agent\'s undo step (B-107)'
     expect(ed.text()).toBe('"bd hh sd hh"')
   })
 
+  it('the user deleting everything during a run: undoing all gives the code from before the run, nothing invented', async () => {
+    const ed = editor('"bd hh sd hh"')
+    await ed.live.group(async () => {
+      agentEdit(ed.live, setParam('n2', 'cp'))
+      await tick()
+      ed.delete(0, ed.text().length)
+    })
+    expect(ed.text()).toBe('')
+    // The agent's edit was removed with the rest, so there is no agent step: one step, the user's deletion.
+    expect(ed.undoDepth()).toBe(1)
+    expect(undoAll(ed)).toEqual(['"bd hh sd hh"'])
+    expect(redoAll(ed)).toEqual([''])
+  })
+
+  it('the user writing over the agent\'s edit during a run: that stretch becomes the user\'s', async () => {
+    const ed = editor('"bd hh sd hh"')
+    await ed.live.group(async () => {
+      agentEdit(ed.live, setParam('n2', 'cp'))
+      await tick()
+      ed.delete(4, 6)
+      await tick()
+      ed.type(4, 'rim')
+      agentEdit(ed.live, setParam('n4', 'cp'))
+    })
+    expect(ed.text()).toBe('"bd rim sd cp"')
+    // Undoing the agent takes away only its later edit (n4); n2 was written over, so it is the user's now.
+    expect(undoAll(ed)).toEqual(['"bd rim sd hh"', '"bd hh sd hh"'])
+    expect(redoAll(ed)).toEqual(['"bd rim sd hh"', '"bd rim sd cp"'])
+  })
+
+  it('the user undoing mid-run: undoing all after the run gives the code from before the run', async () => {
+    const ed = editor('"bd hh sd"')
+    ed.type(9, ' hh')
+    await ed.live.group(async () => {
+      agentEdit(ed.live, setParam('n2', 'cp'))
+      ed.undo()
+      expect(ed.text()).toBe('"bd cp sd"')
+    })
+    expect(undoAll(ed)).toEqual(['"bd hh sd"', '"bd hh sd hh"'])
+    expect(redoAll(ed)).toEqual(['"bd hh sd"', '"bd cp sd"'])
+  })
+
+  it('any mix of agent and user edits during a run: undoing all gives the code from before, redoing all the code after (300 seeded cases)', async () => {
+    const pieces = ['bd ', 'hh', ' ', 'cp', 'x', '"', '~', 'sd ', '\n', '[', ']', ' oh']
+    const sounds = ['cp', 'bd', 'hh', 'rim', 'oh', 'sd']
+    for (let seed = 1; seed <= 300; seed++) {
+      const rnd = mulberry32(seed)
+      const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)]
+      const start = pick(['"bd hh sd hh"', '"bd [hh hh] sd ~"', 'bd ~ hh ~', '  "bd hh,\n ~ sd"\n'])
+      const ed = editor(start)
+      const ops: string[] = []
+      await ed.live.group(async () => {
+        const steps = 1 + Math.floor(rnd() * 10)
+        for (let k = 0; k < steps; k++) {
+          const r = rnd()
+          const len = ed.text().length
+          const at = Math.floor(rnd() * (len + 1))
+          const to = Math.min(len, at + Math.floor(rnd() * 5))
+          try {
+            if (r < 0.4) {
+              const ids = atoms(ed.live)
+              if (ids.length) {
+                const id = pick(ids)
+                const value = pick(sounds)
+                ops.push(`agent ${id}=${value}`)
+                agentEdit(ed.live, setParam(id, value))
+              }
+            } else if (r < 0.6) {
+              const piece = pick(pieces)
+              ops.push(`type ${at} ${JSON.stringify(piece)}`)
+              ed.type(at, piece)
+            } else if (r < 0.75) {
+              ops.push(`delete ${at}-${to}`)
+              ed.delete(at, to)
+            } else if (r < 0.8) {
+              ops.push('delete all')
+              ed.delete(0, len)
+            } else if (r < 0.88) {
+              ops.push('undo')
+              ed.undo()
+            } else if (r < 0.92) {
+              ops.push('redo')
+              ed.redo()
+            } else {
+              const grid = ok(ed.live)
+              ops.push('grid')
+              ed.live.edit(toggleCell(grid.node, grid.view, 'bd', 1))
+            }
+          } catch {
+            // An agent edit or a grid click on code that does not evaluate; the studio refuses it the same way.
+          }
+          if (rnd() < 0.3) await tick()
+        }
+      })
+      const after = ed.text()
+      const where = `seed ${seed}, start ${JSON.stringify(start)}: ${ops.join('; ')}`
+      expect(ed.live.snapshot().code, where).toBe(after)
+      expect(ed.undoDepth(), where).toBeLessThanOrEqual(2)
+      expect(undoAll(ed).at(-1) ?? after, where).toBe(start)
+      expect(ed.live.snapshot().code, where).toBe(start)
+      expect(redoAll(ed).at(-1) ?? start, where).toBe(after)
+    }
+  })
+
   it('a user edit straight after the run does not join the agent\'s step', async () => {
     const ed = editor('"bd hh sd hh"')
     await ed.live.group(async () => agentEdit(ed.live, setParam('n2', 'cp')))
@@ -192,3 +298,48 @@ describe('LiveCode.group keeps user edits out of the agent\'s undo step (B-107)'
     expect(ed.text()).toBe('"bd hh sd hh"')
   })
 })
+
+type Editor = ReturnType<typeof editor>
+
+/** Undoes until nothing is left, returning the text after each undo. */
+function undoAll(ed: Editor) {
+  const seen: string[] = []
+  while (ed.undoDepth() > 0 && seen.length < 50) {
+    ed.undo()
+    seen.push(ed.text())
+  }
+  return seen
+}
+
+function redoAll(ed: Editor) {
+  const seen: string[] = []
+  while (ed.redoDepth() > 0 && seen.length < 50) {
+    ed.redo()
+    seen.push(ed.text())
+  }
+  return seen
+}
+
+/** The ids of the atoms in the live tree. */
+function atoms(live: LiveCode) {
+  const { evaluation } = live.snapshot()
+  const ids: string[] = []
+  const walk = (n: unknown) => {
+    if (!n || typeof n !== 'object') return
+    const node = n as { type?: string; id?: string }
+    if (node.type === 'atom' && node.id) ids.push(node.id)
+    for (const v of Object.values(n)) if (typeof v === 'object') walk(v)
+  }
+  if (evaluation.ok) walk(evaluation.node)
+  return ids
+}
+
+function mulberry32(seed: number) {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}

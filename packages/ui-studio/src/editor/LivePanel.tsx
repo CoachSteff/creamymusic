@@ -17,6 +17,7 @@ import type { TabsState } from '../tabs/model.ts'
 import { MONO } from './CodeEditor.tsx'
 import { soundingHighlight, spanIndex, type PlayingCode } from './highlight.ts'
 import { runStudioAgent } from '../agent/host.ts'
+import { runOutOfHistory } from '../tabs/write.ts'
 
 export const INITIAL = '"bd hh sd hh"'
 
@@ -226,7 +227,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
           live.setCode(text)
         }}
         onEditor={(write) => (live.write = write)}
-        extensions={[highlight.current]}
+        extensions={[highlight.current, runOutOfHistory(live)]}
       />
       </div>
       {error && (
