@@ -6,7 +6,7 @@
 import { makeDocument } from '@creamymusic/core'
 import { PrintError } from '@creamymusic/mini'
 import type { AgentRun, RunAgentOptions, StudioHost } from '@creamymusic/agent-brain'
-import type { Midi } from '@creamymusic/platform'
+import type { Midi, MidiConnection } from '@creamymusic/platform'
 import type { LiveCode, LiveControls } from '../grid/live.ts'
 
 function controls(live: LiveCode): LiveControls {
@@ -14,8 +14,19 @@ function controls(live: LiveCode): LiveControls {
   return live.controls
 }
 
-/** `midi`: the platform's MIDI layer for the MIDI tools (B-151); connecting is where a browser may ask permission. */
+/**
+ * `midi`: the platform's MIDI layer for the MIDI tools (B-151); connecting is where a browser may ask permission.
+ * One host serves one run, which connects once, on its first MIDI tool call (B-164); a failed connect is tried again.
+ */
 export function studioHost(live: LiveCode, midi?: Midi): StudioHost {
+  let connection: Promise<MidiConnection> | undefined
+  const connect = (m: Midi) => {
+    connection ??= m.connect().catch((e: unknown) => {
+      connection = undefined
+      throw e
+    })
+    return connection
+  }
   return {
     getDocument() {
       // The tab the run started in, also while the user has another tab open (B-135).
@@ -39,7 +50,7 @@ export function studioHost(live: LiveCode, midi?: Midi): StudioHost {
     getTempo: () => controls(live).getTempo(),
     setTempo: (cps) => controls(live).setTempo(cps),
     listSamples: () => controls(live).listSamples(),
-    ...(midi && { midi: () => midi.connect() }),
+    ...(midi && { midi: () => connect(midi) }),
   }
 }
 
