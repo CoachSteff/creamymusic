@@ -7,6 +7,8 @@ export interface MeterProps {
   label: string
   source: MeterSource
   dense?: boolean
+  /** The name in the meter's accessible names when the label on screen says less; an empty label then shows none. */
+  name?: string
   // Run the meter for this many milliseconds of simulated time, draw once and stop (screenshots, reduced motion).
   stillAt?: number
 }
@@ -19,7 +21,7 @@ const ZONES = [
   { from: -3, to: MAX_DB, token: '--cm-meter-hot' },
 ]
 
-export function Meter({ label, source, dense, stillAt }: MeterProps) {
+export function Meter({ label, source, dense, name = label, stillAt }: MeterProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const ballistics = useRef<ReturnType<typeof createBallistics> | null>(null)
   const [clipped, setClipped] = useState(false)
@@ -67,9 +69,9 @@ export function Meter({ label, source, dense, stillAt }: MeterProps) {
 
   return (
     <div className={`cm-meter${dense ? ' cm-dense' : ''}`}>
-      <span className="cm-control-label">{label}</span>
+      {label && <span className="cm-control-label">{label}</span>}
       <div className="cm-meter-body">
-        <canvas ref={canvas} className="cm-meter-canvas" role="img" aria-label={`${label} level meter`} />
+        <canvas ref={canvas} className="cm-meter-canvas" role="img" aria-label={`${name} level meter`} />
         <ol className="cm-meter-scale" aria-hidden="true">
           {SCALE.map((db) => (
             <li key={db} style={{ bottom: `${meterDbToPos(db) * 100}%` }}>
@@ -78,14 +80,14 @@ export function Meter({ label, source, dense, stillAt }: MeterProps) {
           ))}
         </ol>
       </div>
-      <output className="cm-control-value" aria-label={`${label} peak`}>
+      <output className="cm-control-value" aria-label={`${name} peak`}>
         {peakText}
       </output>
       <button
         type="button"
         className="cm-clip-lamp"
         data-lit={clipped}
-        aria-label={clipped ? `${label} clipped; reset clip` : `${label} clip lamp, not clipped`}
+        aria-label={clipped ? `${name} clipped; reset clip` : `${name} clip lamp, not clipped`}
         onClick={() => {
           ballistics.current?.resetClip()
           setClipped(false)

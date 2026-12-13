@@ -10,11 +10,17 @@ export interface FaderProps {
   step?: number // dB per arrow key
   defaultValue?: number
   dense?: boolean
+  /** The accessible name when it should say more than the label on screen; an empty label then shows none. */
+  name?: string
 }
+
+// Pixels of vertical drag for the whole travel, however short the fader is drawn, so a small move is a small
+// change: 40 px from unity is about 5 dB (B-211). Shift makes it ten times finer.
+const DRAG_PX = 360
 
 // aria-valuenow is the position along the travel (0-100), because the bottom stop is -Infinity dB,
 // which aria-valuenow cannot hold. aria-valuetext carries the level in dB.
-export function Fader({ label, value, onChange, step = 1, defaultValue = 0, dense }: FaderProps) {
+export function Fader({ label, value, onChange, step = 1, defaultValue = 0, dense, name }: FaderProps) {
   const track = useRef<HTMLDivElement>(null)
   const labelId = useId()
   const drag = useRef<{ y: number; pos: number } | null>(null)
@@ -38,7 +44,7 @@ export function Fader({ label, value, onChange, step = 1, defaultValue = 0, dens
   function onPointerMove(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current
     if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) return
-    const h = track.current?.clientHeight || 1
+    const h = Math.max(track.current?.clientHeight || 1, DRAG_PX)
     const p = d.pos + (d.y - e.clientY) / (h * (e.shiftKey ? 10 : 1))
     const db = faderPosToDb(p)
     onChange(db === -Infinity ? db : clampFaderDb(snap(db, 0.1)))
@@ -50,13 +56,16 @@ export function Fader({ label, value, onChange, step = 1, defaultValue = 0, dens
 
   return (
     <div className={`cm-fader${dense ? ' cm-dense' : ''}`}>
-      <span className="cm-control-label" id={labelId}>
-        {label}
-      </span>
+      {label && (
+        <span className="cm-control-label" id={labelId}>
+          {label}
+        </span>
+      )}
       <div
         role="slider"
         tabIndex={0}
-        aria-labelledby={labelId}
+        aria-label={name}
+        aria-labelledby={name ? undefined : labelId}
         aria-orientation="vertical"
         aria-valuemin={0}
         aria-valuemax={100}

@@ -1,6 +1,8 @@
 /* The mixer (B-033), inside a dense tool panel: one strip per track side by side, scrolling sideways when there
-   are many. A strip starts with its track colour as a 4 px stripe beside its code (docs/design.md, track colours);
-   everything else uses the controls and the --cm-* theme tokens only. Mute and Solo are labelled toggles. */
+   are many. A strip starts with its track colour as a 4 px stripe above its name and code (docs/design.md, track
+   colours); everything else uses the controls and the --cm-* theme tokens only. Mute and Solo are labelled toggles.
+   B-211: a strip is two columns under its head, the meter and fader on the left and pan, Mute and Solo on the right,
+   so it fits whole in the panel's default height. */
 
 .cm-mixer {
   display: flex;
@@ -11,12 +13,14 @@
   margin: -3px;
 }
 .cm-strip {
-  display: flex;
+  display: grid;
   flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--cm-gap);
-  min-width: 128px;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "head head"
+    "level side";
+  column-gap: calc(var(--cm-gap) * 2);
+  row-gap: var(--cm-gap);
   padding: var(--cm-gap);
   border: 1px solid var(--cm-border);
   border-top: 4px solid var(--cm-strip-colour);
@@ -27,25 +31,48 @@
   white-space: nowrap;
 }
 .cm-strip-head {
-  align-self: stretch;
+  grid-area: head;
+  display: flex;
+  align-items: baseline;
+  gap: var(--cm-gap);
   width: 0;
   min-width: 100%;
 }
+.cm-strip-name {
+  flex: none;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .cm-strip-code {
-  display: block;
+  min-width: 0;
   overflow: hidden;
   font-family: var(--cm-font-mono, ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace);
   font-size: 12px;
-  color: var(--cm-fg);
+  color: var(--cm-fg-soft);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.cm-strip-level {
+  grid-area: level;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 .cm-strip-levels {
   display: flex;
   align-items: flex-start;
-  gap: var(--cm-gap);
+  gap: 2px;
 }
-.cm-strip-buttons {
+.cm-strip-levels .cm-dense {
+  --cm-travel: 104px;
+}
+.cm-strip-side {
+  grid-area: side;
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--cm-gap);
 }
