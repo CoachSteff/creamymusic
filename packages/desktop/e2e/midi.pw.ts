@@ -62,6 +62,31 @@ test('the list is wired to requestMIDIAccess (stubbed)', async () => {
   }
 })
 
+test('a failed MIDI start says so, and Restart MIDI lists the outputs (stubbed, B-111)', async () => {
+  const { page, close } = await launch()
+  try {
+    await page.evaluate(() => {
+      let calls = 0
+      const outputs = new Map([['a', { id: 'a', name: 'IAC Driver Bus 1', manufacturer: 'Apple Inc.' }]])
+      Object.defineProperty(navigator, 'requestMIDIAccess', {
+        configurable: true,
+        value: async () => {
+          if (calls++ === 0) throw new DOMException('Platform dependent initialization failed.', 'InvalidStateError')
+          return Object.assign(new EventTarget(), { inputs: new Map(), outputs })
+        },
+      })
+    })
+    const section = page.getByRole('region', { name: 'MIDI outputs' })
+    await section.getByRole('button', { name: 'Show MIDI outputs' }).click()
+    await expect(section.getByRole('alert')).toHaveText('MIDI could not start.')
+    await section.getByRole('button', { name: 'Restart MIDI' }).click()
+    await expect(page.getByTestId('midi-outputs').locator('li')).toHaveText(['IAC Driver Bus 1'])
+    await expect(section.getByRole('alert')).toHaveCount(0)
+  } finally {
+    await close()
+  }
+})
+
 test('the capability report says MIDI is available in the desktop app', async () => {
   const { page, close } = await launch()
   try {
