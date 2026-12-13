@@ -116,6 +116,8 @@ export class LiveCode {
   controls?: LiveControls
   /** Live notes and the sounding notes; set by the live panel. */
   keys?: LiveKeys
+  /** The cycle position heard now while the shown tab's code plays, else undefined (B-104); set by the live panel. */
+  playhead?: () => number | undefined
   /** The tab the snapshot belongs to, as the editor names it in setCode; undefined without tabs. */
   private tab: string | undefined
   /** The open group (agent run), if any. */

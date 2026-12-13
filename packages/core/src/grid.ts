@@ -2,6 +2,8 @@
 // the lanes of a tree (each lane a sequence of steps, or a stack of them) and gridToTree writes a grid back as a
 // stack of one sequence per row. A tree the grid cannot show gets a one-line reason instead, so the grid never
 // rewrites what it does not understand. toggleCell turns a click into exactly one operation on the tree.
+// Lanes of different step counts (polymeter, B-104: bd*4, hh*6) are shown on the least common multiple of their
+// steps, up to GRID_MAX_STEPS; a coarser lane has longer cells (`span` view steps each) and keeps its own count.
 
 import type { Operation } from './ops.ts';
 import { query } from './query.ts';
@@ -10,8 +12,15 @@ import { NODE_TYPES, walk, type PatternDocument, type PatternNode, type Rational
 
 export const GRID_STEPS = [4, 8, 16] as const;
 export type GridSteps = (typeof GRID_STEPS)[number];
-export type GridRow = { sound: Value; cells: boolean[] };
-export type Grid = { steps: GridSteps; rows: GridRow[] };
+/** The most view steps a polymeter grid shows (B-104); one step count stays 4, 8 or 16. */
+export const GRID_MAX_STEPS = 64;
+/**
+ * One sound: whether it plays on each of its own steps. In polymeter a row's step is `span` view steps long (it
+ * plays in lanes of steps / span steps); `span` is left out when it is 1.
+ */
+export type GridRow = { sound: Value; cells: boolean[]; span?: number };
+/** `steps` is 4, 8 or 16, or in polymeter the least common multiple of the lanes' step counts. */
+export type Grid = { steps: number; rows: GridRow[] };
 
 /** A random drop on one step (bd?), kept around the step when the step is edited. */
 export type CellDegrade = { id: string; amount: RationalString; seed: number };
@@ -158,8 +167,10 @@ function laneOf(node: PatternNode, lengths?: number): Lane | string {
 
 /** The grid of a tree, with the lanes it was read from; or the reason it cannot be shown. */
 export function treeToGrid(tree: PatternNode | PatternDocument): GridView {
-  const read = readLanes(tree, (steps) =>
-    (GRID_STEPS as readonly number[]).includes(steps) ? undefined : `${steps} ${steps === 1 ? 'step' : 'steps'} per cycle; the grid shows 4, 8 or 16.`);
+  const read = readLanes(tree, (steps, counts) => {
+    if (counts.length > 1) return steps <= GRID_MAX_STEPS ? undefined : polymeterReason(counts, steps, GRID_MAX_STEPS);
+    return (GRID_STEPS as readonly number[]).includes(steps) ? undefined : `${steps} ${steps === 1 ? 'step' : 'steps'} per cycle; the grid shows 4, 8 or 16.`;
+  });
   if (!read.ok) return read;
   try {
     return readGrid(read);
@@ -169,18 +180,40 @@ export function treeToGrid(tree: PatternNode | PatternDocument): GridView {
   }
 }
 
-/** The lanes of a tree, all of one step count. */
+/**
+ * The lanes of a tree. `steps` is their step count, or in polymeter (lanes of different counts) the least common
+ * multiple of their counts: a lane's step then lasts steps / cells.length view steps (`spanOf`).
+ */
 export type LaneView = { ok: true; lanes: Lane[]; steps: number; rootId: string; stacked: boolean };
+
+/** How many view steps one step of `lane` lasts in a view of `steps` steps. */
+export const spanOf = (steps: number, lane: Lane) => steps / lane.cells.length;
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+/** The least common multiple of `counts`; it stops growing past `cap`. */
+function lcm(counts: number[], cap = 1 << 20): number {
+  let m = 1;
+  for (const c of counts) {
+    m = (m / gcd(m, c)) * c;
+    if (m > cap) return m;
+  }
+  return m;
+}
+
+/** Why lanes of `counts` steps, `steps` view steps together, do not fit a view of up to `max` steps. */
+export const polymeterReason = (counts: number[], steps: number, max: number) =>
+  `Rows of ${counts.join(' and ')} steps play at once (polymeter) on ${steps > 1 << 20 ? 'too many' : steps} steps; the grid shows up to ${max}.`;
 
 /**
  * The lanes of a tree, shared by the step grid and the piano roll (B-023): a sequence of steps, a generated
- * lane, or a stack of them, all with one step count that `fits` accepts (it returns the reason otherwise).
+ * lane, or a stack of them. `fits` gets the view's step count (the least common multiple in polymeter) and the
+ * lanes' own counts, and returns the reason when the view cannot show them.
  * The reasons name "the grid"; the piano roll renames it. With `lengths` (a step count) steps of whole lengths are
  * read too (c3@2), up to that many steps in all.
  */
 export function readLanes(
   tree: PatternNode | PatternDocument,
-  fits: (steps: number) => string | undefined,
+  fits: (steps: number, counts: number[]) => string | undefined,
   lengths?: number,
 ): LaneView | { ok: false; reason: string } {
   const root = tree && typeof tree === 'object' && 'root' in tree ? tree.root : tree;
@@ -195,39 +228,35 @@ export function readLanes(
     lanes.push(lane);
   }
   const counts = [...new Set(lanes.map((l) => l.cells.length))];
-  if (counts.length > 1)
-    return { ok: false, reason: `Rows of ${counts.join(' and ')} steps play at once (polymeter); the grid needs one step count.` };
-  const steps = counts[0];
-  const misfit = fits(steps);
+  const steps = lcm(counts);
+  const misfit = fits(steps, counts);
   if (misfit) return { ok: false, reason: misfit };
   return { ok: true, lanes, steps, rootId: root.id, stacked };
 }
 
 function readGrid({ lanes, steps, rootId, stacked }: LaneView): GridView {
-
   const rows: GridRow[] = [];
   const rowOf = new Map<Value, GridRow>();
   for (const lane of lanes) {
+    const span = spanOf(steps, lane);
     lane.cells.forEach((cell, i) => {
       if (cell.value === null) return;
       let row = rowOf.get(cell.value);
       if (!row) {
-        row = { sound: cell.value, cells: Array(steps).fill(false) };
+        row = { sound: cell.value, cells: Array(lane.cells.length).fill(false), ...(span === 1 ? {} : { span }) };
         rowOf.set(cell.value, row);
         rows.push(row);
       }
-      if (row.cells[i]) throw new GridDuplicate(cell.value, i);
+      const other = row.span ?? 1;
+      if (other !== span) throw new GridDuplicate(`${cell.value} plays in rows of ${steps / other} and ${lane.cells.length} steps (polymeter); the grid shows each sound at one step count.`);
+      if (row.cells[i]) throw new GridDuplicate(`${cell.value} plays twice on step ${i * span + 1}; the grid has one cell per sound and step.`);
       row.cells[i] = true;
     });
   }
-  return { ok: true, grid: { steps: steps as GridSteps, rows }, lanes, rootId, stacked };
+  return { ok: true, grid: { steps, rows }, lanes, rootId, stacked };
 }
 
-class GridDuplicate extends Error {
-  constructor(sound: Value, step: number) {
-    super(`${sound} plays twice on step ${step + 1}; the grid has one cell per sound and step.`);
-  }
-}
+class GridDuplicate extends Error {}
 
 /** A function handing out ids that are not in `root` yet: g1, g2, ... */
 export function freshIds(root: PatternNode, prefix = 'g'): () => string {
@@ -256,30 +285,40 @@ export function gridToTree(grid: Grid, id: () => string = freshIds({ id: '', typ
 }
 
 /**
- * The one operation that flips the cell of `sound` at `step`. Turning a cell off silences that step, or deletes
- * its lane from the stack when nothing else is left in it. Turning one on fills a silent step of a lane that
- * already plays `sound` (else of the first lane with room), or adds a lane. A generated lane (bd*8) is replaced
- * by the plain sequence it plays, with the step flipped.
+ * The one operation that flips the cell of `sound` at view step `step`. Turning a cell off silences that step, or
+ * deletes its lane from the stack when nothing else is left in it. Turning one on fills a silent step of a lane
+ * that already plays `sound` (else of the first lane with room), or adds a lane. A generated lane (bd*8) is
+ * replaced by the plain sequence it plays, with the step flipped. In polymeter only lanes whose steps last `span`
+ * view steps (the sound's row's, else 1) are looked at, and a new lane has that many steps, so every lane keeps
+ * its own step count.
  */
-export function toggleCell(root: PatternNode, view: Extract<GridView, { ok: true }>, sound: Value, step: number): Operation {
+export function toggleCell(
+  root: PatternNode,
+  view: Extract<GridView, { ok: true }>,
+  sound: Value,
+  step: number,
+  span = view.grid.rows.find((r) => r.sound === sound)?.span ?? 1,
+): Operation {
   const id = freshIds(root);
+  const at = Math.floor(step / span);
   const flip = (lane: Lane, value: Value | null): Operation => {
-    const cell = lane.cells[step];
+    const cell = lane.cells[at];
     // A step with a ? is replaced whole: turned off it is a plain rest, turned on a plain step.
     if (lane.kind === 'seq') return { op: 'replace', id: cell.degrade?.id ?? cell.nodeId!, node: stepNode(value, cell.nodeId!) };
-    return { op: 'replace', id: lane.id, node: seqOf(lane.cells.map((c, i) => (i === step ? value : c.value)), id) };
+    return { op: 'replace', id: lane.id, node: seqOf(lane.cells.map((c, i) => (i === at ? value : c.value)), id) };
   };
 
-  const playing = view.lanes.find((l) => l.cells[step].value === sound);
+  const lanes = view.lanes.filter((l) => spanOf(view.grid.steps, l) === span);
+  const playing = lanes.find((l) => l.cells[at].value === sound);
   if (playing) {
-    const alone = playing.cells.every((c, i) => i === step || c.value === null);
+    const alone = playing.cells.every((c, i) => i === at || c.value === null);
     if (alone && view.stacked && view.lanes.length > 1) return { op: 'delete', id: playing.id };
     return flip(playing, null);
   }
-  const free = view.lanes.filter((l) => l.cells[step].value === null);
+  const free = lanes.filter((l) => l.cells[at].value === null);
   const target = free.find((l) => l.cells.some((c) => c.value === sound)) ?? free[0];
   if (target) return flip(target, sound);
-  const lane = seqOf(Array.from({ length: view.grid.steps }, (_, i) => (i === step ? sound : null)), id);
+  const lane = seqOf(Array.from({ length: view.grid.steps / span }, (_, i) => (i === at ? sound : null)), id);
   if (view.stacked) return { op: 'insert', parentId: view.rootId, index: view.lanes.length, node: lane };
   return { op: 'replace', id: root.id, node: { id: id(), type: 'stack', children: [root, lane] } };
 }

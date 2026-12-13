@@ -184,7 +184,8 @@ test('a step written with ? stays editable and keeps its ? (B-114)', async ({ pa
 for (const [code, reason] of [
   ['"<bd sd> hh hh hh"', /^Read only Alternation/],
   ['"<bd <sd cp>> ~ ~ ~"', /^Read only Nested alternation/],
-  ['"bd sd hh, cp cp"', /polymeter/],
+  // Polymeter opens since B-104, up to 64 steps on the least common multiple of its layers.
+  ['"bd*5, hh*16"', /\(polymeter\) on 80 steps; the grid shows up to 64\.$/],
   ['"<bd*2 bd*4>"', /patterned argument/],
   ['"bd sd [hh hh] cp"', /subdivided step/],
 ] as const) {

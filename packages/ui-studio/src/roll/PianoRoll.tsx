@@ -4,13 +4,16 @@
 // swaps without stopping. Each note is a button; Tab goes from note to note in step order. A tree the roll cannot
 // show opens read-only with the reason. Since B-103 a click on an empty cell adds a note, Delete or Backspace removes
 // the selected one, and dragging a note's right end (or Shift+Right and Shift+Left) changes how many steps it lasts;
-// each is one operation and one undo step too.
+// each is one operation and one undo step too. Layers of different step counts (polymeter, B-104) share the steps
+// of the least common multiple of their counts, so a note of a coarser layer moves and grows by its layer's step.
+// A roll wider than its panel scrolls sideways, and while the shown code plays a playhead marks the step heard now
+// and the roll scrolls to keep it in view.
 
 import {
   addNote, deleteNote, moveNote, noteName, resizeNote, treeToRoll, type RollMove, type RollNote, type RollView, type Value,
 } from '@creamymusic/core'
 import type { PatternNode } from '@creamymusic/core'
-import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
 import type { LiveCode, LiveSnapshot } from '../grid/live.ts'
 import './roll.css'
 
@@ -50,6 +53,37 @@ export function PianoRoll({ live }: { live: LiveCode }) {
   const refocus = useRef<Spot | null>(null)
   const refocusPanel = useRef(false)
   const plane = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const [head, setHead] = useState<number | null>(null)
+  const count = view.ok ? view.roll.steps : 0
+
+  // The playhead: the step heard now, read once per animation frame while the shown code plays.
+  useEffect(() => {
+    if (!count) return
+    let frame = 0
+    const tick = () => {
+      const cycle = live.playhead?.()
+      const step = cycle === undefined ? null : Math.min(count - 1, Math.floor((cycle - Math.floor(cycle)) * count))
+      setHead(step)
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(frame)
+      setHead(null)
+    }
+  }, [live, count])
+
+  // A playhead that leaves the visible part of a wide roll brings the steps from it on into view (not mid-drag).
+  useLayoutEffect(() => {
+    const box = scroller.current
+    const mark = box?.querySelector<HTMLElement>('.cm-roll-playhead')
+    if (!box || !mark || drag.current) return
+    const left = mark.offsetLeft
+    if (left >= box.scrollLeft && left + mark.offsetWidth <= box.scrollLeft + box.clientWidth) return
+    const key = box.querySelector<HTMLElement>('.cm-roll-key')?.offsetWidth ?? 0
+    box.scrollLeft = Math.max(0, left - key)
+  }, [head])
 
   // The pitch range stays while the roll edits, so a note dragged to the edge does not make the rows jump.
   const range = useRef<{ snap?: LiveSnapshot; lo: number; hi: number }>({ lo: 48, hi: 72 })
@@ -81,7 +115,9 @@ export function PianoRoll({ live }: { live: LiveCode }) {
     )
   }
 
-  const { steps: count, notes } = view.roll
+  const { notes } = view.roll
+  /** How many steps one step of the note's layer lasts: more than 1 in a coarser layer of a polymeter. */
+  const unit = (n: RollNote) => count / view.lanes[n.lane].cells.length
   const ordered = [...notes].sort((a, b) => a.step - b.step || b.pitch - a.pitch)
 
   /**
@@ -131,7 +167,7 @@ export function PianoRoll({ live }: { live: LiveCode }) {
     }
     if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       e.preventDefault()
-      return resize(n, n.length + (e.key === 'ArrowRight' ? 1 : -1))
+      return resize(n, n.length + (e.key === 'ArrowRight' ? unit(n) : -unit(n)))
     }
     const octave = e.shiftKey ? 12 : 1
     const by: Record<string, [number, number]> = {
@@ -143,7 +179,7 @@ export function PianoRoll({ live }: { live: LiveCode }) {
     const d = by[e.key]
     if (!d || e.altKey || e.ctrlKey || e.metaKey || (e.shiftKey && d[1] !== 0)) return
     e.preventDefault()
-    commit(n, { pitch: n.pitch + d[0], step: n.step + d[1] })
+    commit(n, { pitch: n.pitch + d[0], step: n.step + d[1] * unit(n) })
   }
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>, n: RollNote) => {
@@ -162,14 +198,15 @@ export function PianoRoll({ live }: { live: LiveCode }) {
     const d = drag.current
     if (!d) return
     if (d.mode === 'length') {
-      const length = clamp(d.note.length + Math.round((e.clientX - d.x) / d.w), 1, count - d.note.step)
+      const u = unit(d.note)
+      const length = clamp(d.note.length + Math.round((e.clientX - d.x) / (d.w * u)) * u, u, count - d.note.step)
       if (length === d.length) return
       d.length = length
       return setGhost({ ...d.to, length })
     }
     const to = {
       pitch: clamp(d.note.pitch - Math.round((e.clientY - d.y) / d.h), lo, hi),
-      step: clamp(d.note.step + Math.round((e.clientX - d.x) / d.w), 0, count - d.note.length),
+      step: clamp(d.note.step + Math.round((e.clientX - d.x) / (d.w * unit(d.note))) * unit(d.note), 0, count - d.note.length),
     }
     if (to.pitch === d.to.pitch && to.step === d.to.step) return
     d.to = to
@@ -199,70 +236,81 @@ export function PianoRoll({ live }: { live: LiveCode }) {
         moves an octave. Drag a note's right end, or press Shift with Right or Left, to make it longer or shorter;
         Delete removes it.
       </p>
-      <div
-        ref={plane}
-        role="group"
-        aria-label={`Piano roll, ${steps(count)}, ${noteName(lo)} to ${noteName(hi)}`}
-        aria-describedby={help}
-        data-testid="piano-roll"
-        className="cm-roll"
-        style={{
-          gridTemplateColumns: `minmax(2.5rem, max-content) repeat(${count}, minmax(1.25rem, 2.75rem))`,
-          gridTemplateRows: `auto repeat(${pitches.length}, var(--cm-roll-row))`,
-        }}
-      >
-        {Array.from({ length: count }, (_, s) => (
-          <span key={`h${s}`} aria-hidden="true" className={`cm-grid-head${s % 4 === 0 ? ' cm-beat' : ''}`} style={{ gridRow: 1, gridColumn: s + 2 }}>
-            {s + 1}
-          </span>
-        ))}
-        {pitches.map((p) => (
-          <span key={`k${p}`} aria-hidden="true" className={`cm-roll-key${BLACK.has(p % 12) ? ' cm-black' : ''}`} style={{ gridRow: row(p), gridColumn: 1 }}>
-            {noteName(p)}
-          </span>
-        ))}
-        {pitches.flatMap((p) =>
-          Array.from({ length: count }, (_, s) => (
-            // A click adds a note; by keyboard, notes are added in the code (the cells are not in the Tab order).
+      <div ref={scroller} className="cm-roll-scroll" data-testid="roll-scroll">
+        <div
+          ref={plane}
+          role="group"
+          aria-label={`Piano roll, ${steps(count)}, ${noteName(lo)} to ${noteName(hi)}`}
+          aria-describedby={help}
+          data-testid="piano-roll"
+          className="cm-roll"
+          style={{
+            gridTemplateColumns: `minmax(2.5rem, max-content) repeat(${count}, minmax(1.25rem, 2.75rem))`,
+            gridTemplateRows: `auto repeat(${pitches.length}, var(--cm-roll-row))`,
+          }}
+        >
+          {Array.from({ length: count }, (_, s) => (
+            <span key={`h${s}`} aria-hidden="true" className={`cm-grid-head${s % 4 === 0 ? ' cm-beat' : ''}`} style={{ gridRow: 1, gridColumn: s + 2 }}>
+              {s + 1}
+            </span>
+          ))}
+          {pitches.map((p) => (
+            <span key={`k${p}`} aria-hidden="true" className={`cm-roll-key${BLACK.has(p % 12) ? ' cm-black' : ''}`} style={{ gridRow: row(p), gridColumn: 1 }}>
+              {noteName(p)}
+            </span>
+          ))}
+          {pitches.flatMap((p) =>
+            Array.from({ length: count }, (_, s) => (
+              // A click adds a note; by keyboard, notes are added in the code (the cells are not in the Tab order).
+              <span
+                key={`c${p}:${s}`}
+                aria-hidden="true"
+                data-cell={`${p}:${s}`}
+                className={`cm-roll-cell${BLACK.has(p % 12) ? ' cm-black' : ''}${s % 4 === 0 ? ' cm-beat' : ''}`}
+                style={{ gridRow: row(p), gridColumn: s + 2 }}
+                onClick={() => add({ pitch: p, step: s })}
+              />
+            )),
+          )}
+          {ordered.map((n) => {
+            const at = ghost && dragged === n ? ghost : n
+            const isSelected = selected?.pitch === n.pitch && selected.step === n.step
+            const random = !!view.lanes[n.lane]?.cells[n.step / unit(n)]?.degrade
+            return (
+              <button
+                key={`${n.lane}:${n.step}:${n.pitch}`}
+                type="button"
+                className="cm-note"
+                data-note={`${n.pitch}:${n.step}`}
+                data-selected={isSelected || undefined}
+                data-dragging={(ghost && dragged === n) || undefined}
+                data-random={random || undefined}
+                aria-label={`${label(n.value)}, step ${n.step + 1}${n.length > 1 ? `, ${steps(n.length)}` : ''}${random ? ', plays at random' : ''}`}
+                // Explicit, because WebKit leaves buttons out of the Tab order otherwise.
+                tabIndex={0}
+                data-length={n.length}
+                style={{ gridRow: row(at.pitch), gridColumn: `${at.step + 2} / span ${at.length}` }}
+                onFocus={() => !isSelected && setSelected({ pitch: n.pitch, step: n.step })}
+                onKeyDown={(e) => onKeyDown(e, n)}
+                onPointerDown={(e) => onPointerDown(e, n)}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerCancel}
+              >
+                <span aria-hidden="true" className="cm-note-end" />
+              </button>
+            )
+          })}
+          {head !== null && (
             <span
-              key={`c${p}:${s}`}
               aria-hidden="true"
-              data-cell={`${p}:${s}`}
-              className={`cm-roll-cell${BLACK.has(p % 12) ? ' cm-black' : ''}${s % 4 === 0 ? ' cm-beat' : ''}`}
-              style={{ gridRow: row(p), gridColumn: s + 2 }}
-              onClick={() => add({ pitch: p, step: s })}
+              data-testid="roll-playhead"
+              data-step={head}
+              className="cm-roll-playhead"
+              style={{ gridRow: `2 / span ${pitches.length}`, gridColumn: head + 2 }}
             />
-          )),
-        )}
-        {ordered.map((n) => {
-          const at = ghost && dragged === n ? ghost : n
-          const isSelected = selected?.pitch === n.pitch && selected.step === n.step
-          const random = !!view.lanes[n.lane]?.cells[n.step]?.degrade
-          return (
-            <button
-              key={`${n.lane}:${n.step}:${n.pitch}`}
-              type="button"
-              className="cm-note"
-              data-note={`${n.pitch}:${n.step}`}
-              data-selected={isSelected || undefined}
-              data-dragging={(ghost && dragged === n) || undefined}
-              data-random={random || undefined}
-              aria-label={`${label(n.value)}, step ${n.step + 1}${n.length > 1 ? `, ${steps(n.length)}` : ''}${random ? ', plays at random' : ''}`}
-              // Explicit, because WebKit leaves buttons out of the Tab order otherwise.
-              tabIndex={0}
-              data-length={n.length}
-              style={{ gridRow: row(at.pitch), gridColumn: `${at.step + 2} / span ${at.length}` }}
-              onFocus={() => !isSelected && setSelected({ pitch: n.pitch, step: n.step })}
-              onKeyDown={(e) => onKeyDown(e, n)}
-              onPointerDown={(e) => onPointerDown(e, n)}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerCancel}
-            >
-              <span aria-hidden="true" className="cm-note-end" />
-            </button>
-          )
-        })}
+          )}
+        </div>
       </div>
       {notes.length === 0 && <p className="cm-soft">No notes yet. Write notes such as "c3 e3 g3 ~" in the code.</p>}
       <span role="status" className="cm-soft">

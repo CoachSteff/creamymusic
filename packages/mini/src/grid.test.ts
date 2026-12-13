@@ -114,8 +114,9 @@ describe('trees the grid cannot show open read-only with a one-line reason', () 
     ['alternation', '<bd sd> hh hh hh', /^Alternation/],
     ['nested alternation', '<bd <sd cp>> ~ ~ ~', /^Nested alternation/],
     ['nested alternation inside a row', 'bd <sd <cp rim>> hh hh', /^Nested alternation/],
-    ['polymeter, 3 against 2', 'bd sd hh, cp cp', /polymeter/],
-    ['polymeter, 4 against 8', 'bd*4, hh*8', /Rows of 4 and 8 steps.*polymeter/],
+    // Polymeter opens since B-104, on the least common multiple of the lanes' steps up to GRID_MAX_STEPS.
+    ['polymeter on too many steps', 'bd*5, hh*16', /^Rows of 5 and 16 steps play at once \(polymeter\) on 80 steps; the grid shows up to 64\./],
+    ['polymeter, one sound at two step counts', 'bd*4, bd ~ ~ ~ ~ ~', /^bd plays in rows of 4 and 6 steps \(polymeter\); the grid shows each sound at one step count\./],
     ['patterned argument (bd*<2 4>, as a tree)', '<bd*2 bd*4>', /^A patterned argument/],
     ['patterned argument (euclid pulses per cycle, as a tree)', '<bd(3,8) bd(5,8)>', /^A patterned argument/],
     ['uneven steps', 'bd@3 sd', /uneven length/],

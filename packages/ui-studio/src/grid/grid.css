@@ -96,3 +96,10 @@
 .cm-cell[aria-pressed="true"][data-random] {
   background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--cm-surface) 3px 5px);
 }
+/* Polymeter (B-104) can need up to 64 columns: the grid scrolls sideways rather than squeezing its cells. The
+   padding keeps the focus edge inside the scroll box; the margin takes it back out of the layout. */
+.cm-grid {
+  overflow-x: auto;
+  padding: 3px;
+  margin: -3px;
+}

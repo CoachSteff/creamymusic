@@ -202,6 +202,21 @@ needs 15% light `--color-paper` mixed in to get there. Colour is never alone: th
 the lamp says CLIP in words, in light paper on the hot colour when lit and `--cm-fg-faint` when not. The zone boundaries are a
 starting point for B-016, which owns the meter's ballistics.
 
+## Step grid and piano roll: polymeter and width (B-104)
+
+Layers of different step counts (polymeter, such as `bd*4, hh*6`) share one set of columns: the least common
+multiple of their counts. A coarser layer's cell spans several columns, so the cells of every layer line up with
+the time they play at; in polymeter the beat gaps every fourth column are left out, because a beat does not line up
+across layers. Each cell's label says which of its own layer's steps it is ("bd, step 2 of 4").
+
+Both views show up to **64 columns** (`GRID_MAX_STEPS`, `ROLL_MAX_STEPS`); one step count in the grid stays 4, 8 or
+16. 64 covers four bars of sixteenths and the common polymeters (3 against 4, 8 against 6, 16 against 12), while a
+column keeps its 1.25 rem minimum, about 20 px, enough to click. Wider than
+the panel, the grid and the roll scroll sideways instead of squeezing their columns. While the shown code plays,
+the roll marks the step heard now with the sounding highlight (`--cm-accent-soft`) and a 2 px `--cm-playhead`
+edge, and scrolls to keep it in view. A polymeter whose common count passes 64 opens read-only with a reason that
+names the limit.
+
 ## Type, space, shape and motion
 
 Everything else is CS-Workx unchanged: Fraunces for screen and panel titles (`--font-display`), Inter for the rest

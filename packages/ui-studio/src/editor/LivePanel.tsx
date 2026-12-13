@@ -194,9 +194,11 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
       soundingNotes: () => t.soundingNotes(),
       listSamples: () => t.sampleList(),
     }
+    live.playhead = () => (playingCode.current?.text === live.snapshot().code ? t.cycle() : undefined)
     return () => {
       live.controls = undefined
       live.keys = undefined
+      live.playhead = undefined
     }
   }, [live, run, start, stop])
 
