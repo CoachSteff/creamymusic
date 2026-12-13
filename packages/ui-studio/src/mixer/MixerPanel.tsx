@@ -116,31 +116,39 @@ export function MixerPanel({ live }: { live: LiveCode }) {
             style={{ '--cm-strip-colour': `var(--cm-track-${(i % TRACK_COLOURS) + 1})` } as CSSProperties}
           >
             <header className="cm-strip-head">
+              <h3 className="cm-strip-name">{name}</h3>
               <code className="cm-strip-code" title={stripName(strip)}>
                 {stripName(strip)}
               </code>
             </header>
-            <div className="cm-strip-levels">
-              <Meter dense label={name} source={sources(i)} />
-              <Fader
-                dense
-                label={`${name} level`}
-                value={gainToDb(gain)}
-                onChange={(db) => edit((root, s) => setGain(root, s, gainText(db)), i)}
-              />
+            <div className="cm-strip-level">
+              <span className="cm-control-label" aria-hidden="true">
+                Level
+              </span>
+              <div className="cm-strip-levels">
+                <Meter dense label="" name={name} source={sources(i)} />
+                <Fader
+                  dense
+                  label=""
+                  name={`${name} level`}
+                  value={gainToDb(gain)}
+                  onChange={(db) => edit((root, s) => setGain(root, s, gainText(db)), i)}
+                />
+              </div>
             </div>
-            <Knob
-              dense
-              label={`${name} pan`}
-              min={0}
-              max={1}
-              step={0.05}
-              defaultValue={0.5}
-              value={pan}
-              format={panLabel}
-              onChange={(v) => edit((root, s) => setPan(root, s, String(Math.round(v * 1000) / 1000)), i)}
-            />
-            <div className="cm-strip-buttons">
+            <div className="cm-strip-side">
+              <Knob
+                dense
+                label="Pan"
+                name={`${name} pan`}
+                min={0}
+                max={1}
+                step={0.05}
+                defaultValue={0.5}
+                value={pan}
+                format={panLabel}
+                onChange={(v) => edit((root, s) => setPan(root, s, String(Math.round(v * 1000) / 1000)), i)}
+              />
               <button
                 type="button"
                 className="cm-toggle"

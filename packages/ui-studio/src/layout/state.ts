@@ -30,8 +30,12 @@ export const limits: Record<SizeKey, readonly [min: number, max: number]> = {
 export const defaultLayout: LayoutState = {
   open: { grid: false, pianoRoll: false, arp: false, keys: false, mixer: false, timeline: false },
   library: false,
-  sizes: { chat: 360, library: 240, grid: 220, pianoRoll: 200, arp: 200, keys: 240, timeline: 160, mixer: 200 },
+  sizes: { chat: 360, library: 240, grid: 220, pianoRoll: 200, arp: 200, keys: 240, timeline: 160, mixer: 272 },
 }
+
+// Defaults a panel had before, which a stored layout still holds when the user never resized it. Such a value
+// loads as today's default (B-211: the mixer grew from 200 px so each strip shows whole).
+const formerDefaults: Partial<Record<SizeKey, number>> = { mixer: 200 }
 
 export function clampSize(key: SizeKey, px: number): number {
   const [min, max] = limits[key]
@@ -54,7 +58,7 @@ export function loadLayout(store: Store | undefined): LayoutState {
   if (typeof library === 'boolean') fallback.library = library
   for (const k of Object.keys(limits) as SizeKey[]) {
     const v = sizes?.[k]
-    if (typeof v === 'number' && Number.isFinite(v)) fallback.sizes[k] = clampSize(k, v)
+    if (typeof v === 'number' && Number.isFinite(v) && v !== formerDefaults[k]) fallback.sizes[k] = clampSize(k, v)
   }
   return fallback
 }

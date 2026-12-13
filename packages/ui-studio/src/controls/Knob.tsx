@@ -13,12 +13,14 @@ export interface KnobProps {
   defaultValue?: number
   format?: (value: number) => string
   dense?: boolean
+  /** The accessible name when it should say more than the label on screen, e.g. "Track 1 pan" under "Pan". */
+  name?: string
 }
 
 const SWEEP = 270 // degrees of travel, from -135 to +135
 const DRAG_PX = 200 // pixels of vertical drag for the full range; Shift makes it ten times finer
 
-export function Knob({ label, value, onChange, min, max, step = 1, defaultValue = 0, format = formatDb, dense }: KnobProps) {
+export function Knob({ label, value, onChange, min, max, step = 1, defaultValue = 0, format = formatDb, dense, name }: KnobProps) {
   const labelId = useId()
   const drag = useRef<{ y: number; value: number } | null>(null)
   const set = (v: number) => onChange(clamp(snap(v, step / 10, min), min, max))
@@ -59,7 +61,8 @@ export function Knob({ label, value, onChange, min, max, step = 1, defaultValue 
       <div
         role="slider"
         tabIndex={0}
-        aria-labelledby={labelId}
+        aria-label={name}
+        aria-labelledby={name ? undefined : labelId}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={Number(value.toFixed(3))}

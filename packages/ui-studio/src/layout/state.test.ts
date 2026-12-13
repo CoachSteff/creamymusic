@@ -29,6 +29,13 @@ describe('layout state', () => {
     expect(loadLayout(memory(JSON.stringify({ library: 'yes', sizes: { library: 5 } })))).toMatchObject({ library: false, sizes: { library: 180 } })
   })
 
+  it('gives a stored mixer at the old default height the new default, and keeps a size the user chose', () => {
+    expect(loadLayout(memory(JSON.stringify({ sizes: { mixer: 200 } }))).sizes.mixer).toBe(defaultLayout.sizes.mixer)
+    expect(defaultLayout.sizes.mixer).toBeGreaterThan(200)
+    expect(loadLayout(memory(JSON.stringify({ sizes: { mixer: 180 } }))).sizes.mixer).toBe(180)
+    expect(loadLayout(memory(JSON.stringify({ sizes: { mixer: 420 } }))).sizes.mixer).toBe(420)
+  })
+
   it('rounds to whole pixels', () => {
     expect(clampSize('chat', 300.6)).toBe(301)
   })
