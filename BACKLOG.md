@@ -12,27 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-124 Keep sharps darker than naturals on the keyboard in every theme  `P3`
-- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (in dark and stage the "black" keys use --cm-fg and read light)
-- Done when:
-  1. In light, dark and stage, every sharp key's computed background has lower relative luminance than every natural key's (Playwright, 3 browsers, WCAG luminance formula on getComputedStyle).
-  2. Only colour tokens from docs/design.md are used (no new hex in the diff; `node scripts/design-check.mjs` passes).
-- Notes: decided by the sprint lead under R24 (piano convention); Steff may overrule.
-- Notes: sharpened in sprint 261213-steady-swan. Brand colours exactly as written in docs/design.md; no contrast proposals.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-fresh-grove · attempt: 2
-
-### B-121 Keep keyboard-held notes sounding across Stop  `P3`
-- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (Stop rebuilds the worklet engine, silencing held keys that still show as pressed)
-- Done when:
-  1. Stop releases every held keyboard note (on-screen, computer keys and MIDI input): after Stop, `__creamDebug.liveNotes()` is empty, every key's aria-pressed is false, and the worklet peak falls to 0 within 0.5 s audio time (Playwright, 3 browsers). A key still physically held does not restart until pressed again.
-  2. The next Play starts normally and a new key press sounds (`liveNotes()` has it, peak > 0).
-- Notes: sharpened in sprint 261213-steady-swan. Chosen path: Stop releases (Stop rebuilds the worklet engine, so keeping notes alive would need them re-sent into a new engine; DAWs treat Stop as panic). Held-key state lives in transport.ts `t.live` (:170) and KeysPanel's held map (B-123). Same worker as B-124.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-fresh-grove · attempt: 2
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -524,6 +503,27 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-124 Keep sharps darker than naturals on the keyboard in every theme  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (in dark and stage the "black" keys use --cm-fg and read light)
+- Done when:
+  1. In light, dark and stage, every sharp key's computed background has lower relative luminance than every natural key's (Playwright, 3 browsers, WCAG luminance formula on getComputedStyle).
+  2. Only colour tokens from docs/design.md are used (no new hex in the diff; `node scripts/design-check.mjs` passes).
+- Notes: decided by the sprint lead under R24 (piano convention); Steff may overrule.
+- Notes: sharpened in sprint 261213-steady-swan. Brand colours exactly as written in docs/design.md; no contrast proposals.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: dark and stage .cm-key-black use --cm-bg-alt with --cm-border-strong edge; light keeps --cm-fg; no hex added; design-check 272/0 PASS; 'every sharp key is darker than every natural key' (WCAG luminance on computed style) passes in 3 browsers in the lead's runs. Gemini: see B-121 · commit b2e7048, merge 4b39f8a
+
+### B-121 Keep keyboard-held notes sounding across Stop  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (Stop rebuilds the worklet engine, silencing held keys that still show as pressed)
+- Done when:
+  1. Stop releases every held keyboard note (on-screen, computer keys and MIDI input): after Stop, `__creamDebug.liveNotes()` is empty, every key's aria-pressed is false, and the worklet peak falls to 0 within 0.5 s audio time (Playwright, 3 browsers). A key still physically held does not restart until pressed again.
+  2. The next Play starts normally and a new key press sounds (`liveNotes()` has it, peak > 0).
+- Notes: sharpened in sprint 261213-steady-swan. Chosen path: Stop releases (Stop rebuilds the worklet engine, so keeping notes alive would need them re-sent into a new engine; DAWs treat Stop as panic). Held-key state lives in transport.ts `t.live` (:170) and KeysPanel's held map (B-123). Same worker as B-124.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: Transport.stop() clears held notes and the liveNotes log, drops a pending note-on, notifies LiveKeys.onStop; KeysPanel clears its held map, and a pointer held through Stop plays again only after a new press (window pointerdown/up/cancel listeners, attempt 2). Lead re-run on 1766c53: keys.pw.ts + keys-focus.pw.ts 69/69 in 3 browsers ('Stop lets go of every held note' covers pointer, computer key and MIDI: liveNotes [], 0 aria-pressed, peak 0 after stop+0.5 s; release outside then drag in sounds; next Play and press sounds); worker: fails without the fix in all 3. Gemini 3.1 Pro: attempt 1 PASS with 1 minor finding (confirmed: a pointer stopped mid-press stayed blocked after releasing outside the keys, fixed in attempt 2); attempt 2 PASS, 0 findings; probes 5/5 and 6/6, deleted · commits 982de5a, 1766c53, merge 4b39f8a
+
 ### B-098 Look up sound names with own-property checks only  `P3`
 - Added: 2026-12-12 · source: Gemini probe of B-093 (confirmed by the lead: `s: 'constructor'` maps to "constructor:NaN")
 - Done when:
