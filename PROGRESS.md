@@ -31,3 +31,11 @@
 - New for users: piano roll note editing, polymeter in grid and roll, a 64-step roll with playhead, the mixer (^gain, ^pan, ^mute, ^solo), samples in tune (root notes, freq), song reordering, agent MIDI tools, Restart MIDI.
 - Fixed on the way: the Gemini gate mangled `c3@2` (the CLI expands @-includes), so the diff now goes in a file; a library bug where an Escape-cancelled drag swallowed every click (B-113).
 - Next: sprint 16 from B-172 (grid and roll see through mixer nodes), B-165, B-166, B-160, B-167.
+
+## 2026-12-13 08:25 — Sprints 16 to 18 (lead 261213-lively-glass)
+- Done: B-084, B-163, B-160, B-172, B-152 (sprint 16); B-170, B-177, B-168, B-156, B-167 (sprint 17); B-183, B-090 (sprint 18).
+- Verified: main 0f3fa5d (code) has 1245 unit tests, a full web e2e run of 713 passed, 0 failed, 40 skipped, licences 311/0, design check PASS. Desktop not rerun (no item touched packages/desktop).
+- New for users: grid and roll edit layers with mixer settings; new and moved notes stay audible under solo and mute; a sustain key; sample root notes shown; project reordering with Undo move; Restart MIDI in the keyboard panel; an 808-style analogue kit rendered by our own code.
+- Held, unmerged: B-182, B-032, B-035 on their branches, because the Gemini gate returns 402 (prepaid credits depleted) since 08:09.
+- Decided: Steff approved the mixer words ^gain, ^pan, ^mute and ^solo as named.
+- Next: once Gemini works, gate and merge B-182, B-032, B-035; then sprint 19 from P3 B-192, B-193, B-194 if any remain pickable.
