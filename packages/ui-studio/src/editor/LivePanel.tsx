@@ -115,13 +115,14 @@ export function LivePanel({ live, song, states, closed, onTabs, onCps, view, mid
   })
 
   // Another song opens: playback stops and its tempo is set. A layout effect, so playback stops in the same task
-  // as the switch, before the scheduler's next tick.
+  // as the switch, before the scheduler's next tick. A Play still starting the audio is stopped too, so the old
+  // song never starts (B-202).
   const songId = useRef(song.id)
   useLayoutEffect(() => {
     if (songId.current === song.id) return
     songId.current = song.id
     const t = transport.current!
-    if (t.playing) {
+    if (t.playing || t.starting) {
       t.stop()
       setPlaying(false)
     }
