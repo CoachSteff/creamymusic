@@ -1,25 +1,26 @@
 # Creamymusic demo script
 
-*B-209, written 13 December 2026 for the showcase on Monday 14 December; B-213 moved it onto the starter song.
-About 6 minutes, 11 steps.*
+*B-209, written 13 December 2026 for the showcase on Monday 14 December; B-213 moved it onto the starter song;
+B-219 checked it against the studio as merged (B-210 to B-216 and B-218). About 6 minutes, 11 steps.*
 
 The story: a first visit opens a small song, **First Groove**, that already fills every view. You play its beat,
 add to it in code and in a step grid, change its melody in a piano roll, play along on a keyboard, hear the whole
 song in the arrangement, and mix it. Every view edits the same code, and the code is always the truth. The agent
 chat is not in the studio yet, so the agent is not shown (see "Left out" at the end).
 
-Every step was walked in muted headless Chromium from a cold load (empty storage), with no console or page error;
-`e2e/starter.pw.ts` (test 4) walks it on every run. "Fragile" notes what went wrong or nearly did.
+`e2e/demo-path.pw.ts` walks every step below, one test step each, from a cold load (empty storage) on the demo
+screen, 1800x1040 at devicePixelRatio 2, muted, in Chromium, Firefox and WebKit, and checks what the audience sees
+and hears, with no console or page error (B-219). "Fragile" notes what went wrong or nearly did.
 
 ## Before the audience arrives
 
-1. Use desktop Chrome at **1920x1080 or 1440x900**. At 1280x720 the mixer, the piano roll and the keyboard are cut
-   off at the bottom of their panels.
+1. Use desktop Chrome on the MacBook Pro's own screen, the window at about **1800x1040** (or full screen,
+   1800x1169). That is the size the walk is tested at: nothing is cut off and the page does not scroll.
 2. Open the studio in a fresh window with empty storage (a new Chrome profile, or DevTools > Application > Clear
    site data), so it opens exactly as below: the song **First Groove** in the project **My songs**, with the tabs
    **Beat**, **Bass**, **Melody**, **Chords** and **Arrangement**, Beat open, 120 BPM.
-3. Pick the theme now, from **Theme** at the top right: Stage reads best on a projector. Step 10 can switch it live
-   instead.
+3. Pick the theme now, from **Theme** at the top right: Light, Dark or Stage, the dark performance look. Step 10
+   switches to Stage live instead.
 4. Turn the speakers up and test them with Play and Stop once; then clear site data again for a true cold open.
    Any edit is stored, so a reload after an edit opens the edited song, not a fresh one.
 5. Close the library column if it is open (Cmd+B), and open no panels.
@@ -40,7 +41,8 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 ### 2. First sound (20 s)
 
 - **Do:** click **Play**.
-- **Audience hears:** the beat, at once (first sound about 0.2 s after the click, measured).
+- **Audience hears:** the beat, at once: the first sound comes about 0.15 s after the click (the median of 5 cold
+  loads of the production build in Chrome was 134 to 168 ms over six runs; `e2e/demo-path.pw.ts`, B-219).
 - **Audience sees:** Play looks pressed and the status says "Playing"; the tokens that sound are underlined in the
   code as they play.
 
@@ -80,12 +82,12 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 - **Audience hears:** the melody alone; then it gains a last note that leads back to the first.
 - **Audience sees:** notes by pitch and step, long notes as longer bars; the new note appears; under the roll
   "Added d5, step 16.". Back in Code the Melody tab ends `bb4 d5"`.
-- **Fragile:** the tab strip is only in the Code view: to open another tab, click **Code** first. At 1920x1080
-  the roll is small (F-11): zoom the browser (Cmd+plus) if the room is large, and reset (Cmd+0) after.
+- **Fragile:** the tab strip is only in the Code view: to open another tab, click **Code** first. The roll names
+  the black keys with sharps (d#5, a#4) where the code says `eb5` and `bb4`: the same notes.
 
 ### 7. Play it on the keyboard (40 s)
 
-- **Do:** click **Keyboard** in the view switcher. Under Instrument choose **flbass**. Click **C4**, then type
+- **Do:** click **Keyboard** in the view switcher. Under Instrument choose **Bass guitar (flbass)**. Click **C4**, then type
   **A E F G** on the computer keyboard.
 - **Audience hears:** a bass note for the click, then one per key, an octave lower (C, E-flat, F, G: the song's
   key), over the playing melody.
@@ -102,7 +104,8 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
   bars.
 - **Do, then:** click the **Melody** clip and press **Alt+Left** twice. The melody now comes in at bar 3.
 - **Fragile:** do not click **New arrangement**: it opens another empty arrangement tab (F-28). The tracks read
-  "Track 1" to "Track 4", not the names of what they play (F-31).
+  "Track 1" to "Track 4", not the names of what they play (F-31). Alt+Left moves the clip only in Chrome and
+  Firefox: Safari does not give a clicked clip the keys.
 
 ### 9. Mix it (50 s)
 
@@ -124,14 +127,15 @@ Every step was walked in muted headless Chromium from a cold load (empty storage
 - **Do:** click **Stop**. Click **About** in the footer, then **Close**.
 - **Audience sees:** "An agent-first algorithmic music workstation", MIT, free and open source, with the GitHub
   link; under "This browser", what this browser can do (MIDI, saving, offline, audio) in plain words.
-- **Fragile:** About opens in the top-left corner, not centred (F-15).
+- **Note:** About opens centred (B-215). For a moment "This browser" reads "Checking what this browser can do…".
 
 ## Left out, and why
 
 - **The agent.** The studio's agent chat is not built, so the studio hides its column (B-210). Do not demo it.
 - **Show MIDI outputs**, in About under "This browser". Without a MIDI permission it says "MIDI could not start."
   (F-25).
-- **Opening every panel at once.** At 1280x720 the code panel, with Play and Stop, disappears (F-26).
+- **Opening every panel at once.** It works (B-215 keeps Play and Stop in view), but on the demo screen each
+  panel gets small and the story is lost.
 - **The arpeggiator.** It works, and the Chords tab opens in it (Code, Chords, then Arpeggiator), but it adds a
   minute without adding a new idea. Show it only if there is time.
 
