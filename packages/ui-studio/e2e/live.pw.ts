@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openStudio } from './studio-page.ts'
+import { openStudio, peak, waitForFirstEvent } from './studio-page.ts'
 
 // B-008: type mini-notation, Ctrl+Enter plays it, Ctrl+. stops it. Counts come from window.__creamDebug.
 
@@ -37,7 +37,8 @@ test('Ctrl+Enter plays the code and Ctrl+. stops it', async ({ page }) => {
   onsets.forEach((t, i) => expect(t).toBeCloseTo(i * 0.25, 6))
   await expect(page.getByTestId('transport-status')).toContainText('Playing')
   // The worklet really makes sound, not just a count.
-  await expect.poll(() => page.evaluate(() => window.__creamDebug!.level())).toBeGreaterThan(0.01)
+  await waitForFirstEvent(page)
+  await expect.poll(() => peak(page)).toBeGreaterThan(0.01)
 
   await page.keyboard.press('Control+.')
   await expect(page.getByTestId('transport-status')).toContainText('Stopped')
@@ -46,8 +47,9 @@ test('Ctrl+Enter plays the code and Ctrl+. stops it', async ({ page }) => {
   const after = await debug(page)
   expect(after.playing).toBe(false)
   expect(after.scheduled).toBe(atStop)
-  // Stop also silences voices already sounding.
-  await expect.poll(() => page.evaluate(() => window.__creamDebug!.level())).toBe(0)
+  // Stop also silences voices already sounding: the worklet's peak, reset by the stop, stayed at 0 for every
+  // sample since, which an analyser poll of the last 43 ms could not show.
+  expect(await peak(page)).toBe(0)
 })
 
 test('the default tempo plays four events per two seconds', async ({ page }) => {

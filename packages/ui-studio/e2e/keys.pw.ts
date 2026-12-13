@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openStudio, reloadStudio } from './studio-page.ts'
+import { openStudio, reloadStudio, peak } from './studio-page.ts'
 
 // B-078: the on-screen keyboard. Two octaves and a C with octave down and up; pointer, touch, the computer
 // keyboard's A row and MIDI input sound notes through the transport's live path (seen in
@@ -47,7 +47,8 @@ test('a mouse press sounds the note while held and shows the key pressed', async
   await page.mouse.down()
   await expect(c4).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(() => notes(page)).toEqual([{ type: 'on', note: 60, instrument: 'triangle', source: 'pointer' }])
-  await expect.poll(() => page.evaluate(() => window.__creamDebug!.level())).toBeGreaterThan(0.01)
+  await page.waitForFunction(() => window.__creamDebug!.audioReady)
+  await expect.poll(() => peak(page)).toBeGreaterThan(0.01)
   await page.mouse.up()
   await expect(c4).toHaveAttribute('aria-pressed', 'false')
   expect((await notes(page)).map((n) => `${n.type} ${n.note}`)).toEqual(['on 60', 'off 60'])
