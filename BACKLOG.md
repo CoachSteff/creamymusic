@@ -12,6 +12,16 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
+- Done when:
+  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
+  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
+  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
+  4. Playwright in 3 browsers, axe 0 violations.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-slim-swamp · attempt: 1
+
 ### B-214 Scale the canvas views for the demo screen  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-11, F-12, F-19, F-20, F-29), lead 8 261213-fleet-trail
 - Done when:
@@ -79,14 +89,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. A note added by click goes into the layer of the nearest note at that step (or a layer the user picked), and the notice under the roll names the layer; with `"c3 e3 g3 b3, c2 ~ g2 ~"` a click at g3 step 2 lands in the first layer (vitest plus Playwright, 3 browsers).
 
-### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
-- Done when:
-  1. The arpeggiator and piano-roll empty states lead with an action button (Add an arpeggiator, Try a melody), the syntax only as a secondary example.
-  2. The keyboard's instrument list shows plain names (no "(the note voice)", no "root C2" in the visible label; root notes in the tooltip).
-  3. A new empty tab's editor has the focus and shows an example pattern as a placeholder that is not saved as code.
-  4. Playwright in 3 browsers, axe 0 violations.
-
 ### B-219 Walk the demo script end to end in a Playwright spec  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
 - Done when:
@@ -125,17 +127,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 - Review gpt-6.2-astra (261213-calm-cove, 51922e1): FAIL on Done-when 2 only (two parallel full runs 766/4 and 769/1, all WebKit mixer.pw.ts:64 and solo-move.pw.ts flakes, not the build folder; confirmed by the lead), 0 defects in the diff, probes 3/3. Done-when 1 met. Waiting on B-192, then the parallel pair is re-run on b094 rebased on it.
 - Status 13 Dec 10:59: b094 has main merged in (d85dc6d, so B-192 is included). The lead's parallel pair on 4155/4156 was aborted on Steff's stop order (random sounds on her Mac); not re-run. Next: re-run Done-when 2 only when Steff allows test runs again.
-
-### B-002 License and open the design system  `P2`
-- Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
-- Done when:
-  - CS-Workx/ui-design-system has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
-  - A fresh clone with no GitHub login installs it: `npm i github:CS-Workx/ui-design-system` succeeds.
-- Notes:
-  - This work happens in that repo, following its own backlog.
-  - Making the repo public is the step that removes the need for a login.
-  - The fonts are believed to be OFL, which still needs checking.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-118 Give the canvas view shortcuts a fallback that browsers do not reserve  `P3`
 - Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (Cmd/Ctrl+1..9 switch browser tabs in Chrome and Firefox on the hosted web app)
@@ -455,8 +446,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   4. Screenshots of the studio next to the matching templates in `templates/` are committed in `docs/design/`, and
      each visible difference is either fixed or recorded in the section from criterion 1.
 - Notes:
-  - The reference repo is private and `UNLICENSED`, and Cream is public MIT. Cite and measure it; copy no tokens,
-    CSS or components into this repo until Steff licenses it (same question as B-002 for ui-design-system).
+  - Since 13 Dec 2026 at 12:45 the reference repo is public and MIT (B-002 done). Tokens and CSS may be taken with
+    its MIT notice. The CoachSteff name, logos and the "Designed by CoachSteff" signature are reserved
+    (TRADEMARKS.md); the studio keeps the signature it already shows, because it is Steff's own app.
   - Its accent is #00BFFF. Creamymusic keeps #0088FF light and #0091FF dark (B-066, Steff's app-specific decision).
   - Its framework was distilled from Future Thinking Studio and Marisou, so those are the reference apps.
 - Promoted: 2026-12-13 · by: session 261212-zesty-hazel
@@ -627,6 +619,18 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-002 License and open the design system  `P2`
+- Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
+- Done when:
+  - CoachSteff/designed-by-coachsteff has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
+  - A fresh clone with no GitHub login installs it: `npm i github:CoachSteff/designed-by-coachsteff` succeeds.
+- Notes:
+  - This work happens in that repo, following its own backlog.
+  - Making the repo public is the step that removes the need for a login.
+  - The fonts are believed to be OFL, which still needs checking.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Done: 2026-12-13 · evidence: raw.githubusercontent.com/CoachSteff/designed-by-coachsteff/main/LICENSE fetched without auth: MIT License, Copyright (c) 2026 Steff Vanhaverbeke; package.json "name": "@coachsteff/designed-by-coachsteff", "license": "MIT"; in a temp dir with GIT_CONFIG_GLOBAL=/dev/null, GIT_TERMINAL_PROMPT=0 and no token, npm i --ignore-scripts github:CoachSteff/designed-by-coachsteff succeeded (added 3 packages). The repo moved: CS-Workx/ui-design-system is archived, and the master went public and MIT at 12:45 (session 261213-ivory-flint, relayed by orchestrator 261213-mild-ravine). Name, logos and the signature are reserved (TRADEMARKS.md). Checked by lead 8
+
 ### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
 - Done when:
