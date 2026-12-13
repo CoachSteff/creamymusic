@@ -37,19 +37,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-231) · attempt: 1
 
-### B-213 Open a cold first load on a starter song that fills every view  `P1`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
-- Done when:
-  1. With empty storage the studio opens on a named starter song whose named tabs include a beat, a melody with notes, a bass line and an arrangement that places them over at least 8 bars; on that cold load the step grid, piano roll, mixer and Arrange view each show content (Playwright cold-load spec, 3 browsers).
-  2. Play on the cold load sounds at once, uses only bundled samples and built-in voices, and has no parse error and no sample failure (`__creamDebug.sampleFailures` empty); the arrangement tab plays events from every clip (playedEvents).
-  3. A visitor with a saved library keeps it unchanged: the starter only seeds an empty library (e2e with seeded storage).
-  4. The rest of the e2e suite keeps its known start state (for example the config seeds a storage flag that the starter spec clears), and the full e2e in 3 browsers has 0 failed.
-  5. docs/demo.md is updated to the starter song's names and walked once in muted chromium with 0 console or page errors.
-- Notes: The song must sound good to Steff; her rehearsal is the last check. Content only: no engine or notation change.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-coral-lark · attempt: 1
-
-- Notes (lead 8): merged as 2dc1a4e. Main gate: chromium and webkit 0 failed; firefox had 1 load flake per run (library.pw.ts:78, then polymeter.pw.ts:108), neither on the starter path. Criterion 4 waits for a clean run after B-225.
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
 - Done when:
@@ -613,6 +600,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-213 Open a cold first load on a starter song that fills every view  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
+- Done when:
+  1. With empty storage the studio opens on a named starter song whose named tabs include a beat, a melody with notes, a bass line and an arrangement that places them over at least 8 bars; on that cold load the step grid, piano roll, mixer and Arrange view each show content (Playwright cold-load spec, 3 browsers).
+  2. Play on the cold load sounds at once, uses only bundled samples and built-in voices, and has no parse error and no sample failure (`__creamDebug.sampleFailures` empty); the arrangement tab plays events from every clip (playedEvents).
+  3. A visitor with a saved library keeps it unchanged: the starter only seeds an empty library (e2e with seeded storage).
+  4. The rest of the e2e suite keeps its known start state (for example the config seeds a storage flag that the starter spec clears), and the full e2e in 3 browsers has 0 failed.
+  5. docs/demo.md is updated to the starter song's names and walked once in muted chromium with 0 console or page errors.
+- Notes: The song must sound good to Steff; her rehearsal is the last check. Content only: no engine or notation change.
+- Started: 2026-12-13
+
+- Notes (lead 8): merged as 2dc1a4e. Main gate: chromium and webkit 0 failed; firefox had 1 load flake per run (library.pw.ts:78, then polymeter.pw.ts:108), neither on the starter path. Criterion 4 waits for a clean run after B-225.
+- Done: 2026-12-13 · evidence: merge 2dc1a4e. Criteria 1-3 and 5: starter.pw.ts in 3 browsers, and the demo walk (B-219) from the cold load has 0 console or page errors. Criterion 4: main gate on 927ed1a (after B-225 and B-232): unit 1322/1322, typecheck, licences 311/0, third-party, design-check PASS; e2e chromium and webkit 0 failed, and firefox's one load flake (grid hot-swap, now B-237) passed in a full firefox rerun, 398/0/18. Pushed as 168d0fd.
+
 ### B-222 Colour piano-roll notes by track and centre the step numbers  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-24), lead 8 261213-fleet-trail
 - Done when:
