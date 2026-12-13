@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { CSP_DIST } from './build-for-csp.ts'
-import { openStudio } from './studio-page.ts'
+import { openStudio, reloadStudio } from './studio-page.ts'
 
 // B-063: the built studio runs under script-src 'self' with no 'unsafe-eval'. Only the inline theme script in
 // index.html is allowed by its hash, as the desktop shell does. Each worker serves dist-e2e/ on a free port.
@@ -77,4 +78,47 @@ test('the built studio plays under a CSP without unsafe-eval', async ({ page }) 
   }, PROBE)
   await expect(page.locator('body')).toHaveAttribute('data-eval-probe', 'EvalError')
   await expect.poll(violations).toHaveLength(1)
+})
+
+// B-108: the agent chunk (agent-brain, loaded by import() only when a run starts) runs under the same policy.
+// The model's replies are the recorded fixture, handed out by the stubbed llm.call in __creamDebug.runAgent.
+test('a recorded agent run loads the lazy agent chunk and edits the code under the CSP', async ({ page }) => {
+  const html = readFileSync(join(CSP_DIST, 'index.html'), 'utf8')
+  const agentChunks = readdirSync(join(CSP_DIST, 'assets'))
+    .filter((f) => f.endsWith('.js') && readFileSync(join(CSP_DIST, 'assets', f), 'utf8').includes('apply_operation'))
+  expect(agentChunks.length).toBeGreaterThan(0)
+  for (const f of agentChunks) expect(html, `${f} is not lazy`).not.toContain(f)
+  const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '../src/agent/fixtures/openai-claps.json'), 'utf8'))
+
+  await page.addInitScript(() => {
+    const w = window as unknown as { cspViolations: string[] }
+    w.cspViolations = []
+    document.addEventListener('securitypolicyviolation', (e) => w.cspViolations.push(`${e.violatedDirective} ${e.blockedURI}`))
+  })
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const fetched: string[] = []
+  page.on('response', (r) => {
+    const name = new URL(r.url()).pathname.split('/').pop()!
+    if (agentChunks.includes(name) && r.ok()) fetched.push(name)
+  })
+  const violations = () => page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)
+
+  await openStudio(page, `${origin}/`)
+  await page.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem('creamymusic.tabs.v1', JSON.stringify({ active: 't1', tabs: [{ id: 't1', name: 'Tab 1', code: '"bd hh sd hh"' }] }))
+  })
+  const response = await reloadStudio(page)
+  expect(response!.headers()['content-security-policy']).toMatch(/^script-src 'self'/)
+  await expect(page.locator('.cm-content')).toHaveText('"bd hh sd hh"')
+  await expect.poll(() => page.evaluate(() => window.__creamDebug!.samples), { timeout: 15_000 }).toBe('ready')
+  expect(fetched).toEqual([])
+
+  const run = await page.evaluate(({ provider, model, prompt, replies }) => window.__creamDebug!.runAgent!({ provider, model, prompt, replies }), fixture)
+  expect(run).toMatchObject({ status: 'done', steps: 4, requests: 4 })
+  await expect(page.locator('.cm-content')).toHaveText('"bd cp sd cp"')
+  expect(fetched.length).toBeGreaterThan(0)
+  expect(await violations()).toEqual([])
+  expect(errors).toEqual([])
 })
