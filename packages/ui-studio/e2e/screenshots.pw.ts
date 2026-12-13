@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { test } from '@playwright/test'
+import { waitForStudio } from './studio-page.ts'
 
 // Regenerates docs/design/studio-{light,dark,stage}.png: `npm run screenshots -w @creamymusic/ui-studio`.
 // Skipped in the normal e2e run so tests never rewrite committed files.
@@ -23,7 +24,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
     await page.reload()
     for (const name of ['Step grid', 'Mixer'])
       await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name }).click()
-    await page.getByTestId('capabilities').waitFor()
+    await waitForStudio(page)
     await page.screenshot({ path: out(theme) })
   })
 }
@@ -46,7 +47,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
     }, theme)
     await page.reload()
     await page.getByRole('button', { name: 'g3, step 3', exact: true }).focus()
-    await page.getByTestId('capabilities').waitFor()
+    await waitForStudio(page)
     await page.screenshot({ path: rollOut(theme) })
   })
 }

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { waitForStudio } from './studio-page.ts'
 
 // B-017, criterion 6: axe finds nothing, apart from the CS-Workx brand pairs that
 // scripts/design-check.mjs lists as accepted by Steff. Those pairs are read from the script, not retyped.
@@ -20,7 +21,7 @@ test('the accepted brand pairs are read from design-check', () => {
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
   for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about', 'status focused', 'canvas arrange', 'canvas arrange new'] as const) {
-    test(`axe: ${theme}, ${panels}`, async ({ page }) => {
+    test(`axe: ${theme}, ${panels}`, async ({ page, browserName }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto('/')
@@ -133,7 +134,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await expect(page.getByRole('menuitem', { name: 'Sketches' })).toBeFocused()
       }
       if (panels === 'all panels')
-        for (const name of ['Step grid', 'Piano roll', 'Keyboard', 'Mixer', 'Timeline'])
+        for (const name of ['Step grid', 'Piano roll', 'Keyboard', 'Mixer'])
           await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name }).click()
       if (panels === 'step grid') {
         await page.getByRole('group', { name: 'Panels' }).getByRole('button', { name: 'Step grid' }).click()
@@ -166,10 +167,16 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await expect(page.getByRole('button', { name: 'Mute Track 2' })).toHaveAttribute('aria-pressed', 'true')
         await page.getByRole('slider', { name: 'Track 1 level' }).focus()
       }
-      // B-032: the About dialog open, with the focus on Close.
+      // B-032: the About dialog open, with the focus on Close. B-210: with what this browser can do, and the MIDI
+      // outputs shown (a list, or the reason MIDI cannot start).
       if (panels === 'about') {
         await page.getByRole('contentinfo').getByRole('button', { name: 'About' }).click()
-        await expect(page.getByRole('dialog', { name: 'About Creamymusic' }).getByRole('button', { name: 'Close' })).toBeFocused()
+        const dialog = page.getByRole('dialog', { name: 'About Creamymusic' })
+        await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
+        await expect(dialog.getByTestId('capabilities')).toBeVisible()
+        await dialog.getByRole('button', { name: 'Show MIDI outputs' }).click()
+        // Headless Firefox leaves the request on its permission prompt, which nobody answers.
+        if (browserName !== 'firefox') await expect(dialog.getByTestId('midi-outputs').or(dialog.getByRole('alert'))).toBeVisible()
       }
       // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
       if (panels === 'keyboard') {
@@ -204,7 +211,7 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
           await expect(page.getByTestId('tabs-notice')).toHaveText('Opened Arrangement 1, an empty arrangement. Add a clip to it.')
         }
       }
-      await expect(page.getByTestId('capabilities')).toBeVisible()
+      await waitForStudio(page)
       // In another canvas view the code tabs are hidden with the editor.
       if (!canvasView) await expect(page.getByRole('tablist', { name: 'Code tabs' }).getByRole('tab')).toHaveCount(3)
 

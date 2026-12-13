@@ -23,6 +23,10 @@ function workers(): number {
   return Number(raw)
 }
 
+function plainStart(domain: string) {
+  return { name: 'creamymusic-plain-start', value: '1', domain, path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' as const }
+}
+
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '**/*.pw.ts',
@@ -40,7 +44,15 @@ export default defineConfig({
   ],
   // No service worker, except in the specs that test it (samples.pw.ts, sample-loading.pw.ts allow it again):
   // under the worker a dev-server page load costs about 1.4x one without it (B-142).
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', serviceWorkers: 'block' },
+  // B-213: a first visit opens the starter song, but the specs were written for the plain single tab ("bd hh sd hh"),
+  // so every context gets the cookie that asks for it (src/library/starter.ts). A cookie survives the specs'
+  // localStorage.clear(); the starter spec opts out with an empty storageState. 127.0.0.1 is csp.pw.ts's server.
+  use: {
+    baseURL: `http://localhost:${port}`,
+    trace: 'retain-on-failure',
+    serviceWorkers: 'block',
+    storageState: { cookies: ['localhost', '127.0.0.1'].map(plainStart), origins: [] },
+  },
   webServer: {
     // --force rebuilds the dependency cache from a full scan at start. A cache kept from before a new
     // (lazily imported) dependency would otherwise be found mid-run, and Vite then reloads every page (B-100).

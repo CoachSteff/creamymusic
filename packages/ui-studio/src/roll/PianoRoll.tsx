@@ -80,7 +80,8 @@ export function PianoRoll({ live }: { live: LiveCode }) {
     const box = scroller.current
     const mark = box?.querySelector<HTMLElement>('.cm-roll-playhead')
     if (!box || !mark || drag.current) return
-    const left = mark.offsetLeft
+    // Measured in the scroll box's content, not from the mark's offset parent, which sits inset in the box (B-210).
+    const left = mark.getBoundingClientRect().left - box.getBoundingClientRect().left - box.clientLeft + box.scrollLeft
     if (left >= box.scrollLeft && left + mark.offsetWidth <= box.scrollLeft + box.clientWidth) return
     const key = box.querySelector<HTMLElement>('.cm-roll-key')?.offsetWidth ?? 0
     box.scrollLeft = Math.max(0, left - key)

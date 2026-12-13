@@ -122,6 +122,18 @@
 .cm-about dd {
   margin: 0;
 }
+.cm-about h3 {
+  margin: 16px 0 0;
+}
+.cm-about > section {
+  margin-bottom: 16px;
+}
+.cm-about h4 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: var(--cm-fg-soft);
+}
 .cm-about a {
   color: var(--cm-link);
   text-decoration: underline;

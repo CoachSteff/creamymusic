@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 225
+next_id: 229
 last_groomed: 2026-12-12
 ---
 
@@ -11,6 +11,19 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
+
+### B-215 Tidy the studio shell for a first-time audience  `P2`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
+- Done when:
+  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
+  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
+  3. The tempo value shows once (one label shared by the knob and the field).
+  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
+  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
+  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
+- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-ready-coral-2 · attempt: 1
 
 ### B-218 Use plain words in empty states, the instrument list and a new tab  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-16, F-22, F-23), lead 8 261213-fleet-trail
@@ -32,17 +45,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
 - Started: 2026-12-13
 - Sprint: 261213-fleet-trail · worker: 261213-gentle-eddy · attempt: 1
-
-### B-210 Remove the unfinished tells from the studio  `P1`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
-- Done when:
-  1. A new `e2e/no-tells.pw.ts` opens every screen of the audit capture list (each canvas view, each panel, About, the library open, every panel open) in light, dark and stage and scans the visible text plus every title, aria-label and placeholder attribute for /placeholder|not built yet|B-\d{3}|TODO|lorem/i: 0 matches, in 3 browsers.
-  2. While the agent chat is not built, no Agent column shows. The capability list moves into the About dialog under a "This browser" heading, in plain words: no visible "cross-origin", "UDP", "buffers" or "AI model available". "Show MIDI outputs" moves with it.
-  3. The Panels group has no Timeline toggle, because Arrange is the timeline, and the Timeline placeholder panel is gone from the code.
-  4. Full e2e in 3 browsers 0 failed (specs that used the Agent column, the capabilities or MIDI outputs follow them to their new place), axe 0 violations, design-check PASS.
-- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay. Confirmed by Steff (12:15).
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-onyx-nova · attempt: 1
 
 ### B-213 Open a cold first load on a starter song that fills every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-31, F-32; lead 8 brief criterion 3), lead 8 261213-fleet-trail
@@ -68,16 +70,14 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
-### B-215 Tidy the studio shell for a first-time audience  `P2`
-- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-15, F-17, F-18, F-26, F-30, F-34), lead 8 261213-fleet-trail
+### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
+- Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
 - Done when:
-  1. About opens centred over a backdrop at 1800x1169, 1800x1040 (devicePixelRatio 2) and 1440x900.
-  2. With every panel open at 1440x900 and at 1800x1040, Play and Stop stay visible and no two panels' boxes overlap.
-  3. The tempo value shows once (one label shared by the knob and the field).
-  4. Each Panels toggle reads as "dock below the canvas" (an icon plus a tooltip saying so), and a toggle for the view already in the canvas is disabled with that reason instead of opening a panel that says it is the main view.
-  5. The footer's About and Source on GitHub share one style, and the collapsed library rail shows a visible Library label.
-  6. Playwright in 3 browsers, axe 0 violations, design-check PASS in all 3 themes.
-- Restated: 2026-12-13 · sizes 1280x720/1440x900/1920x1080 -> 1800x1169 and 1800x1040 at devicePixelRatio 2 (primary) plus 1440x900, with 1920x1080 and 1280x720 nice-to-have, because Steff demos on her 14-inch MacBook Pro screen (looks like 1800x1169 points), not a projector (Steff via orchestrator, 12:15).
+  1. The `go-public` skill's scan (secrets in tree and history, client and partner names, home paths) finds nothing, or what it found is removed.
+  2. `LICENSE` stays MIT and `gh repo view --json licenseInfo` says MIT.
+  3. `TRADEMARKS.md` reserves the CoachSteff name, logos, marks and the "Designed by CoachSteff" signature; third-party licences stay covered by docs/third-party.md.
+  4. `CHANGELOG.md` follows Keep a Changelog, package.json carries the version, and a first annotated tag with a GitHub release exists (`release` skill); `AGENTS.md` points to the release process.
+- Notes: Cream is the exception to the educational-example rule (Steff, 13 Dec 2026): CONTRIBUTING.md with DCO stays and issues stay on. From now on, a sprint ends with a release cut by the sprint lead (sprint skill, step 6). Lead 8: remote tags and GitHub releases were still Steff's call at 12:57 (orchestrator 261213-mild-ravine); confirm before the first one.
 
 ### B-216 Keep the step grid drawn when one sound plays at two step counts  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-09), lead 8 261213-fleet-trail
@@ -110,6 +110,21 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Done when:
   1. With the About dialog (or any modal) open, Cmd/Ctrl+Enter and Cmd/Ctrl+. do nothing to the transport; after closing it they work again (Playwright, 3 browsers).
 
+### B-225 Make the 64-step roll playhead test count time, not animation frames  `P3`
+- Added: 2026-12-13 · source: B-210 worker 261213-onyx-nova (polymeter.pw.ts:108 gets 12-18 frames in firefox under full-suite load, needs >20)
+- Done when:
+  1. polymeter.pw.ts "64-step roll" asserts on the playhead and scroll positions sampled by time, not on a frame count, and passes 3 full 3-browser e2e runs in a row on a loaded machine (6 workers).
+
+### B-226 Tell the visitor how to allow MIDI when the browser refuses it  `P3`
+- Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
+- Done when:
+  1. When MIDI access is denied, About's MIDI outputs and the keyboard's MIDI input say in one plain sentence how to allow MIDI for this site in the browser, next to Restart MIDI (Playwright with a stubbed denial, 3 browsers, axe 0).
+
+### B-227 Show the song's tabs in every canvas view, not only in Code  `P3`
+- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
+- Done when:
+  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
+
 ### B-221 Mark a parse error at its place in the code  `P3`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-21), lead 8 261213-fleet-trail
 - Done when:
@@ -127,17 +142,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 - Review gpt-6.2-astra (261213-calm-cove, 51922e1): FAIL on Done-when 2 only (two parallel full runs 766/4 and 769/1, all WebKit mixer.pw.ts:64 and solo-move.pw.ts flakes, not the build folder; confirmed by the lead), 0 defects in the diff, probes 3/3. Done-when 1 met. Waiting on B-192, then the parallel pair is re-run on b094 rebased on it.
 - Status 13 Dec 10:59: b094 has main merged in (d85dc6d, so B-192 is included). The lead's parallel pair on 4155/4156 was aborted on Steff's stop order (random sounds on her Mac); not re-run. Next: re-run Done-when 2 only when Steff allows test runs again.
-
-### B-002 License and open the design system  `P2`
-- Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
-- Done when:
-  - CoachSteff/designed-by-coachsteff has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
-  - A fresh clone with no GitHub login installs it: `npm i github:CoachSteff/designed-by-coachsteff` succeeds.
-- Notes:
-  - This work happens in that repo, following its own backlog.
-  - Making the repo public is the step that removes the need for a login.
-  - The fonts are believed to be OFL, which still needs checking.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-118 Give the canvas view shortcuts a fallback that browsers do not reserve  `P3`
 - Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (Cmd/Ctrl+1..9 switch browser tabs in Chrome and Firefox on the hosted web app)
@@ -457,8 +461,9 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   4. Screenshots of the studio next to the matching templates in `templates/` are committed in `docs/design/`, and
      each visible difference is either fixed or recorded in the section from criterion 1.
 - Notes:
-  - The reference repo is private and `UNLICENSED`, and Cream is public MIT. Cite and measure it; copy no tokens,
-    CSS or components into this repo until Steff licenses it (same question as B-002 for designed-by-coachsteff).
+  - Since 13 Dec 2026 at 12:45 the reference repo is public and MIT (B-002 done). Tokens and CSS may be taken with
+    its MIT notice. The CoachSteff name, logos and the "Designed by CoachSteff" signature are reserved
+    (TRADEMARKS.md); the studio keeps the signature it already shows, because it is Steff's own app.
   - Its accent is #00BFFF. Creamymusic keeps #0088FF light and #0091FF dark (B-066, Steff's app-specific decision).
   - Its framework was distilled from Future Thinking Studio and Marisou, so those are the reference apps.
 - Promoted: 2026-12-13 · by: session 261212-zesty-hazel
@@ -629,6 +634,29 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-210 Remove the unfinished tells from the studio  `P1`
+- Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-01, F-02, F-03, F-25), lead 8 261213-fleet-trail
+- Done when:
+  1. A new `e2e/no-tells.pw.ts` opens every screen of the audit capture list (each canvas view, each panel, About, the library open, every panel open) in light, dark and stage and scans the visible text plus every title, aria-label and placeholder attribute for /placeholder|not built yet|B-\d{3}|TODO|lorem/i: 0 matches, in 3 browsers.
+  2. While the agent chat is not built, no Agent column shows. The capability list moves into the About dialog under a "This browser" heading, in plain words: no visible "cross-origin", "UDP", "buffers" or "AI model available". "Show MIDI outputs" moves with it.
+  3. The Panels group has no Timeline toggle, because Arrange is the timeline, and the Timeline placeholder panel is gone from the code.
+  4. Full e2e in 3 browsers 0 failed (specs that used the Agent column, the capabilities or MIDI outputs follow them to their new place), axe 0 violations, design-check PASS.
+- Notes: Lead call (R24): hide the Agent column until the chat exists; the agent tools and run tabs stay. Confirmed by Steff (12:15).
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: no-tells.pw.ts: 22 screens x 3 themes, visible text plus title/aria-label/placeholder, 0 matches in 3 browsers (seen failing 67/67 first); no Agent column on load, About has This browser in plain words plus Show MIDI outputs, no cross-origin/UDP/buffers/AI model (no-tells, studio.pw.ts, Capabilities unit test); Panels = Step grid, Piano roll, Arpeggiator, Keyboard, Mixer, timeline gone from state.ts and Studio.tsx; lead main gate on merge f52abf0: e2e 3 browsers 1064 passed / 0 failed / 40 skipped (12.6 min), unit 1305, licences 0 failing, third-party 0, design-check PASS (the worker's one firefox polymeter flake did not recur; B-225); lead viewed About and cold load in light and stage; merge conflicts in layout/state.ts (kept B-211's mixer 272 and dropped timeline) and docs/demo.md (B-210's notes) resolved by the lead; lead review only · commit e35ba13, merge f52abf0
+
+### B-002 License and open the design system  `P2`
+- Added: 2026-12-12 · source: Steff (yes to an open licence, 12 Dec 2026)
+- Done when:
+  - CoachSteff/designed-by-coachsteff has an MIT `LICENSE` file, and `package.json` says `"license": "MIT"`.
+  - A fresh clone with no GitHub login installs it: `npm i github:CoachSteff/designed-by-coachsteff` succeeds.
+- Notes:
+  - This work happens in that repo, following its own backlog.
+  - Making the repo public is the step that removes the need for a login.
+  - The fonts are believed to be OFL, which still needs checking.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Done: 2026-12-13 · evidence: raw.githubusercontent.com/CoachSteff/designed-by-coachsteff/main/LICENSE fetched without auth: MIT License, Copyright (c) 2026 Steff Vanhaverbeke; package.json "name": "@coachsteff/designed-by-coachsteff", "license": "MIT"; in a temp dir with GIT_CONFIG_GLOBAL=/dev/null, GIT_TERMINAL_PROMPT=0 and no token, npm i --ignore-scripts github:CoachSteff/designed-by-coachsteff succeeded (added 3 packages). The repo moved: CS-Workx/ui-design-system is archived, and the master went public and MIT at 12:45 (session 261213-ivory-flint, relayed by orchestrator 261213-mild-ravine). Name, logos and the signature are reserved (TRADEMARKS.md). Checked by lead 8
+
 ### B-212 Make the transport show its state and obey its shortcuts from every view  `P1`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, F-05, F-06, F-07, F-08), lead 8 261213-fleet-trail
 - Done when:

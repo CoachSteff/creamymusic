@@ -14,7 +14,7 @@ describe('layout state', () => {
 
   it('round-trips through storage', () => {
     const store = memory()
-    const layout = { open: { grid: true, pianoRoll: true, arp: true, keys: true, mixer: true, timeline: false }, library: true, sizes: { chat: 400, library: 300, grid: 300, pianoRoll: 250, arp: 180, keys: 220, timeline: 160, mixer: 300 } }
+    const layout = { open: { grid: true, pianoRoll: true, arp: true, keys: true, mixer: true }, library: true, sizes: { chat: 400, library: 300, grid: 300, pianoRoll: 250, arp: 180, keys: 220, mixer: 300 } }
     saveLayout(store, layout)
     expect(loadLayout(store)).toEqual(layout)
   })
@@ -40,6 +40,12 @@ describe('layout state', () => {
     expect(loadLayout(memory(JSON.stringify({ sizes: { keys: 240 } }))).sizes.keys).toBe(defaultLayout.sizes.keys)
     expect(defaultLayout.sizes.keys).toBeGreaterThan(240)
     expect(loadLayout(memory(JSON.stringify({ sizes: { keys: 300 } }))).sizes.keys).toBe(300)
+  })
+
+  it('drops the Timeline panel of a layout stored before B-210', () => {
+    const l = loadLayout(memory(JSON.stringify({ open: { mixer: true, timeline: true }, sizes: { timeline: 300 } })))
+    expect(l.open).toEqual({ ...defaultLayout.open, mixer: true })
+    expect(l.sizes).toEqual(defaultLayout.sizes)
   })
 
   it('rounds to whole pixels', () => {
