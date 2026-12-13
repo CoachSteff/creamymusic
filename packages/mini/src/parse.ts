@@ -16,7 +16,7 @@
 //              as-played or random; rate (steps per cycle) and gate may be written as fractions, as in 3/2
 //              @ and _ inside <> stretch a step over n cycles of the alternation
 //   term     := '[' pattern ']' | '<' pattern '>' | '~' | '-' | word | arrange
-//   arrange  := '^arrange(' track (',' track)* ')'
+//   arrange  := '^arrange(' [track (',' track)*] ')'
 //   track    := '^track(' clip+ ')' strip*      a track is only read inside ^arrange, with only strip modifiers
 //   clip     := '^clip(' ref ',' start ',' length ')'
 //              Creamymusic's arrangement (B-035): a clip plays tab `ref` (a tab id such as t2, or a song and tab
@@ -171,10 +171,16 @@ export function parseMini(source: string, options: ParseOptions = {}): PatternNo
     pos++;
   };
 
-  // arrange := '^arrange(' track (',' track)* ')', with `pos` after the word.
+  // arrange := '^arrange(' [track (',' track)*] ')', with `pos` after the word.
   const parseArrange = (start: number): PatternNode => {
     open('arrange', start);
     const children: PatternNode[] = [];
+    skipSpace();
+    // An arrangement with no tracks yet (B-194).
+    if (ch() === ')') {
+      pos++;
+      return { id: id(), type: 'arrange', span: span(start, pos), children };
+    }
     for (;;) {
       skipSpace();
       const stepAt = pos;

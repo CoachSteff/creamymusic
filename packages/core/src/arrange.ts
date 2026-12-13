@@ -27,6 +27,15 @@ export const arrangementOf = (root: PatternNode): ArrangeNode | undefined => (ro
 /** Whether the Arrange view may write an arrangement into this tree: it is one already, or the tab is empty. */
 export const canArrange = (root: PatternNode) => root.type === 'arrange' || root.type === 'silence';
 
+/**
+ * The one operation that makes an empty tab an empty arrangement (B-194): a replace of its silence with an arrange
+ * node that has no tracks yet. Undefined when the tab holds anything else.
+ */
+export function newArrangement(root: PatternNode): Operation | undefined {
+  if (root.type !== 'silence') return undefined;
+  return { op: 'replace', id: root.id, node: { id: freshIds(root, 'a')(), type: 'arrange', children: [] } };
+}
+
 /** The tracks of an arrangement, in order, each under any strip nodes it has. */
 export function tracksOf(arrangement: ArrangeNode): TrackNode[] {
   return arrangement.children.map((c) => trackUnder(c)!);

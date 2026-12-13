@@ -64,15 +64,18 @@ export function saveTabs(store: Store | undefined, state: TabsState): void {
   }
 }
 
-/** A tab named "Tab N" with the smallest N not in use, and an id never given out in this song (see seq). */
-export function newTab(state: TabsState, code = ''): Tab {
+/**
+ * A tab named "Tab N" (or `base` N, as "Arrangement 1", B-194) with the smallest N not in use, and an id never given
+ * out in this song (see seq).
+ */
+export function newTab(state: TabsState, code = '', base = 'Tab'): Tab {
   const names = new Set(state.tabs.map((t) => t.name))
   const ids = new Set(state.tabs.map((t) => t.id))
   let n = 1
-  while (names.has(`Tab ${n}`)) n++
+  while (names.has(`${base} ${n}`)) n++
   let i = nextSeq(state)
   while (ids.has(`t${i}`)) i++
-  return { id: `t${i}`, name: `Tab ${n}`, code }
+  return { id: `t${i}`, name: `${base} ${n}`, code }
 }
 
 /** `state` with `tab` (made by newTab) added at the end, its id counted as given out. */

@@ -96,6 +96,11 @@ export type LiveArrange = {
   sources(): { ref: string; name: string }[]
   /** The name to show on a clip of `ref`: the tab's name, with its song's for another song; undefined when missing. */
   name(ref: string): string | undefined
+  /**
+   * Opens a new, empty tab named `base` N at the end of the strip and shows it, says `say(name)` in the tab strip's
+   * notice, and returns the name; undefined when there is no tab strip (B-194).
+   */
+  openTab(base: string, say: (name: string) => string): string | undefined
 }
 
 /** A tree without its ids and spans: equal shapes play and print alike. */
