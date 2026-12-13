@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { tools as brainTools, runTool, type AgentTool, type StudioHost, type ToolResult } from '@creamymusic/agent-brain';
 import { DEFAULT_CPS, encodeWav, render, type LoadedBank, type RenderResult } from '@creamymusic/audio-engine';
-import { makeDocument, type PatternDocument } from '@creamymusic/core';
+import { isValidCps, makeDocument, MAX_CPS, MIN_CPS, type PatternDocument } from '@creamymusic/core';
 
 export const MODERN_VERSIONS = ['2026-07-28'];
 export const LEGACY_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -28,6 +28,7 @@ export class HeadlessHost implements StudioHost {
   /** The sample bank, decoded at audio-engine's default render rate; without it drum names render silent. */
   readonly bank: LoadedBank | undefined;
   constructor(doc: PatternDocument = makeDocument({ id: 'root', type: 'silence' }), cps = DEFAULT_CPS, bank?: LoadedBank) {
+    if (!isValidCps(cps)) throw new RangeError(`cps must be a number from ${MIN_CPS} to ${MAX_CPS}, got ${cps}`);
     this.doc = doc;
     this.cps = cps;
     this.bank = bank;
@@ -49,7 +50,15 @@ export class HeadlessHost implements StudioHost {
 
 const noStudio = (name: string): AgentTool => {
   const base = brainTools.find((t) => t.name === name)!;
-  return { ...base, async run() { return { isError: true, content: `Error: ${name} is ${NO_STUDIO}.` }; } };
+  return {
+    ...base,
+    async run(input) {
+      if (name === 'set_tempo' && !isValidCps(input.cps)) {
+        return { isError: true, content: `Error: cps must be a number from ${MIN_CPS} to ${MAX_CPS}, got ${JSON.stringify(input.cps)}` };
+      }
+      return { isError: true, content: `Error: ${name} is ${NO_STUDIO}.` };
+    },
+  };
 };
 
 /** agent-brain's tools as the server offers them: render can also write the WAV, and the studio actions refuse. */

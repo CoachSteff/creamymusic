@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decodeWav } from '@creamymusic/audio-engine';
+import { MAX_CPS, MIN_CPS } from '@creamymusic/core';
 
 const cli = new URL('../src/cli.ts', import.meta.url).pathname;
 const dir = mkdtempSync(join(tmpdir(), 'cream-mcp-'));
@@ -115,6 +116,33 @@ describe('cream mcp', () => {
     }
     expect(JSON.parse((await client.call('get_tree')).text).root.id).toBe('alt');
   });
+
+  it('set_tempo refuses a cps outside MIN_CPS..MAX_CPS with the range, and one inside it for want of the studio (B-134)', async () => {
+    for (const cps of [MIN_CPS - 0.001, MAX_CPS + 0.001, 0, 'fast']) {
+      const r = await client.call('set_tempo', { cps });
+      expect(r.isError).toBe(true);
+      expect(r.text).toBe(`Error: cps must be a number from ${MIN_CPS} to ${MAX_CPS}, got ${JSON.stringify(cps)}`);
+    }
+    for (const cps of [MIN_CPS, MAX_CPS]) {
+      const r = await client.call('set_tempo', { cps });
+      expect(r.isError).toBe(true);
+      expect(r.text).toContain('not available without the studio');
+    }
+  });
+
+  it('serves at --cps MAX_CPS and renders at that tempo (B-134)', async () => {
+    const child = spawn(process.execPath, [cli, 'mcp', '--cps', String(MAX_CPS)], { cwd: dir });
+    const fast = new Client(child);
+    try {
+      await fast.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'vitest', version: '0' } });
+      fast.notify('notifications/initialized');
+      const r = await fast.call('render', { cycles: 1 });
+      expect(r.isError).toBe(false);
+      expect(JSON.parse(r.text)).toMatchObject({ cps: MAX_CPS, seconds: 1 / MAX_CPS });
+    } finally {
+      child.kill();
+    }
+  }, 30_000);
 
   it('reports an invalid edit as a tool error the model can read, and leaves the tree as it was', async () => {
     const r = await client.call('apply_operation', { operation: { op: 'delete', id: 'nope' } });

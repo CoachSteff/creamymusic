@@ -5,7 +5,7 @@
 
 import {
   apply, formatIssue, operationIssues, OperationError, query, onsets, r, schema as treeSchema,
-  validateNames, ValidationError, MAX_CPS, MIN_CPS, type Operation, type PatternDocument,
+  validateNames, ValidationError, isValidCps, MAX_CPS, MIN_CPS, type Operation, type PatternDocument,
 } from '@creamymusic/core';
 import { render as renderDocument, type RenderResult } from '@creamymusic/audio-engine';
 import { analyseBuffer, analyseTree } from '@creamymusic/mir-analyzer';
@@ -179,7 +179,7 @@ export const tools: AgentTool[] = [
     },
     async run(input, host) {
       const { cps } = input;
-      if (typeof cps !== 'number' || !Number.isFinite(cps) || cps < MIN_CPS || cps > MAX_CPS) {
+      if (!isValidCps(cps)) {
         return fail(`cps must be a number from ${MIN_CPS} to ${MAX_CPS}, got ${JSON.stringify(cps)}`);
       }
       await host.setTempo(cps);

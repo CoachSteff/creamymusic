@@ -2,7 +2,7 @@
 // the browser passes `workletUrl` and the same events go through renderInBrowser (OfflineAudioContext + the
 // AudioWorklet Engine). Both produce the same samples.
 
-import { assertDocument, query, r, type PatternDocument } from '@creamymusic/core';
+import { assertDocument, isValidCps, MAX_CPS, MIN_CPS, query, r, type PatternDocument } from '@creamymusic/core';
 import { bankVoice, type BankIndex } from './bank.ts';
 import { renderInBrowser } from './browser.ts';
 import { renderOffline } from './engine.ts';
@@ -42,7 +42,7 @@ export async function render(doc: unknown, spec: RenderSpec): Promise<RenderResu
   const sampleRate = spec.sampleRate ?? DEFAULT_SAMPLE_RATE;
   const { cycles } = spec;
   if (!Number.isInteger(cycles) || cycles < 1) throw new RangeError(`cycles must be a positive whole number, got ${cycles}`);
-  if (!(cps > 0) || !Number.isFinite(cps)) throw new RangeError(`cps must be a positive number, got ${cps}`);
+  if (!isValidCps(cps)) throw new RangeError(`cps must be a number from ${MIN_CPS} to ${MAX_CPS}, got ${cps}`);
   if (!Number.isInteger(sampleRate) || sampleRate < 3000 || sampleRate > 768000) {
     throw new RangeError(`sampleRate must be a whole number from 3000 to 768000, got ${sampleRate}`);
   }

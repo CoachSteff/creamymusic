@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { decodeWav } from '@creamymusic/audio-engine';
+import { MAX_CPS, MIN_CPS } from '@creamymusic/core';
 import { main } from '../src/main.ts';
 
 const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url).pathname;
@@ -106,6 +107,23 @@ describe('cream render', () => {
       expect(existsSync(out)).toBe(false);
     }
     expect((await run('render', fixture('groove.yaml'), '-o', join(dir, 'x.wav'))).code).toBe(1);
+  });
+
+  it('accepts --cps at MIN_CPS and MAX_CPS and refuses it just outside, for render and mcp (B-134)', async () => {
+    for (const cps of [MIN_CPS, MAX_CPS]) {
+      const { code, stdout, stderr } = await run('render', fixture('groove.mini'), '--cycles', '1', '--sample-rate', '3000', '--cps', String(cps), '--json');
+      expect(stderr).toBe('');
+      expect(code).toBe(0);
+      expect(JSON.parse(stdout).frames).toBe(Math.round(3000 / cps));
+    }
+    for (const cps of [String(MIN_CPS - 0.001), String(MAX_CPS + 0.001), '0', '-1']) {
+      for (const argv of [['render', fixture('groove.mini'), '--json'], ['mcp']]) {
+        const { code, stderr } = await run(...argv, `--cps=${cps}`);
+        expect(code).toBe(2);
+        expect(stderr).toContain(`cream: --cps must be from ${MIN_CPS} to ${MAX_CPS}, got ${cps}`);
+        expect(stderr).toContain('Usage: cream');
+      }
+    }
   });
 
   it('runs as a real process: exits non-zero on invalid input, writes a WAV on valid input', () => {
