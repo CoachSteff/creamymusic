@@ -12,13 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-204 Keep playback when New arrangement opens a tab  `P2`
-- Added: 2026-12-13 · source: B-194 worker 261213-mild-ocean (the live.edit swaps the playing pattern to the new, silent arrangement)
-- Done when:
-  1. With a pattern playing, pressing New arrangement opens the new tab and the old pattern keeps sounding until Play or Stop (playedEvents unchanged), Playwright in 3 browsers. Lead call (R24): opening a tab never changes what plays, as with any tab switch.
-- Started: 2026-12-13
-- Sprint: 261213-fleet-trail · worker: 261213-rapid-swan · attempt: 1
-
 ### B-209 Audit the studio for Monday's demo and write the demo script  `P1`
 - Added: 2026-12-13 · source: Steff via orchestrator 261213-mild-ravine (demo Mon 14 Dec; focus UI/UX, not the engine)
 - Done when:
@@ -550,6 +543,13 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-204 Keep playback when New arrangement opens a tab  `P2`
+- Added: 2026-12-13 · source: B-194 worker 261213-mild-ocean (the live.edit swaps the playing pattern to the new, silent arrangement)
+- Done when:
+  1. With a pattern playing, pressing New arrangement opens the new tab and the old pattern keeps sounding until Play or Stop (playedEvents unchanged), Playwright in 3 browsers. Lead call (R24): opening a tab never changes what plays, as with any tab switch.
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: arrange-new-playing.pw.ts (2 tests): after New arrangement from a playing pattern or arrangement, scheduled keeps growing and playedEvents stay the old pattern's; Play then plays the new arrangement, a placed clip is heard, Stop stops (worker: failed in 3 projects before the fix); lead run on main db8c989 with arrange.pw.ts and play-switch-race.pw.ts 33/33 in 3 browsers; worker full e2e chromium 270/0/10, firefox+webkit 530/0/30; unit 1296; typecheck 0; lead review only (LiveEdit keep flag, about 30 lines) · commit 4259c2a, merge db8c989
+
 ### B-202 Stop the old song when the song changes while Play is starting  `P2`
 - Added: 2026-12-13 · source: B-192 review (261213-wise-reed, claude-sonnet-5-5)
 - Done when:
