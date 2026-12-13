@@ -35,7 +35,9 @@ export default defineConfig({
     ['json', { outputFile: `e2e-report/runs/${run}/results.json` }],
     ['html', { outputFolder: 'e2e-report/html', open: 'never' }],
   ],
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  // No service worker, except in the specs that test it (samples.pw.ts, sample-loading.pw.ts allow it again):
+  // under the worker a dev-server page load costs about 1.4x one without it (B-142).
+  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', serviceWorkers: 'block' },
   webServer: {
     // --force rebuilds the dependency cache from a full scan at start. A cache kept from before a new
     // (lazily imported) dependency would otherwise be found mid-run, and Vite then reloads every page (B-100).
