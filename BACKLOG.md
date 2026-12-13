@@ -48,7 +48,8 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-13 · by: session 261212-zesty-hazel
 - Slices: 1 = criteria 1 and 2 (mapping section, shell regions with a measuring test, demo path green, CLS < 0.1 at 1800x1040); 2 = criteria 3 and 4 after B-240 merges.
 - Started: 2026-12-13
-- Sprint: 261213-pure-blossom · worker: 261213-rapid-mesa · attempt: 1 · slice 1
+- Slice 1: 2026-12-13 · criteria 1 and 2 met, merged (b079 f1b065f, c428a94): docs/design.md "The app framework" section cites v2.0.0/0ae066a, maps 6 regions, lists 9 kept differences; e2e/shell-regions.pw.ts measures top bar 3.25rem, status bar 2rem, rail 3.5rem, sidebar 15rem, signature bottom right, light/dark/stage at 1800x1040 and 1440x900, 3 browsers, CLS < 0.1 (chromium); worker full e2e 1339/0/44; lead re-run of shell-regions, demo-path, layout, tabs, axe, canvas-width, canvas-scale 408/0 in 3 browsers; before/after screenshot viewed by lead. Review: lead review only.
+- Sprint: 261213-pure-blossom · slice 2 (criteria 3, 4) waits on B-240
 
 ### B-094 Give each e2e run its own build folder  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
