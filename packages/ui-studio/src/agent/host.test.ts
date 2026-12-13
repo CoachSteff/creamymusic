@@ -89,7 +89,7 @@ describe('runStudioAgent', () => {
       ['"bd cp sd hh"', 'none'],
       ['"bd cp sd cp"', 'none'],
       ['"bd hh sd hh"', 'none'],
-      ['"bd cp sd cp"', 'step'],
+      ['"bd cp sd cp"', 'agent'],
     ])
     const results = run.messages.flatMap((m) => (m.role === 'tool' ? m.results : []))
     expect(results.map((r) => [r.name, r.isError])).toEqual([

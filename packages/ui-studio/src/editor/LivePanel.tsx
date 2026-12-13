@@ -103,7 +103,8 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
         return node ? query(node, r(0), r(cycles)).map((e) => `${e.whole.begin}-${e.whole.end} ${e.value}`) : []
       }
       // An agent run against recorded model replies, no network: each llm.call answers with the next reply.
-      debug.runAgent = async ({ provider, model, prompt, replies }) => {
+      // With `hold`, that call waits for releaseAgent(), so a test can type or click while the run is open.
+      debug.runAgent = async ({ provider, model, prompt, replies, hold }) => {
         const queue = [...replies]
         let requests = 0
         const run = await runStudioAgent(live, {
@@ -111,6 +112,8 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
           prompt,
           llm: {
             call: async () => {
+              if (requests === hold) await new Promise<void>((go) => (debug.releaseAgent = go))
+              delete debug.releaseAgent
               requests++
               if (!queue.length) throw new Error('no recorded reply left')
               return queue.shift()
@@ -127,6 +130,7 @@ export function LivePanel({ live, song, states, onTabs, onCps, view }: LivePanel
         delete debug.gridOps
         delete debug.playedEvents
         delete debug.runAgent
+        delete debug.releaseAgent
       }
     }
   }, [live])

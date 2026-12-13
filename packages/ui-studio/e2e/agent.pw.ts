@@ -88,6 +88,37 @@ test('one undo after the run reverts the agent\'s whole change, and redo brings 
   await expect(page.locator('.cm-content')).toHaveText('"bd cp sd cp"')
 })
 
+test('typing during a run is its own undo step: one undo takes away only the agent\'s change (B-107)', async ({ page }) => {
+  await open(page, '"bd hh sd hh"')
+  const f = fixture('openai-claps.json')
+  // The run waits before its second edit, after the first (n2 to cp) has landed.
+  await page.evaluate(({ provider, model, prompt, replies }) => {
+    const w = window as unknown as { run: Promise<unknown> }
+    w.run = window.__creamDebug!.runAgent!({ provider, model, prompt, replies, hold: 2 })
+  }, f)
+  await expect.poll(() => page.evaluate(() => typeof window.__creamDebug!.releaseAgent)).toBe('function')
+  await expect(page.locator('.cm-content')).toHaveText('"bd cp sd hh"')
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.type(' oh')
+  await expect(page.locator('.cm-content')).toHaveText('"bd cp sd hh oh"')
+  const run = await page.evaluate(() => {
+    window.__creamDebug!.releaseAgent!()
+    return (window as unknown as { run: Promise<{ status: string }> }).run
+  })
+  expect(run.status).toBe('done')
+  await expect(page.locator('.cm-content')).toHaveText('"bd cp sd cp oh"')
+  await page.locator('.cm-content').focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(page.locator('.cm-content')).toHaveText('"bd hh sd hh oh"')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(page.locator('.cm-content')).toHaveText('"bd hh sd hh"')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect(page.locator('.cm-content')).toHaveText('"bd cp sd cp oh"')
+})
+
 test('a refused operation leaves the code as it was and the agent gets the error', async ({ page }) => {
   await open(page, '"bd hh sd hh"')
   const run = await runAgent(page, fixture('openai-refused.json'))
