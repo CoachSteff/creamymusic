@@ -3,7 +3,7 @@
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
-    "": { "name": "fixture", "license": "MIT" },
+    "": { "name": "fixture", "license": "MIT", "workspaces": ["packages/*"] },
     "node_modules/ok-runtime": { "version": "1.0.0", "license": "MIT" },
     "node_modules/ok-dev": { "version": "1.0.0", "license": "MPL-2.0", "dev": true },
     "node_modules/either": { "version": "1.0.0", "license": "(MIT OR GPL-3.0-or-later)" },

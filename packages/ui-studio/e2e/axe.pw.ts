@@ -19,7 +19,7 @@ test('the accepted brand pairs are read from design-check', () => {
 
 for (const theme of ['light', 'dark', 'stage'] as const) {
   // B-076: 'default' has Code as the canvas view; the canvas cases make each other built view the main one.
-  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows'] as const) {
+  for (const panels of ['default', 'all panels', 'step grid', 'piano roll', 'library', 'library move menu', 'library undo move', 'canvas step grid', 'canvas piano roll', 'canvas arpeggiator', 'keyboard', 'canvas keyboard', 'polymeter', 'row chance', 'mixer', 'mixer rows', 'about'] as const) {
     test(`axe: ${theme}, ${panels}`, async ({ page }) => {
       // No colour transitions, so axe reads settled colours rather than a toggle mid-fade.
       await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -153,6 +153,11 @@ for (const theme of ['light', 'dark', 'stage'] as const) {
         await expect(page.getByTestId('mixer-panel').getByRole('region')).toHaveCount(3)
         await expect(page.getByRole('button', { name: 'Mute Track 2' })).toHaveAttribute('aria-pressed', 'true')
         await page.getByRole('slider', { name: 'Track 1 level' }).focus()
+      }
+      // B-032: the About dialog open, with the focus on Close.
+      if (panels === 'about') {
+        await page.getByRole('contentinfo').getByRole('button', { name: 'About' }).click()
+        await expect(page.getByRole('dialog', { name: 'About Creamymusic' }).getByRole('button', { name: 'Close' })).toBeFocused()
       }
       // B-078: the keyboard with C4 held down by the mouse, so the pressed key is checked too.
       if (panels === 'keyboard') {

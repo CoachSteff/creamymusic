@@ -79,6 +79,54 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.cm-footer-links {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-gap);
+}
+/* A button that reads as a footer link: it opens the About dialog rather than going anywhere. */
+.cm-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cm-link);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.cm-about {
+  max-width: min(32rem, calc(100vw - 2 * var(--cm-pad)));
+  padding: var(--cm-pad);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  color: var(--cm-fg);
+}
+.cm-about::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.cm-about h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.cm-about dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 16px 0;
+}
+.cm-about dt {
+  color: var(--cm-fg-soft);
+}
+.cm-about dd {
+  margin: 0;
+}
+.cm-about a {
+  color: var(--cm-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .cm-brand {
   font-size: 20px;
   margin-right: auto;
