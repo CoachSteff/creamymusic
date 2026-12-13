@@ -17,9 +17,10 @@ export const GRID_MAX_STEPS = 64;
 /**
  * One sound: whether it plays on each of its own steps. In polymeter a row's step is `span` view steps long (it
  * plays in lanes of steps / span steps); `span` is left out when it is 1. `degrade` is the amount of a `?` on the
- * whole row (bd*4?, B-136), when every lane the sound plays in has a `?` of that amount.
+ * whole row (bd*4?, B-136), when every lane the sound plays in has a `?` of that amount. `mixer` says the strip
+ * settings of its lanes (B-172), such as "gain 0.5, muted", when every lane the sound plays in has the same ones.
  */
-export type GridRow = { sound: Value; cells: boolean[]; span?: number; degrade?: RationalString };
+export type GridRow = { sound: Value; cells: boolean[]; span?: number; degrade?: RationalString; mixer?: string };
 /** `steps` is 4, 8 or 16, or in polymeter the least common multiple of the lanes' step counts. */
 export type Grid = { steps: number; rows: GridRow[] };
 
@@ -37,10 +38,41 @@ export type LaneCell = { value: Value | null; nodeId?: string; degrade?: CellDeg
  * (bd*4?, [bd sd]?, B-136) is its `degrade`; `id` is then the node inside it, and `outerId` (the `?`) is what
  * stands for the layer in a stack.
  */
-export type Lane = { id: string; kind: 'seq' | 'generated'; cells: LaneCell[]; degrade?: CellDegrade };
+export type Lane = { id: string; kind: 'seq' | 'generated'; cells: LaneCell[]; degrade?: CellDegrade; strips?: LaneStrip[] };
 
-/** The node that stands for `lane` in its stack: its `?` when it has one, else the lane itself. */
-export const outerId = (lane: Lane) => lane.degrade?.id ?? lane.id;
+/**
+ * A mixer node around a whole layer (bd*4^gain(0.5), [c3 e3]^solo, B-172), outermost first and outside its `?`.
+ * The grid and the roll edit what is inside and keep these as they are.
+ */
+export type LaneStrip = { id: string; type: 'gain' | 'pan' | 'mute' | 'solo'; amount?: RationalString };
+
+/** The node that stands for `lane` in its stack: its outermost mixer node, else its `?`, else the lane itself. */
+export const outerId = (lane: Lane) => lane.strips?.[0]?.id ?? lane.degrade?.id ?? lane.id;
+
+/** `node`, the lane's sequence, inside the lane's `?` and mixer nodes, as the code had them. */
+export function wrapLane(lane: Lane, node: PatternNode): PatternNode {
+  let out = node;
+  if (lane.degrade) {
+    const { id, amount, seed } = lane.degrade;
+    out = { id, type: 'degrade', amount, seed, child: out };
+  }
+  for (const s of [...(lane.strips ?? [])].reverse()) {
+    out = s.type === 'gain' || s.type === 'pan' ? { id: s.id, type: s.type, amount: s.amount!, child: out } : { id: s.id, type: s.type, child: out };
+  }
+  return out;
+}
+
+const decimal = (amount: RationalString) => String(parseRational(amount).toNumber());
+
+/** The mixer settings of a lane in words ("gain 0.5, pan 0.25, muted, solo"), or '' when it has none. */
+export function mixerWords(lane: Lane): string {
+  // Of two nodes of one kind the outer one counts, as in the mixer (stripsOf).
+  const of = (type: LaneStrip['type']) => lane.strips?.find((s) => s.type === type);
+  const [gain, pan] = [of('gain'), of('pan')];
+  return [gain && `gain ${decimal(gain.amount!)}`, pan && `pan ${decimal(pan.amount!)}`, of('mute') && 'muted', of('solo') && 'solo']
+    .filter(Boolean)
+    .join(', ');
+}
 
 export type GridView =
   | { ok: true; grid: Grid; lanes: Lane[]; rootId: string; stacked: boolean }
@@ -66,7 +98,7 @@ function reasonFor(node: PatternNode): string {
     case 'gain':
     case 'pan':
     case 'mute':
-    case 'solo': return 'Mixer settings (^gain, ^pan, ^mute, ^solo) do not fit the grid yet; change them in the mixer.';
+    case 'solo': return 'Mixer settings (^gain, ^pan, ^mute, ^solo) on a step or a group inside a row do not fit the grid; put them on a whole row or layer.';
     case 'stack': return 'Layers inside a step (a, b) do not fit the grid.';
     case 'seq': return 'A subdivided step ([a b]) does not fit the grid; use 8 or 16 steps instead.';
     case 'fast': return 'A sped-up group or a fractional step count (*n) does not fit the grid.';
@@ -177,6 +209,16 @@ function laneOf(node: PatternNode, lengths?: number): Lane | string {
       const { id, amount, seed } = node;
       return { ...lane, degrade: { id, amount, seed } };
     }
+    case 'gain':
+    case 'pan':
+    case 'mute':
+    case 'solo': {
+      // Mixer settings on a whole row or layer (B-172): the row inside them, with the settings kept around it.
+      const lane = laneOf(node.child, lengths);
+      if (typeof lane === 'string') return lane;
+      const strip: LaneStrip = node.type === 'gain' || node.type === 'pan' ? { id: node.id, type: node.type, amount: node.amount } : { id: node.id, type: node.type };
+      return { ...lane, strips: [strip, ...(lane.strips ?? [])] };
+    }
     case 'atom':
       return { id: node.id, kind: 'generated', cells: [{ value: node.value }] };
     case 'silence':
@@ -260,6 +302,7 @@ function readGrid({ lanes, steps, rootId, stacked }: LaneView): GridView {
   const rowOf = new Map<Value, GridRow>();
   // The amount of the ? on every lane a sound plays in, or null when its lanes differ.
   const amounts = new Map<Value, RationalString | null>();
+  const mixers = new Map<Value, string | null>();
   for (const lane of lanes) {
     const span = spanOf(steps, lane);
     lane.cells.forEach((cell, i) => {
@@ -276,11 +319,15 @@ function readGrid({ lanes, steps, rootId, stacked }: LaneView): GridView {
       row.cells[i] = true;
       const amount = lane.degrade?.amount ?? null;
       amounts.set(cell.value, amounts.has(cell.value) && amounts.get(cell.value) !== amount ? null : amount);
+      const mixer = mixerWords(lane);
+      mixers.set(cell.value, mixers.has(cell.value) && mixers.get(cell.value) !== mixer ? null : mixer);
     });
   }
   for (const row of rows) {
     const amount = amounts.get(row.sound);
     if (amount) row.degrade = amount;
+    const mixer = mixers.get(row.sound);
+    if (mixer) row.mixer = mixer;
   }
   return { ok: true, grid: { steps, rows }, lanes, rootId, stacked };
 }
@@ -333,7 +380,7 @@ export function toggleCell(
   const flip = (lane: Lane, value: Value | null): Operation => {
     const cell = lane.cells[at];
     // A step with a ? is replaced whole: turned off it is a plain rest, turned on a plain step. A ? on the whole lane
-  // stays, around the step or around the plain sequence a generated lane becomes (B-136).
+    // and its mixer nodes stay, around the step or around the plain sequence a generated lane becomes (B-136, B-172).
     if (lane.kind === 'seq') return { op: 'replace', id: cell.degrade?.id ?? cell.nodeId!, node: stepNode(value, cell.nodeId!) };
     return { op: 'replace', id: lane.id, node: seqOf(lane.cells.map((c, i) => (i === at ? value : c.value)), id) };
   };

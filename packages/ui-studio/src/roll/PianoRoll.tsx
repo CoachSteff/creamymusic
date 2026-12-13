@@ -10,7 +10,7 @@
 // and the roll scrolls to keep it in view.
 
 import {
-  addNote, deleteNote, moveNote, noteName, resizeNote, treeToRoll, type RollMove, type RollNote, type RollView, type Value,
+  addNote, deleteNote, mixerWords, moveNote, noteName, resizeNote, treeToRoll, type RollMove, type RollNote, type RollView, type Value,
 } from '@creamymusic/core'
 import type { PatternNode } from '@creamymusic/core'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
@@ -321,6 +321,15 @@ export function PianoRoll({ live }: { live: LiveCode }) {
           </p>
         ) : null,
       )}
+      {view.lanes.map((l, i) => {
+        // Mixer settings on a whole layer (B-172), as the Mixer panel has them.
+        const words = mixerWords(l)
+        return words ? (
+          <p key={`m${l.id}`} className="cm-soft" data-testid="roll-mixer">
+            {view.lanes.length > 1 ? `Layer ${i + 1}` : 'The pattern'} mixer: {words}.
+          </p>
+        ) : null
+      })}
       {notes.length === 0 && <p className="cm-soft">No notes yet. Write notes such as "c3 e3 g3 ~" in the code.</p>}
       <span role="status" className="cm-soft">
         {note}
