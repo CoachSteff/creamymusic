@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 142
+next_id: 146
 last_groomed: 2026-12-12
 ---
 
@@ -11,37 +11,6 @@ Built from `docs/source/prd.md`, `docs/source/documentation-and-instructions.md`
 desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one codebase.
 
 ## Doing
-
-### B-100 Find and fix the remaining e2e flake under load  `P2`
-- Added: 2026-12-12 · source: sprint 261212-misty-topaz (1 failure in 4 full e2e runs on main a5251a1, load 18 to 48; the run's output was not kept)
-- Done when:
-  1. Playwright keeps a report of failed runs (an html or json reporter writing to a git-ignored folder), so a flake names its test.
-  2. Ten full `npm run test:e2e` runs on main at a load average of 20 or more pass 10/10, with no timeout raised and no
-     retries, or every remaining failure is named in the item with its cause and fixed.
-  3. The hand-back lists each of the ten runs with its load average at start (`uptime`), passed/failed/skipped counts
-     and wall time; the report folder is git-ignored (`git check-ignore` prints it).
-  4. Any spec that failed is re-run alone with `--repeat-each=20` at load 20+ after the fix and passes 20/20 per browser.
-- Notes: sharpened in sprint 261212-jade-heath. Fix causes (wait on app state, not wall time); never raise a timeout,
-  add retries or skip a test to pass. Ports 4152 only.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-- Started: 2026-12-12
-- Notes: attempt 1 merged as da41e70 (lines 1, 3, 4 met; five causes fixed: play-latency waits for audioReady, e2e
-  webServer `vite --force` and dist-e2e unwatched, live default tempo on audio time, grid/roll read-only split per case,
-  100-step undo in one round trip). Line 2 NOT met: ten runs on 1ab320a gave 9/10 (run 02 at load 150: Firefox
-  library.pw.ts:77 `page.reload` never reached "load"; also seen once in tabs.pw.ts:281); cause unknown, no trace.
-  Gemini 3.1 Pro (attempt 1): FAIL, 1 finding (refuted: CodeMirror updates the DOM synchronously per dispatch, so the
-  MutationObserver sees every undo; 60/60), probes 3/3 passed. Main da41e70 full web e2e 414 passed, 0 failed.
-- Notes: attempt 2 (b100b 71ec9e1): stall cause found, the service worker re-fetched every page URL on each load (reproduced 9x in firefox library.pw.ts:77 at load 224; reload median 3.5 s vs 1.9 s with the worker blocked); fixed, plus traces kept per run under e2e-report/runs/. Counted runs b01-b09 at load 90-209: 8 green, 0 reload stalls; b08 webkit keys.pw.ts:156 (sampling between frames; fix uncommitted). Interrupted by a machine reboot at about 01:43 before b10.
-- Sprint: 261213-ready-lagoon (adopted from 261212-jade-heath) · worker: 261212-windy-zinc · attempt: 3 (last: merge main, commit keys fix, ten fresh counted runs)
-
-### B-132 Measure and bound the main-thread cost of decoding the sample bank  `P3`
-- Added: 2026-12-13 · source: B-117 worker 261213-silver-cascade (the bank now decodes in pure TypeScript on the main thread, synchronously; cost not measured)
-- Done when:
-  1. An e2e test records the longest main-thread task during bank decoding (PerformanceObserver `longtask`) in all three browsers, and it stays under 50 ms, or decoding moves off the main thread (a worker, or chunks yielding between files) until it does.
-- Notes: sharpened in sprint 261213-ready-lagoon. Decoding is `decodeBank` in audio-engine/src/bank.ts (B-117), called from ui-studio/src/transport/samples.ts `loadBank`. Measure first: a PerformanceObserver for `longtask` is Chromium-only, so in Firefox and WebKit time each file's decode with performance.now() inside the page, and assert the longest single block under 50 ms. If it fails, yield between files (await a macrotask), then a Worker only if that is not enough.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Started: 2026-12-13
-- Sprint: 261213-ready-lagoon · worker: 261213-slim-maple · attempt: 1
 
 ## Ready
 
@@ -353,12 +322,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
      with horizontal scrolling).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
-### B-131 Make the token highlight e2e test hold under load in Firefox  `P3`
-- Added: 2026-12-13 · source: B-127 worker 261213-grand-lark (run 1, load 222: highlight.pw.ts:42 "each token is marked while it sounds, on audio time" expected at least 10 marks, got 7)
-- Done when:
-  1. The cause is named in the item (sampling on wall time versus audio time, or marks dropped by the page), fixed without raising a timeout or adding retries, and `npx playwright test e2e/highlight.pw.ts --project=firefox --repeat-each=20` passes 20/20 at a load of 100 or more.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-
 ### B-133 Read the worklet peak instead of the analyser level in the web e2e specs  `P3`
 - Added: 2026-12-13 · source: B-110 worker 261213-active-rose (the analyser's `level()` is the peak of the last 2048 frames, about 43 ms; a poll between drum hits reads a decay tail. B-110 added `__creamDebug.worklet().peak`, kept on the audio thread)
 - Done when:
@@ -401,6 +364,32 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-135 worker 261213-windy-opal (the play tool plays the tab on screen, not the tab the run started in)
 - Done when:
   1. During a run started in tab A with tab B on screen, the agent's play tool plays A's code (`__creamDebug.playedEvents` matches A), or refuses with an "Error: ..." result that names the reason; the choice is recorded in the hand-back (vitest and one Playwright test).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-142 Bypass the service worker in e2e specs that do not test offline use  `P3`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (even after the B-100 fix, a dev-server page load under the worker costs about 1.4x one without it)
+- Done when:
+  1. Specs that do not test offline behaviour run with `serviceWorkers: 'block'` (Playwright), the offline and caching specs keep the worker, and a full web e2e run is no slower than before (two runs each way, wall time and load at start in the hand-back).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-143 Sample in step with the app's paint in every e2e spec that times the DOM  `P3`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (keys and highlight flaked because a 25 ms setInterval paired a fresh audibleTime with the previous frame's paint; 12 setInterval calls remain in e2e/) and B-132 worker 261213-slim-maple (Firefox stalls short main-thread tasks for 40-200 ms at load 100+)
+- Done when:
+  1. Every e2e spec that compares DOM state with audio time samples inside a requestAnimationFrame callback registered after the app's own, as keys.pw.ts and highlight.pw.ts do since B-100; the hand-back lists each remaining setInterval and why it is safe. No tolerance is widened.
+  2. Each changed spec passes `--repeat-each=20` in 3 browsers at a load of 100 or more.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-144 Keep only the last 20 e2e run folders  `P4`
+- Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (packages/ui-studio/e2e-report/runs/ grows by one folder per run; 40 after one night)
+- Done when:
+  1. Starting a web e2e run leaves at most 20 folders in e2e-report/runs/, deleting the oldest first, and never deletes the folder of a run in progress (vitest on the pruning function, or a check in globalSetup).
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+
+### B-145 Fall back when the sample decode Worker hangs  `P3`
+- Added: 2026-12-13 · source: B-132 worker 261213-slim-maple (if the decode Worker never answers and never errors, samples stay on 'loading')
+- Done when:
+  1. If the decode Worker has not answered within a bound derived from the bank size, the page terminates it and decodes with the chunked fallback, and the samples reach 'ready' with the same hashes (vitest with a Worker stub that never answers; Playwright in 3 browsers).
+  2. `npm run desktop:build` and `npm run test:desktop` pass (the Worker path also runs under app://).
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 
 ## Open
@@ -569,6 +558,44 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-132 Measure and bound the main-thread cost of decoding the sample bank  `P3`
+- Added: 2026-12-13 · source: B-117 worker 261213-silver-cascade (the bank now decodes in pure TypeScript on the main thread, synchronously; cost not measured)
+- Done when:
+  1. An e2e test records the longest main-thread task during bank decoding (PerformanceObserver `longtask`) in all three browsers, and it stays under 50 ms, or decoding moves off the main thread (a worker, or chunks yielding between files) until it does.
+- Notes: sharpened in sprint 261213-ready-lagoon. Decoding is `decodeBank` in audio-engine/src/bank.ts (B-117), called from ui-studio/src/transport/samples.ts `loadBank`. Measure first: a PerformanceObserver for `longtask` is Chromium-only, so in Firefox and WebKit time each file's decode with performance.now() inside the page, and assert the longest single block under 50 ms. If it fails, yield between files (await a macrotask), then a Worker only if that is not enough.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: lead re-run on b132 f2eed40: measured first per browser (sync decode+hash 72-84 ms, over the bound); yielding and 16k-frame chunks were not enough in Firefox at load 130+, so decoding moved to a Worker (src/transport/decode-worker.ts, same bank.ts path) with the chunked path as fallback. (1) decode-cost.pw.ts asserts the worker path, longest main-thread block < 50 ms in 3 browsers and no Chromium longtask >= 50 ms, plus the fallback giving the same hashes; decode-cost + samples + csp 17 passed, 1 skipped (existing Firefox offline skip) at load 164; csp.pw.ts asserts the Worker decoded under the production CSP; the lead also ran desktop:build and test:desktop in the b132 worktree, 9/9. npm test 938/938, typecheck 0, licences 311/0, no new dependency. Gemini 3.1 Pro: PASS, 0 findings, probes 15/15. Follow-up B-145 (Worker hang). Merged 1d5e16c; main gate on 7b9df9d green as for B-100.
+
+### B-131 Make the token highlight e2e test hold under load in Firefox  `P3`
+- Added: 2026-12-13 · source: B-127 worker 261213-grand-lark (run 1, load 222: highlight.pw.ts:42 "each token is marked while it sounds, on audio time" expected at least 10 marks, got 7)
+- Done when:
+  1. The cause is named in the item (sampling on wall time versus audio time, or marks dropped by the page), fixed without raising a timeout or adding retries, and `npx playwright test e2e/highlight.pw.ts --project=firefox --repeat-each=20` passes 20/20 at a load of 100 or more.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Done: 2026-12-13 · evidence: covered by B-100 f3f4385. Cause named: the spec sampled the marks on a 25 ms setInterval while the app paints in requestAnimationFrame, so under load a sample paired a fresh audibleTime with the previous frame's paint; now sampled inside a rAF callback registered after the app's own, tolerances unchanged. Lead run on main 7b9df9d: `npx playwright test e2e/highlight.pw.ts --project=firefox --repeat-each=20` 80/80 with 60 burner processes, load 54 at start and 116 at end (an earlier 80/80 at load 9-45 did not count). Main gate on 7b9df9d green as for B-100.
+
+### B-100 Find and fix the remaining e2e flake under load  `P2`
+- Added: 2026-12-12 · source: sprint 261212-misty-topaz (1 failure in 4 full e2e runs on main a5251a1, load 18 to 48; the run's output was not kept)
+- Done when:
+  1. Playwright keeps a report of failed runs (an html or json reporter writing to a git-ignored folder), so a flake names its test.
+  2. Ten full `npm run test:e2e` runs on main at a load average of 20 or more pass 10/10, with no timeout raised and no
+     retries, or every remaining failure is named in the item with its cause and fixed.
+  3. The hand-back lists each of the ten runs with its load average at start (`uptime`), passed/failed/skipped counts
+     and wall time; the report folder is git-ignored (`git check-ignore` prints it).
+  4. Any spec that failed is re-run alone with `--repeat-each=20` at load 20+ after the fix and passes 20/20 per browser.
+- Notes: sharpened in sprint 261212-jade-heath. Fix causes (wait on app state, not wall time); never raise a timeout,
+  add retries or skip a test to pass. Ports 4152 only.
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-12
+- Notes: attempt 1 merged as da41e70 (lines 1, 3, 4 met; five causes fixed: play-latency waits for audioReady, e2e
+  webServer `vite --force` and dist-e2e unwatched, live default tempo on audio time, grid/roll read-only split per case,
+  100-step undo in one round trip). Line 2 NOT met: ten runs on 1ab320a gave 9/10 (run 02 at load 150: Firefox
+  library.pw.ts:77 `page.reload` never reached "load"; also seen once in tabs.pw.ts:281); cause unknown, no trace.
+  Gemini 3.1 Pro (attempt 1): FAIL, 1 finding (refuted: CodeMirror updates the DOM synchronously per dispatch, so the
+  MutationObserver sees every undo; 60/60), probes 3/3 passed. Main da41e70 full web e2e 414 passed, 0 failed.
+- Notes: attempt 2 (b100b 71ec9e1): stall cause found, the service worker re-fetched every page URL on each load (reproduced 9x in firefox library.pw.ts:77 at load 224; reload median 3.5 s vs 1.9 s with the worker blocked); fixed, plus traces kept per run under e2e-report/runs/. Counted runs b01-b09 at load 90-209: 8 green, 0 reload stalls; b08 webkit keys.pw.ts:156 (sampling between frames; fix uncommitted). Interrupted by a machine reboot at about 01:43 before b10.
+- Done: 2026-12-13 · evidence: attempt 3 on b100b f3f4385. Cause: sw.js re-fetched every URL a page loaded, one by one with no-cache, on each load, so jobs piled up under reloads and Firefox page.reload never reached 'load' (stall-hunt1 reproduced 9/40 before the fix); fixed in 71ec9e1 (fill gaps only, answer before the cache write). (1) json + html report plus e2e-report/runs/<time>/ with traces on failure (git-ignored); (2) ten fresh full runs d01-d10, 432/0/33 each at load 29-154, cold vite cache, no retries or timeout changes (lead checked runs.txt in sessions/261212-windy-zinc/data); (3) load, counts and wall time per run; (4) keys.pw.ts 600/600 and highlight.pw.ts 240/240 at --repeat-each=20, the two sampling flakes found on the way fixed in 8aeb98f and f3f4385. Attempts 1-2 did not finish the counted runs. Gemini 3.1 Pro: PASS, 0 findings (lines 2-4 'unverifiable' only because the logs are outside the worktree; refuted by the lead's check), probes 5/5. Follow-ups B-142, B-143, B-144; B-133 is now unblocked. Merged 7b9df9d; main gate on 7b9df9d: 948 unit, typecheck 0, licences 311/0, design PASS, e2e 486/0/33.
+
 ### B-135 Keep an agent run's edits in the tab it started in  `P3`
 - Added: 2026-12-13 · source: B-107 worker 261213-rapid-beaver (switching editor tabs during `runStudioAgent` makes the rest of the run write into the newly opened tab; predates B-107)
 - Done when:
