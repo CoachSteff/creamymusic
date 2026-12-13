@@ -53,26 +53,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Started: 2026-12-13
 - Sprint: 261213-steady-swan · worker: 261213-fresh-grove · attempt: 1
 
-### B-120 Rename the topbar "View" group to "Panels"  `P3`
-- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand ("View" and "Canvas view" read as the same thing)
-- Done when:
-  1. The topbar group that toggles docked panels (ui-studio/src/layout/Studio.tsx:107, aria-label "View") is labelled "Panels", visibly and as its accessible name.
-  2. Every spec that finds it by name (layout, views, screenshots .pw.ts) uses "Panels" and passes in 3 browsers; `grep -rn "name: 'View'" packages/ui-studio` finds nothing.
-- Notes: sharpened in sprint 261213-steady-swan. Check README and docs/ for the old label too.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-fresh-prairie · attempt: 1
-
-### B-119 Let canvas views use the full canvas width  `P3`
-- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (LivePanel's max-w-3xl caps the grid and piano roll in the canvas)
-- Done when:
-  1. With the step grid, piano roll or arpeggiator as the canvas view at a 1440 px wide window, the view's bounding box is within 24 px of the canvas width (Playwright, chromium, firefox, webkit), while Code keeps its reading width (max-w-3xl box unchanged).
-  2. At 1024 px no canvas view gets a horizontal page scrollbar (`document.documentElement.scrollWidth <= innerWidth`).
-- Notes: sharpened in sprint 261213-steady-swan. The cap is ui-studio/src/editor/LivePanel.tsx:197 (`max-w-3xl` on the Live code section). Same worker as B-120.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-fresh-prairie · attempt: 1
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -564,6 +544,26 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-120 Rename the topbar "View" group to "Panels"  `P3`
+- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand ("View" and "Canvas view" read as the same thing)
+- Done when:
+  1. The topbar group that toggles docked panels (ui-studio/src/layout/Studio.tsx:107, aria-label "View") is labelled "Panels", visibly and as its accessible name.
+  2. Every spec that finds it by name (layout, views, screenshots .pw.ts) uses "Panels" and passes in 3 browsers; `grep -rn "name: 'View'" packages/ui-studio` finds nothing.
+- Notes: sharpened in sprint 261213-steady-swan. Check README and docs/ for the old label too.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: Studio.tsx group label and aria-label 'Panels'; axe, layout, views, screenshots specs updated, 6 docs/design/*.png regenerated (lead viewed roll-light.png: 'Panels' shown); `grep -rn "name: 'View'" packages/ui-studio` (excl. node_modules, e2e-report) 0; layout+views pass in the lead's run above; worker: layout, views, screenshots, axe 123 passed, 18 skipped (screenshots without SCREENSHOTS=1). Gemini: see B-119 · commit bf4ced0, merge 6d1fda5
+
+### B-119 Let canvas views use the full canvas width  `P3`
+- Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (LivePanel's max-w-3xl caps the grid and piano roll in the canvas)
+- Done when:
+  1. With the step grid, piano roll or arpeggiator as the canvas view at a 1440 px wide window, the view's bounding box is within 24 px of the canvas width (Playwright, chromium, firefox, webkit), while Code keeps its reading width (max-w-3xl box unchanged).
+  2. At 1024 px no canvas view gets a horizontal page scrollbar (`document.documentElement.scrollWidth <= innerWidth`).
+- Notes: sharpened in sprint 261213-steady-swan. The cap is ui-studio/src/editor/LivePanel.tsx:197 (`max-w-3xl` on the Live code section). Same worker as B-120.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: LivePanel.tsx keeps max-w-3xl for Code only; other views in a min-w-0 canvas-view wrapper. Lead re-run: `npx playwright test e2e/canvas-width.pw.ts e2e/layout.pw.ts e2e/views.pw.ts` 36/36 in 3 browsers (1440 px: grid, roll, arp, keys within 24 px; Code <=768 px unchanged; 1024 px no horizontal scroll); worker: old cap restored fails by 201.9 px. Gemini 3.1 Pro: PASS, 0 findings, probes 6/6, deleted with 2 stray scratch files · commit ab651db, merge 6d1fda5
+
 ### B-095 Make Stop win when it is pressed while the first Play is still starting  `P3`
 - Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
 - Done when:
