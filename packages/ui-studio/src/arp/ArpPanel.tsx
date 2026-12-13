@@ -10,9 +10,8 @@ import { useId, useMemo, useState, useSyncExternalStore } from 'react'
 import { Knob } from '../controls/Knob.tsx'
 import type { LiveCode } from '../grid/live.ts'
 import './arp.css'
+import { RATES, rateAt, ratePosition } from './rate.ts'
 
-/** Steps per cycle the rate knob offers, slowest first. */
-export const RATES = ['1', '2', '3', '4', '6', '8', '12', '16', '24', '32'] as const
 const GATE_STEPS = 20 // the gate knob moves in twentieths: 5% to 100%
 
 const modeLabels: Record<ArpMode, string> = {
@@ -22,16 +21,6 @@ const modeLabels: Record<ArpMode, string> = {
   'down-up': 'Down and up',
   'as-played': 'As played',
   random: 'Random',
-}
-
-/** The index of the offered rate closest to `rate`. */
-function rateIndex(rate: string): number {
-  const x = parseRational(rate).toNumber()
-  let best = 0
-  RATES.forEach((r, i) => {
-    if (Math.abs(Number(r) - x) < Math.abs(Number(RATES[best]) - x)) best = i
-  })
-  return best
 }
 
 export function ArpPanel({ live }: { live: LiveCode }) {
@@ -83,8 +72,7 @@ export function ArpPanel({ live }: { live: LiveCode }) {
     if ((arp as Record<string, unknown>)[op.param] === op.value) return
     edit(op)
   }
-  const rateAt = rateIndex(arp.rate)
-  const rateExact = RATES[rateAt] === arp.rate
+  const ratePos = ratePosition(arp.rate)
   const gate = parseRational(arp.gate).toNumber()
 
   return (
@@ -136,11 +124,11 @@ export function ArpPanel({ live }: { live: LiveCode }) {
         max={RATES.length - 1}
         step={1}
         defaultValue={RATES.indexOf('8')}
-        value={rateAt}
-        format={(v) => `${Math.round(v) === rateAt && !rateExact ? arp.rate : RATES[Math.round(v)]} per cycle`}
+        value={ratePos}
+        format={(v) => `${v === ratePos ? arp.rate : RATES[Math.round(v)]} per cycle`}
         onChange={(v) => {
-          const i = Math.round(v)
-          if (i !== rateAt || !rateExact) set({ op: 'set-param', id: arp.id, param: 'rate', value: RATES[i] })
+          const rate = rateAt(arp.rate, v)
+          if (rate !== null) set({ op: 'set-param', id: arp.id, param: 'rate', value: rate })
         }}
       />
       <Knob
