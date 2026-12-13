@@ -141,3 +141,39 @@ test('5. the sidebar folds to its rail and back, by its button and by Cmd/Ctrl+B
   await page.keyboard.press('ControlOrMeta+b')
   await expect(shell).toHaveAttribute('data-sidebar', 'rail')
 })
+
+test.describe('6. at 1800x1040', () => {
+  test.use({ viewport: { width: 1800, height: 1040 }, deviceScaleFactor: 2 })
+  test('the Settings dialog wraps its text and does not scroll sideways', async ({ page }) => {
+    const dialog = await openAbout(page)
+    await expect(dialog).toBeVisible()
+    // The package's sidebar and status bar keep their text on one line; the dialog must not inherit that.
+    await expect(dialog).toHaveCSS('white-space', 'normal')
+    const [scroll, client] = await dialog.evaluate((e) => [e.scrollWidth, e.clientWidth])
+    expect(scroll).toBeLessThanOrEqual(client)
+  })
+})
+
+test.describe('7. below 768 px', () => {
+  test.use({ viewport: { width: 600, height: 900 } })
+  test('the sidebar opens from the top bar menu and Cmd/Ctrl+B, and closes by Escape and the overlay', async ({ page }) => {
+    const shell = page.locator('.shell')
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    // Off screen until opened.
+    await expect(shell).not.toHaveAttribute('data-nav', 'open')
+    await expect.poll(async () => (await box(nav)).x + (await box(nav)).width).toBeLessThanOrEqual(0)
+    await page.getByRole('banner').getByRole('button', { name: 'Open menu' }).click()
+    await expect(shell).toHaveAttribute('data-nav', 'open')
+    await expect.poll(async () => (await box(nav)).x).toBe(0)
+    await expect(nav.getByRole('button', { name: 'Settings' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(shell).not.toHaveAttribute('data-nav', 'open')
+    await page.keyboard.press('ControlOrMeta+b')
+    await expect(shell).toHaveAttribute('data-nav', 'open')
+    // The overlay covers the rest of the window; a click on it closes the menu.
+    await page.mouse.click(580, 450)
+    await expect(shell).not.toHaveAttribute('data-nav', 'open')
+    // Cmd/Ctrl+B on a small screen opens the menu; it does not fold the sidebar.
+    await expect(shell).not.toHaveAttribute('data-sidebar', 'rail')
+  })
+})

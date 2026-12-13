@@ -604,3 +604,11 @@
   --color-paper: var(--cm-bg);
   --color-paper-alt: var(--cm-bg-alt);
 }
+/* The Settings dialog sits in the sidebar's foot; whatever a region around it sets, its text wraps. */
+.cm-about {
+  white-space: normal;
+}
+/* Folded, the package gives the brand flex: 0, which leaves the link no width of its own; it keeps its mark's. */
+.shell[data-sidebar='rail'] .brand {
+  flex: none;
+}

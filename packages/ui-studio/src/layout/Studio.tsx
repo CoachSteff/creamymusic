@@ -79,14 +79,20 @@ export function Studio({
   const setSize = (k: SizeKey, px: number) =>
     setLayout((l) => ({ ...l, sizes: { ...l.sizes, [k]: clampSize(k, px) } }))
   const toggleSidebar = () => setLayout((l) => ({ ...l, library: !l.library }))
+  // Below 768 px the package slides the sidebar off screen; the top bar's menu button, Cmd/Ctrl+B and Escape open
+  // and close it there (.shell[data-nav="open"]).
+  const [nav, setNav] = useState(false)
+  const narrow = () => globalThis.matchMedia?.('(max-width: 767.98px)').matches ?? false
   const setAssistant = (open: boolean) => setLayout((l) => ({ ...l, assistant: open }))
 
   // Ctrl+B (Cmd+B on macOS) folds the sidebar to its rail and back, wherever the focus is.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && narrow()) return setNav(false)
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'b') return
       e.preventDefault()
-      toggleSidebar()
+      if (narrow()) setNav((n) => !n)
+      else toggleSidebar()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -97,7 +103,13 @@ export function Studio({
   const docked = (p: ToolPanel) => !!tools[p] && layout.open[p] && !inCanvas(p)
 
   return (
-    <div className="shell cm-studio" data-sidebar={layout.library ? undefined : 'rail'}>
+    <div
+      className="shell cm-studio"
+      data-sidebar={layout.library ? undefined : 'rail'}
+      data-nav={nav ? 'open' : undefined}
+      // The package's overlay is the shell's own ::after: a click on it closes the menu.
+      onClick={(e) => nav && e.target === e.currentTarget && setNav(false)}
+    >
       <nav className="sidebar" aria-label="Main">
         <div className="sidebar__head">
           {/* Folded, the brand is what expands the sidebar again, as in the template. */}
@@ -170,6 +182,9 @@ export function Studio({
 
       <div className="shell__main">
         <header className="topbar">
+          <button className="icon-btn only-mobile" type="button" aria-expanded={nav} aria-label={nav ? 'Close menu' : 'Open menu'} onClick={() => setNav(!nav)}>
+            <Icon name="menu" />
+          </button>
           <div className="topbar__title">
             <h1>{song?.name ?? title}</h1>
             {song && <span className="topbar__sub">{song.subtitle}</span>}

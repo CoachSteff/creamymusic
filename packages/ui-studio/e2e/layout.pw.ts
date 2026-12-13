@@ -60,6 +60,8 @@ test('1. a first load shows only the code; each tool panel opens from its rail a
 })
 
 test('2. a panel splitter is a separator that resizes with arrow keys and by dragging', async ({ page }) => {
+  // Wide enough that the mixer can take its full size beside the canvas; narrower, the panel gives way (B-249).
+  await page.setViewportSize({ width: 1800, height: 1040 })
   await page.locator('.rails').getByRole('button', { name: 'Mixer' }).click()
   // The splitter sits before the panel, on its left: ArrowLeft grows it.
   const mixerSep = page.getByRole('separator', { name: 'Resize mixer' })
