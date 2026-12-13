@@ -52,6 +52,10 @@ export const outerId = (lane: Lane) => lane.strips?.[0]?.id ?? lane.degrade?.id 
 /** Whether `lane` is soloed (a ^solo around the whole layer); once one layer is, only soloed layers play. */
 export const isSoloedLane = (lane: Lane) => !!lane.strips?.some((s) => s.type === 'solo');
 
+/** Whether `lane`, one of `lanes`, is heard (B-183): it is not muted, and it is soloed or no layer is. */
+export const isHeardLane = (lanes: Lane[]) => (lane: Lane) =>
+  !lane.strips?.some((s) => s.type === 'mute') && (isSoloedLane(lane) || !lanes.some(isSoloedLane));
+
 /**
  * A new lane `node` among `lanes`, soloed when `solo` and another layer is (B-177): under solo an unsoloed new
  * layer would be silent, and soloing it too leaves the code the user wrote as it was.
@@ -402,13 +406,14 @@ export function toggleCell(
     if (alone && view.stacked && view.lanes.length > 1) return { op: 'delete', id: outerId(playing) };
     return flip(playing, null);
   }
-  // Under solo (B-177) a new row, or one heard now, is kept audible: its step goes into a soloed lane, else into a
-  // new lane soloed too. A row only in unsoloed (silent) lanes stays where it is.
+  // Under solo and mute (B-177, B-183) a new row, or one heard now, is kept audible: its step goes into a heard lane
+  // (unmuted, and soloed when any layer is), else into a new lane, soloed when another layer is. A row only in
+  // silent lanes stays where it is.
+  const heardLane = isHeardLane(view.lanes);
   const home = view.lanes.filter((l) => l.cells.some((c) => c.value === sound));
-  const heard = home.length === 0 || home.some(isSoloedLane);
-  const soloOn = view.lanes.some(isSoloedLane);
+  const heard = home.length === 0 || home.some(heardLane);
   const free = lanes.filter((l) => l.cells[at].value === null);
-  const target = free.find((l) => l.cells.some((c) => c.value === sound)) ?? free.find((l) => !soloOn || !heard || isSoloedLane(l));
+  const target = free.find((l) => l.cells.some((c) => c.value === sound)) ?? free.find((l) => !heard || heardLane(l));
   if (target) return flip(target, sound);
   const seq = seqOf(Array.from({ length: view.grid.steps / span }, (_, i) => (i === at ? sound : null)), id);
   const lane = newLane(view.lanes, seq, id, heard);

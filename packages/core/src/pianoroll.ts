@@ -8,7 +8,7 @@
 // in those view steps, and an edit keeps every lane's own step count.
 
 import type { Operation } from './ops.ts';
-import { cellNode, freshIds, isSoloedLane, newLane, outerId, polymeterReason, readLanes, spanOf, wrapLane, type Lane, type LaneCell } from './grid.ts';
+import { cellNode, freshIds, isHeardLane, newLane, outerId, polymeterReason, readLanes, spanOf, wrapLane, type Lane, type LaneCell } from './grid.ts';
 import { noteName, noteNumber } from './notes.ts';
 import { findNode, type PatternDocument, type PatternNode, type Value } from './tree.ts';
 
@@ -222,9 +222,13 @@ function operation(root: PatternNode, view: Shown, after: LaneCell[][], drop = f
   return { op: 'replace', id: root.id, node: stack };
 }
 
-/** Whether lane `lane` (a new one past the view's lanes too) is heard: no layer is soloed, or it is (B-177). */
-const audible = (view: Shown) => (lane: number) =>
-  lane >= view.lanes.length || isSoloedLane(view.lanes[lane]) || !view.lanes.some(isSoloedLane);
+/** Whether lane `lane` (a new one past the view's lanes too) is heard: unmuted, and soloed or no layer is (B-177, B-183). */
+const audible = (view: Shown) => (lane: number) => lane >= view.lanes.length || isHeardLane(view.lanes)(view.lanes[lane]);
+/** Where a note of lane `lane` may go (B-183): a heard note only to heard lanes, a new one soloed when another is. */
+const keepHeard = (view: Shown, lane: number) => {
+  const heard = audible(view)(lane);
+  return { allowed: heard ? audible(view) : () => true, solo: heard };
+};
 
 const copyLanes = (view: Shown) => view.lanes.map((l) => l.cells.map((c) => ({ ...c })));
 const noteAt = (view: Shown, from: { lane: number; step: number }) =>
@@ -258,9 +262,10 @@ export function moveNote(root: PatternNode, view: Shown, from: { lane: number; s
   const own = { lane: from.lane, step: note.step / unit };
   const moved = { ...after[own.lane][own.step], value };
   if (to.step === note.step) after[own.lane][own.step] = moved;
-  // A note with a ? takes it along (B-114).
-  else relocate(after, moved, to.step / unit, cells, own);
-  return { ok: true, value, op: operation(root, view, after) };
+  // A note with a ? takes it along (B-114); a heard note stays heard (B-183).
+  const { allowed, solo } = keepHeard(view, from.lane);
+  if (to.step !== note.step) relocate(after, moved, to.step / unit, cells, own, allowed);
+  return { ok: true, value, op: operation(root, view, after, false, solo) };
 }
 
 /**
@@ -279,8 +284,9 @@ export function resizeNote(root: PatternNode, view: Shown, from: { lane: number;
     return { ok: false, reason: `Layer ${from.lane + 1} has ${cells} steps per cycle, so its notes last a multiple of ${unit} steps.` };
   const after = copyLanes(view);
   const own = { lane: from.lane, step: note.step / unit };
-  relocate(after, { ...after[own.lane][own.step], length: length / unit }, own.step, cells, own);
-  return { ok: true, value: note.value, op: operation(root, view, after) };
+  const { allowed, solo } = keepHeard(view, from.lane);
+  relocate(after, { ...after[own.lane][own.step], length: length / unit }, own.step, cells, own, allowed);
+  return { ok: true, value: note.value, op: operation(root, view, after, false, solo) };
 }
 
 /**
@@ -292,7 +298,7 @@ export function addNote(root: PatternNode, view: Shown, to: { pitch: number; ste
   const like = view.roll.notes[0]?.value;
   const value = like === undefined ? noteName(to.pitch) : valueAt(like, to.pitch);
   const after = copyLanes(view);
-  // Under solo (B-177) a new note goes into a soloed lane, else into a new lane soloed too, so it is heard.
+  // Under solo and mute (B-177, B-183) a new note goes into a heard lane, else into a new lane (soloed when another is).
   const lane = after.findIndex((cells, l) => {
     const { unit } = unitOf(view, l);
     return audible(view)(l) && to.step % unit === 0 && isFree(cells[to.step / unit]) && !misfit(view, to.pitch, to.step, unit);
