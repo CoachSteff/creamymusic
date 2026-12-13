@@ -12,16 +12,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
-### B-149 Retire the stale-song guard and pin that editor extensions hold no unmounted state  `P4`
-- Added: 2026-12-13 · source: B-139 worker 261213-steady-horizon (LivePanel.tsx:234 'the song this agent run started in is not open' is now only a safety net; a CodeMirror extension that closes over component state breaks across a song reopen, as the editor's change listener did before B-139)
-- Done when:
-  1. The guard at ui-studio/src/editor/LivePanel.tsx:234 either goes, or throws the same message as closeSong ('the song this agent run started in was closed'), with a vitest for whichever path remains.
-  2. A Playwright test (chromium, firefox, webkit) opens song A, opens song B, reopens A, and checks in A that typing is stored in the library, Ctrl+Enter plays it, Ctrl+. stops it, and the sounding highlight moves (sampled in rAF as in highlight.pw.ts).
-- Notes: sharpened in sprint 261213-steady-swan. Same worker as B-141 (both touch LivePanel.tsx). The B-139 WeakMap handler lookup in CodeEditor is the pattern; a grep for extensions built inside component bodies goes in the hand-back.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-azure-boulder · attempt: 1
-
 ### B-142 Bypass the service worker in e2e specs that do not test offline use  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (even after the B-100 fix, a dev-server page load under the worker costs about 1.4x one without it)
 - Done when:
@@ -32,17 +22,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
 - Started: 2026-12-13
 - Sprint: 261213-steady-swan · worker: 261213-azure-ember · attempt: 1
-
-### B-141 Let the agent's play tool play the run's own tab  `P3`
-- Added: 2026-12-13 · source: B-135 worker 261213-windy-opal (the play tool plays the tab on screen, not the tab the run started in)
-- Done when:
-  1. During a run started in tab A with tab B on screen, the agent's play tool either plays A's code (`__creamDebug.playedEvents` matches A's events, not B's) or returns an "Error: ..." result naming the reason; the hand-back says which and why.
-  2. A vitest covers that path at the tool level and one Playwright test covers it in chromium, firefox and webkit, with a scripted LLM stub (no paid model).
-  3. With the run's tab on screen, the play tool behaves exactly as before (existing agent.pw.ts passes unchanged).
-- Notes: sharpened in sprint 261213-steady-swan. `live.runSnapshot()` and the parked-tab write path from B-135 (grid/live.ts) say which tab the run owns; `__creamDebug.runAgent({hold})` lets a test switch tabs mid-run. Do B-141 first, then B-149, two commits on one branch.
-- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
-- Started: 2026-12-13
-- Sprint: 261213-steady-swan · worker: 261213-azure-boulder · attempt: 1
 
 ## Ready
 
@@ -575,6 +554,27 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-149 Retire the stale-song guard and pin that editor extensions hold no unmounted state  `P4`
+- Added: 2026-12-13 · source: B-139 worker 261213-steady-horizon (LivePanel.tsx:234 'the song this agent run started in is not open' is now only a safety net; a CodeMirror extension that closes over component state breaks across a song reopen, as the editor's change listener did before B-139)
+- Done when:
+  1. The guard at ui-studio/src/editor/LivePanel.tsx:234 either goes, or throws the same message as closeSong ('the song this agent run started in was closed'), with a vitest for whichever path remains.
+  2. A Playwright test (chromium, firefox, webkit) opens song A, opens song B, reopens A, and checks in A that typing is stored in the library, Ctrl+Enter plays it, Ctrl+. stops it, and the sounding highlight moves (sampled in rAF as in highlight.pw.ts).
+- Notes: sharpened in sprint 261213-steady-swan. Same worker as B-141 (both touch LivePanel.tsx). The B-139 WeakMap handler lookup in CodeEditor is the pattern; a grep for extensions built inside component bodies goes in the hand-back.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: guard kept with closeSong's message ('the song this agent run started in was closed'), moved to pure songWrite() in tabs/write.ts with 2 vitests (incl. s10 vs s1 prefix look-alike); e2e/reopen.pw.ts (song 1, 2, 1 again: typing stored, Ctrl+Enter plays, rAF-sampled highlight moves c3/e3, Ctrl+. stops) passes chromium, firefox, webkit in the lead's run. Extension grep in the worker hand-back: CodeEditor and runOutOfHistory fine, soundingHighlight closes over LivePanel refs (B-154). Gemini: see B-141 · commit e40c604, merge 2ff79e0
+
+### B-141 Let the agent's play tool play the run's own tab  `P3`
+- Added: 2026-12-13 · source: B-135 worker 261213-windy-opal (the play tool plays the tab on screen, not the tab the run started in)
+- Done when:
+  1. During a run started in tab A with tab B on screen, the agent's play tool either plays A's code (`__creamDebug.playedEvents` matches A's events, not B's) or returns an "Error: ..." result naming the reason; the hand-back says which and why.
+  2. A vitest covers that path at the tool level and one Playwright test covers it in chromium, firefox and webkit, with a scripted LLM stub (no paid model).
+  3. With the run's tab on screen, the play tool behaves exactly as before (existing agent.pw.ts passes unchanged).
+- Notes: sharpened in sprint 261213-steady-swan. `live.runSnapshot()` and the parked-tab write path from B-135 (grid/live.ts) say which tab the run owns; `__creamDebug.runAgent({hold})` lets a test switch tabs mid-run. Do B-141 first, then B-149, two commits on one branch.
+- Promoted: 2026-12-13 · by: sprint 261213-ready-lagoon
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: play tool plays the run's own tab (host passes live.runSnapshot(); a closed run tab gives Error: ... was closed). Lead re-run: vitest live.test.ts + write.test.ts 27/27; `npx playwright test e2e/agent.pw.ts e2e/reopen.pw.ts` 25 passed, 2 skipped (CSP build, ff/webkit as before), 0 failed in 3 browsers; worker's negative check: host change reverted fails in all 3. Gemini 3.1 Pro: review 1 timed out, rerun FAIL with 1 finding (0 confirmed, 1 refuted: reopen.pw.ts passes 3/3 in the lead's run; the stale-ref risk only exists if LivePanel remounts, filed as B-154), probes 17/17 passed, deleted. Follow-ups B-153, B-154 · commit 6cbd8a0, merge 2ff79e0
+
 ### B-143 Sample in step with the app's paint in every e2e spec that times the DOM  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (keys and highlight flaked because a 25 ms setInterval paired a fresh audibleTime with the previous frame's paint; 12 setInterval calls remain in e2e/) and B-132 worker 261213-slim-maple (Firefox stalls short main-thread tasks for 40-200 ms at load 100+)
 - Done when:
