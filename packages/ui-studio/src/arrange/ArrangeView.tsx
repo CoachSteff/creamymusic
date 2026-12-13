@@ -92,7 +92,7 @@ export function ArrangeView({ live }: ViewProps) {
     setOpened(true)
   }
   const newButton = (
-    <button type="button" className="cm-button" data-testid="arrange-new" onClick={create}>
+    <button type="button" className="cm-button btn btn--quiet btn--sm" data-testid="arrange-new" onClick={create}>
       New arrangement
     </button>
   )
@@ -112,7 +112,7 @@ export function ArrangeView({ live }: ViewProps) {
       >
         <div className="cm-arrange-actions">
           {existing.map((a) => (
-            <button key={a.ref} type="button" className="cm-button" data-testid="arrange-open" onClick={() => live.arrange?.showTab(a.ref)}>
+            <button key={a.ref} type="button" className="cm-button btn btn--quiet btn--sm" data-testid="arrange-open" onClick={() => live.arrange?.showTab(a.ref)}>
               Open {a.name}
             </button>
           ))}
@@ -263,7 +263,7 @@ export function ArrangeView({ live }: ViewProps) {
       >
         <label className="cm-arrange-field">
           <span className="cm-control-label">Clip of</span>
-          <select ref={clipOf} className="cm-select" value={chosen?.ref ?? ''} disabled={!chosen} onChange={(e) => setSource(e.target.value)}>
+          <select ref={clipOf} className="cm-select select" value={chosen?.ref ?? ''} disabled={!chosen} onChange={(e) => setSource(e.target.value)}>
             {sources.length === 0 && <option value="">No other tab</option>}
             {sources.map((s) => (
               <option key={s.ref} value={s.ref}>
@@ -275,7 +275,7 @@ export function ArrangeView({ live }: ViewProps) {
         <label className="cm-arrange-field">
           <span className="cm-control-label">Bars</span>
           <input
-            className="cm-select cm-arrange-number"
+            className="cm-select select cm-arrange-number"
             type="number"
             min={1}
             max={MAX_LENGTH}
@@ -285,7 +285,7 @@ export function ArrangeView({ live }: ViewProps) {
         </label>
         <label className="cm-arrange-field">
           <span className="cm-control-label">On</span>
-          <select className="cm-select" value={Math.min(placeTrack, strips.length)} onChange={(e) => setPlaceTrack(Number(e.target.value))}>
+          <select className="cm-select select" value={Math.min(placeTrack, strips.length)} onChange={(e) => setPlaceTrack(Number(e.target.value))}>
             {strips.map((_, i) => (
               <option key={i} value={i}>
                 Track {i + 1}
@@ -297,14 +297,14 @@ export function ArrangeView({ live }: ViewProps) {
         <label className="cm-arrange-field">
           <span className="cm-control-label">At bar</span>
           <input
-            className="cm-select cm-arrange-number"
+            className="cm-select select cm-arrange-number"
             type="number"
             min={1}
             value={placeBar}
             onChange={(e) => setPlaceBar(Math.max(1, Math.round(Number(e.target.value)) || 1))}
           />
         </label>
-        <button type="submit" className="cm-button">
+        <button type="submit" className="cm-button btn btn--quiet btn--sm">
           Place clip
         </button>
         {newButton}

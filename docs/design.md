@@ -245,7 +245,8 @@ measures each region in light, dark and stage at 1800x1040 and 1440x900, in the 
 The open item in the library tree is a raised card (surface and a small shadow), as v2.0.0 draws the active nav item;
 the bar on its left edge is gone.
 
-Differences, each kept on purpose:
+Differences, each kept on purpose (B-248 overrides them wherever the package has a rule; see "The shell takes the
+package's CSS" below):
 
 1. **The top bar spans the window, above the library**, and the brand sits in it; in the framework the sidebar is
    full height and carries the brand in its head. The library opens as its rail (the notebook default), so a brand
@@ -330,6 +331,62 @@ either the studio's own decision or a change of type or colour that is not safe 
     library page (folder tiles, rows with a bulk bar) has no counterpart: the studio's songs live in the column.
 17. **There is no Agent panel** beside the canvas until the agent chat is built (B-210), where the template shows its
     assistant.
+
+### The shell takes the package's CSS (B-248)
+
+Since B-248 (Steff, 13 December 2026: "implement the updated design system exactly"), the package wins wherever it
+has a rule; the kept differences above stand only where it has none or where the demo needs them, as listed here.
+
+**How.** [`src/layout/designed-by-coachsteff.css`](../packages/ui-studio/src/layout/designed-by-coachsteff.css)
+imports the pinned package's `components/html/base.css` and `app.css` (MIT) into one cascade layer,
+`designed-by-coachsteff-components`, above Tailwind's layers, and the studio's elements carry the package's classes:
+
+| Studio part | Package class |
+|---|---|
+| top bar, its title | `.topbar`, `.topbar__title` |
+| library column and its rail | `.sidebar`; the column's head `.sidebar__head`; the rail's button `.rail` |
+| library tree item; the open song | `.nav-item`; the current item's raised card (repeated for the tree's `aria-current="true"`) |
+| Play; Stop | `.btn .btn--primary .btn--md`; `.btn .btn--quiet .btn--md` |
+| every other button (`.cm-button`), Hide | `.btn .btn--quiet .btn--sm` |
+| Panels toggles | `.chip` (pressed: the sky tint with a blue border) |
+| selects (`.cm-select`) | `.select` |
+| tempo field | `.input`, at the package's panel field size (`.panel .input`) |
+| panel head | `.panel__head`, its title in Inter |
+| About | `.dialog` |
+| status bar, signature | `.statusbar`; the signature in its corner (text only, no mark) |
+
+The package's element rules (page-size headings, paragraphs with a measure, links, a focus ring on every element)
+are for its pages; inside a panel's body they are reverted (`revert-layer`), so the canvas views (grid, roll,
+keyboard, arpeggiator, arrange, mixer) keep their own type and focus. The package's classes still apply there.
+`main.tsx` loads the app before `index.css`, so the file states the whole layer order first.
+
+**Checked.** [`e2e/ds-parity.pw.ts`](../packages/ui-studio/e2e/ds-parity.pw.ts) loads the installed package's
+`templates/canvas-studio.html`, `workspace.html` and `library.html` (as files, no network, Fraunces and Inter from the
+repo's `@fontsource-variable` packages) and the studio, light and dark at 1800x1040 DPR 2, and compares background,
+colour, every border width and colour, every corner radius, padding, font family, size and weight and box shadow
+of 14 pairs: top bar, sidebar, rail, rail button, active nav item, primary button, secondary button, input, select,
+panel head, panel title, dialog, status bar and signature. Any difference fails it unless it is listed here.
+
+Exceptions, each with its reason:
+
+1. **Rail button padding (right, bottom, left).** The template's `.rail` sets only its top padding; the other three
+   are the browser's own button padding, which Tailwind's reset zeroes. The package has no rule for them.
+2. **The signature's colour.** `.designed-by` is `--color-ink-faint`, 3.2:1 on the status bar's ground in light;
+   axe fails that for 12 px text, so the studio's signature keeps the status bar's own ink (`--color-ink-soft`).
+3. **A docked tool panel's head stays compact** (6 px above and below its content, not the top bar's height): at
+   3.25rem it takes 15 px from the panel, and the mixer's strips no longer show whole at their default height
+   (`e2e/mixer-fit.pw.ts`). The canvas's head, the one the spec compares, has the package's height.
+4. **Play while playing** keeps the studio's pressed look, ink on the page colour (B-212): the package has no pressed
+   primary button.
+5. **The library tree** indents a song under its project with a margin (the package has no tree), and the column's
+   title keeps the body's leading: at the package's heading leading Fraunces' descenders are cut.
+6. **The tempo field** is 5rem wide; the package's `.input` fills its row.
+
+Not yet followed, though the package has a rule, because they change the screen's structure the evening before the
+demo (each stays in the list above): the canvas is still a card in an 8 px padded view (the package's view is the
+work itself); the view switcher is the studio's segmented row, not the package's `.segmented`; the top bar keeps the
+Panels toggles and the theme select (the package keeps layout toggles out of it and draws the theme as three icons);
+and the status bar's left holds About and Source on GitHub rather than state (B-241).
 
 ## Type, space, shape and motion
 

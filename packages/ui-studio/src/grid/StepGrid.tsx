@@ -251,7 +251,7 @@ export function StepGrid({ live }: { live: LiveCode }) {
           <span className="cm-soft">Sound</span>
           <input className="cm-input" value={name} onChange={(e) => setName(e.target.value)} size={8} spellCheck={false} />
         </label>
-        <button type="submit" className="cm-button">
+        <button type="submit" className="cm-button btn btn--quiet btn--sm">
           Add row
         </button>
         <span role="status" className="cm-soft">

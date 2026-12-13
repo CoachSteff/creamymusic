@@ -55,7 +55,7 @@ export function TempoControl({ cps, onCps }: { cps: number; onCps: (cps: number)
           }
         }}
         onBlur={() => setDraft(null)}
-        className="min-h-8 w-20 rounded-md border border-[var(--cm-fg-faint)] bg-[var(--cm-surface)] px-2 text-sm tabular-nums text-[var(--cm-fg)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--cm-playhead)]"
+        className="input cm-tempo-input tabular-nums"
       />
       <span id={`${id}-unit`} className="text-sm text-[var(--cm-fg-soft)]">
         BPM

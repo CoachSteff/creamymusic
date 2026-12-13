@@ -1,0 +1,121 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { expect, test, type Page } from '@playwright/test'
+import { openStudio } from './studio-page.ts'
+
+// B-248 part B, criterion 4: the studio's shell and shared controls computed-style for computed-style against the
+// matching elements in the design system's templates (the installed @coachsteff/designed-by-coachsteff, v2.0.0),
+// light and dark at 1800x1040 DPR 2. The templates load from the package as files with no network; they ask Google
+// Fonts for Fraunces and Inter, which come from this repo's @fontsource-variable packages instead.
+// Exceptions are listed in EXCEPTIONS and in docs/design.md, "The shell takes the package's CSS (B-248)".
+
+const PKG = fileURLToPath(new URL('../../../node_modules/@coachsteff/designed-by-coachsteff/', import.meta.url))
+const template = (name: string) => pathToFileURL(join(PKG, 'templates', `${name}.html`)).href
+
+const PROPS = [
+  'background-color', 'color', 'font-family', 'font-size', 'font-weight', 'box-shadow',
+  'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius',
+  'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+  'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+] as const
+
+type Pair = { name: string; file: string; template: string; studio: string; open?: 'library' | 'about' }
+const PAIRS: Pair[] = [
+  { name: 'top bar', file: 'canvas-studio', template: '.topbar', studio: 'header.cm-topbar' },
+  { name: 'sidebar', file: 'canvas-studio', template: '.sidebar', studio: '[data-testid="panel-library"]', open: 'library' },
+  { name: 'rail', file: 'canvas-studio', template: '.sidebar', studio: '[data-testid="library-rail"]' },
+  { name: 'rail button', file: 'canvas-studio', template: '.rail:not([hidden])', studio: '[data-testid="library-rail"] button' },
+  { name: 'active nav item', file: 'canvas-studio', template: '.nav-item[aria-current="page"]', studio: '.cm-tree-item[aria-current="true"]', open: 'library' },
+  { name: 'primary button', file: 'workspace', template: '.btn--primary.btn--md', studio: '[data-testid="transport-row"] > button:first-child' },
+  { name: 'secondary button', file: 'canvas-studio', template: '.btn--quiet.btn--sm', studio: '.cm-library-head button', open: 'library' },
+  { name: 'input', file: 'canvas-studio', template: 'input.input', studio: '[data-testid="tempo"] input' },
+  { name: 'select', file: 'canvas-studio', template: 'select.select', studio: 'header select' },
+  { name: 'panel head', file: 'canvas-studio', template: '.panel:not([hidden]) .panel__head', studio: '[data-testid="panel-code"] > .cm-panel-head' },
+  { name: 'panel title', file: 'canvas-studio', template: '.panel:not([hidden]) .panel__head h2', studio: '[data-testid="panel-code"] > .cm-panel-head h2' },
+  { name: 'dialog', file: 'library', template: 'dialog.dialog', studio: 'dialog.cm-about', open: 'about' },
+  { name: 'status bar', file: 'canvas-studio', template: '.statusbar', studio: 'footer.cm-footer' },
+  { name: 'signature', file: 'canvas-studio', template: '.statusbar .designed-by', studio: 'footer .cm-signature' },
+]
+
+/** Differences the package has no rule for, or that demo safety keeps; each is named in docs/design.md. */
+const EXCEPTIONS: Record<string, readonly string[]> = {
+  // The template's .rail sets only its top padding; the other three are the browser's own button padding, which
+  // Tailwind's reset zeroes in the studio. The package has no rule for them.
+  'rail button': ['padding-right', 'padding-bottom', 'padding-left'],
+  // .designed-by is --color-ink-faint, 3.2:1 on the status bar's ground in light: axe fails it for 12 px text, so
+  // the studio's signature keeps the status bar's own ink (--color-ink-soft).
+  signature: ['color'],
+}
+
+function fontFaces() {
+  return ['fraunces', 'inter']
+    .map((f) => {
+      const dir = fileURLToPath(new URL(`../../../node_modules/@fontsource-variable/${f}/`, import.meta.url))
+      return readFileSync(join(dir, 'index.css'), 'utf8')
+        .replace(/'(Fraunces|Inter) Variable'/g, "'$1'")
+        .replace(/url\(\.\/files\//g, `url(${pathToFileURL(join(dir, 'files'))}/`)
+    })
+    .join('\n')
+}
+
+const styleOf = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((el, props) => {
+    const s = getComputedStyle(el)
+    return Object.fromEntries(props.map((p) => [p, s.getPropertyValue(p)]))
+  }, [...PROPS])
+
+/** Border colours count only on a side that has a border. */
+function compare(t: Record<string, string>, s: Record<string, string>) {
+  const out: string[] = []
+  for (const p of PROPS) {
+    const side = p.match(/^border-(top|right|bottom|left)-color$/)?.[1]
+    if (side && t[`border-${side}-width`] === '0px' && s[`border-${side}-width`] === '0px') continue
+    if (t[p] !== s[p]) out.push(`${p}: template ${t[p]} | studio ${s[p]}`)
+  }
+  return out
+}
+
+test.use({ viewport: { width: 1800, height: 1040 }, deviceScaleFactor: 2 })
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`${theme}: the shell and shared controls match the templates`, async ({ page, browser }) => {
+    test.slow()
+    // The templates, one page per file.
+    const expected: Record<string, Record<string, string>> = {}
+    const ctx = await browser.newContext({ viewport: { width: 1800, height: 1040 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: 'reduce' })
+    const tpage = await ctx.newPage()
+    await tpage.route(/^https?:/, (r) => r.abort())
+    for (const file of [...new Set(PAIRS.map((p) => p.file))]) {
+      await tpage.goto(template(file))
+      await tpage.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
+      await tpage.addStyleTag({ content: fontFaces() })
+      await tpage.evaluate(() => (document.querySelector('dialog.dialog') as HTMLDialogElement | null)?.showModal())
+      for (const pair of PAIRS.filter((p) => p.file === file)) expected[pair.name] = await styleOf(tpage, pair.template)
+    }
+    await ctx.close()
+
+    // The studio, opened as each pair needs it.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openStudio(page)
+    await page.evaluate((t) => {
+      localStorage.clear()
+      localStorage.setItem('creamymusic.theme.v1', t === 'light' ? 'light' : 'dark')
+    }, theme)
+    const found: Record<string, string[]> = {}
+    for (const open of [undefined, 'library', 'about'] as const) {
+      await openStudio(page)
+      await expect(page.locator('html')).toHaveClass(`theme-${theme}`)
+      if (open === 'library') await page.getByTestId('library-rail').getByRole('button', { name: 'Show library' }).click()
+      if (open === 'about') await page.getByRole('contentinfo').getByRole('button', { name: 'About' }).click()
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      for (const pair of PAIRS.filter((p) => p.open === open)) {
+        const diff = compare(expected[pair.name]!, await styleOf(page, pair.studio)).filter((d) => !(EXCEPTIONS[pair.name] ?? []).includes(d.split(':')[0]!))
+        if (diff.length) found[pair.name] = diff
+      }
+      if (open === 'library') await page.getByRole('button', { name: 'Hide library' }).click()
+    }
+    expect(found).toEqual({})
+  })
+}

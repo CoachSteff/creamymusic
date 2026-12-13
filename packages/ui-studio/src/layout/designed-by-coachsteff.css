@@ -1,0 +1,29 @@
+/* B-248: the shell and the shared controls take the design system's own CSS, imported from the pinned
+   @coachsteff/designed-by-coachsteff (MIT, Copyright (c) 2026 Steff Vanhaverbeke; its LICENSE ships in the package):
+   components/html/base.css and app.css. They sit in one cascade layer above Tailwind's, so a package class such as
+   .btn wins over Tailwind's reset, and the studio's own rules (unlayered) still win where they set something the
+   package has no rule for. The studio's elements carry the package's classes (Studio.tsx and the controls);
+   docs/design.md, "The shell takes the package's CSS (B-248)", lists the pairs and every exception. */
+/* main.tsx imports the app before index.css, so this file is read first: the whole layer order is stated here, the
+   package's tokens lowest (B-240), Tailwind's layers, then the package's components above them. */
+@layer designed-by-coachsteff, theme, base, components, utilities, designed-by-coachsteff-components;
+@import "@coachsteff/designed-by-coachsteff/components/html/base.css" layer(designed-by-coachsteff-components);
+@import "@coachsteff/designed-by-coachsteff/components/html/app.css" layer(designed-by-coachsteff-components);
+
+@layer designed-by-coachsteff-components {
+  /* The package's element rules (headings, paragraphs and links at page size, a focus ring on every element) are for
+     its pages and shell. Inside a panel's body, the canvas views keep what they had before the import: their own
+     rules, over Tailwind's reset. The package's classes (buttons, fields, selects, chips) still apply there. */
+  .cm-panel-body :is(h1, h2, h3, p, a) {
+    all: revert-layer;
+  }
+  .cm-panel-body :focus-visible:not(.btn, .input, .select, .chip) {
+    outline: revert-layer;
+    box-shadow: revert-layer;
+  }
+  /* The canvas is the studio's working panel, so its fields take the package's panel field size (.panel .input). */
+  .cm-live .input {
+    padding: 8px 10px;
+    font-size: var(--text-sm);
+  }
+}

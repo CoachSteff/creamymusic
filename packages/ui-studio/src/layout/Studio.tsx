@@ -5,6 +5,7 @@ import { applyTheme, currentTheme, isTheme, THEME_KEY, themeLabels, themes, type
 import { ViewSwitcher } from '../views/ViewSwitcher.tsx'
 import type { ViewEntry } from '../views/views.ts'
 import { About, SOURCE_URL } from './About.tsx'
+import './designed-by-coachsteff.css'
 
 const panelTitles: Record<ToolPanel, string> = { grid: 'Step grid', pianoRoll: 'Piano roll', arp: 'Arpeggiator', keys: 'Keyboard', mixer: 'Mixer' }
 const panelIds: Record<SizeKey | 'code', string> = {
@@ -100,8 +101,10 @@ export function Studio({
 
   return (
     <div className="cm-studio">
-      <header className="cm-topbar">
-        <h1 className="cm-display cm-brand">{title}</h1>
+      <header className="cm-topbar topbar">
+        <div className="topbar__title">
+          <h1 className="cm-brand">{title}</h1>
+        </div>
         <div role="group" aria-label="Panels" className="cm-view">
           <span className="cm-soft" aria-hidden="true">Panels</span>
           {(Object.keys(panelTitles) as ToolPanel[]).map((p) => {
@@ -111,7 +114,7 @@ export function Studio({
               <button
                 key={p}
                 type="button"
-                className="cm-toggle cm-dock-toggle"
+                className="cm-toggle cm-dock-toggle chip"
                 aria-pressed={docked(p)}
                 aria-disabled={off || undefined}
                 aria-controls={docked(p) ? panelIds[p] : undefined}
@@ -136,15 +139,15 @@ export function Studio({
       <div className="cm-shell">
       {layout.library ? (
         // The splitter sits inside the column, so it belongs to a landmark (axe "region"); the width includes it.
-        <aside id={panelIds.library} data-testid={panelIds.library} aria-labelledby="panel-library-title" className="cm-library" style={{ width: layout.sizes.library }}>
+        <aside id={panelIds.library} data-testid={panelIds.library} aria-labelledby="panel-library-title" className="cm-library sidebar" style={{ width: layout.sizes.library }}>
           <div className="cm-library-column">
-            <div className="cm-library-head">
+            <div className="cm-library-head sidebar__head">
               <h2 id="panel-library-title" className="cm-display">
                 Library
               </h2>
               <button
                 type="button"
-                className="cm-button"
+                className="cm-button btn btn--quiet btn--sm"
                 aria-expanded="true"
                 aria-controls={panelIds.library}
                 aria-label="Hide library"
@@ -159,10 +162,10 @@ export function Studio({
           {splitter('library', 'vertical')}
         </aside>
       ) : (
-        <aside data-testid="library-rail" aria-label="Library" className="cm-library-rail">
+        <aside data-testid="library-rail" aria-label="Library" className="cm-library-rail sidebar">
           <button
             type="button"
-            className="cm-button cm-rail-button"
+            className="rail cm-rail-button"
             aria-expanded="false"
             aria-label="Show library"
             title="Show library: Ctrl+B, or Cmd+B on macOS"
@@ -211,7 +214,7 @@ export function Studio({
       </div>
 
       {/* The status bar (B-079): the signature is its last item, bottom right, as the app framework places it. */}
-      <footer className="cm-footer">
+      <footer className="cm-footer statusbar">
         <span className="cm-footer-links">
           <About title={title}>{about}</About>
           <a href={SOURCE_URL}>Source on GitHub</a>
@@ -260,13 +263,13 @@ function Panel({
       className={`cm-panel${dense ? ' dense' : ''}${grow ? ' cm-grow' : ''}`}
       style={style}
     >
-      <div className="cm-panel-head">
-        <h2 id={`${id}-title`} className="cm-display">
+      <div className="cm-panel-head panel__head">
+        <h2 id={`${id}-title`}>
           {title}
         </h2>
         {head}
         {onHide && (
-          <button type="button" className="cm-button" aria-label={`Hide ${title.toLowerCase()}`} onClick={onHide}>
+          <button type="button" className="cm-button btn btn--quiet btn--sm" aria-label={`Hide ${title.toLowerCase()}`} onClick={onHide}>
             Hide
           </button>
         )}
@@ -292,7 +295,7 @@ function ThemeControl() {
   return (
     <label className="cm-theme">
       <span className="cm-soft">Theme</span>
-      <select className="cm-select" value={theme} onChange={(e) => isTheme(e.target.value) && choose(e.target.value)}>
+      <select className="cm-select select" value={theme} onChange={(e) => isTheme(e.target.value) && choose(e.target.value)}>
         {themes.map((t) => (
           <option key={t} value={t}>
             {themeLabels[t]}
