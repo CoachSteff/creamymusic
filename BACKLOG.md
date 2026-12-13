@@ -44,26 +44,34 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 ### B-119 Let canvas views use the full canvas width  `P3`
 - Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand (LivePanel's max-w-3xl caps the grid and piano roll in the canvas)
 - Done when:
-  1. With the step grid, piano roll or arpeggiator as the canvas view, the view fills the canvas width at 1440 px (Playwright bounding box within 24 px of the canvas), while Code keeps its reading width.
+  1. With the step grid, piano roll or arpeggiator as the canvas view at a 1440 px wide window, the view's bounding box is within 24 px of the canvas width (Playwright, chromium, firefox, webkit), while Code keeps its reading width (max-w-3xl box unchanged).
+  2. At 1024 px no canvas view gets a horizontal page scrollbar (`document.documentElement.scrollWidth <= innerWidth`).
+- Notes: sharpened in sprint 261213-steady-swan. The cap is ui-studio/src/editor/LivePanel.tsx:197 (`max-w-3xl` on the Live code section). Same worker as B-120.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-120 Rename the topbar "View" group to "Panels"  `P3`
 - Added: 2026-12-13 · source: B-076 worker 261212-nimble-sand ("View" and "Canvas view" read as the same thing)
 - Done when:
-  1. The topbar group that toggles docked panels is labelled "Panels" (visible and accessible name), and the e2e specs that find it by name pass.
+  1. The topbar group that toggles docked panels (ui-studio/src/layout/Studio.tsx:107, aria-label "View") is labelled "Panels", visibly and as its accessible name.
+  2. Every spec that finds it by name (layout, views, screenshots .pw.ts) uses "Panels" and passes in 3 browsers; `grep -rn "name: 'View'" packages/ui-studio` finds nothing.
+- Notes: sharpened in sprint 261213-steady-swan. Check README and docs/ for the old label too.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-121 Keep keyboard-held notes sounding across Stop  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (Stop rebuilds the worklet engine, silencing held keys that still show as pressed)
 - Done when:
-  1. A key held on the on-screen or computer keyboard keeps sounding through Stop and Play, or Stop releases it and the key shows as released; Playwright checks `__creamDebug.liveNotes()` and aria-pressed agree.
+  1. Stop releases every held keyboard note (on-screen, computer keys and MIDI input): after Stop, `__creamDebug.liveNotes()` is empty, every key's aria-pressed is false, and the worklet peak falls to 0 within 0.5 s audio time (Playwright, 3 browsers). A key still physically held does not restart until pressed again.
+  2. The next Play starts normally and a new key press sounds (`liveNotes()` has it, peak > 0).
+- Notes: sharpened in sprint 261213-steady-swan. Chosen path: Stop releases (Stop rebuilds the worklet engine, so keeping notes alive would need them re-sent into a new engine; DAWs treat Stop as panic). Held-key state lives in transport.ts `t.live` (:170) and KeysPanel's held map (B-123). Same worker as B-124.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-124 Keep sharps darker than naturals on the keyboard in every theme  `P3`
 - Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (in dark and stage the "black" keys use --cm-fg and read light)
 - Done when:
-  1. In light, dark and stage, the sharp keys are darker than the natural keys (computed luminance check in Playwright), using only docs/design.md tokens.
+  1. In light, dark and stage, every sharp key's computed background has lower relative luminance than every natural key's (Playwright, 3 browsers, WCAG luminance formula on getComputedStyle).
+  2. Only colour tokens from docs/design.md are used (no new hex in the diff; `node scripts/design-check.mjs` passes).
 - Notes: decided by the sprint lead under R24 (piano convention); Steff may overrule.
+- Notes: sharpened in sprint 261213-steady-swan. Brand colours exactly as written in docs/design.md; no contrast proposals.
 - Promoted: 2026-12-13 · by: sprint 261212-jade-heath
 
 ### B-125 Add velocity and sustain pedal to the keyboard  `P3`
@@ -262,29 +270,20 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   2. Two full `npm run test:e2e` runs in one worktree on two ports, started 10 s apart, both pass.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
-### B-095 Make Stop win when it is pressed while the first Play is still starting  `P3`
-- Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
-- Done when:
-  1. Ctrl+. pressed before the worklet has started leaves `__creamDebug.playing` false and `scheduled` at 0 once
-     startup completes (e2e, with worklet startup delayed by page.route on the worklet module or an injected delay).
-  2. Play, Stop, Play pressed within 50 ms ends playing, with exactly one scheduler running (e2e).
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
-
 ### B-097 Keep note defaults when a pattern passes an undefined parameter  `P3`
 - Added: 2026-12-12 · source: B-093 worker 261212-pearl-marsh
 - Done when:
-  1. The note path in packages/ui-studio/src/transport/voices.ts drops undefined values before merging over NOTE, as the
-     drum path does since B-093, so `gain: undefined` keeps NOTE's gain 0.4 (vitest).
-  2. `npm test` and the web e2e suite pass.
+  1. The note path in packages/ui-studio/src/transport/voices.ts:21 drops undefined values before merging over NOTE, as the drum path does at :30 since B-093, so `gain: undefined` keeps NOTE's gain 0.4 and `attack: undefined` keeps 0.005 (vitest).
+  2. `npm test` passes and the targeted web e2e (live, keys, samples) pass in 3 browsers.
+- Notes: sharpened in sprint 261213-steady-swan. Same worker as B-098 (both voices.ts).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-098 Look up sound names with own-property checks only  `P3`
 - Added: 2026-12-12 · source: Gemini probe of B-093 (confirmed by the lead: `s: 'constructor'` maps to "constructor:NaN")
 - Done when:
-  1. voices.ts and the sample bank index look names up with `Object.hasOwn` (or a Map), so `constructor`, `valueOf`,
-     `__proto__` and `toString` play nothing and produce no `:NaN` key (vitest over those four names, with an empty and
-     a loaded bank).
-  2. `npm test` and the web e2e suite pass.
+  1. voices.ts (`bank.counts[name]` at :24, `DRUMS[name]` at :26), worklet.ts:67 (`this.bank[s]`) and audio-engine/src/bank.ts:171-175 look names up with `Object.hasOwn` or a Map, so `constructor`, `valueOf`, `__proto__`, `toString` and `hasOwnProperty` play nothing and produce no `:NaN` key (vitest over those five names, with an empty and a loaded bank).
+  2. `npm test` passes; the CLI render of `s("constructor")` gives silence, not an error (vitest on the render path).
+- Notes: sharpened in sprint 261213-steady-swan. audio-engine is an engine package: clean-room applies (docs/clean-room.md).
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-099 Cap step replication so `a!200000` fails readably  `P3`
@@ -548,6 +547,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-095 Make Stop win when it is pressed while the first Play is still starting  `P3`
+- Added: 2026-12-12 · source: B-089 worker 261212-clear-channel
+- Done when:
+  1. Ctrl+. pressed before the worklet has started leaves `__creamDebug.playing` false and `scheduled` at 0 once
+     startup completes (e2e, with worklet startup delayed by page.route on the worklet module or an injected delay).
+  2. Play, Stop, Play pressed within 50 ms ends playing, with exactly one scheduler running (e2e).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Done: 2026-12-13 · evidence: duplicate of B-130 (same outcome: Stop during the first Play's start-up wins; Play, Stop, Play leaves one scheduler). B-130 evidence: play-stop.test.ts 5/5, e2e/play-stop-race.pw.ts --repeat-each=20 60/60 at load 129, merged dee944c; still green in the sprint 10 main gate on 59428be (e2e 507/0/33). Closed by groom in sprint 261213-steady-swan · commit dee944c
+
 ### B-142 Bypass the service worker in e2e specs that do not test offline use  `P3`
 - Added: 2026-12-13 · source: B-100 worker 261212-windy-zinc (even after the B-100 fix, a dev-server page load under the worker costs about 1.4x one without it)
 - Done when:
