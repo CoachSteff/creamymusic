@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 156
+next_id: 157
 last_groomed: 2026-12-12
 ---
 
@@ -388,6 +388,11 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-142 worker 261213-azure-ember (ui-studio/src/offline.ts:25 awaits `navigator.serviceWorker.ready`, which never settles when registration silently does nothing, as under Playwright's serviceWorkers 'block'; `__creamOffline.state` then stays 'pending' forever)
 - Done when:
   1. If the worker is not ready within a named bound, `__creamOffline.state` becomes 'unsupported' or 'failed' (the hand-back says which and why), with a vitest using fake timers; a ready worker still ends 'ready' (samples.pw.ts passes in 3 browsers).
+
+### B-156 Store sample names so `__proto__` cannot reach the prototype  `P4`
+- Added: 2026-12-13 · source: B-098 worker 261213-agile-boulder (worklet.ts `Object.assign(this.bank, data.samples)` and audio-engine bank.ts decodeBank `index.counts[sound.name] = ...` set the prototype for a sound named `__proto__`, so that name is dropped silently)
+- Done when:
+  1. A manifest or sample set with a sound named `__proto__` either loads it as an ordinary own key or refuses it with a named error, and no object's prototype changes (vitest on decodeBank and on the worklet's bank merge, via a null-prototype object, defineProperty or a Map).
 
 ## Open
 
