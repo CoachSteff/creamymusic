@@ -6,6 +6,9 @@ import { defineConfig, devices } from '@playwright/test'
 const port = Number(process.env.STUDIO_PORT ?? 4150)
 // One folder per run under e2e-report/runs/ keeps its json and the traces of its failures, so a flake still has
 // its evidence after the next run (B-100). Set once in the main process; workers inherit it.
+// B-208: the dev server and the CSP build both read this, so the studio sends silence to the speakers in every
+// browser. Chromium is also launched with --mute-audio. Set VITE_CREAM_SILENT=0 to hear a run.
+process.env.VITE_CREAM_SILENT ??= '1'
 const run = (process.env.CREAM_E2E_RUN ??= new Date().toISOString().replace(/[:.]/g, '-'))
 
 // Workers: a third of the logical CPUs, at least 1 (6 on an 18-CPU Mac). Playwright's default, half,
@@ -46,7 +49,7 @@ export default defineConfig({
     reuseExistingServer: false,
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--mute-audio'] } } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],

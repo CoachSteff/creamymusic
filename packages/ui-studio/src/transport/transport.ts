@@ -13,6 +13,8 @@ import { sampleList, type SampleEntry } from '@creamymusic/audio-engine/sample-l
 import { audibleTime, SoundingTimeline, type Mark } from './sounding.ts'
 
 export type CreamDebug = {
+  /** True when the output goes through a zero-gain node: the e2e builds set VITE_CREAM_SILENT=1 (B-208). */
+  silent: boolean
   /** Events scheduled since the page loaded. */
   scheduled: number
   /** Audio-clock start times of the most recent scheduled events (up to 1000), oldest first. */
@@ -94,6 +96,8 @@ export function bankState(loaded: { samples: Record<string, unknown>; failed: re
 export type NoteSource = 'pointer' | 'key' | 'midi'
 export type LiveNote = { type: 'on' | 'off'; note: number; instrument: string; source: NoteSource }
 
+const SILENT = import.meta.env.VITE_CREAM_SILENT === '1'
+
 declare global {
   interface Window {
     __creamDebug?: CreamDebug
@@ -162,6 +166,7 @@ export class Transport {
       const t = this
       window.__creamDebug = {
         mounted: false,
+        silent: SILENT,
         get scheduled() { return t.total + (t.scheduler?.scheduled ?? 0) },
         get eventTimes() { return [...t.eventTimes] },
         get audioTime() { return t.ctx?.currentTime ?? 0 },
@@ -199,7 +204,14 @@ export class Transport {
         numberOfOutputs: 1,
         outputChannelCount: [2],
       })
-      node.connect(ctx.destination)
+      // B-208: test builds keep the whole graph running but send silence to the speakers.
+      if (SILENT) {
+        const mute = new GainNode(ctx, { gain: 0 })
+        mute.connect(ctx.destination)
+        node.connect(mute)
+      } else {
+        node.connect(ctx.destination)
+      }
       this.analyser = new AnalyserNode(ctx, { fftSize: 2048 })
       node.connect(this.analyser)
       this.node = node
