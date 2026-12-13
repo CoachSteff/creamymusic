@@ -34,42 +34,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: attempt 2 (b100b 71ec9e1): stall cause found, the service worker re-fetched every page URL on each load (reproduced 9x in firefox library.pw.ts:77 at load 224; reload median 3.5 s vs 1.9 s with the worker blocked); fixed, plus traces kept per run under e2e-report/runs/. Counted runs b01-b09 at load 90-209: 8 green, 0 reload stalls; b08 webkit keys.pw.ts:156 (sampling between frames; fix uncommitted). Interrupted by a machine reboot at about 01:43 before b10.
 - Sprint: 261213-ready-lagoon (adopted from 261212-jade-heath) · worker: 261212-windy-zinc · attempt: 3 (last: merge main, commit keys fix, ten fresh counted runs)
 
-### B-114 Let printMini write every node the parser reads  `P3`
-- Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (panels go read-only on trees with rev, every or `?`)
-- Done when:
-  1. printMini (packages/mini/src/print.ts) prints every node type packages/mini/src/parse.ts produces, `degrade` (`?`, with amount and seed) included; a property test generates 500 sources over all of them (seeded, reproducible) and parse, print, re-parse gives identical trees; spans of the re-parse match the printed text.
-  2. The grid, roll and arp panels edit a pattern containing `?` without going read-only (Playwright, 3 browsers, opened with `openStudio`).
-  3. For `rev` and `every`, which exist in the tree (core) but have no mini syntax: the hand-back names every path by which such a node reaches a panel (agent operation, document JSON, other). Each path either stays editable, or is read-only with a reason the user sees, and a test pins that behaviour. No new mini syntax is invented in this item.
-- Notes: sharpened in sprint 261213-ready-lagoon. Clean-room: no Strudel or Tidal source for syntax. New syntax for rev/every, if wanted, is a separate item.
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Sprint: 261213-ready-lagoon · worker: 261213-airy-coyote · attempt: 1
-
-### B-107 Keep user edits during an agent run out of the agent's undo step  `P3`
-- Added: 2026-12-12 · source: B-102 worker 261212-long-spring and gemini probe of B-102 (both confirmed in `LiveCode.group`)
-- Done when:
-  1. A user edit (typing or a grid click) during `runStudioAgent` is its own undo step: one undo after the run reverts only the agent's change and the user's edit stays (vitest on LiveCode in packages/ui-studio/src/grid/live.ts, and an e2e test with a scripted agent, no live model).
-  2. If the agent run throws midway, its partial edits are still one undo step and the error is returned (vitest).
-  3. The agent's undo step carries userEvent `input.agent` (vitest).
-  4. `npm test`, `npm run typecheck` and the agent and tabs e2e specs pass.
-- Notes: sharpened in sprint 261213-ready-lagoon. The agent edits arrive through agent/host.ts; use a scripted LLM stub for the run (no spend).
-- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Notes: attempt 1 (c2e0c36): lines 1-4 pass on the lead re-run (vitest 25/25, agent+tabs e2e 40/0/2 skipped); Gemini 3.1 Pro PASS, 0 findings, probes 13/15. The 2 failing probes led the lead to a confirmed regression: a user edit that deletes or overlaps the agent edit mid-run corrupts the history (undo-all from '"bd hh sd hh"' ends at 'hh"bd cp sd hh"'). Line 1 failed.
-- Sprint: 261213-ready-lagoon · worker: 261213-rapid-beaver · attempt: 2
-
-### B-123 Make the keyboard one Tab stop with a roving tabindex  `P3`
-- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (25 keys are 25 Tab stops)
-- Done when:
-  1. Tab enters the piano keys once (the last focused key, or middle C first), Tab again leaves them; ArrowLeft/Right move by a semitone, Home/End go to the ends, and Space/Enter plays the focused key while it is held (`__creamDebug.liveNotes()` shows note-on and note-off). The octave and MIDI buttons stay their own Tab stops. Playwright in 3 browsers.
-  2. Keys carry an explicit `tabIndex` (0 on the roving key, -1 on the rest), so WebKit includes them in the Tab order (project gotcha). Axe reports zero violations on the keyboard panel; a screen-reader name per key ("C4", "C#4") is kept.
-  3. The computer-keyboard mapping (B-078) still plays notes while focus is in the editor (e2e).
-- Notes: sharpened in sprint 261213-ready-lagoon. Code: packages/ui-studio/src/keys/KeysPanel.tsx (role="group" at :201). WAI-ARIA APG roving tabindex pattern; brand colours as in docs/design.md.
-- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
-- Started: 2026-12-13
-- Notes: attempt 1 (3d02296): keys-focus/keys/axe 141/0 on the lead re-run. Line 3 as written contradicted B-078 ("typing code never sounds a note"); the lead accepts the worker's reading (the computer-key mapping still plays once focus is on the keyboard; editor typing stays silent). Line 1 failed: Space/Enter holds are keyed by the focused key's note, so an octave shift, a pointer click on another key or leaving the panel mid-hold leaves a stuck note (found by Gemini probes, confirmed in code by the lead). Gemini review returned empty.
-- Sprint: 261213-ready-lagoon · worker: 261213-lively-nickel · attempt: 2
-
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -596,6 +560,42 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Checked: 2026-12-12.
 
 ## Done
+### B-107 Keep user edits during an agent run out of the agent's undo step  `P3`
+- Added: 2026-12-12 · source: B-102 worker 261212-long-spring and gemini probe of B-102 (both confirmed in `LiveCode.group`)
+- Done when:
+  1. A user edit (typing or a grid click) during `runStudioAgent` is its own undo step: one undo after the run reverts only the agent's change and the user's edit stays (vitest on LiveCode in packages/ui-studio/src/grid/live.ts, and an e2e test with a scripted agent, no live model).
+  2. If the agent run throws midway, its partial edits are still one undo step and the error is returned (vitest).
+  3. The agent's undo step carries userEvent `input.agent` (vitest).
+  4. `npm test`, `npm run typecheck` and the agent and tabs e2e specs pass.
+- Notes: sharpened in sprint 261213-ready-lagoon. The agent edits arrive through agent/host.ts; use a scripted LLM stub for the run (no spend).
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Notes: attempt 1 (c2e0c36): lines 1-4 pass on the lead re-run (vitest 25/25, agent+tabs e2e 40/0/2 skipped); Gemini 3.1 Pro PASS, 0 findings, probes 13/15. The 2 failing probes led the lead to a confirmed regression: a user edit that deletes or overlaps the agent edit mid-run corrupts the history (undo-all from '"bd hh sd hh"' ends at 'hh"bd cp sd hh"'). Line 1 failed.
+- Done: 2026-12-13 · evidence: lead re-run on b107 74147ea (attempt 2): (1) a user edit during a run is its own step and one undo reverts only the agent (live.test.ts, agent.pw.ts typing-mid-run in 3 browsers; agent+tabs e2e 40/0/2 skipped); a seeded property test of 300 interleavings checks undo-all gives the pre-run code and redo-all the post-run code; the lead's repro (delete-all mid-run, which corrupted history in attempt 1) passes with the editor's runOutOfHistory extension; (2) a throw midway is one step and returns the error (vitest); (3) the agent step has userEvent input.agent (vitest); (4) npm test 898/898, typecheck 0. Attempt 1 failed line 1 (history corruption on overlapping edits, found from Gemini probes, confirmed by the lead). Gemini 3.1 Pro attempt 2: PASS, 0 findings, probes 11/11. Follow-up B-135 (tab switch mid-run). Merged f6b8992; main gate green as for B-114.
+
+### B-123 Make the keyboard one Tab stop with a roving tabindex  `P3`
+- Added: 2026-12-13 · source: B-078 worker 261212-lucid-crystal (25 keys are 25 Tab stops)
+- Done when:
+  1. Tab enters the piano keys once (the last focused key, or middle C first), Tab again leaves them; ArrowLeft/Right move by a semitone, Home/End go to the ends, and Space/Enter plays the focused key while it is held (`__creamDebug.liveNotes()` shows note-on and note-off). The octave and MIDI buttons stay their own Tab stops. Playwright in 3 browsers.
+  2. Keys carry an explicit `tabIndex` (0 on the roving key, -1 on the rest), so WebKit includes them in the Tab order (project gotcha). Axe reports zero violations on the keyboard panel; a screen-reader name per key ("C4", "C#4") is kept.
+  3. The computer-keyboard mapping (B-078) still plays notes while focus is in the editor (e2e).
+- Notes: sharpened in sprint 261213-ready-lagoon. Code: packages/ui-studio/src/keys/KeysPanel.tsx (role="group" at :201). WAI-ARIA APG roving tabindex pattern; brand colours as in docs/design.md.
+- Promoted: 2026-12-13 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Notes: attempt 1 (3d02296): keys-focus/keys/axe 141/0 on the lead re-run. Line 3 as written contradicted B-078 ("typing code never sounds a note"); the lead accepts the worker's reading (the computer-key mapping still plays once focus is on the keyboard; editor typing stays silent). Line 1 failed: Space/Enter holds are keyed by the focused key's note, so an octave shift, a pointer click on another key or leaving the panel mid-hold leaves a stuck note (found by Gemini probes, confirmed in code by the lead). Gemini review returned empty.
+- Done: 2026-12-13 · evidence: lead re-run on b123 d2a734f (attempt 2): (1) keys-focus.pw.ts in 3 browsers: one Tab stop, arrows/Home/End, Space/Enter on then off, and stuck-note cases (octave shift, pointer press, Tab out, window blur) each end in a note-off; keys-focus+keys+axe 150/150, keys-focus --repeat-each=10 270/270 at load 48-54 (a 5x repeat had 5 chromium focus failures within 0.2 s in five workers at once, a one-off machine event; all other repeats passed); (2) tabindex 0 on one key, -1 on 24, axe 0 violations, names C4/C#4 kept; (3) reading changed: as written it contradicted B-078 ('typing code never sounds a note', keys.pw.ts:104), so the lead accepted that editor typing stays silent and the computer-key mapping plays once focus is on the keyboard (e2e); (4) typecheck 0, npm test 888/888. Attempt 1 failed line 1 (stuck notes, from Gemini probes, confirmed in code). Gemini 3.1 Pro attempt 2: PASS, 0 findings, probes 6/6. Merged 778550f; main gate on f6b8992 green as for B-114.
+
+### B-114 Let printMini write every node the parser reads  `P3`
+- Added: 2026-12-12 · source: B-077 worker 261212-safe-finch (panels go read-only on trees with rev, every or `?`)
+- Done when:
+  1. printMini (packages/mini/src/print.ts) prints every node type packages/mini/src/parse.ts produces, `degrade` (`?`, with amount and seed) included; a property test generates 500 sources over all of them (seeded, reproducible) and parse, print, re-parse gives identical trees; spans of the re-parse match the printed text.
+  2. The grid, roll and arp panels edit a pattern containing `?` without going read-only (Playwright, 3 browsers, opened with `openStudio`).
+  3. For `rev` and `every`, which exist in the tree (core) but have no mini syntax: the hand-back names every path by which such a node reaches a panel (agent operation, document JSON, other). Each path either stays editable, or is read-only with a reason the user sees, and a test pins that behaviour. No new mini syntax is invented in this item.
+- Notes: sharpened in sprint 261213-ready-lagoon. Clean-room: no Strudel or Tidal source for syntax. New syntax for rev/every, if wanted, is a separate item.
+- Promoted: 2026-12-12 · by: sprint 261212-jade-heath
+- Started: 2026-12-13
+- Done: 2026-12-13 · evidence: lead re-run on b114 d57e0fb: (1) mini/src/roundtrip.test.ts seeded 500 sources over every parser node type incl degrade, tree and spans equal after print and re-parse (mini+core+agent vitest 594/594); (2) grid/roll/arp e2e 78/78 at load 34, one `?` test per panel in 3 browsers; (3) rev/every paths named: agent apply_operation is refused with a reason (host.test.ts pins rev and every), document JSON has no studio import (core reasons pinned), typed code has no syntax, panel edits never create them; (4) typecheck 0, design-check PASS. Gemini 3.1 Pro: PASS, 0 findings, probes 10/10. Follow-up B-136 (row- and group-level `?`). Merged fcfe42b; main gate on f6b8992: 936 unit, typecheck 0, licences 311/0, design PASS, e2e 471/0/33 (a first full run had 1 failure, webkit keys.pw.ts:157, the known sampling flake fixed on b100b 8aeb98f).
+
 ### B-129 Bound the tempo to a playable range in the scheduler  `P3`
 - Added: 2026-12-13 · source: gemini probe of B-106 (confirmed by the lead: `setCps(Number.MIN_VALUE)` while playing returns true, then origin is -Infinity and `seam` is NaN)
 - Done when:
