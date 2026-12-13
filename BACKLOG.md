@@ -12,6 +12,24 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-231 Let the Code view use the canvas width on the demo screen  `P2`
+- Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
+- Done when:
+  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the Code view's editor and transport row span the canvas width within 24 px, and the status line shows untruncated; at 1440x900 too (Playwright measure, 3 browsers).
+  2. The code font is at least 16 px at 1800 wide in all 3 themes; design-check PASS, axe 0.
+- Notes: this restates B-119's choice (Code kept a reading width) for the demo screen; a long line still wraps or scrolls inside the editor.
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-227) · attempt: 1
+
+### B-227 Show the song's tabs in every canvas view, not only in Code  `P2`
+- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
+- Done when:
+  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
+  2. In the Arrange view on a pattern tab of a song that already has an arrangement tab, a button opens that arrangement tab (named), beside New arrangement (Playwright, 3 browsers).
+- Restated: 2026-12-13 · P3 -> P2 and criterion 2 added, because with the starter song the demo reaches its Arrangement tab only through Code (lead 8 review of B-214 on main 365ae6a).
+- Started: 2026-12-13
+- Sprint: 261213-fleet-trail · worker: 261213-wise-gold (with B-231) · attempt: 1
+
 ### B-219 Walk the demo script end to end in a Playwright spec  `P2`
 - Added: 2026-12-13 · source: B-209 audit (sessions/261213-fleet-trail/data/audit/findings.md, lead 8 brief criteria 1, 2 and 4), lead 8 261213-fleet-trail
 - Done when:
@@ -64,13 +82,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Sprint: 261213-light-coast · worker: 261213-clear-sparrow · attempt: 1
 
 ## Ready
-### B-231 Let the Code view use the canvas width on the demo screen  `P2`
-- Added: 2026-12-13 · source: lead 8 review of B-214 (main 365ae6a, 1800x1040: the editor and transport row hold about half the canvas, the status line truncates)
-- Done when:
-  1. At 1800x1169 and 1800x1040 (devicePixelRatio 2) the Code view's editor and transport row span the canvas width within 24 px, and the status line shows untruncated; at 1440x900 too (Playwright measure, 3 browsers).
-  2. The code font is at least 16 px at 1800 wide in all 3 themes; design-check PASS, axe 0.
-- Notes: this restates B-119's choice (Code kept a reading width) for the demo screen; a long line still wraps or scrolls inside the editor.
-
 ### B-228 Bring Cream to the public-repo standard and switch to releases  `P2`
 - Added: 2026-12-13 · source: Steff, rule R27 and the public-repo standard (session 261213-ivory-flint)
 - Done when:
@@ -102,13 +113,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-209 audit F-25, B-210 worker 261213-onyx-nova
 - Done when:
   1. When MIDI access is denied, About's MIDI outputs and the keyboard's MIDI input say in one plain sentence how to allow MIDI for this site in the browser, next to Restart MIDI (Playwright with a stubbed denial, 3 browsers, axe 0).
-
-### B-227 Show the song's tabs in every canvas view, not only in Code  `P2`
-- Added: 2026-12-13 · source: B-213 worker 261213-coral-lark (the demo has to say "click Code first" to switch tabs)
-- Done when:
-  1. In the Step grid, Piano roll, Arpeggiator, Keyboard and Arrange views the song's tabs can be seen and switched without going to Code first (Playwright, 3 browsers, axe 0).
-  2. In the Arrange view on a pattern tab of a song that already has an arrangement tab, a button opens that arrangement tab (named), beside New arrangement (Playwright, 3 browsers).
-- Restated: 2026-12-13 · P3 -> P2 and criterion 2 added, because with the starter song the demo reaches its Arrangement tab only through Code (lead 8 review of B-214 on main 365ae6a).
 
 ### B-229 Share the space fairly when every panel is open  `P3`
 - Added: 2026-12-13 · source: B-215 worker 261213-ready-coral-2
