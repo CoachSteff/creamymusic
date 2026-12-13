@@ -189,7 +189,8 @@ export function* decodeSteps(manifest: Manifest, bytes: (Uint8Array | ArrayBuffe
  * Points an event whose sound is in the bank at its sample: "bd" is bd:0, "bd:3" the fourth file, wrapping
  * around, with the bank's gain unless the pattern set one. The engine transposes a sample's `note` from C4, so a
  * note on a file recorded at another root is shifted by the difference: note c3 on a C2 file plays it an octave
- * up (B-087). Other events come back as they are.
+ * up (B-087). `freq` wins over `note`, as it does for synths: a positive freq becomes the note 12*log2(f/440)+69
+ * before that shift, so freq 130.81 on any file plays C3 (B-162). Other events come back as they are.
  */
 export function bankVoice(event: SoundEvent, bank: BankIndex): SoundEvent {
   const s = event.params.s;
@@ -202,6 +203,9 @@ export function bankVoice(event: SoundEvent, bank: BankIndex): SoundEvent {
   const n = colon < 0 ? 0 : Math.floor(Number(s.slice(colon + 1))) || 0;
   const key = sampleKey(name, ((n % count) + count) % count);
   const params = { ...event.params, s: key };
+  if (params.freq !== undefined && Number.isFinite(params.freq) && params.freq > 0) {
+    params.note = 12 * Math.log2(params.freq / 440) + 69;
+  }
   const root = bank.roots && Object.hasOwn(bank.roots, key) ? bank.roots[key] : DEFAULT_ROOT;
   if (params.note !== undefined && root !== DEFAULT_ROOT) params.note = params.note + DEFAULT_ROOT - root;
   if (params.gain === undefined && Object.hasOwn(bank.gains, name)) params.gain = bank.gains[name];

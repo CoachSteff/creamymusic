@@ -66,6 +66,12 @@ describe('flbass plays in tune (B-087)', () => {
     within1(fundamental(render(voice({ time: 0, duration: 1, params: { s: 'flbass:1', note: 60 } }, bank.index).params)), C4)
   })
 
+  it('s("flbass") freq(130.81) renders at 130.81 Hz, and freq wins over note (B-162)', () => {
+    within1(fundamental(render(voice({ time: 0, duration: 1, params: { s: 'flbass', freq: C3 } }, bank.index).params)), C3)
+    within1(fundamental(render(voice({ time: 0, duration: 1, params: { s: 'flbass:1', freq: C4 } }, bank.index).params)), C4)
+    within1(fundamental(render(voice({ time: 0, duration: 1, params: { s: 'flbass', freq: C3, note: 60 } }, bank.index).params)), C3)
+  })
+
   it('the keyboard (liveVoice) plays flbass from the same root', () => {
     within1(fundamental(render(liveVoice(48, 'flbass', 1, bank.index))), C3)
     within1(fundamental(render(liveVoice(60, 'flbass', 1, bank.index))), C4)

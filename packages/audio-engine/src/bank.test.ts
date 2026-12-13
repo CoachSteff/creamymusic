@@ -180,6 +180,17 @@ describe('bankVoice', () => {
     expect(bankVoice(ev('b', 48), bank).params.note).toBe(48); // a bank without roots
   });
 
+  it('turns freq into a note before the root shift, and freq wins over note (B-162)', () => {
+    const roots = { counts: { b: 2 }, gains: {}, roots: { 'b:0': 36 } };
+    const ev = (params: Record<string, number>) => ({ time: 0, duration: 1, params: { s: 'b', ...params } });
+    expect(bankVoice(ev({ freq: 440 }), roots).params.note).toBeCloseTo(69 + 24, 9); // A4 on a C2 file
+    expect(bankVoice({ ...ev({ freq: 440 }), params: { s: 'b:1', freq: 440 } }, roots).params.note).toBeCloseTo(69, 9);
+    expect(bankVoice(ev({ freq: 220, note: 60 }), roots).params.note).toBeCloseTo(57 + 24, 9);
+    for (const freq of [0, -100, NaN, Infinity]) {
+      expect(bankVoice(ev({ freq, note: 48 }), roots).params.note, String(freq)).toBe(72); // unusable freq: note stays
+    }
+  });
+
   it('finds only names the bank itself holds, so Object.prototype members stay as they are (B-098)', () => {
     for (const s of ['constructor', 'valueOf', '__proto__', 'toString', 'hasOwnProperty']) {
       for (const b of [{ counts: {}, gains: {} }, bank]) {
