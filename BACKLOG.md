@@ -12,6 +12,59 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 
 ## Doing
 
+### B-183 Keep moved, lengthened and added notes audible under solo and mute  `P3`
+- Added: 2026-12-13 · source: B-177 worker 261213-fine-gust and Gemini probes of B-177 (moving `c3` out of `[c3 e3]^solo` gives `[~ e3]^solo, ~ c3`, silent; a resize gives `c3@2` outside the solo; a new step can land in a free step of a ^mute layer)
+- Done when:
+  1. moveNote and resizeNote under solo keep the note in a soloed lane or wrap its new lane in ^solo, and grid toggles and roll adds prefer an unmuted lane over a free step in a ^mute layer (vitest; the two failing Gemini probes kept in the sprint data folder as b177-solo-new-lane.gemini.test.ts pass once renamed to *.test.ts); Playwright in 3 browsers sees the moved note in `__creamDebug.playedEvents`. No mixer word renamed or added.
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). B-177 added isSoloedLane/newLane in core grid.ts and an allowed-lanes filter for relocate in pianoroll.ts; reuse them. The mixer words are approved as named (Steff, 13 Dec 2026). Start by renaming the kept probe file to *.test.ts under packages/mini/src and watch it fail.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-clear-bear · attempt: 1
+
+### B-182 Announce the transport status, and keep its full text reachable by keyboard  `P3`
+- Added: 2026-12-13 · source: B-170 worker 261213-keen-obsidian and the Gemini review of B-170 (no live region on the status line; since B-170 its truncated text is only in a mouse tooltip)
+- Done when:
+  1. Play, Stop and sample-loading changes are announced politely by a screen reader (a role=status or aria-live region that the test sees update), and at 900x360 a keyboard-only user can read the full status text (for example a focusable status with the text in an accessible description, or no truncation of the part that matters); Playwright in 3 browsers, axe zero violations, and status-line.pw.ts still passes.
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). The status span is in packages/ui-studio/src/editor/LivePanel.tsx (B-170 truncates it). A polite live region must not announce every playhead tick: only state changes (playing, stopped, samples loading/loaded/failed). Prefer showing the full text on focus or in a visible expanded form over a tabIndex on a non-interactive span if axe objects. Brand colours as in docs/design.md.
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-true-crow · attempt: 1
+
+### B-035 Add the arrangement timeline  `P3`
+- Added: 2026-12-12 · source: PRD section 5
+- Done when:
+  1. An Arrange view (in the view switcher, B-076) shows track headers (name, colour, mute, solo), a bar ruler, clips on horizontal lanes and a playhead that follows the transport (Playwright in 3 browsers, rAF sampling for the playhead).
+  2. Placing 3 clips on 2 tracks writes an arrangement node into the tree that plays them in order, as one B-048 operation per placement, verified by `query` over 8 cycles in vitest; the printed code parses back to the same tree.
+  3. A clip is a reference to an existing tab's pattern (by tab or song-tab id) with a start bar and a length in bars; moving a clip by drag or Alt+Left/Right is one operation; axe zero violations in light, dark and stage.
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Expert gap: a DAW arranger snaps to bars, shows clip names, and lets keyboard users move clips. Engine and tree changes are clean-room (docs/clean-room.md): design the arrangement node from first principles in packages/core (schema v1 extension through the documented allow-list and validator generation, gen:validators and gen:allowlist as B-033 did). Mute/solo on track headers may reuse ^mute and ^solo (approved names). Keep the first version small: no clip resizing beyond whole bars, no automation.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-alert-cherry · attempt: 1
+
+### B-032 Prepare the open-source release files  `P3`
+- Added: 2026-12-12 · source: Steff (free open-source repo)
+- Done when:
+  - README, CONTRIBUTING (with the DCO sign-off and the clean-room rule), CODE_OF_CONDUCT and SECURITY.md
+    exist.
+  - A licence audit of production dependencies passes, allowing MIT, ISC, BSD, Apache-2.0 and OFL at runtime, plus MPL-2.0, CC-BY-4.0 and
+    BlueOak-1.0.0 for build-time tools only (B-061), with no GPL, AGPL or LGPL, and its output is in `docs/third-party.md`.
+  - The in-app About page shows the licence and the source URL.
+- Notes: under MIT, a DCO is enough. A contributor licence agreement is not needed (ADR-006).
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Nothing outward-facing: write the files only, publish nothing. README and CONTRIBUTING exist; add CODE_OF_CONDUCT (Contributor Covenant 2.1 text is CC-BY-4.0: cite it) and SECURITY.md (report by email to the address Steff uses for the repo is unknown: say 'open a private security advisory on GitHub' instead of inventing an address). Generate docs/third-party.md from `npm run licences` data with a script so it can be rerun; the About page is a new panel or dialog in ui-studio showing MIT and github.com/CoachSteff/creamymusic, axe zero violations.
+- Promoted: 2026-12-12 · by: session 261212-light-elm
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-young-sapphire · attempt: 1
+
+### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
+- Added: 2026-12-12 · source: orchestrator 261212-aware-canyon (decision on the B-013 808 question, R24; Steff may overrule)
+- Done when:
+  1. An 808-style kit (bd, sd, hh, oh, cp at least) is in the sample bank, and its manifest entry links the
+     rights holder's own CC0 or public-domain dedication, or states that the one-shots were rendered by our engine (MIT).
+  2. docs/samples.md lists it like the other packs, and the sha256 manifest test passes.
+- Notes: tidalcycles/sounds-tr808-fischer does not qualify: the public-domain claim comes from the collection maintainer,
+- Notes: sharpened in sprint 261213-lively-glass (sprint 18). Prefer synthesising: render bd, sd, hh, oh and cp one-shots with our own engine or a small offline script in this repo (MIT), commit the WAVs plus the script that made them, and state that in the manifest. Do not use any third-party 808 samples. Engine code is clean-room; general DSP literature on analogue drum synthesis (sine with pitch envelope for the kick, noise plus tone for the snare, filtered noise for hats, clap as staggered noise bursts) is allowed input. Name the pack so it does not suggest a trademark (no 'Roland' or 'TR-808' in names).
+- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
+- Started: 2026-12-13
+- Sprint: 261213-lively-glass · worker: 261213-silent-cascade · attempt: 1
+
 ## Ready
 
 ### B-003 Create the public repo CoachSteff/creamymusic and push  `P2`
@@ -76,17 +129,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
     recorded in the item.
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
-### B-032 Prepare the open-source release files  `P3`
-- Added: 2026-12-12 · source: Steff (free open-source repo)
-- Done when:
-  - README, CONTRIBUTING (with the DCO sign-off and the clean-room rule), CODE_OF_CONDUCT and SECURITY.md
-    exist.
-  - A licence audit of production dependencies passes, allowing MIT, ISC, BSD, Apache-2.0 and OFL at runtime, plus MPL-2.0, CC-BY-4.0 and
-    BlueOak-1.0.0 for build-time tools only (B-061), with no GPL, AGPL or LGPL, and its output is in `docs/third-party.md`.
-  - The in-app About page shows the licence and the source URL.
-- Notes: under MIT, a DCO is enough. A contributor licence agreement is not needed (ADR-006).
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
 ### B-005 Sign and notarise the macOS desktop app  `P3`
 - Added: 2026-12-12 · source: session 261212-light-elm
 - Done when: `spctl --assess` accepts the built `.app` on a Mac that has never seen it.
@@ -100,17 +142,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   - Two Playwright browser contexts joined to one room converge on the same tree after concurrent edits.
   - p95 propagation is below 50 ms against a local Hocuspocus server.
   - `npx cream collab-server` starts a self-hosted server.
-- Promoted: 2026-12-12 · by: session 261212-light-elm
-
-### B-035 Add the arrangement timeline  `P3`
-- Added: 2026-12-12 · source: PRD section 5
-- Done when:
-  - Placing 3 clips on 2 tracks writes an arrangement node that plays them in order, verified by
-    `query` over 8 cycles.
-  - The playhead follows the transport.
-- Notes (Steff, 12 Dec 2026): it lives in the middle canvas and looks like the arrange window of Cubase, GarageBand
-  or Logic Pro: track headers on the left (name, colour, mute, solo), clips on horizontal lanes, a bar ruler and the
-  playhead on top. Shown through the view switcher (B-076).
 - Promoted: 2026-12-12 · by: session 261212-light-elm
 
 ### B-082 Update the PRD's JSON examples to pattern tree schema v1  `P3`
@@ -131,16 +162,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Notes: most useful once B-026 feeds agent output through `validateNames`.
 - Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 - Notes (2026-12-12, B-026 worker 261212-vivid-dove): `closest()` suggests "span" for an atom param named "sound"; the alias should give "value".
-
-### B-090 Find an 808-style kit with a maker-issued CC0 dedication, or synthesise one  `P3`
-- Added: 2026-12-12 · source: orchestrator 261212-aware-canyon (decision on the B-013 808 question, R24; Steff may overrule)
-- Done when:
-  1. An 808-style kit (bd, sd, hh, oh, cp at least) is in the sample bank, and its manifest entry links the
-     rights holder's own CC0 or public-domain dedication, or states that the one-shots were rendered by our engine (MIT).
-  2. docs/samples.md lists it like the other packs, and the sha256 manifest test passes.
-- Notes: tidalcycles/sounds-tr808-fischer does not qualify: the public-domain claim comes from the collection maintainer,
-  not from Michael Fischer.
-- Promoted: 2026-12-12 · by: sprint 261212-misty-topaz
 
 ### B-092 Replace Meyda's runtime footprint with a small own FFT, if it stays lean  `P3`
 - Added: 2026-12-12 · source: B-025 worker 261212-bright-hawk
@@ -291,16 +312,6 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
 - Added: 2026-12-13 · source: B-163 worker 261213-agile-iron (BankIndex stores only roots other than 60, so an explicit `root: 60` is not shown or reported)
 - Done when:
   1. A manifest file with `root: 60` shows "root C4" in the sample list and reports {midi: 60, note: "C4"} from list_samples, while a file with no root still shows none (vitest on decodeBank and sampleList; the bank.test.ts pin is updated with a Restated line).
-
-### B-182 Announce the transport status, and keep its full text reachable by keyboard  `P3`
-- Added: 2026-12-13 · source: B-170 worker 261213-keen-obsidian and the Gemini review of B-170 (no live region on the status line; since B-170 its truncated text is only in a mouse tooltip)
-- Done when:
-  1. Play, Stop and sample-loading changes are announced politely by a screen reader (a role=status or aria-live region that the test sees update), and at 900x360 a keyboard-only user can read the full status text (for example a focusable status with the text in an accessible description, or no truncation of the part that matters); Playwright in 3 browsers, axe zero violations, and status-line.pw.ts still passes.
-
-### B-183 Keep moved, lengthened and added notes audible under solo and mute  `P3`
-- Added: 2026-12-13 · source: B-177 worker 261213-fine-gust and Gemini probes of B-177 (moving `c3` out of `[c3 e3]^solo` gives `[~ e3]^solo, ~ c3`, silent; a resize gives `c3@2` outside the solo; a new step can land in a free step of a ^mute layer)
-- Done when:
-  1. moveNote and resizeNote under solo keep the note in a soloed lane or wrap its new lane in ^solo, and grid toggles and roll adds prefer an unmuted lane over a free step in a ^mute layer (vitest; the two failing Gemini probes kept in the sprint data folder as b177-solo-new-lane.gemini.test.ts pass once renamed to *.test.ts); Playwright in 3 browsers sees the moved note in `__creamDebug.playedEvents`. No mixer word renamed or added.
 
 ### B-184 Keep keyboard focus when MIDI fails to start  `P4`
 - Added: 2026-12-13 · source: B-167 worker 261213-swift-fountain (the clicked Connect MIDI input or Show MIDI outputs button disappears on failure and the focus is lost)
