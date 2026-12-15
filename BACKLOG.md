@@ -1,7 +1,7 @@
 ---
 title: Backlog — cream
 project: cream
-next_id: 250
+next_id: 251
 last_groomed: 2026-12-12
 ---
 
@@ -379,6 +379,15 @@ desktop app, and a public MIT repository at CoachSteff/creamymusic, all from one
   1. `[^arrange()]` and `"a, ^arrange()"` fail validateDocument with "an arrangement must be the root" (or the documented rule), and apply refuses the same insert; vitest in core and mini.
 
 ## Open
+
+### B-250 Put the go-public README top on the README  `P3`
+- Added: 2026-12-15 · source: Steff, public-repo alignment session 261215-proud-comet
+- Done when:
+  1. README.md opens with the title, one line linking https://coachsteff.live, and shields.io badges that are true
+     today: release, licence MIT, brand all rights reserved, contributions with DCO sign-off, plus Node and TypeScript.
+  2. Nothing in the README or CONTRIBUTING.md changes the DCO and issues exception (Steff, 13 Dec 2026).
+  3. Shipped in a patch release with a changelog line ending in (B-250).
+- Notes: Creamymusic is the agreed exception to the go-public "no contributions" stance; keep issues on.
 
 ### B-241 Show the app's state on the left of the status bar  `P3`
 - Added: 2026-12-13 · source: B-079 worker 261213-rapid-mesa (framework differences recorded in docs/design.md); after the 14 Dec demo
